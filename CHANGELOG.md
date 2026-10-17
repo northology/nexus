@@ -1,0 +1,95 @@
+# Changelog
+
+nexus follows semantic versioning. In the source repo, the design behind each change is in `design/`, by date.
+
+## 1.3.1 (2026-10-15)
+
+Fixes from a pre-production inspection of 1.3.0.
+
+- **The wall:** if the guard itself fails, it still refuses every file the wall protects (the repo's permanent record
+  and `docs/_meta/` were missing from its fallback), and only where a build is at or above the session, so it never
+  blocks a repo without one, or one whose `.build/` holds no build. A finished build's gate answers, and the folders that hold them, stay walled until
+  decommission removes the build, so the decommission gate is answered only in the cockpit. The refusals for posting gate answers and for unmappable paths
+  now see a build in a parent folder, as the rest of the wall does.
+- **Commands:** each command takes only the flags its usage line names, so a stray `--check` on `decommission apply`,
+  `stage` or `gate open` is refused instead of ignored while the command acts. `nexus new` refuses a name longer than
+  48 characters and the name of a decommissioned build whose record the repo holds.
+- **Decommission:** a row named like a decision no longer rewrites or removes it (the gate logs one entry listing its
+  marks), and a build folder held open after the commit is reported as left for `git clean -fd .build/<build>/` instead of failing a
+  decommission that is already committed. The unused `decommission/` staging area is gone from the server and the gate
+  schema.
+- **Cockpit:** the Phases tab keeps a list that names a phase twice and says so; a static rule file created after the
+  page loads shows without a reload; marks and notes lock while answers are sent; the time-zone list offers no
+  built-in zone of its own. The server drops a file that disappears mid-send instead of raising an unhandled error.
+- **Ledgers:** the snapshot and the live watcher check a linked run folder the same way, and the prompt hook stops
+  asking for `nexus ledger import` once a phase's run is imported, even one with no rulings or minors.
+- Docs corrected where they described earlier behaviour; dead code and development-only tests removed.
+
+## 1.3.0 (2026-10-14)
+
+- **Phases tab:** a build's planned phases, kept in `.build/<build>/phases.json` and shown in the cockpit as a table of
+  phase number, name and description. The number comes from the order, so splitting or dropping a phase renumbers the
+  rest. The agent writes the list when ideation lays out several phases and keeps it current.
+- **Guidance in neutral words:** the Guidance pages and the command details say "the agent" and "the harness"
+  where they said Claude and Claude Code, and the glossary defines both, a first step towards running nexus from
+  other harnesses. The skills, reference pages and cockpit keep their wording for now.
+- Fixed: a Guidance link to a heading below the diagrams lands on the heading, and stays there until you scroll.
+
+## 1.2.0 (2026-10-14)
+
+- **Build records:** a build's final report is kept as its lasting record, `docs/governance/builds/<build>.md`
+  (class `build-record`, vault contract 3), linked from the hubs of the components it touched and coloured apart in
+  the Obsidian graph. Its archived specs, plans and audits stay hidden, one link away.
+- **Decisions of note:** only the decisions the final report lists reach `docs/governance/decisions.json`; approvals
+  stay in the build's record as one line.
+- **Hubs** gain a Builds section: the records naming the component and the two repo logs.
+- **The repo's permanent record is written only at decommission:** during a build the wall protects
+  `docs/governance/decisions.json`, `issues.json` and `builds/`, with no permit. At decommission, a build closes
+  the earlier builds' issues it fixed (`closedBy`) and supersedes the decisions it replaced (`supersededBy`), as
+  its final report lists.
+- **Every decommission asks you:** a build with no accepted guardrail gets an approve gate on its final report, where
+  apply used to refuse it. Sent back, it is asked again as `decommission-<build>-2`.
+- Fixed: an uncommitted `.build/.gitattributes` no longer blocks a decommission, and a declined decommission row no
+  longer opens its note.
+
+## 1.1.0 (2026-10-14)
+
+P2: the vault standard, `nexus init`, the Repo view and declared views, and, in its last phase:
+
+- **Decommission:** `/nexus:decommission <build>`, with `nexus decommission check` and `apply`. A finished build's
+  record moves into the repo's in one commit: accepted guardrails you mark become rules, decisions and open issues go
+  to `docs/governance/decisions.json` and `issues.json`, and its documents and final report go to
+  `docs/superpowers/archive/<build>/`. The build folder is committed as it stands first, then removed.
+- **The wall:** closes two gaps in 1.0.0: a copy into a walled folder (`cp x.answers.json .build/<build>/gates/`),
+  and a write that reaches a walled file after a `cd` or through a glob.
+- **Vault contract 2:** the `report` class, and `nexus docs upgrade` for older vaults (add-only).
+- **Reviews:** `nexus review open`, `apply` and `list`; Keep, Adjust and Remove on the Repo view's items, with a permit
+  per row during a build.
+- **Inventory:** Claude Code's project-instructions setting, and instruction files in subfolders.
+- **Cockpit:** the Decommission tab, a mark-list's document, and static rule files shown as repo files.
+
+## 1.0.0 (2026-10-06)
+
+The first official release, published from the nexus marketplace (`nexus@nexus`). It closes P1: the build cockpit,
+gates, planning through Superpowers, concept rounds, the wall and the Guidance tab, as tested in the 0.1.0 trials.
+
+- The per-prompt reminder points Claude at both the specs and plans folders in the plan stage.
+- The plugin ships its README and changelog.
+
+Next: P2 sets the standards a repo is set up with (`nexus init`) and the permanent navigation layer; P3 adds
+decommissioning a build into that layer.
+
+## 0.1.0 (trial, 2026-10-02 to 2026-10-06)
+
+Built and accepted through trial installs (`claude --plugin-dir`):
+
+- **Builds and phases:** `.build/<build>/` records, phases with their own branches, stages from planning to close-out.
+- **Gates:** approve, mark-list and concept-pick gates answered once in the cockpit; the five planning steps
+  (guardrails, scope, spec, plan, finish); permits for changes to standing rules.
+- **Planning:** `/nexus:plan` wires Superpowers' brainstorming, plan writing and execution to the build, and resumes a
+  phase from `nexus phase status`.
+- **Cockpit:** Gate, Plan, Logs, Concepts, Documents and Guidance sections, live, in light and dark themes.
+- **Concept rounds:** options shown as frozen pages, compared side by side or by swipe, with lineage across rounds.
+- **The wall:** a PreToolUse guard over Claude's writes and shell commands, with a dependency-free loader that stays
+  out of repos without a build in progress if the guard can't run.
+- **Health:** `nexus doctor guard`, `nexus doctor superpowers` and `nexus check`.

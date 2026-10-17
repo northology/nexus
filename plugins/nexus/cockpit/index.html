@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus</title>
+<script>
+  // Mirrors initialTheme in src/lib/prefs.ts so a remembered dark theme never flashes light.
+  try {
+    var t = null;
+    try { t = localStorage.getItem('nexus.theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+  <script type="module" crossorigin src="/assets/index-DCVPVO4S.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-EOeFg6Ri.css">
+</head>
+<body>
+<div id="root"></div>
+</body>
+</html>
