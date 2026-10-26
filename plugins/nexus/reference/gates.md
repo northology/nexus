@@ -1,11 +1,11 @@
 # Gates
 
-A gate is a review the user does in the cockpit. Claude opens it, the user answers it once, and Claude applies
+A gate is a review the user does in the cockpit. The agent opens it, the user answers it once, and the agent applies
 the answers.
 
 ```mermaid
 sequenceDiagram
-  participant C as Claude
+  participant C as Agent
   participant F as .build/<name>/gates/
   participant K as Cockpit
   participant U as User
@@ -114,7 +114,7 @@ contradict each other or an approved document.
 
 ## Permits
 
-An approve gate can carry a `permit`. Approving it lets Claude change that one protected file while the build is
+An approve gate can carry a `permit`. Approving it lets the agent change that one protected file while the build is
 active, for 30 minutes from the answer, until the gate is applied. At submission the server copies the permit
 (target and change) into the answers file, and the wall reads the target from there, so editing the request
 afterwards changes nothing. Make the change before running `nexus gate apply`: applying closes the permit. A review
@@ -146,10 +146,10 @@ one out. The user decides which become rules for the repo.
 
 A build with no accepted guardrail has no rows, and is still asked: its gate is an approve gate on the final report.
 Approving moves the build as the report says (its decisions of note and the earlier builds' entries it settles).
-Sending it back keeps the build; Claude revises the report and opens `decommission-<build>-2` (then `-3`), and apply
+Sending it back keeps the build; the agent revises the report and opens `decommission-<build>-2` (then `-3`), and apply
 reads the latest round.
 
-- **Accepted** makes it a rule: Claude writes `docs/governance/rules/<name>.md` (`tier: always`, or `scoped` with
+- **Accepted** makes it a rule: the agent writes `docs/governance/rules/<name>.md` (`tier: always`, or `scoped` with
   the paths a row note names).
 - **Declined** leaves it with the build. The final report says so, and its note box doesn't open unasked.
 - **Research** decides nothing yet: the final report records it as undecided, and nothing is written.
@@ -165,7 +165,7 @@ Only the user answers the gate, in the cockpit. A mark-list, once open or answer
 ## Review gates
 
 A review asks about items the Repo view lists: keep a memory, rule or instruction file, adjust it, or remove it.
-Claude opens one with `nexus review open <request.json>`. It lives in `.nexus/reviews/`, works with or without a
+The agent opens one with `nexus review open <request.json>`. It lives in `.nexus/reviews/`, works with or without a
 build, and isn't committed. Only the user answers it, in the cockpit.
 
 ```json
@@ -181,13 +181,13 @@ build, and isn't committed. Only the user answers it, in the cockpit.
   card and in the reader. They're stored as `accepted`, `research` and `declined`; Submit needs every row marked. A
   row whose item left the list after the review opened shows under "No longer listed" and can still be marked. Marks
   and notes lock while the answers are sent and once they are sent.
-- On your next prompt the hook tells Claude the review was answered, with or without a build.
-  Claude reads the answers file and makes each change (Adjust follows the row's note; Remove deletes the file), then
+- On your next prompt the hook tells the agent the review was answered, with or without a build.
+  The agent reads the answers file and makes each change (Adjust follows the row's note; Remove deletes the file), then
   runs `nexus review apply <name>`, which prints the counts and each Adjust or Remove row with its note, and marks
   the review read. Reviews log nothing.
   A review that can't be read is named in a notice on the Repo view, and the others still show.
 - During a build, each Adjust or Remove row is that file's permit for 30 minutes after the answer, until the review
-  is applied; a memory file's row also covers its folder's `MEMORY.md`. The wall refuses Claude's writes to
+  is applied; a memory file's row also covers its folder's `MEMORY.md`. The wall refuses the agent's writes to
   `.nexus/reviews/*.answers.json` while a build is active, as it does gate answers.
 
 ## Examples

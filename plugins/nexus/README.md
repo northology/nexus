@@ -1,9 +1,9 @@
 # nexus
 
-A cockpit for planned builds with Claude. nexus keeps a build's record in the repo, under `.build/<build>/`: the
+A cockpit for planned builds with an AI agent. nexus keeps a build's record in the repo, under `.build/<build>/`: the
 guardrails it holds to, its decisions, questions, issues and changes, the specs and plans it follows, and the concept
-rounds you picked from. You read that record and answer gates in the cockpit, a page in your browser, while Claude does
-the work. A wall keeps Claude from changing your standing rules or the record behind your back.
+rounds you picked from. You read that record and answer gates in the cockpit, a page in your browser, while the agent
+does the work. A wall keeps the agent from changing your standing rules or the record behind your back.
 
 How a build runs, every command and a glossary are in the cockpit's **Guidance** tab (the same pages are in
 `reference/guide/`). This file covers installing, setting up, running and releasing the plugin.
@@ -21,15 +21,16 @@ nexus is developed on Windows; macOS and Linux paths are handled too.
 
 ## Install
 
-nexus is published from the nexus marketplace, kept in this folder: `.claude-plugin/marketplace.json` lists nexus and,
-in time, the other tools under the nexus umbrella, each from `plugins/<name>/`, the committed copy of its latest
-release. It stays focused: tools in this repo outside the nexus umbrella are published from marketplaces of their own.
-The plugin's id is `nexus@nexus`.
+nexus is published from the nexus marketplace, the private GitHub repository `northology/nexus`. It holds each
+release under `plugins/<name>/`, for nexus and, in time, the other tools under the nexus umbrella. The plugin's id is
+`nexus@nexus`. Its README covers access to the private repository: git on your machine needs a stored GitHub
+credential (`gh auth login`, then `gh auth setup-git`) or an SSH key, and without an SSH key you set
+`CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1`.
 
 Enable it per repo (project scope), in the repos that build with nexus. In Claude Code, from the repo:
 
 ```text
-/plugin marketplace add <path to agent-infra>/artifacts
+/plugin marketplace add northology/nexus
 /plugin install nexus@nexus
 ```
 
@@ -39,13 +40,17 @@ the same thing in the repo's `.claude/settings.json`:
 ```json
 {
   "extraKnownMarketplaces": {
-    "nexus": { "source": { "source": "directory", "path": "<path to agent-infra>/artifacts" } }
+    "nexus": { "source": { "source": "github", "repo": "northology/nexus" } }
   },
   "enabledPlugins": { "nexus@nexus": true }
 }
 ```
 
-Restart Claude Code, then check it: `/plugin` lists nexus, and asking Claude to run `nexus doctor guard` reports that
+To develop nexus, register the source folder as the marketplace instead (`/plugin marketplace add <path to the
+source>/nexus`, or a `"directory"` source with that path): sessions then load each committed release from
+`plugins/nexus/` in place, after `/reload-plugins`.
+
+Restart Claude Code, then check it: `/plugin` lists nexus, and asking the agent to run `nexus doctor guard` reports that
 the guard bundle loads and the hook entry runs.
 
 To try a local build without installing it, copy `dist/nexus` somewhere the tests won't rebuild (this repo uses the
@@ -53,7 +58,7 @@ git-ignored `.trial/nexus`) and start `claude --plugin-dir <that folder>`.
 
 ### Running the CLI yourself
 
-Claude runs nexus as `node "${CLAUDE_PLUGIN_ROOT}/bin/nexus.mjs" <command>`. From a terminal, use the installed copy
+The agent runs nexus as `node "${CLAUDE_PLUGIN_ROOT}/bin/nexus.mjs" <command>`. From a terminal, use the installed copy
 under `~/.claude/plugins/cache/nexus/nexus/<version>/bin/nexus.mjs`, or a build's `dist/nexus/bin/nexus.mjs`. The
 Guidance tab's Commands page lists every command.
 
@@ -118,22 +123,22 @@ as they are, and nothing is pushed. See `reference/vault.md`.
 - **Superpowers:** after updating it, run `nexus doctor superpowers`. A missing anchor names the nexus behaviour it
   breaks; `reference/superpowers.md` says how the two connect.
 
-If an upgrade leaves the guard unable to run, the wall refuses Claude's writes in repos with a build in progress and
+If an upgrade leaves the guard unable to run, the wall refuses the agent's writes in repos with a build in progress and
 stays out of the way everywhere else, so finished and unrelated repos keep working. `nexus doctor guard` says why.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| Claude says a write was refused by the wall | the file is protected while a build is active | for a standing rule (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules, settings, memory, config, `docs/_meta/`, your `protect` entries), ask for the change: Claude opens a gate with a permit, and has 30 minutes after you approve. The build's record (answers, `build.json`, `plan.json`, opened concept pages, `docs/superpowers/`), a review's answers and the repo's permanent record (`docs/governance/decisions.json`, `issues.json`, `builds/`, written at decommission) never take a permit; a build's gate answers stay walled until decommission removes it |
+| The agent says a write was refused by the wall | the file is protected while a build is active | for a standing rule (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules, settings, memory, config, `docs/_meta/`, your `protect` entries), ask for the change: the agent opens a gate with a permit, and has 30 minutes after you approve. The build's record (answers, `build.json`, `plan.json`, opened concept pages, `docs/superpowers/`), a review's answers and the repo's permanent record (`docs/governance/decisions.json`, `issues.json`, `builds/`, written at decommission) never take a permit; a build's gate answers stay walled until decommission removes it |
 | Writes refused with "the guard couldn't run" | a broken or half-updated plugin | run `nexus doctor guard`; reinstall or roll back the plugin |
 | The cockpit says it can't reach the server | `nexus serve` stopped | start it again; the page reconnects by itself |
 | The cockpit shows a problems banner | a build file doesn't match its format | `nexus check` names each file and problem |
 | A finished build still holds the wall up | its phase reached close-out without an approved finish gate | open and approve `finish-<phase>` (`/nexus:plan` step 5), then `nexus stage close-out` |
 | Specs or plans are refused under `docs/superpowers/` | Superpowers' default location is walled during a build | they belong in `.build/<build>/documents/`; if this keeps happening, run `nexus doctor superpowers` |
-| `/nexus:plan` doesn't pick a build back up | the working tree isn't clean, or another build is active | commit or stash, then run it again; Claude asks before touching another build |
+| `/nexus:plan` doesn't pick a build back up | the working tree isn't clean, or another build is active | commit or stash, then run it again; the agent asks before touching another build |
 
-The wall binds Claude only: you can always change any file yourself, outside Claude Code.
+The wall binds the agent only: you can always change any file yourself, outside the harness.
 
 ## Development
 
@@ -146,7 +151,7 @@ The wall binds Claude only: you can always change any file yourself, outside Cla
 | `scripts/` | the CLI, the command table, the hook loader and the doc generators |
 | `skills/` | the five skills: `nexus`, `/nexus:plan`, `/nexus:decommission`, `/nexus:init` and `grill-me` |
 | `standard/` | the docs vault standard `nexus init` and `docs upgrade` copy into a repo: classes, components, tags, contract |
-| `reference/` | the reference pages Claude reads, and `guide/`, the Guidance tab's pages |
+| `reference/` | the reference pages the agent reads, and `guide/`, the Guidance tab's pages |
 | `schemas/` | JSON Schemas for every build file |
 | `design/` | dated design specs and plans, the history of each change |
 | `tests/` | Vitest units and Playwright end-to-end tests, with example builds |
@@ -172,7 +177,11 @@ when the CLI handles a command the table lacks. Visual baselines are updated in 
 3. `pnpm build`, then `node dist/nexus/bin/nexus.mjs doctor guard` and `doctor superpowers`.
 4. Replace `plugins/nexus/` with `dist/nexus/`, and commit `plugins/nexus/`, `plugin.json` and `CHANGELOG.md`
    together.
-5. Users update from `/plugin`; the new version number is what makes the update visible.
+5. Publish to `northology/nexus`, in a clone of it beside this repo: replace its `plugins/nexus/` with this release
+   folder, copy `.claude-plugin/marketplace.json` and `CHANGELOG.md` over, and run `claude plugin validate .`. Then
+   commit `nexus <version>`, tag `nexus--v<version>`, and push the branch and the tag. That repo's README, LICENSE
+   and CLAUDE.md are its own: update its Known issues when a release fixes one.
+6. Users update from `/plugin`; the new version number is what makes the update visible.
 
 The build copies only `plugin.json` from `.claude-plugin/`, so the marketplace's own manifest never travels into the
 plugin. The marketplace manifest, `.claude-plugin/marketplace.json`, was written with the first release (1.0.0); a
@@ -183,6 +192,6 @@ later tool under the nexus umbrella joins it as another entry in `plugins`:
   "name": "nexus",
   "owner": { "name": "Brent Colman" },
   "metadata": { "description": "nexus and the tools under its umbrella." },
-  "plugins": [{ "name": "nexus", "source": "./plugins/nexus", "description": "A cockpit for planned builds with Claude." }]
+  "plugins": [{ "name": "nexus", "source": "./plugins/nexus", "description": "A cockpit for planned builds with an AI agent." }]
 }
 ```

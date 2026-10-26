@@ -6921,7 +6921,7 @@ var log_entry_schema_default = {
     quote: { type: "string", description: "Optional words from the source." },
     note: { type: "string", description: "Optional short note." },
     commit: { type: "string", description: "Optional commit hash, mainly for the change log." },
-    raisedBy: { enum: ["user", "claude", "agent"], description: "Who raised it: the user, Claude, or an agent (a subagent, advisor or workflow). Required for guardrails." },
+    raisedBy: { enum: ["user", "claude", "agent"], description: "Who raised it: the user, the agent running the build, or a helper agent (a subagent, advisor or workflow). Required for guardrails." },
     task: { type: "string", pattern: "^t-[0-9a-f]{8}$", description: "The plan task this entry came from, set by `nexus ledger import`." },
     topic: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "The concept topic a live-mode refinement belongs to; Concepts \u203A Chosen lists it." },
     time: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When it was recorded." }
@@ -7086,7 +7086,7 @@ var guardrails_schema_default = {
 var gate_request_schema_default = {
   $id: "urn:nexus:schema:gate-request",
   title: "Gate request",
-  description: "Written by Claude. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
+  description: "Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
   type: "object",
   required: ["name", "type", "title", "why", "opened"],
   additionalProperties: false,
@@ -7162,7 +7162,7 @@ var gate_request_schema_default = {
       type: "object",
       required: ["target", "change"],
       additionalProperties: false,
-      description: "Approve gates only. Approving lets Claude change one protected file for 30 minutes, until the gate is applied.",
+      description: "Approve gates only. Approving lets the agent change one protected file for 30 minutes, until the gate is applied.",
       properties: {
         target: { type: "string", minLength: 1, description: "The protected file, relative to the repo root or absolute, e.g. CLAUDE.md." },
         change: { type: "string", minLength: 1, description: "One sentence on the change, shown above the approve button." }

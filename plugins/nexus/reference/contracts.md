@@ -8,7 +8,7 @@ so edit the schemas, not the tables.
 
 - The cockpit writes only `gates/<gate>.answers.json`, once per gate, and `.nexus/reviews/<name>.answers.json`,
   once per review.
-- Claude writes everything else, using the `nexus` command where one exists.
+- The agent writes everything else, using the `nexus` command where one exists.
 - After editing any JSON by hand, run `nexus check`.
 
 ## Folder
@@ -22,7 +22,7 @@ so edit the schemas, not the tables.
 ├── gates/       <gate>.json and <gate>.answers.json
 ├── concepts/    concept HTML pages for concept-pick gates
 ├── documents/   plans/, specs/, audits/, reports/ (markdown)
-├── notes/       the user's notes and Claude's working prose (markdown)
+├── notes/       the user's notes and the agent's working prose (markdown)
 └── files/       scratch and iterative build files
 ```
 
@@ -91,7 +91,7 @@ Each log file is `{ "entries": [ ... ] }`, and every entry has these fields:
 | `quote` | string | no | Optional words from the source. |
 | `note` | string | no | Optional short note. |
 | `commit` | string | no | Optional commit hash, mainly for the change log. |
-| `raisedBy` | `user` / `claude` / `agent` | no | Who raised it: the user, Claude, or an agent (a subagent, advisor or workflow). Required for guardrails. |
+| `raisedBy` | `user` / `claude` / `agent` | no | Who raised it: the user, the agent running the build, or a helper agent (a subagent, advisor or workflow). Required for guardrails. |
 | `task` | string | no | The plan task this entry came from, set by `nexus ledger import`. |
 | `topic` | readable name | no | The concept topic a live-mode refinement belongs to; Concepts › Chosen lists it. |
 | `time` | time | yes | When it was recorded. |
@@ -108,9 +108,9 @@ Statuses per log, for a build's own record. A docs vault's repo-level statuses a
 
 Guardrails also require `raisedBy`. Whether one is accepted or declined is never stored: it comes from the answers of gates with `"log": "guardrails"` (see gates.md).
 
-## gates/<gate>.json (written by Claude)
+## gates/<gate>.json (written by the agent)
 
-Written by Claude. mark-list and review need items, concept-pick needs options (2+), approve has neither.
+Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -126,7 +126,7 @@ Written by Claude. mark-list and review need items, concept-pick needs options (
 | `options` | list of object (fields below) | no | concept-pick choices. |
 | `document` | string | no | Optional Markdown document the review is about: shown beside an approve gate, or above a mark-list's rows. A decommission gate's document is the draft final report, in documents/reports/. |
 | `log` | `guardrails` | no | Set on mark-list gates that decide guardrails. Their marks stay in the answers file and decide each guardrail's state; applying them changes no log. |
-| `permit` | object (fields below) | no | Approve gates only. Approving lets Claude change one protected file for 30 minutes, until the gate is applied. |
+| `permit` | object (fields below) | no | Approve gates only. Approving lets the agent change one protected file for 30 minutes, until the gate is applied. |
 
 Each item (mark-list, review):
 

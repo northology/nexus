@@ -25,7 +25,7 @@ Documents in `documents/` and `notes/` are read in the cockpit, beside the work.
 | `documents/plans/` | plans and task breakdowns |
 | `documents/audits/` | reviews of finished pieces |
 | `documents/reports/` | progress and close-out reports |
-| `notes/` | the user's steering notes and Claude's working notes |
+| `notes/` | the user's steering notes and the agent's working notes |
 
 ## Diagram example
 

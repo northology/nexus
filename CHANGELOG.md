@@ -2,6 +2,21 @@
 
 nexus follows semantic versioning. In the source repo, the design behind each change is in `design/`, by date.
 
+## 1.3.2 (2026-10-20)
+
+Superpowers 7.0.0 support beside 6.4.1, and wording that fits whichever harness runs nexus.
+
+- **Superpowers:** nexus works with Superpowers 6.4.1 and 7.0.0. An anchor in `reference/superpowers.md` can list
+  each version's wording, and `nexus doctor superpowers` says which one it found (`ok ... (7.0.0)`); both versions
+  pass all 18 anchors. `/nexus:plan` treats brainstorming's visual-companion offer as made and declined on either
+  version, opening a concept-pick round only for a real choice of two or more designs. When 7.0.0's builder check
+  reads the spec, its questions for the user are asked in chat and logged, and the answers and the agent's own calls
+  are listed in the spec's Decisions to confirm section, which the spec gate confirms.
+- **Wording:** the cockpit, CLI, hooks and docs say "the agent" for the one doing the work and "the harness" for the
+  tool running nexus. "Claude Code" stays where the text is about Claude Code itself: the plugin install, the Repo
+  view's notes on what Claude Code loads, and its hooks. Text that assumed a terminal now says "on your next
+  message". The cockpit shows who raised a guardrail as you, the agent or a helper agent; stored values don't change.
+
 ## 1.3.1 (2026-10-15)
 
 Fixes from a pre-production inspection of 1.3.0.

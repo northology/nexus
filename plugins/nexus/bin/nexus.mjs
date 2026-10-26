@@ -14475,7 +14475,7 @@ var log_entry_schema_default = {
     quote: { type: "string", description: "Optional words from the source." },
     note: { type: "string", description: "Optional short note." },
     commit: { type: "string", description: "Optional commit hash, mainly for the change log." },
-    raisedBy: { enum: ["user", "claude", "agent"], description: "Who raised it: the user, Claude, or an agent (a subagent, advisor or workflow). Required for guardrails." },
+    raisedBy: { enum: ["user", "claude", "agent"], description: "Who raised it: the user, the agent running the build, or a helper agent (a subagent, advisor or workflow). Required for guardrails." },
     task: { type: "string", pattern: "^t-[0-9a-f]{8}$", description: "The plan task this entry came from, set by `nexus ledger import`." },
     topic: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "The concept topic a live-mode refinement belongs to; Concepts \u203A Chosen lists it." },
     time: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When it was recorded." }
@@ -14640,7 +14640,7 @@ var guardrails_schema_default = {
 var gate_request_schema_default = {
   $id: "urn:nexus:schema:gate-request",
   title: "Gate request",
-  description: "Written by Claude. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
+  description: "Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
   type: "object",
   required: ["name", "type", "title", "why", "opened"],
   additionalProperties: false,
@@ -14716,7 +14716,7 @@ var gate_request_schema_default = {
       type: "object",
       required: ["target", "change"],
       additionalProperties: false,
-      description: "Approve gates only. Approving lets Claude change one protected file for 30 minutes, until the gate is applied.",
+      description: "Approve gates only. Approving lets the agent change one protected file for 30 minutes, until the gate is applied.",
       properties: {
         target: { type: "string", minLength: 1, description: "The protected file, relative to the repo root or absolute, e.g. CLAUDE.md." },
         change: { type: "string", minLength: 1, description: "One sentence on the change, shown above the approve button." }
@@ -17586,6 +17586,21 @@ function applyDecommission(root, build, opts) {
 // core/doctor.ts
 import { existsSync as existsSync21, readdirSync as readdirSync15, readFileSync as readFileSync14 } from "node:fs";
 import { join as join22 } from "node:path";
+function anchorTexts(a) {
+  return typeof a.text === "string" ? [{ version: "", text: a.text }] : a.text;
+}
+function alternativesProblem(text) {
+  if (!Array.isArray(text)) return "text must be a string or a list of { version, text }";
+  if (text.length === 0) return "its list of wordings is empty";
+  const seen = /* @__PURE__ */ new Set();
+  for (const x of text) {
+    const o = x;
+    if (typeof o.version !== "string" || typeof o.text !== "string") return "each wording needs version and text";
+    if (seen.has(o.version)) return `version ${o.version} is listed twice`;
+    seen.add(o.version);
+  }
+  return null;
+}
 var START = "<!-- anchors:start -->";
 var END = "<!-- anchors:end -->";
 function anchorsFrom(doc) {
@@ -17597,7 +17612,10 @@ function anchorsFrom(doc) {
   if (!Array.isArray(data)) throw new Error("The anchors block must be a JSON array");
   return data.map((x) => {
     const o = x;
-    if (typeof o.file !== "string" || typeof o.text !== "string" || typeof o.breaks !== "string") throw new Error("Each anchor needs file, text and breaks");
+    if (typeof o.file !== "string" || o.text === void 0 || typeof o.breaks !== "string") throw new Error("Each anchor needs file, text and breaks");
+    if (typeof o.text === "string") return { file: o.file, text: o.text, breaks: o.breaks };
+    const problem = alternativesProblem(o.text);
+    if (problem) throw new Error(`Anchor in ${o.file}: ${problem}`);
     return { file: o.file, text: o.text, breaks: o.breaks };
   });
 }
@@ -17635,8 +17653,9 @@ function findSuperpowers(home) {
 function checkAnchors(dir, anchors) {
   return anchors.map((anchor) => {
     const file = join22(dir, anchor.file);
-    const ok = existsSync21(file) && readFileSync14(file, "utf8").replace(/\r\n/g, "\n").includes(anchor.text);
-    return { anchor, ok };
+    const body = existsSync21(file) ? readFileSync14(file, "utf8").replace(/\r\n/g, "\n") : null;
+    const matched = body === null ? null : anchorTexts(anchor).find((t) => body.includes(t.text)) ?? null;
+    return { anchor, ok: matched !== null, matched };
   });
 }
 
@@ -19437,12 +19456,12 @@ var DOT_CLAUDE = join30(".claude", "CLAUDE.md");
 var CLAUDE_FILES2 = ["CLAUDE.md", "CLAUDE.local.md", DOT_CLAUDE];
 var LEADS_OUT = "a link leads out of the repo; not walked";
 var SUBFOLDER_NOTES = {
-  claude: (folder) => `loads when Claude reads, writes or edits a file in ${folder}/`,
-  rules: (folder) => `loads on demand when Claude works in ${folder}/ (Claude Code's docs don't name the trigger)`,
-  scoped: "loads when Claude reads a matching file",
+  claude: (folder) => `loads when Claude Code reads, writes or edits a file in ${folder}/`,
+  rules: (folder) => `loads on demand when Claude Code works in ${folder}/ (Claude Code's docs don't name the trigger)`,
+  scoped: "loads when Claude Code reads a matching file",
   dotClaude: "Claude Code's docs don't say whether this loads",
   agentsShadowed: (folder) => `Claude Code doesn't load it: ${folder}/ has a CLAUDE.md`,
-  agentsBoth: (folder) => `loads when Claude works in ${folder}/`
+  agentsBoth: (folder) => `loads when Claude Code works in ${folder}/`
 };
 var NOT_SKIPPED = "so nothing below the repo is skipped for being ignored";
 var LIST_BUFFER = 64 * 1024 * 1024;
@@ -22234,9 +22253,10 @@ async function run2(p, o, io) {
     const anchors = readAnchors(fileURLToPath(new URL("../reference/superpowers.md", import.meta.url)));
     const results = checkAnchors(dir, anchors);
     io.out(`Superpowers at ${dir}`);
+    const wording = (t) => `"${t.text}"${t.version ? ` (${t.version})` : ""}`;
     for (const r of results) {
-      if (r.ok) io.out(`ok    ${r.anchor.file}: "${r.anchor.text}"`);
-      else io.err(`FAIL  ${r.anchor.file}: "${r.anchor.text}". ${r.anchor.breaks}`);
+      if (r.matched) io.out(`ok    ${r.anchor.file}: ${wording(r.matched)}`);
+      else io.err(`FAIL  ${r.anchor.file}: ${anchorTexts(r.anchor).map(wording).join(" or ")}. ${r.anchor.breaks}`);
     }
     const failed = results.filter((r) => !r.ok).length;
     io.out(failed ? `${failed} of ${results.length} anchors are missing. Read reference/superpowers.md before relying on /nexus:plan.` : `All ${results.length} anchors found.`);

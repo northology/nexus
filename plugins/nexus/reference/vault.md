@@ -93,7 +93,7 @@ so records stand apart from current-state notes in Obsidian's graph. Its specs, 
 the archive, which Obsidian and agent search pass over, and the record links each one.
 
 Only decisions of note reach the decision log: those that affect future development, integration or systems, which
-Claude lists in the draft's `decisions:`. Approvals (spec, plan, finish, permits) stay in the record as one line, and
+the agent lists in the draft's `decisions:`. Approvals (spec, plan, finish, permits) stay in the record as one line, and
 every other decision stays in its Decisions section.
 
 The two logs are one record each for the whole repo, kept as data so they can be searched and queried. Each is
@@ -110,7 +110,7 @@ walled.
   applied, the vault is one this nexus supports, it runs from the root of a git repository and the tree is clean
   outside the build folder, git ignores no file inside it, and git doesn't ignore `.claude/rules/nexus/`. It prints
   the build's `base` and `final` commits.
-- Claude drafts the final report in the build (with `decisions:` and, where the repo lists them, `components:`),
+- The agent drafts the final report in the build (with `decisions:` and, where the repo lists them, `components:`),
   opens the gate, then writes a rule note for each accepted row and the notes for what the build changed (thing
   notes and change entries).
 - `nexus decommission apply <build>` first commits the build folder as it stands (`Record <build> before

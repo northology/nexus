@@ -142,11 +142,10 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 | Claude says a write was refused by the wall | the file is protected while a build is active. For a standing rule, ask for the change and approve the gate; the build's record changes only through nexus |
 | Writes refused with "the guard couldn't run" | run `nexus doctor guard`, then reinstall the plugin |
 | The cockpit can't reach the server | ask Claude to start it again (`nexus serve --open`); the page reconnects by itself |
-| Specs or plans refused under `docs/superpowers/` | they belong in the build's `documents/`; run `nexus doctor superpowers` (see [Known issues](#known-issues)) |
+| Specs or plans refused under `docs/superpowers/` | they belong in the build's `documents/`; run `nexus doctor superpowers` |
 
 The plugin's own [README](plugins/nexus/README.md) has the full troubleshooting table and the optional
-`.nexus/config.json` settings. In 1.3.1 its Install section describes installing from a local folder; the steps
-above replace it.
+`.nexus/config.json` settings.
 
 ## Uninstall
 
@@ -161,11 +160,9 @@ Uninstalling leaves your repos' `.build/` and `docs/` folders as they are.
 
 ## Known issues
 
-- **Superpowers 7.0.0** rewrote two passages of its brainstorming skill that nexus 1.3.1 relies on, and
-  `nexus doctor superpowers` reports them missing. Until a nexus release catches up, `/nexus:plan` may lose two
-  overrides. Specs may head for `docs/superpowers/specs/`, where the wall refuses them, and the visual companion may
-  offer choices outside the cockpit. If that happens, tell Claude to keep specs in the build's `documents/specs/` and
-  to put choices to you as cockpit gates.
+- **Superpowers 7.0.0 can offer to skip its questions.** Its brainstorming skill opens by offering to skip straight to
+  the work, and sizes small requests as "just do it". Under `/nexus:plan`, taking that offer can skip the scope and
+  spec gates. Until a nexus release adds an override, answer the questions, or tell Claude to keep the gates.
 
 ## Feedback
 

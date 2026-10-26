@@ -91,13 +91,19 @@ Invoke `superpowers:brainstorming` with these arguments, then the user's request
 >   round's), and open a concept-pick gate whose fields follow
 >   `${CLAUDE_PLUGIN_ROOT}/reference/gates.md` ("Rounds and topics"), with the `topic` and each option's
 >   `"source": "superpowers"`. Stop until it's answered, then run `nexus gate apply` and
->   follow the `Next:` line it prints. Treat brainstorming's companion step as done; don't mention it.
+>   follow the `Next:` line it prints. Treat brainstorming's companion offer as already made and declined, wherever
+>   it would come up (a playback chunk, a moment showing would help), and don't mention it: open a concept-pick
+>   round only for a real choice of two or more designs, one round per topic, and describe a single design in text.
 > - When the work splits into more than one phase, write them in order to `.build/<build>/phases.json`
 >   (`{ "phases": [{ "name": "<phase>", "description": "<what it delivers>" }] }`), and update it whenever a
 >   gate adds, splits, reorders or drops one. It is the one place the list is kept.
 > - Before writing the spec, open the scope gate (G2, `scope-<phase>`) and wait for it.
 > - Write the spec to `.build/<build>/documents/specs/<phase>/`, then open the spec gate (G3, `spec-<phase>`) with
 >   the spec attached.
+> - If brainstorming runs a builder check, ask the user's questions in chat as it says, and log each answer with
+>   `nexus log add decisions`. List those answers and your own calls in a "Decisions to confirm" section of the spec,
+>   log each of your calls as a decision with `--note "agent's call"`, and open the spec gate with the spec attached:
+>   approving it confirms the section. The check runs once per spec, before the first spec gate.
 
 **G2, the scope gate** (`scope-<phase>`, `"step": "scope"`): a mark-list of the major pieces of the design;
 applying it logs them. Before opening it, check the pieces against each other, the accepted guardrails,

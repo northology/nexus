@@ -98,7 +98,7 @@ Each item has a record: `recorded` (a vault note), `generated` (a file nexus wro
 guardrail) or `outside` (anything else, such as a `CLAUDE.md`, a hand-written rules file or a memory). Search and the
 record toggles filter the list. Pick an item and the reader opens beside the list: where it lives, when it loads,
 whether it's recorded, then its text. An HTML comment in a standing-rule file (the reader, and the static rules under
-Build › Guardrails) shows dimmed with a `comment` label, since it may still reach Claude; in a document it is hidden.
+Build › Guardrails) shows dimmed with a `comment` label, since it may still reach the agent; in a document it is hidden.
 An item or view removed while it's open says it is no longer here. No section
 shows an error for what a repo hasn't set up. With no `docs/` vault, Overview, Decisions, Rules, Issues and Views say
 to run `nexus init`, since views are notes in the vault; a vault with no declared views says how to declare one; an
@@ -135,8 +135,8 @@ The subfolder walk doesn't descend into `.git`, `node_modules`, `.build`, `.clau
 read from the folder itself, and a git-ignored `CLAUDE.local.md` is still listed. It stops at 20,000 folders and names
 that in the problems, so instruction files deeper than that aren't listed.
 
-It doesn't apply `claudeMdExcludes` either: an excluded file still shows. For what one session actually loaded, Claude
-Code's `/context` and `/memory` are the ground truth.
+It doesn't apply `claudeMdExcludes` either: an excluded file still shows. For what one session actually loaded,
+Claude Code's `/context` and `/memory` are the ground truth.
 
 Repo routes:
 
