@@ -125,9 +125,11 @@ without nexus don't pay for the wall. Shell commands always go on to the guard, 
 
 The guard works out every file the write or command would change, and refuses it when one is protected and its build
 is active. Protected means your standing rules (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`,
-`.claude/rules/`, memory, `.nexus/config.json` and any files that config adds, and the docs vault registry
-`docs/_meta/`) and the build's record: the gate answers, `build.json`, `plan.json`, concept pages whose round has
-opened, and `docs/superpowers/`, so specs and plans land in the build. A review's answers
+`.claude/rules/`, memory, `.nexus/config.json` and any files that config adds, the docs vault registry `docs/_meta/`,
+and the rule files Codex and Antigravity load: `AGENTS.override.md`, `GEMINI.md`, `.agents/rules/`,
+`.agents/hooks.json`, `.codex/config.toml` and their global copies) and the build's record: the gate answers,
+`build.json`, `plan.json`,
+concept pages whose round has opened, and `docs/superpowers/`, so specs and plans land in the build. A review's answers
 (`.nexus/reviews/*.answers.json`) are protected the same way, and so is the repo's permanent record that decommission
 writes: `docs/governance/decisions.json`, `issues.json` and `builds/`. A build's gate answers stay protected after its
 last phase closes, until decommission removes its folder, so the decommission gate is answered only in the cockpit too.

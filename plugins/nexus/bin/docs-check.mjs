@@ -14213,7 +14213,7 @@ var require_ajv = __commonJS({
 // scripts/docs-check.ts
 import { parseArgs } from "node:util";
 import { existsSync as existsSync5 } from "node:fs";
-import { isAbsolute, join as join7, relative as relative4, resolve as resolve5 } from "node:path";
+import { isAbsolute as isAbsolute2, join as join8, relative as relative4, resolve as resolve5 } from "node:path";
 
 // core/vault/check.ts
 import { readdirSync as readdirSync2, readFileSync as readFileSync2 } from "node:fs";
@@ -15739,6 +15739,153 @@ function runDocsHook(raw2, win = process.platform === "win32") {
   return JSON.stringify(reply);
 }
 
+// core/harness.ts
+var HARNESSES = ["claude-code", "codex", "antigravity"];
+function currentHarness() {
+  const built = typeof __NEXUS_HARNESS__ === "string" ? __NEXUS_HARNESS__ : void 0;
+  return HARNESSES.includes(built ?? "") ? built : "claude-code";
+}
+
+// hooks/adapters/antigravity.ts
+var record = (v) => typeof v === "object" && v !== null ? v : {};
+var WRITE_TOOLS = {
+  write_file: "Write",
+  write_to_file: "Write",
+  edit_file: "Edit",
+  replace_file_content: "Edit",
+  multi_replace_file_content: "Edit"
+};
+function workspace(raw2) {
+  const paths = raw2["workspacePaths"];
+  return Array.isArray(paths) && typeof paths[0] === "string" ? paths[0] : void 0;
+}
+function firstOfPrompt(raw2) {
+  return record(raw2)["invocationNum"] === 0;
+}
+function denial(reason) {
+  return JSON.stringify({ decision: "deny", reason });
+}
+var antigravityAdapter = {
+  harness: "antigravity",
+  toGuardInputs(raw2) {
+    const o = record(raw2);
+    const call = record(o["toolCall"]);
+    const name = call["name"];
+    const args = record(call["args"]);
+    const cwd = workspace(o);
+    if (typeof name !== "string") return [];
+    const write = WRITE_TOOLS[name];
+    if (write) {
+      const path = args["Path"];
+      return typeof path === "string" && path ? [{ cwd, tool_name: write, tool_input: { file_path: path } }] : [];
+    }
+    if (name === "run_command") {
+      const command = args["CommandLine"];
+      const shell = process.platform === "win32" ? "PowerShell" : "Bash";
+      return typeof command === "string" && command ? [{ cwd, tool_name: shell, tool_input: { command } }] : [];
+    }
+    return [];
+  },
+  toGuardOutput(guardOutput) {
+    if (!guardOutput) return JSON.stringify({ decision: "allow" });
+    let reason = guardOutput;
+    try {
+      const r = record(record(JSON.parse(guardOutput))["hookSpecificOutput"])["permissionDecisionReason"];
+      if (typeof r === "string") reason = r;
+    } catch {
+    }
+    return denial(reason);
+  },
+  // Antigravity may ignore a non-zero exit, so a refusal is always a deny on stdout with exit 0.
+  refusal: (message2) => ({ code: 0, stdout: denial(message2.trim()), stderr: "" }),
+  toHookInput: (raw2) => firstOfPrompt(raw2) ? { cwd: workspace(record(raw2)) } : null,
+  toHookOutput: (text) => text ? JSON.stringify({ injectSteps: [{ userMessage: text }] }) : "{}",
+  // PostToolUse returns only {}, so nothing a docs check says could reach the agent.
+  toDocsInputs: () => []
+};
+
+// hooks/adapters/claude-code.ts
+function claudeDeny(reason) {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+}
+var claudeCodeAdapter = {
+  harness: "claude-code",
+  toGuardInputs: (raw2) => [raw2],
+  // The guard already writes Claude Code's form: passed through untouched.
+  toGuardOutput: (guardOutput) => guardOutput,
+  // Exit 2 with the reason on stderr: Claude Code treats it as a block.
+  refusal: (message2) => ({ code: 2, stdout: "", stderr: message2 }),
+  toHookInput: (raw2) => typeof raw2 === "object" && raw2 !== null ? raw2 : {},
+  toHookOutput: (text) => text,
+  toDocsInputs: (raw2) => [raw2]
+};
+
+// hooks/adapters/codex.ts
+import { isAbsolute, join as join7 } from "node:path";
+var record2 = (v) => typeof v === "object" && v !== null ? v : {};
+var HEADER = /^\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*$/;
+function patchFiles(patch) {
+  const out = [];
+  for (const line2 of patch.split(/\r?\n/)) {
+    const m = HEADER.exec(line2);
+    if (m?.[1] && m[2]) out.push({ path: m[2], tool: m[1] === "Add File" ? "Write" : "Edit" });
+  }
+  return out;
+}
+var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "shell", "exec_command", "local_shell", "container.exec"]);
+function commandOf(input) {
+  const c = input["command"] ?? input["cmd"];
+  if (typeof c === "string") return c || null;
+  if (Array.isArray(c) && c.every((x) => typeof x === "string")) return c.at(-1) || null;
+  return null;
+}
+function guardInputs(raw2) {
+  const o = record2(raw2);
+  const name = o["tool_name"];
+  const input = record2(o["tool_input"]);
+  const cwd = typeof o["cwd"] === "string" ? o["cwd"] : void 0;
+  if (name === "apply_patch") {
+    const patch = input["command"] ?? input["patch"] ?? input["input"];
+    if (typeof patch !== "string") return [];
+    return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute(f.path) ? join7(cwd, f.path) : f.path } }));
+  }
+  if (typeof name === "string" && SHELL_TOOLS.has(name)) {
+    const command = commandOf(input);
+    const shell = process.platform === "win32" ? "PowerShell" : "Bash";
+    return command ? [{ cwd, tool_name: shell, tool_input: { command } }] : [];
+  }
+  return [];
+}
+var codexAdapter = {
+  harness: "codex",
+  toGuardInputs: guardInputs,
+  // Codex reads Claude Code's PreToolUse deny form as it is.
+  toGuardOutput: (guardOutput) => guardOutput,
+  // On codex-cli 0.162.0 a hook that exits 1 or 2, times out or prints non-JSON lets the call through (the Codex spike):
+  // only a deny on stdout blocks, so a refusal is always one, with exit 0.
+  refusal: (message2) => ({ code: 0, stdout: claudeDeny(message2.trim()), stderr: "" }),
+  toHookInput: (raw2) => ({ cwd: record2(raw2)["cwd"] }),
+  // UserPromptSubmit's plain stdout becomes context, as in Claude Code.
+  toHookOutput: (text) => text,
+  toDocsInputs(raw2) {
+    let parsed;
+    try {
+      parsed = JSON.parse(raw2);
+    } catch {
+      return [];
+    }
+    return guardInputs(parsed).filter((i) => i.tool_name === "Write" || i.tool_name === "Edit").map((i) => JSON.stringify(i));
+  }
+};
+
+// hooks/adapters/index.ts
+var ADAPTERS = { "claude-code": claudeCodeAdapter, codex: codexAdapter, antigravity: antigravityAdapter };
+function adapterFor(h) {
+  const a = ADAPTERS[h];
+  if (!a) throw new Error(`nexus has no hook adapter for ${h}`);
+  return a;
+}
+
 // scripts/docs-check.ts
 var DOCS_CHECK_USAGE = "Usage: node docs-check.mjs [root] [--file <path>] [--stale] [--json]   |   node docs-check.mjs --hook";
 var OPTIONS = { file: { type: "string" }, stale: { type: "boolean" }, json: { type: "boolean" }, hook: { type: "boolean" } };
@@ -15755,7 +15902,8 @@ ${DOCS_CHECK_USAGE}`);
   const { values, positionals } = parsed;
   if (values.hook) {
     try {
-      const reply = runDocsHook(await io.readStdin());
+      const replies = adapterFor(currentHarness()).toDocsInputs(await io.readStdin()).map((raw2) => runDocsHook(raw2));
+      const reply = replies.find((r) => r) ?? "";
       if (reply) io.out(reply);
     } catch (e) {
       io.err(`nexus docs-check hook: ${e.message.split("\n")[0] ?? ""}`);
@@ -15768,9 +15916,9 @@ ${DOCS_CHECK_USAGE}`);
   if (values.file !== void 0) {
     const fromCwd = resolve5(io.cwd, values.file);
     const file = given && !existsSync5(fromCwd) ? resolve5(root, values.file) : fromCwd;
-    const inDocs = relative4(join7(root, "docs"), file);
-    if (!existsSync5(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute(inDocs)) {
-      io.err(`nexus docs check: --file ${values.file} isn't a note in ${join7(root, "docs")}`);
+    const inDocs = relative4(join8(root, "docs"), file);
+    if (!existsSync5(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute2(inDocs)) {
+      io.err(`nexus docs check: --file ${values.file} isn't a note in ${join8(root, "docs")}`);
       return 2;
     }
     opts.file = file;

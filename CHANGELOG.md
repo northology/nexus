@@ -2,6 +2,36 @@
 
 nexus follows semantic versioning. In the source repo, the design behind each change is in `design/`, by date.
 
+## 1.4.0 (2026-11-02)
+
+nexus in Codex and Antigravity, beside Claude Code: three packages from one source, each proven in a live session
+(codex-cli 0.162.0, agy 1.4.12). The README's Harnesses section says how to install each and how far the wall holds.
+
+- **Packages:** `pnpm build` makes `dist/nexus/` (Claude Code, as before), `dist/nexus-codex/` and
+  `dist/nexus-antigravity/`, all named `nexus` at the same version. Codex installs the Codex package from
+  `.agents/plugins/marketplace.json` and starts the skills as `$nexus:plan`, `$nexus:init` and `$nexus:decommission`;
+  its user-only skills are marked in `agents/openai.yaml`. Antigravity installs `plugins/nexus-antigravity/` with
+  `agy plugin install`, and nexus's status reaches the agent once per prompt. Skills find the CLI by a path relative to
+  their own folder.
+- **The wall in each harness:** a thin adapter per harness turns its hook input into the guard's. Codex's
+  `apply_patch` is checked file by file, so a patch touching one protected file is refused whole, and its shell
+  commands are read as PowerShell on Windows. Codex and Antigravity are refused with an explicit deny, the one answer
+  both held to in testing (Codex let writes through on any exit code, a timeout or unreadable output). `nexus doctor
+  guard` now opens by naming the harness and how strong its wall is there. In every package the wall also protects the
+  files Codex and Antigravity load: a folder's `AGENTS.override.md`, `GEMINI.md`, `.agents/rules/`,
+  `.agents/hooks.json`, `.codex/config.toml` and their global copies.
+- **init, docs generate and decommission:** in Codex and Antigravity, `nexus init` writes its block to `AGENTS.md`,
+  and adds just that block to a repo already set up from another harness. `nexus docs generate` writes the vault's
+  rules to `.agents/rules/nexus-<rule>.md` for Antigravity (with `trigger: always_on` or `trigger: glob`), and for
+  Codex into a generated section of `AGENTS.md`'s nexus block, refusing a rule that quotes a nexus marker.
+  Decommission commits each harness's generated rules with the record.
+- **The Repo view** lists the instruction files the running harness loads: the `AGENTS.md` files (and Antigravity's
+  `.agents/rules/`) under Codex and Antigravity, with no Claude Code memory or project-instructions line.
+- **Superpowers:** `nexus doctor superpowers` looks where each harness keeps plugins, and passes on Superpowers 7.0.1,
+  which moved three of the lines nexus relies on into `references/fix-loop.md` (an anchor's wording can now name its
+  own file).
+- **Fix:** the `/nexus:init` skill's frontmatter is valid YAML (its values are unchanged).
+
 ## 1.3.2 (2026-10-20)
 
 Superpowers 7.0.0 support beside 6.4.1, and wording that fits whichever harness runs nexus.

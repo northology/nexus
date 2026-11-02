@@ -103,7 +103,7 @@ session's `cwd`.
   { "file": "skills/writing-plans/SKILL.md", "text": "(User preferences for plan location override this default)", "breaks": "Plans head for docs/superpowers/plans/ instead of the build; the wall refuses them." },
   { "file": "skills/using-superpowers/SKILL.md", "text": "take precedence over skills", "breaks": "Superpowers may stop honouring nexus's overrides." },
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "Ruling: <what you decided>", "breaks": "nexus ledger import may stop finding rulings." },
-  { "file": "skills/subagent-driven-development/SKILL.md", "text": "minor (deferred)", "breaks": "nexus ledger import may stop finding deferred minors." },
+  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "6.4.1", "text": "minor (deferred)" }, { "version": "7.0.1", "text": "minor (deferred)", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "nexus ledger import may stop finding deferred minors." },
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "progress.md", "breaks": "The ledger nexus imports may have moved." },
   { "file": "skills/executing-plans/SKILL.md", "text": "Ruling: <what you decided>", "breaks": "nexus ledger import may stop finding rulings from inline runs." },
   { "file": "skills/executing-plans/SKILL.md", "text": "minor (deferred)", "breaks": "nexus ledger import may stop finding deferred minors from inline runs." },
@@ -112,8 +112,8 @@ session's `cwd`.
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "# SDD ledger — plan:", "breaks": "The Plan section can't tell which plan a run's ledger executes, so its tasks stay pending." },
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "Task <N>: complete (commits", "breaks": "The Plan section stops seeing tasks finish." },
   { "file": "skills/executing-plans/SKILL.md", "text": "Task <N>: complete (commits", "breaks": "The Plan section stops seeing tasks finish in inline runs." },
-  { "file": "skills/subagent-driven-development/SKILL.md", "text": "Task <N>: fix round <R>/5 (", "breaks": "The Plan section stops showing a task's fix rounds." },
-  { "file": "skills/subagent-driven-development/SKILL.md", "text": "Task <N>: parked —", "breaks": "The Plan section stops counting a task's parked findings." },
+  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "6.4.1", "text": "Task <N>: fix round <R>/5 (" }, { "version": "7.0.1", "text": "Task <N>: fix round <R>/5 (", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "The Plan section stops showing a task's fix rounds." },
+  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "6.4.1", "text": "Task <N>: parked —" }, { "version": "7.0.1", "text": "Task <N>: parked —", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "The Plan section stops counting a task's parked findings." },
   { "file": "skills/finishing-a-development-branch/SKILL.md", "text": "name: finishing-a-development-branch", "breaks": "/nexus:plan's step-4 override names a skill that no longer exists." }
 ]
 ```

@@ -188,7 +188,7 @@ nexus obsidian install
 nexus docs generate [root] [--check]
 ```
 
-Writes the vault's generated files: one .claude/rules/nexus/ file per active rule note (scoped rules load only on their paths) and one hub per component in docs/dev/context/. Each carries a marker naming its source and a hash, so hand edits show. Marked files whose source is gone are removed; a file without a marker stops it. --check writes nothing and exits 1 when anything is missing, stale, edited or orphaned.
+Writes the vault's generated files: one rule file per active rule note (scoped rules load only on their paths) where the harness reads them (.claude/rules/nexus/ in Claude Code, .agents/rules/nexus-*.md in Antigravity, a section of AGENTS.md's nexus block in Codex), and one hub per component in docs/dev/context/. Each carries a marker naming its source and a hash, so hand edits show. Marked files whose source is gone are removed; a file without a marker stops it. --check writes nothing and exits 1 when anything is missing, stale, edited or orphaned.
 
 **When:** After setting a repo up, after seeding, at decommission, or when CI says the hubs are behind.
 
@@ -468,7 +468,7 @@ nexus check
 nexus doctor guard
 ```
 
-Loads the guard the wall runs and runs the hook entry once, and says whether each works and, if not, why. When the guard can't run, writes are refused in repos with a build in progress, so this is the first thing to check.
+First names the harness this copy of nexus was built for and how far its wall holds there. Then loads the guard the wall runs and runs the hook entry once, and says whether each works and, if not, why. In Claude Code, when the guard can't run, writes are refused in repos with a build in progress, so this is the first thing to check.
 
 **When:** Writes are refused with a message that the guard couldn't run, or after updating the plugin.
 

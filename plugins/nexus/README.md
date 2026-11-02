@@ -12,7 +12,7 @@ How a build runs, every command and a glossary are in the cockpit's **Guidance**
 
 | Need | Why |
 |---|---|
-| Claude Code 2.1.288 or later | the plugin's hooks and skills; the wall was verified on 2.1.288 |
+| Claude Code 2.1.288 or later, or Codex or Antigravity (see [Harnesses](#harnesses)) | the plugin's hooks and skills; the wall was verified on Claude Code 2.1.288 |
 | Node.js 20 or later, as `node` on the PATH | the hooks and the CLI run with it |
 | git | builds work on their own branches, and the record is committed |
 | The Superpowers plugin | `/nexus:plan` runs planning through its brainstorming, plan-writing and execution skills |
@@ -20,6 +20,8 @@ How a build runs, every command and a glossary are in the cockpit's **Guidance**
 nexus is developed on Windows; macOS and Linux paths are handled too.
 
 ## Install
+
+This section installs the Claude Code package; Codex and Antigravity have their own, under [Harnesses](#harnesses).
 
 nexus is published from the nexus marketplace, the private GitHub repository `northology/nexus`. It holds each
 release under `plugins/<name>/`, for nexus and, in time, the other tools under the nexus umbrella. The plugin's id is
@@ -61,6 +63,55 @@ git-ignored `.trial/nexus`) and start `claude --plugin-dir <that folder>`.
 The agent runs nexus as `node "${CLAUDE_PLUGIN_ROOT}/bin/nexus.mjs" <command>`. From a terminal, use the installed copy
 under `~/.claude/plugins/cache/nexus/nexus/<version>/bin/nexus.mjs`, or a build's `dist/nexus/bin/nexus.mjs`. The
 Guidance tab's Commands page lists every command.
+
+## Harnesses
+
+nexus is built once into three packages, one per harness, each named `nexus` and at the same version. Install the
+one for the harness you use. A repo already set up takes Codex or Antigravity as well by running `nexus init` from
+that harness, which then adds only its `AGENTS.md` block; Claude Code's `nexus init` still runs only on a new repo, so
+set a repo that will use all three up from Claude Code first. Then `nexus docs generate` from each harness writes that
+harness's rule files.
+
+| Harness | Package | Status | The wall |
+|---|---|---|---|
+| Claude Code | `plugins/nexus/` | supported | A `PreToolUse` hook. While a build is in progress, a hook that can't run refuses the write. |
+| Codex | `plugins/nexus-codex/` | supported (proven on codex-cli 0.162.0) | A `PreToolUse` hook, which Codex's own docs call "a useful guardrail, not a complete enforcement boundary". It runs only once you trust nexus's hooks in `/hooks`. Until then, and whenever the hook fails (any exit code, a timeout or unreadable output, on codex-cli 0.162.0), writes go through. |
+| Antigravity | `plugins/nexus-antigravity/` | supported (proven on agy 1.4.12) | A `PreToolUse` hook. Antigravity's docs say a failing hook is ignored; on agy 1.4.12 one blocked the write instead, and nexus answers with an explicit deny either way. If the plugin's hooks don't load, writes go through. There is no docs check after a write. |
+
+`nexus doctor guard` starts by naming the harness its package was built for, with that harness's line from this table.
+"Proven" means a live session in that harness, at that version, installed the package, set a repo up, started a
+build, and had the wall refuse a write to the record.
+
+**In Codex:**
+
+- Add the marketplace (`codex plugin marketplace add northology/nexus`, or the path to a clone of it) and run
+  `codex plugin add nexus@nexus`. Codex takes the Codex package, which the repository lists for it in
+  `.agents/plugins/marketplace.json`. Then start `codex`, open `/hooks` and trust each of nexus's three hooks: the
+  wall and the status line don't run until you do.
+- Install Superpowers from obra: `codex plugin marketplace add obra/superpowers`, then
+  `codex plugin add superpowers@superpowers-dev`. Turn on `multi_agent = true` under `[features]` in Codex's
+  `config.toml`, so its spec check can send a subagent.
+- On Windows, if Codex's own sandbox can't set itself up, `workspace-write` runs read-only and `nexus init` can't
+  write: run that session with another sandbox mode, or set Codex's Windows sandbox up first.
+- Start nexus's skills as `$nexus:plan`, `$nexus:init` and `$nexus:decommission`: Codex names a plugin's skills
+  `<plugin>:<skill>`.
+- `nexus init` writes its block to `AGENTS.md`; `nexus docs generate` writes the vault's rules into a generated
+  section inside that block, since Codex reads no rules folder.
+
+**In Antigravity:**
+
+- Install the package folder: `agy plugin install <a clone of northology/nexus>/plugins/nexus-antigravity`, and
+  Superpowers with `agy plugin install https://github.com/obra/superpowers`.
+- Its hooks run `node ./bin/…` from the plugin's folder, so `node` must be on the PATH Antigravity starts with.
+- A one-shot `agy -p` run ends its background tasks when it finishes, the cockpit included; start the cockpit
+  yourself (below) when you work that way.
+- Start nexus's skills as `/nexus:plan`, `/nexus:init` and `/nexus:decommission`.
+- `nexus init` writes its block to `AGENTS.md`; `nexus docs generate` writes `.agents/rules/nexus-<rule>.md`, since
+  Antigravity reads that folder flat. Run `nexus docs check` yourself: there is no docs hook.
+
+**The cockpit**, in either: the agent starts `nexus serve` and gives you its address, `http://localhost:<port>`. If
+the harness's sandbox stops it from starting or staying up, start it yourself from a terminal in the repo:
+`node <the installed plugin>/bin/nexus.mjs serve`.
 
 ## Set up a repo
 
@@ -130,7 +181,7 @@ stays out of the way everywhere else, so finished and unrelated repos keep worki
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| The agent says a write was refused by the wall | the file is protected while a build is active | for a standing rule (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, rules, settings, memory, config, `docs/_meta/`, your `protect` entries), ask for the change: the agent opens a gate with a permit, and has 30 minutes after you approve. The build's record (answers, `build.json`, `plan.json`, opened concept pages, `docs/superpowers/`), a review's answers and the repo's permanent record (`docs/governance/decisions.json`, `issues.json`, `builds/`, written at decommission) never take a permit; a build's gate answers stay walled until decommission removes it |
+| The agent says a write was refused by the wall | the file is protected while a build is active | for a standing rule (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `GEMINI.md`, rules, settings, memory, config, `docs/_meta/`, your `protect` entries), ask for the change: the agent opens a gate with a permit, and has 30 minutes after you approve. The build's record (answers, `build.json`, `plan.json`, opened concept pages, `docs/superpowers/`), a review's answers and the repo's permanent record (`docs/governance/decisions.json`, `issues.json`, `builds/`, written at decommission) never take a permit; a build's gate answers stay walled until decommission removes it |
 | Writes refused with "the guard couldn't run" | a broken or half-updated plugin | run `nexus doctor guard`; reinstall or roll back the plugin |
 | The cockpit says it can't reach the server | `nexus serve` stopped | start it again; the page reconnects by itself |
 | The cockpit shows a problems banner | a build file doesn't match its format | `nexus check` names each file and problem |
@@ -174,11 +225,14 @@ when the CLI handles a command the table lacks. Visual baselines are updated in 
 
 1. On a clean `main`, run `pnpm test`, `pnpm typecheck` and `pnpm e2e`, all green.
 2. Bump `version` in `.claude-plugin/plugin.json` (semantic versioning) and add its entry to `CHANGELOG.md`.
-3. `pnpm build`, then `node dist/nexus/bin/nexus.mjs doctor guard` and `doctor superpowers`.
-4. Replace `plugins/nexus/` with `dist/nexus/`, and commit `plugins/nexus/`, `plugin.json` and `CHANGELOG.md`
+3. `pnpm build`, then `node dist/nexus/bin/nexus.mjs doctor guard` and `doctor superpowers`, and
+   `agy plugin validate --strict dist/nexus-antigravity`.
+4. Replace `plugins/nexus/`, `plugins/nexus-codex/` and `plugins/nexus-antigravity/` with `dist/nexus/`,
+   `dist/nexus-codex/` and `dist/nexus-antigravity/`, and commit the three folders, `plugin.json` and `CHANGELOG.md`
    together.
-5. Publish to `northology/nexus`, in a clone of it beside this repo: replace its `plugins/nexus/` with this release
-   folder, copy `.claude-plugin/marketplace.json` and `CHANGELOG.md` over, and run `claude plugin validate .`. Then
+5. Publish to `northology/nexus`, in a clone of it beside this repo: replace its three `plugins/` folders with these
+   release folders, copy `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json` and `CHANGELOG.md`
+   over, and run `claude plugin validate .`. Then
    commit `nexus <version>`, tag `nexus--v<version>`, and push the branch and the tag. That repo's README, LICENSE
    and CLAUDE.md are its own: update its Known issues when a release fixes one.
 6. Users update from `/plugin`; the new version number is what makes the update visible.

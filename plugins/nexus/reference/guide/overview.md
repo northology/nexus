@@ -34,10 +34,13 @@ plan and finish.
 **Guardrails and the wall.** A guardrail is a rule this build holds to, such as "add no new runtime dependencies".
 The agent or you propose one; it applies only once you accept it at a gate. The wall is a check that runs before each of
 the agent's writes and refuses changes to protected files while a build is active. Your standing rules are protected:
-`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`, `.claude/rules/`, memory, `.nexus/config.json`
-and the docs vault registry `docs/_meta/`. So is the build's own record: your gate answers, `build.json`, `plan.json`
-and concept pages already shown to you; and `docs/superpowers/`, so specs and plans land in the build instead. So are
-a review's answers and the repo's permanent record (`docs/governance/decisions.json`, `issues.json`, `builds/`).
+`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`, `.claude/rules/`, memory, `.nexus/config.json`,
+the docs vault registry `docs/_meta/`, and the rule files Codex and Antigravity load (`AGENTS.override.md`,
+`GEMINI.md`, `.agents/rules/`, `.agents/hooks.json`, `.codex/config.toml` and their global copies). So is the build's
+own record: your gate answers,
+`build.json`, `plan.json` and concept pages already shown to you; and `docs/superpowers/`, so specs and plans land in
+the build instead. So are a review's answers and the repo's permanent record (`docs/governance/decisions.json`,
+`issues.json`, `builds/`).
 Your gate answers stay protected until decommission removes the build.
 A permit covers only standing rules: when you want one changed, the agent asks at a gate with a permit, and edits only
 after you approve. The rest changes only through nexus commands and your answers in the cockpit.

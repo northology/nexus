@@ -3,7 +3,7 @@ import { createRequire as __nexusRequire } from 'node:module'; const require = _
 // scripts/guard-loader.ts
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join as join2, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 // core/names.ts
@@ -17,10 +17,157 @@ function finishGatePattern(phase, ending = "") {
   return new RegExp(`^finish-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
 }
 
+// core/harness.ts
+var HARNESSES = ["claude-code", "codex", "antigravity"];
+function currentHarness() {
+  const built = typeof __NEXUS_HARNESS__ === "string" ? __NEXUS_HARNESS__ : void 0;
+  return HARNESSES.includes(built ?? "") ? built : "claude-code";
+}
+
+// hooks/adapters/antigravity.ts
+var record = (v) => typeof v === "object" && v !== null ? v : {};
+var WRITE_TOOLS = {
+  write_file: "Write",
+  write_to_file: "Write",
+  edit_file: "Edit",
+  replace_file_content: "Edit",
+  multi_replace_file_content: "Edit"
+};
+function workspace(raw) {
+  const paths = raw["workspacePaths"];
+  return Array.isArray(paths) && typeof paths[0] === "string" ? paths[0] : void 0;
+}
+function firstOfPrompt(raw) {
+  return record(raw)["invocationNum"] === 0;
+}
+function denial(reason) {
+  return JSON.stringify({ decision: "deny", reason });
+}
+var antigravityAdapter = {
+  harness: "antigravity",
+  toGuardInputs(raw) {
+    const o = record(raw);
+    const call = record(o["toolCall"]);
+    const name = call["name"];
+    const args = record(call["args"]);
+    const cwd = workspace(o);
+    if (typeof name !== "string") return [];
+    const write = WRITE_TOOLS[name];
+    if (write) {
+      const path = args["Path"];
+      return typeof path === "string" && path ? [{ cwd, tool_name: write, tool_input: { file_path: path } }] : [];
+    }
+    if (name === "run_command") {
+      const command = args["CommandLine"];
+      const shell = process.platform === "win32" ? "PowerShell" : "Bash";
+      return typeof command === "string" && command ? [{ cwd, tool_name: shell, tool_input: { command } }] : [];
+    }
+    return [];
+  },
+  toGuardOutput(guardOutput) {
+    if (!guardOutput) return JSON.stringify({ decision: "allow" });
+    let reason = guardOutput;
+    try {
+      const r = record(record(JSON.parse(guardOutput))["hookSpecificOutput"])["permissionDecisionReason"];
+      if (typeof r === "string") reason = r;
+    } catch {
+    }
+    return denial(reason);
+  },
+  // Antigravity may ignore a non-zero exit, so a refusal is always a deny on stdout with exit 0.
+  refusal: (message) => ({ code: 0, stdout: denial(message.trim()), stderr: "" }),
+  toHookInput: (raw) => firstOfPrompt(raw) ? { cwd: workspace(record(raw)) } : null,
+  toHookOutput: (text) => text ? JSON.stringify({ injectSteps: [{ userMessage: text }] }) : "{}",
+  // PostToolUse returns only {}, so nothing a docs check says could reach the agent.
+  toDocsInputs: () => []
+};
+
+// hooks/adapters/claude-code.ts
+function claudeDeny(reason) {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: reason } });
+}
+var claudeCodeAdapter = {
+  harness: "claude-code",
+  toGuardInputs: (raw) => [raw],
+  // The guard already writes Claude Code's form: passed through untouched.
+  toGuardOutput: (guardOutput) => guardOutput,
+  // Exit 2 with the reason on stderr: Claude Code treats it as a block.
+  refusal: (message) => ({ code: 2, stdout: "", stderr: message }),
+  toHookInput: (raw) => typeof raw === "object" && raw !== null ? raw : {},
+  toHookOutput: (text) => text,
+  toDocsInputs: (raw) => [raw]
+};
+
+// hooks/adapters/codex.ts
+import { isAbsolute, join } from "node:path";
+var record2 = (v) => typeof v === "object" && v !== null ? v : {};
+var HEADER = /^\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*$/;
+function patchFiles(patch) {
+  const out = [];
+  for (const line of patch.split(/\r?\n/)) {
+    const m = HEADER.exec(line);
+    if (m?.[1] && m[2]) out.push({ path: m[2], tool: m[1] === "Add File" ? "Write" : "Edit" });
+  }
+  return out;
+}
+var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "shell", "exec_command", "local_shell", "container.exec"]);
+function commandOf(input) {
+  const c = input["command"] ?? input["cmd"];
+  if (typeof c === "string") return c || null;
+  if (Array.isArray(c) && c.every((x) => typeof x === "string")) return c.at(-1) || null;
+  return null;
+}
+function guardInputs(raw) {
+  const o = record2(raw);
+  const name = o["tool_name"];
+  const input = record2(o["tool_input"]);
+  const cwd = typeof o["cwd"] === "string" ? o["cwd"] : void 0;
+  if (name === "apply_patch") {
+    const patch = input["command"] ?? input["patch"] ?? input["input"];
+    if (typeof patch !== "string") return [];
+    return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute(f.path) ? join(cwd, f.path) : f.path } }));
+  }
+  if (typeof name === "string" && SHELL_TOOLS.has(name)) {
+    const command = commandOf(input);
+    const shell = process.platform === "win32" ? "PowerShell" : "Bash";
+    return command ? [{ cwd, tool_name: shell, tool_input: { command } }] : [];
+  }
+  return [];
+}
+var codexAdapter = {
+  harness: "codex",
+  toGuardInputs: guardInputs,
+  // Codex reads Claude Code's PreToolUse deny form as it is.
+  toGuardOutput: (guardOutput) => guardOutput,
+  // On codex-cli 0.162.0 a hook that exits 1 or 2, times out or prints non-JSON lets the call through (the Codex spike):
+  // only a deny on stdout blocks, so a refusal is always one, with exit 0.
+  refusal: (message) => ({ code: 0, stdout: claudeDeny(message.trim()), stderr: "" }),
+  toHookInput: (raw) => ({ cwd: record2(raw)["cwd"] }),
+  // UserPromptSubmit's plain stdout becomes context, as in Claude Code.
+  toHookOutput: (text) => text,
+  toDocsInputs(raw) {
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+    return guardInputs(parsed).filter((i) => i.tool_name === "Write" || i.tool_name === "Edit").map((i) => JSON.stringify(i));
+  }
+};
+
+// hooks/adapters/index.ts
+var ADAPTERS = { "claude-code": claudeCodeAdapter, codex: codexAdapter, antigravity: antigravityAdapter };
+function adapterFor(h) {
+  const a = ADAPTERS[h];
+  if (!a) throw new Error(`nexus has no hook adapter for ${h}`);
+  return a;
+}
+
 // scripts/guard-loader.ts
 var FILE_FIELDS = ["file_path", "notebook_path"];
-var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell"]);
-var record = (v) => typeof v === "object" && v !== null ? v : {};
+var SHELL_TOOLS2 = /* @__PURE__ */ new Set(["Bash", "PowerShell"]);
+var record3 = (v) => typeof v === "object" && v !== null ? v : {};
 function driveSpelling(path, win) {
   if (!win) return path;
   const p = path.replace(/\\/g, "/");
@@ -28,10 +175,10 @@ function driveSpelling(path, win) {
   return m ? `${m[1]}:/${p.slice(m[0].length)}` : path;
 }
 function candidateFolders(input, cwd, win = process.platform === "win32") {
-  const o = record(input);
+  const o = record3(input);
   const session = typeof o["cwd"] === "string" && o["cwd"] ? o["cwd"] : cwd;
   const out = [session];
-  const toolInput = record(o["tool_input"]);
+  const toolInput = record3(o["tool_input"]);
   for (const field of FILE_FIELDS) {
     const v = toolInput[field];
     if (typeof v === "string" && v) out.push(dirname(resolve(session, driveSpelling(v, win))));
@@ -48,21 +195,21 @@ function* foldersUp(start) {
   }
 }
 function hasBuildDir(folder) {
-  for (const dir of foldersUp(folder)) if (existsSync(join(dir, ".build"))) return true;
+  for (const dir of foldersUp(folder)) if (existsSync(join2(dir, ".build"))) return true;
   return false;
 }
-var readRaw = (file) => record(JSON.parse(readFileSync(file, "utf8")));
+var readRaw = (file) => record3(JSON.parse(readFileSync(file, "utf8")));
 function inProgress(builds, name) {
   try {
-    const build = readRaw(join(builds, name, "build.json"));
+    const build = readRaw(join2(builds, name, "build.json"));
     if (build["stage"] !== "close-out") return true;
     const phase = build["phase"] ?? name;
     if (!isReadableName(phase)) return true;
     const finish = finishGatePattern(phase, "\\.answers\\.json");
-    const gates = join(builds, name, "gates");
+    const gates = join2(builds, name, "gates");
     return !readdirSync(gates).some((file) => {
       if (!finish.test(file)) return false;
-      const answers = readRaw(join(gates, file));
+      const answers = readRaw(join2(gates, file));
       return answers["gate"] === file.slice(0, -".answers.json".length) && answers["decision"] === "approve";
     });
   } catch {
@@ -71,7 +218,7 @@ function inProgress(builds, name) {
 }
 function buildInProgress(folder) {
   for (const dir of foldersUp(folder)) {
-    const builds = join(dir, ".build");
+    const builds = join2(dir, ".build");
     if (!existsSync(builds)) continue;
     let names;
     try {
@@ -83,13 +230,13 @@ function buildInProgress(folder) {
   }
   return false;
 }
-var silent = { code: 0, stdout: "", stderr: "" };
-function refused(e) {
+function refusalMessage(e) {
   const first = (e instanceof Error ? e.message : String(e)).split("\n")[0] ?? "";
-  return { code: 2, stdout: "", stderr: `The nexus wall couldn't run, so it refused this write. Run \`nexus doctor guard\` to see why. (${first})
-` };
+  return `The nexus wall couldn't run, so it refused this write. Run \`nexus doctor guard\` to see why. (${first})
+`;
 }
 async function runLoader(raw, deps) {
+  const adapter = deps.adapter ?? claudeCodeAdapter;
   let input = null;
   let failure = raw instanceof Error ? raw : null;
   if (typeof raw === "string") {
@@ -99,15 +246,25 @@ async function runLoader(raw, deps) {
       failure = e;
     }
   }
-  const folders = failure ? [deps.cwd] : candidateFolders(input, deps.cwd, deps.win);
-  const tool = record(input)["tool_name"];
-  if (!failure && !(typeof tool === "string" && SHELL_TOOLS.has(tool)) && !folders.some(hasBuildDir)) return silent;
+  const inputs = failure ? [] : adapter.toGuardInputs(input);
+  const found = inputs.flatMap((i) => candidateFolders(i, deps.cwd, deps.win));
+  const folders = found.length ? [...new Set(found)] : [deps.cwd];
+  const allow = { code: 0, stdout: adapter.toGuardOutput(""), stderr: "" };
+  const shell = inputs.some((i) => {
+    const tool = record3(i)["tool_name"];
+    return typeof tool === "string" && SHELL_TOOLS2.has(tool);
+  });
+  if (!failure && !shell && !folders.some(hasBuildDir)) return allow;
   try {
     if (failure) throw failure;
     const { runGuard } = await deps.load();
-    return { code: 0, stdout: runGuard(input, { home: deps.home, win: deps.win, now: deps.now }), stderr: "" };
+    for (const i of inputs) {
+      const out = runGuard(i, { home: deps.home, win: deps.win, now: deps.now });
+      if (out) return { code: 0, stdout: adapter.toGuardOutput(out), stderr: "" };
+    }
+    return allow;
   } catch (e) {
-    return folders.some(buildInProgress) ? refused(e) : silent;
+    return folders.some(buildInProgress) ? adapter.refusal(refusalMessage(e)) : allow;
   }
 }
 function readStdin() {
@@ -128,10 +285,11 @@ if (/[\\/]guard\.mjs$/.test(entry)) {
   const raw = await readStdin().catch((e) => e instanceof Error ? e : new Error(String(e)));
   const r = await runLoader(raw, {
     cwd: process.cwd(),
-    load: () => import(pathToFileURL(join(dirname(entry), "guard-core.mjs")).href),
+    load: () => import(pathToFileURL(join2(dirname(entry), "guard-core.mjs")).href),
     home: homedir(),
     win: process.platform === "win32",
-    now: /* @__PURE__ */ new Date()
+    now: /* @__PURE__ */ new Date(),
+    adapter: adapterFor(currentHarness())
   });
   if (r.stdout) process.stdout.write(r.stdout);
   if (r.stderr) process.stderr.write(r.stderr);

@@ -8053,9 +8053,18 @@ var DEFAULT_TARGETS = [
   { pattern: "CLAUDE.md", kind: "rules", base: "anywhere" },
   { pattern: "CLAUDE.local.md", kind: "rules", base: "anywhere" },
   { pattern: "AGENTS.md", kind: "rules", base: "anywhere" },
+  // Codex loads a folder's AGENTS.override.md in place of its AGENTS.md.
+  { pattern: "AGENTS.override.md", kind: "rules", base: "anywhere" },
   { pattern: ".claude/settings*.json", kind: "rules", base: "anywhere" },
   { pattern: ".claude/rules/**", kind: "rules", base: "anywhere" },
   { pattern: ".claude/projects/*/memory/**", kind: "rules", base: "home" },
+  // The standing rules Codex and Antigravity load: a rule for one harness's sessions is a rule for any agent's.
+  { pattern: "GEMINI.md", kind: "rules", base: "anywhere" },
+  { pattern: ".agents/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: ".agents/hooks.json", kind: "rules", base: "anywhere" },
+  { pattern: ".codex/config.toml", kind: "rules", base: "anywhere" },
+  { pattern: ".codex/AGENTS.override.md", kind: "rules", base: "home" },
+  { pattern: ".gemini/config/**", kind: "rules", base: "home" },
   { pattern: ".nexus/config.json", kind: "rules", base: "root" },
   { pattern: ".build/*/gates/*.answers.json", kind: "answers", base: "root" },
   { pattern: ".nexus/reviews/*.answers.json", kind: "answers", base: "root" },

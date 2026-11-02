@@ -1,17 +1,19 @@
 # nexus
 
-A cockpit for planned builds with Claude Code.
+A cockpit for planned builds with an AI agent, in Claude Code, Codex or Antigravity.
 
 nexus keeps the record of a piece of work, called a build, in the repo under `.build/<build>/`. The record holds the
 guardrails it follows, its decisions, open questions, issues and changes, and the specs and plans it works from. You
-read that record and make the build's decisions in the cockpit, a page in your browser, while Claude does the work.
-A wall stops Claude from changing your standing rules or the record behind your back.
+read that record and make the build's decisions in the cockpit, a page in your browser, while the agent does the
+work. A wall stops the agent from changing your standing rules or the record behind your back.
 
-This repository is the nexus plugin marketplace. It holds released versions only; nexus is developed elsewhere and
-each release is copied here.
+This repository is the nexus plugin marketplace. It holds released versions only, one package per harness:
+`plugins/nexus/` (Claude Code), `plugins/nexus-codex/` (Codex) and `plugins/nexus-antigravity/` (Antigravity). nexus is
+developed elsewhere and each release is copied here.
 
 - [Requirements](#requirements)
 - [Install](#install)
+- [Codex and Antigravity](#codex-and-antigravity)
 - [Quick start](#quick-start)
 - [Updating](#updating)
 - [Health checks and troubleshooting](#health-checks-and-troubleshooting)
@@ -23,7 +25,7 @@ each release is copied here.
 
 | Need | Why |
 |---|---|
-| Claude Code 2.1.288 or later | the plugin's hooks and skills |
+| Claude Code 2.1.288 or later, Codex, or Antigravity | the plugin's hooks and skills; Codex and Antigravity were proven on codex-cli 0.162.0 and agy 1.4.12 |
 | Node.js 20 or later, as `node` on the PATH | the hooks, the CLI and the cockpit server run on it |
 | git | each phase of a build works on its own branch, and the record is committed with the work |
 | The [Superpowers](https://github.com/obra/superpowers) plugin | `/nexus:plan` runs planning through its brainstorming, plan-writing and execution skills |
@@ -36,6 +38,8 @@ Obsidian is optional. `/nexus:init` sets up a `docs/` vault that Obsidian opens 
 to run.
 
 ## Install
+
+These steps are for Claude Code; Codex and Antigravity are [below](#codex-and-antigravity), after step 1.
 
 ### 1. Make sure git can reach this repository
 
@@ -76,6 +80,42 @@ Choose **project scope** when asked, so nexus is on only in the repos that use i
 Run `/reload-plugins` (or restart Claude Code). `/plugin` should list nexus. Ask Claude to run `nexus doctor guard`;
 it should report that the guard bundle loads and the hook entry runs.
 
+## Codex and Antigravity
+
+nexus works the same way in both: the same commands, cockpit, gates and record. What differs is how it installs, how
+you start its skills, and how far the wall holds. `nexus doctor guard` names the harness its package was built for and
+says how strong the wall is there.
+
+**Codex** (after [step 1](#1-make-sure-git-can-reach-this-repository)):
+
+```text
+codex plugin marketplace add northology/nexus
+codex plugin add nexus@nexus
+codex plugin marketplace add obra/superpowers
+codex plugin add superpowers@superpowers-dev
+```
+
+Codex takes the Codex package, listed for it in `.agents/plugins/marketplace.json`. Then start `codex`, open `/hooks`
+and trust each of nexus's three hooks: until you do, the wall and nexus's status line don't run. Turn on
+`multi_agent = true` under `[features]` in Codex's `config.toml`, so Superpowers' spec check can send a subagent.
+Start the skills as `$nexus:init`, `$nexus:plan` and `$nexus:decommission`. Codex reads `AGENTS.md`, so `nexus init`
+puts its block there, and the vault's rules go into a generated section of that block.
+
+**Antigravity:** clone this repository, then install the package folder and Superpowers:
+
+```text
+agy plugin install <your clone>/plugins/nexus-antigravity
+agy plugin install https://github.com/obra/superpowers
+```
+
+Start the skills as `/nexus:init`, `/nexus:plan` and `/nexus:decommission`. `nexus init` writes its block to
+`AGENTS.md`, and the vault's rules go to `.agents/rules/nexus-<rule>.md`. There's no automatic check of vault notes
+after a write here: run `nexus docs check` yourself. To update, pull your clone and install the folder again.
+
+A repo already set up from one harness takes another by running `nexus init` there, which adds only that harness's
+`AGENTS.md` block. Claude Code's `nexus init` runs only on a new repo, so set up a repo that will use all three from
+Claude Code first.
+
 ## Quick start
 
 1. **Set up the repo once.** From the repo's root, run `/nexus:init`. It asks about the repo's components and what
@@ -103,10 +143,10 @@ you want a plan or design questioned hard before you commit to it.
 
 ### The wall, in short
 
-While a build is active, nexus refuses Claude's changes to your standing rules (`CLAUDE.md`, `AGENTS.md`,
-`.claude/` settings and rules, memory, `.nexus/config.json`) and to the build's own record. If you want a rule
-changed, Claude asks at a gate, and edits only after you approve. The wall binds Claude only: you can always edit any
-file yourself.
+While a build is active, nexus refuses the agent's changes to your standing rules (`CLAUDE.md`, `AGENTS.md`,
+`.claude/` settings and rules, memory, `.nexus/config.json`, and the rule files Codex and Antigravity load) and to the
+build's own record. If you want a rule changed, the agent asks at a gate, and edits only after you approve. The wall
+binds the agent only: you can always edit any file yourself.
 
 ## Updating
 
@@ -160,6 +200,15 @@ Uninstalling leaves your repos' `.build/` and `docs/` folders as they are.
 
 ## Known issues
 
+- **The wall is weaker in Codex.** Codex calls its hooks a guardrail, not an enforcement boundary: until you trust
+  nexus's hooks in `/hooks` they don't run, and when a hook fails (an error, a timeout or unreadable output) Codex lets
+  the write through. nexus refuses only with an explicit deny, the one answer Codex holds to.
+- **Codex on Windows:** if Codex's own sandbox can't set itself up, `workspace-write` sessions run read-only and
+  `nexus init` can't write. Run that session with another sandbox mode, or set Codex's Windows sandbox up first.
+- **Codex reads at most 32 KiB of `AGENTS.md`.** With many `always` rules in the vault, the generated section can
+  push it past that, and nexus doesn't warn yet.
+- **Antigravity's one-shot runs:** an `agy -p` run ends its background tasks when it finishes, the cockpit included.
+  Start the cockpit yourself (`node <the plugin>/bin/nexus.mjs serve`) when you work that way.
 - **Superpowers 7.0.0 can offer to skip its questions.** Its brainstorming skill opens by offering to skip straight to
   the work, and sizes small requests as "just do it". Under `/nexus:plan`, taking that offer can skip the scope and
   spec gates. Until a nexus release adds an override, answer the questions, or tell Claude to keep the gates.
