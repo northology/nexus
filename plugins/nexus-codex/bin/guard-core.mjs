@@ -7125,7 +7125,8 @@ var gate_request_schema_default = {
             description: "Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row."
           },
           item: { type: "string", pattern: "^[0-9a-f]{12}$", description: "review only: the inventory id of the item the row is about." },
-          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." }
+          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." },
+          retire: { const: true, description: "guardrails gates only: accepting the row retires the accepted guardrail it names." }
         }
       }
     },
@@ -8062,6 +8063,11 @@ var DEFAULT_TARGETS = [
   { pattern: "GEMINI.md", kind: "rules", base: "anywhere" },
   { pattern: ".agents/rules/**", kind: "rules", base: "anywhere" },
   { pattern: ".agents/hooks.json", kind: "rules", base: "anywhere" },
+  // rules.json pulls in rule files from anywhere; .agent/ is the legacy rules folder, _agents/ and _agent/ older still.
+  { pattern: ".agents/rules.json", kind: "rules", base: "anywhere" },
+  { pattern: ".agent/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: "_agents/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: "_agent/rules/**", kind: "rules", base: "anywhere" },
   { pattern: ".codex/config.toml", kind: "rules", base: "anywhere" },
   { pattern: ".codex/AGENTS.override.md", kind: "rules", base: "home" },
   { pattern: ".gemini/config/**", kind: "rules", base: "home" },
@@ -8810,7 +8816,7 @@ function conceptRefusal(root, path, removes, ctx, active, glob) {
 }
 var GLOB_CHARS = /[*?[]/;
 var GLOB_CAP = 2e3;
-function listFiles(folder, cap = GLOB_CAP) {
+function listFiles2(folder, cap = GLOB_CAP) {
   const out = [];
   const walk = (dir, rel) => {
     let entries;
@@ -8995,7 +9001,7 @@ function runGuard(input, opts) {
       isFolder: (p) => !unmappable(p) && onDisk(p).some(isFolder),
       list: (p) => {
         const r = firstReading(p);
-        return r === null ? null : listFiles(r);
+        return r === null ? null : listFiles2(r);
       },
       expand: (p) => {
         const r = firstReading(p);

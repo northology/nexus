@@ -206,12 +206,13 @@ Uninstalling leaves your repos' `.build/` and `docs/` folders as they are.
 - **Codex on Windows:** if Codex's own sandbox can't set itself up, `workspace-write` sessions run read-only and
   `nexus init` can't write. Run that session with another sandbox mode, or set Codex's Windows sandbox up first.
 - **Codex reads at most 32 KiB of `AGENTS.md`.** With many `always` rules in the vault, the generated section can
-  push it past that, and nexus doesn't warn yet.
+  push it past that. Since 1.4.1, `nexus docs generate` warns when it does and names the largest rules; shorten or
+  scope those rules.
 - **Antigravity's one-shot runs:** an `agy -p` run ends its background tasks when it finishes, the cockpit included.
   Start the cockpit yourself (`node <the plugin>/bin/nexus.mjs serve`) when you work that way.
 - **Superpowers 7.0.0 can offer to skip its questions.** Its brainstorming skill opens by offering to skip straight to
-  the work, and sizes small requests as "just do it". Under `/nexus:plan`, taking that offer can skip the scope and
-  spec gates. Until a nexus release adds an override, answer the questions, or tell Claude to keep the gates.
+  the work. Since 1.4.1, `/nexus:plan` tells it that skipping the questions still opens the scope and spec gates; on
+  1.4.0, answer the questions or tell the agent to keep the gates.
 
 ## Feedback
 

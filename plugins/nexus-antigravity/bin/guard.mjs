@@ -64,6 +64,21 @@ var antigravityAdapter = {
     }
     return [];
   },
+  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any
+  // workspacePaths the broken input still holds, and refuse when there are none.
+  foldersFromText(raw) {
+    const found = [];
+    for (const list of raw.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
+      for (const item of (list[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+        try {
+          const path = JSON.parse(`"${item[1] ?? ""}"`);
+          if (path) found.push(path);
+        } catch {
+        }
+      }
+    }
+    return found.length ? found : null;
+  },
   toGuardOutput(guardOutput) {
     if (!guardOutput) return JSON.stringify({ decision: "allow" });
     let reason = guardOutput;
@@ -247,7 +262,12 @@ async function runLoader(raw, deps) {
     }
   }
   const inputs = failure ? [] : adapter.toGuardInputs(input);
-  const found = inputs.flatMap((i) => candidateFolders(i, deps.cwd, deps.win));
+  let found = inputs.flatMap((i) => candidateFolders(i, deps.cwd, deps.win));
+  if (failure && adapter.foldersFromText) {
+    const placed = adapter.foldersFromText(typeof raw === "string" ? raw : "");
+    if (placed === null) return adapter.refusal("The nexus wall couldn't tell which workspace this call is in, so it refused it. Run `nexus doctor guard` to see why.\n");
+    found = placed;
+  }
   const folders = found.length ? [...new Set(found)] : [deps.cwd];
   const allow = { code: 0, stdout: adapter.toGuardOutput(""), stderr: "" };
   const shell = inputs.some((i) => {

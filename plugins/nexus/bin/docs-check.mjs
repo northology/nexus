@@ -14638,7 +14638,8 @@ var gate_request_schema_default = {
             description: "Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row."
           },
           item: { type: "string", pattern: "^[0-9a-f]{12}$", description: "review only: the inventory id of the item the row is about." },
-          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." }
+          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." },
+          retire: { const: true, description: "guardrails gates only: accepting the row retires the accepted guardrail it names." }
         }
       }
     },
@@ -15785,6 +15786,21 @@ var antigravityAdapter = {
       return typeof command === "string" && command ? [{ cwd, tool_name: shell, tool_input: { command } }] : [];
     }
     return [];
+  },
+  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any
+  // workspacePaths the broken input still holds, and refuse when there are none.
+  foldersFromText(raw2) {
+    const found = [];
+    for (const list of raw2.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
+      for (const item of (list[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+        try {
+          const path = JSON.parse(`"${item[1] ?? ""}"`);
+          if (path) found.push(path);
+        } catch {
+        }
+      }
+    }
+    return found.length ? found : null;
   },
   toGuardOutput(guardOutput) {
     if (!guardOutput) return JSON.stringify({ decision: "allow" });

@@ -147,7 +147,7 @@ Repo routes:
 | Param | Meaning | Example |
 |---|---|---|
 | `item` | the item open in the reader, by its id | `item=3f9a1c2e7b10` |
-| `view` | the view open in Views, by its name (default: the first) | `view=station-load` |
+| `view` | the view open in Views, by its name (default: the first) | `view=traffic-load` |
 | `q` | search text | `q=wall` |
 | `show` | records shown, comma-separated (all is the default; `-` shows none) | `show=outside,build` |
 | `build` | the build kept from the Build side, so switching back skips the picker | `build=relay-rebuild` |

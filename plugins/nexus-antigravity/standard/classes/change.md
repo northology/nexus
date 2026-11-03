@@ -12,7 +12,7 @@ optional: []
 ---
 # change
 
-The change stream: one note per release or month per component, named like `2026-10-explorer`. Each entry is one
+The change stream: one note per release or month per component, named like `2026-10-dashboard`. Each entry is one
 line; a fix adds a `fixes:` line naming the issue it closed.
 
 ```markdown

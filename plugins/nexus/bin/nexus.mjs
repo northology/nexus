@@ -14679,7 +14679,8 @@ var gate_request_schema_default = {
             description: "Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row."
           },
           item: { type: "string", pattern: "^[0-9a-f]{12}$", description: "review only: the inventory id of the item the row is about." },
-          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." }
+          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." },
+          retire: { const: true, description: "guardrails gates only: accepting the row retires the accepted guardrail it names." }
         }
       }
     },
@@ -15376,12 +15377,12 @@ function setStage(root, name, stage) {
 }
 
 // core/decommission/apply.ts
-import { existsSync as existsSync20, rmSync as rmSync4 } from "node:fs";
+import { existsSync as existsSync20, readdirSync as readdirSync15, rmSync as rmSync4 } from "node:fs";
 import { join as join21, resolve as resolve7 } from "node:path";
 
 // core/gates.ts
-import { existsSync as existsSync8, readdirSync as readdirSync6 } from "node:fs";
-import { join as join6 } from "node:path";
+import { existsSync as existsSync10, readdirSync as readdirSync8 } from "node:fs";
+import { join as join9 } from "node:path";
 
 // core/answers.ts
 function checkAnswers(request, answers) {
@@ -15631,370 +15632,15 @@ function indexLine(r, gate) {
   return `Indexed ${r.tasks} ${r.tasks === 1 ? "task" : "tasks"} from ${r.file}.`;
 }
 
-// core/gates.ts
-function approvedPermit(a) {
-  return a.decision === "approve" && a.permit ? a.permit : null;
-}
-function gatePath(root, build, gate, answers = false) {
-  return buildPath(root, build, "gates", `${gate}${answers ? ".answers" : ""}.json`);
-}
-function stepProblem(request) {
-  switch (request.step) {
-    case "finish": {
-      const expected = request.phase ? `finish-${request.phase}` : "finish-<phase>";
-      const named = request.phase ? finishGatePattern(request.phase).test(request.name) : request.name.startsWith("finish-");
-      return request.type === "approve" && named ? null : `a finish gate is an approve gate named ${expected}, or ${expected}-2, -3, \u2026 once sent back`;
-    }
-    case "guardrails":
-      return request.log === "guardrails" ? null : 'a guardrails gate carries "log": "guardrails"';
-    case "scope":
-      return request.type === "mark-list" ? null : "a scope gate is a mark-list";
-    case "spec":
-    case "plan":
-      return request.type === "approve" && request.document ? null : `a ${request.step} gate is an approve gate with a document`;
-    case "decommission":
-      return (request.type === "mark-list" || request.type === "approve") && request.document ? null : "a decommission gate is a mark-list or an approve gate, with a document";
-    case void 0:
-      return null;
-    default: {
-      const unreachable = request.step;
-      return unreachable;
-    }
-  }
-}
-function openGate(root, build, input, now) {
-  if (input.type === "review") throw new NexusError(`Gate "${input.name}" is a review: reviews open in .nexus/reviews/ with \`nexus review open\`, not in a build.`);
-  const request = { ...input, opened: input.opened ?? now };
-  const errors = validate("gate-request", request);
-  if (errors.length) throw new NexusError(`Gate request is invalid: ${errors.join("; ")}`);
-  const step = stepProblem(request);
-  if (step) throw new NexusError(`Gate "${request.name}": ${step}`);
-  const b = readBuild(root, build);
-  const phase = currentPhase(b);
-  if (request.step !== "finish" && finishGatePattern(phase).test(request.name)) {
-    throw new NexusError(`Gate "${request.name}": a finish-${phase} name is only for the finish gate; set "step": "finish".`);
-  }
-  const dups = duplicateNames([...request.items ?? [], ...request.options ?? []]);
-  if (dups.length) throw new NexusError(`Gate rows must have unique names; repeated: ${dups.join(", ")}`);
-  if (request.log === "guardrails") {
-    const proposed = new Map(readLog(root, build, "guardrails").entries.filter((e) => e.status === "proposed").map((e) => [e.name, e.text]));
-    for (const item of request.items ?? []) {
-      const text = proposed.get(item.name);
-      if (text === void 0) throw new NexusError(`"${item.name}" is not a proposed guardrail. Propose it first with \`nexus guardrail propose\`.`);
-      if (text !== item.text) throw new NexusError(`Row "${item.name}" must show the guardrail's text exactly as proposed`);
-    }
-  }
-  for (const o of request.options ?? []) {
-    if (!existsSync8(buildPath(root, build, o.page))) throw new NexusError(`Concept page ${o.page} does not exist in the build`);
-  }
-  if (request.document && !existsSync8(buildPath(root, build, request.document))) {
-    throw new NexusError(`Document ${request.document} does not exist in the build`);
-  }
-  if (existsSync8(gatePath(root, build, request.name, true))) {
-    throw new NexusError(`Gate "${request.name}" was already answered. Open a new gate with a new name.`, 409);
-  }
-  if (existsSync8(gatePath(root, build, request.name))) throw new NexusError(`A gate named "${request.name}" is already open in this build`, 409);
-  writeJson(gatePath(root, build, request.name), request);
-  b.gates[request.name] = { opened: request.opened, read: null };
-  writeBuild(root, b);
-  return request;
-}
-function readGate(root, build, gate) {
-  assertReadableName(gate, "gate name");
-  const file = gatePath(root, build, gate);
-  if (!existsSync8(file)) throw new NexusError(`No gate "${gate}" in this build`, 404);
-  const data = readJson(file);
-  const errors = validate("gate-request", data);
-  if (errors.length) throw new NexusError(`gates/${gate}.json is invalid: ${errors.join("; ")}`);
-  return data;
-}
-function submitAnswers(root, build, gate, body, now) {
-  const request = readGate(root, build, gate);
-  const phase = currentPhase(readBuild(root, build));
-  if (finishGatePattern(phase).test(gate) && (request.step !== "finish" || request.type !== "approve")) {
-    throw new NexusError(
-      `Gate "${gate}" has a finish name but isn't a finish gate, so it can't be answered. Reopen it as finish-${phase}-2 (or the next number) with "step": "finish".`,
-      409
-    );
-  }
-  if (existsSync8(gatePath(root, build, gate, true))) throw new NexusError(`Gate "${gate}" has already been answered`, 409);
-  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new NexusError("Answers must be a JSON object");
-  const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body;
-  const answers = { ...supplied, gate, submitted: now };
-  if (request.log === "guardrails") {
-    answers["log"] = "guardrails";
-    answers["texts"] = Object.fromEntries((request.items ?? []).map((i) => [i.name, i.text]));
-  }
-  if (request.type === "approve" && request.permit) answers["permit"] = { target: request.permit.target, change: request.permit.change };
-  const errors = validate("gate-answers", answers);
-  if (errors.length) throw new NexusError(`Answers are invalid: ${errors.join("; ")}`);
-  const problems = checkAnswers(request, answers);
-  if (problems.length) throw new NexusError(problems.join("; "));
-  writeJson(gatePath(root, build, gate, true), answers);
-  return answers;
-}
-function readAnswers(root, build, gate) {
-  const file = gatePath(root, build, gate, true);
-  if (!existsSync8(file)) throw new NexusError(`Gate "${gate}" has no answers yet`, 404);
-  const data = readJson(file);
-  const errors = validate("gate-answers", data);
-  if (errors.length) throw new NexusError(`gates/${gate}.answers.json is invalid: ${errors.join("; ")}`);
-  return data;
-}
-function applyAnswers(root, build, gate, now) {
-  const request = readGate(root, build, gate);
-  const answers = readAnswers(root, build, gate);
-  const problems = checkAnswers(request, answers);
-  if (problems.length) throw new NexusError(`gates/${gate}.answers.json does not fit the gate: ${problems.join("; ")}`);
-  const rowNoteOf = (name) => answers.notes && Object.hasOwn(answers.notes, name) ? answers.notes[name] : void 0;
-  let decisions = readLog(root, build, "decisions");
-  let questions = readLog(root, build, "questions");
-  const summary = { gate, type: request.type, accepted: [], research: [], declined: [], closed: [], reopened: [] };
-  if (answers.note) summary.note = answers.note;
-  if (answers.notes && Object.keys(answers.notes).length) {
-    const inRowOrder = (request.items ?? []).flatMap((item) => {
-      const note = rowNoteOf(item.name);
-      return note ? [[item.name, note]] : [];
-    });
-    summary.rowNotes = Object.fromEntries(inRowOrder);
-  }
-  const source = `${gate} gate`;
-  const withNote = answers.note ? { note: answers.note } : {};
-  const phaseTag = request.phase ? { phase: request.phase } : {};
-  const guardrailGate = request.log === "guardrails";
-  if (guardrailGate) summary.log = "guardrails";
-  const decommissionGate = request.step === "decommission";
-  if (request.type === "mark-list") {
-    for (const item of request.items ?? []) {
-      const mark = answers.marks?.[item.name];
-      if (!mark) continue;
-      summary[mark].push(item.name);
-      if (guardrailGate || decommissionGate) continue;
-      const rowNote = rowNoteOf(item.name);
-      const entry = { name: item.name, text: item.text, status: mark, source, time: answers.submitted, ...item.quote ? { quote: item.quote } : {}, ...rowNote ? { note: rowNote } : {}, ...phaseTag };
-      if (mark === "research") {
-        if (decisions.entries.some((e) => e.name === item.name)) summary.reopened.push(item.name);
-        questions = upsertEntry(questions, entry);
-        decisions = removeEntry(decisions, item.name);
-      } else {
-        if (questions.entries.some((e) => e.name === item.name)) summary.closed.push(item.name);
-        decisions = upsertEntry(decisions, entry);
-        questions = removeEntry(questions, item.name);
-      }
-    }
-    if (decommissionGate) {
-      const marked = ["accepted", "declined", "research"].filter((m) => summary[m].length).map((m) => `${m}: ${summary[m].join(", ")}`);
-      decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${marked.join("; ") || "nothing marked"}`, status: "accepted", source, time: answers.submitted, ...withNote, ...phaseTag });
-    }
-  } else if (request.type === "concept-pick") {
-    const options = request.options ?? [];
-    const label = (n) => options.find((o) => o.name === n)?.label ?? n;
-    const topic = topicOf(request);
-    const nextRound = `Open the next round on topic "${topic}" with new pages in concepts/${topic}/`;
-    const entry = (text, status) => ({ name: gate, text, status, source, time: answers.submitted, ...withNote, ...phaseTag });
-    if (answers.choices) {
-      const labels = answers.choices.map(label);
-      decisions = upsertEntry(decisions, entry(`${request.title}: combine ${labels.join(" + ")}`, "accepted"));
-      summary.choices = answers.choices;
-      summary.next = `${nextRound}, merging ${labels.join(" and ")}.`;
-    } else if (answers.none) {
-      decisions = upsertEntry(decisions, entry(`${request.title}: none of these`, "declined"));
-      summary.none = true;
-      summary.next = `${nextRound}, using the user's note.`;
-    } else {
-      const option = options.find((o) => o.name === answers.choice);
-      if (!option) throw new NexusError(`"${answers.choice}" is not one of the options`);
-      decisions = upsertEntry(decisions, entry(`${request.title}: ${option.label}`, "accepted"));
-      summary.choice = option.name;
-      summary.next = `Topic "${topic}" is settled.`;
-    }
-  } else {
-    const approved = answers.decision === "approve";
-    decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${approved ? "approved" : "sent back"}`, status: approved ? "accepted" : "declined", source, time: answers.submitted, ...withNote, ...phaseTag });
-    if (answers.decision) summary.decision = answers.decision;
-  }
-  writeLog(root, build, "decisions", decisions);
-  writeLog(root, build, "questions", questions);
-  const b = readBuild(root, build);
-  b.gates[gate] = { opened: b.gates[gate]?.opened ?? request.opened, read: now };
-  writeBuild(root, b);
-  if (request.step === "plan" && request.type === "approve" && answers.decision === "approve" && request.document) {
-    try {
-      if (!planIndexed(root, build, gate)) summary.indexed = indexPlan(root, build, request, now);
-    } catch (e) {
-      summary.indexed = { file: request.document.split("/").at(-1) ?? request.document, tasks: null, error: e instanceof Error ? e.message : String(e) };
-    }
-  }
-  return summary;
-}
-function indexPlanGate(root, build, gate, now) {
-  const request = readGate(root, build, gate);
-  if (request.step !== "plan" || request.type !== "approve" || !request.document) {
-    throw new NexusError(`Gate "${gate}" isn't a plan gate: an approve gate with "step": "plan" and a document`);
-  }
-  if (readAnswers(root, build, gate).decision !== "approve") throw new NexusError(`Gate "${gate}" wasn't approved, so its plan isn't the one to track`, 409);
-  return indexPlan(root, build, request, now);
-}
-function summarize(request, a) {
-  let text;
-  if (a.marks) {
-    const c = { accepted: 0, research: 0, declined: 0 };
-    for (const m of Object.values(a.marks)) c[m]++;
-    text = `${c.accepted} accepted, ${c.research} research, ${c.declined} declined`;
-  } else if (a.choice) {
-    const label = request?.options?.find((o) => o.name === a.choice)?.label ?? a.choice;
-    text = `picked "${label}"`;
-  } else if (a.choices) {
-    const label = (n) => request?.options?.find((o) => o.name === n)?.label ?? n;
-    text = `combine ${a.choices.map((n) => `"${label(n)}"`).join(" + ")}`;
-  } else if (a.none) {
-    text = "none of these";
-  } else {
-    const permit = approvedPermit(a);
-    text = permit ? `approved permit for ${permit.target} ("${permit.change}")` : a.decision === "approve" ? "approved" : "sent back";
-  }
-  const rowNotes = Object.keys(a.notes ?? {}).length;
-  if (rowNotes) text += `; ${rowNotes} row ${rowNotes === 1 ? "note" : "notes"}`;
-  return a.note ? `${text}; note: "${a.note}"` : text;
-}
-function unreadAnswers(root) {
-  const waiting = [];
-  const problems = [];
-  for (const name of listBuilds(root)) {
-    const gatesDir = buildPath(root, name, "gates");
-    if (!existsSync8(gatesDir)) continue;
-    const answerFiles = readdirSync6(gatesDir).filter((f) => f.endsWith(".answers.json")).sort();
-    if (!answerFiles.length) continue;
-    let build = null;
-    try {
-      build = readBuild(root, name);
-    } catch (e) {
-      problems.push({ file: `${name}/build.json`, message: e.message });
-    }
-    for (const f of answerFiles) {
-      const gate = f.slice(0, -".answers.json".length);
-      let answers;
-      try {
-        const data = readJson(join6(gatesDir, f));
-        const errors = validate("gate-answers", data);
-        if (errors.length) throw new Error(errors.join("; "));
-        answers = data;
-      } catch (e) {
-        problems.push({ file: `${name}/gates/${f}`, message: e.message });
-        continue;
-      }
-      const read2 = build?.gates[gate]?.read ?? null;
-      if (read2 && Date.parse(answers.submitted) <= Date.parse(read2)) continue;
-      let request = null;
-      try {
-        request = readGate(root, name, gate);
-      } catch {
-        request = null;
-      }
-      const permit = approvedPermit(answers);
-      waiting.push({ build: name, gate, submitted: answers.submitted, summary: summarize(request, answers), ...permit ? { permit } : {} });
-    }
-  }
-  return { waiting, problems };
-}
-
-// core/git.ts
-import { execFileSync } from "node:child_process";
-function childEnv(extra) {
-  const env = { ...process.env };
-  for (const [k, v] of Object.entries(extra ?? {})) {
-    if (v === void 0) delete env[k];
-    else env[k] = v;
-  }
-  return env;
-}
-function raw(cwd, args, opts = {}) {
-  return execFileSync("git", args, {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    ...opts.maxBuffer !== void 0 ? { maxBuffer: opts.maxBuffer } : {},
-    env: childEnv(opts.env)
-  });
-}
-function message(e) {
-  const stderr = e.stderr;
-  const text = typeof stderr === "string" ? stderr.trim() : "";
-  return text || e.message;
-}
-function run(cwd, args, opts) {
-  try {
-    return raw(cwd, args, opts);
-  } catch (e) {
-    throw new NexusError(`git ${args[0] ?? ""} failed: ${message(e)}`);
-  }
-}
-function git(cwd, args, opts = {}) {
-  return run(cwd, args, opts).trim();
-}
-function gitTry(cwd, args, opts = {}) {
-  try {
-    const out = raw(cwd, args, opts);
-    return { ok: true, out: opts.raw ? out : out.trim() };
-  } catch (e) {
-    return { ok: false, err: message(e) };
-  }
-}
-function insideGit(cwd) {
-  const r = gitTry(cwd, ["rev-parse", "--is-inside-work-tree"]);
-  return r.ok && r.out === "true";
-}
-function currentBranch(cwd) {
-  const r = gitTry(cwd, ["branch", "--show-current"]);
-  return r.ok && r.out ? r.out : null;
-}
-function revParse(cwd, ref) {
-  const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-  return r.ok && r.out ? r.out : null;
-}
-function fileAddedCommit(cwd, path) {
-  const r = gitTry(cwd, ["log", "--diff-filter=A", "--format=%H", "--reverse", "--", path]);
-  return r.ok ? r.out.split("\n")[0] || null : null;
-}
-var under = (path, prefix) => {
-  const p = prefix.replace(/\/+$/, "");
-  return path === p || path.startsWith(`${p}/`);
-};
-function dirtyPaths(cwd, except) {
-  const parts = run(cwd, ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {}).split("\0");
-  const paths = /* @__PURE__ */ new Set();
-  for (let i = 0; i < parts.length; i++) {
-    const entry = parts[i] ?? "";
-    if (entry.length < 4) continue;
-    paths.add(entry.slice(3));
-    if (entry[0] === "R" || entry[0] === "C") {
-      i++;
-      if (parts[i]) paths.add(parts[i] ?? "");
-    }
-  }
-  return [...paths].filter((p) => !except.some((e) => under(p, e))).sort();
-}
-
-// core/harness.ts
-var HARNESSES = ["claude-code", "codex", "antigravity"];
-var HARNESS_NAMES = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" };
-function skillCommand(skill, harness = currentHarness()) {
-  return `${harness === "codex" ? "$" : "/"}nexus:${skill}`;
-}
-function currentHarness() {
-  const built = typeof __NEXUS_HARNESS__ === "string" ? __NEXUS_HARNESS__ : void 0;
-  return HARNESSES.includes(built ?? "") ? built : "claude-code";
-}
-
 // core/snapshot.ts
-import { existsSync as existsSync10, readdirSync as readdirSync8 } from "node:fs";
-import { join as join9 } from "node:path";
+import { existsSync as existsSync9, readdirSync as readdirSync7 } from "node:fs";
+import { join as join8 } from "node:path";
 
 // core/guardrails.ts
 var RAISED_BY = ["user", "claude", "agent"];
 function deriveGuardrails(entries, gates) {
   const answered = gates.flatMap(
-    (g) => g.answers?.log === "guardrails" && g.answers.marks && checkAnswers(g.request, g.answers).length === 0 ? [{ gate: g.name, submitted: g.answers.submitted, marks: g.answers.marks, texts: g.answers.texts ?? {} }] : []
+    (g) => g.answers?.log === "guardrails" && g.answers.marks && checkAnswers(g.request, g.answers).length === 0 ? [{ gate: g.name, submitted: g.answers.submitted, marks: g.answers.marks, texts: g.answers.texts ?? {}, retire: new Set((g.request.items ?? []).filter((i) => i.retire).map((i) => i.name)) }] : []
   );
   answered.sort((a, b) => Date.parse(a.submitted) - Date.parse(b.submitted));
   return entries.map((entry) => {
@@ -16003,6 +15649,10 @@ function deriveGuardrails(entries, gates) {
       if (!Object.hasOwn(a.marks, entry.name) || !Object.hasOwn(a.texts, entry.name) || a.texts[entry.name] !== entry.text) continue;
       const mark = a.marks[entry.name];
       if (!mark) continue;
+      if (a.retire.has(entry.name)) {
+        if (mark === "accepted") view = { entry, state: "retired", gate: a.gate, decided: a.submitted };
+        continue;
+      }
       view = { entry, state: mark === "research" ? "proposed" : mark, gate: a.gate, decided: a.submitted };
     }
     if (entry.status === "withdrawn" && view.state !== "accepted") return { entry, state: "withdrawn", gate: null, decided: null };
@@ -16031,8 +15681,9 @@ function withdrawGuardrail(root, build, name, gates) {
   const entry = file.entries.find((e) => e.name === name);
   if (!entry) throw new NexusError(`No guardrail "${name}" in this build`, 404);
   const [view] = deriveGuardrails([entry], gates);
+  if (view?.state === "retired") throw new NexusError(`"${name}" was retired at ${view.gate ?? "a gate"}; it stays in the record as retired.`, 409);
   if (view?.state === "accepted") {
-    throw new NexusError(`"${name}" was accepted at ${view.gate ?? "a gate"}. Only the user can lift it: open a guardrails gate that lists it again, and they can decline it there.`, 409);
+    throw new NexusError(`"${name}" was accepted at ${view.gate ?? "a gate"}. Only the user can lift it: open a guardrails gate with a retire row for it ("retire": true); accepting that row retires it.`, 409);
   }
   entry.status = "withdrawn";
   writeLog(root, build, "guardrails", file);
@@ -16044,13 +15695,13 @@ import { readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
 import { isAbsolute, resolve as resolve2 } from "node:path";
 
 // core/config.ts
-import { existsSync as existsSync9 } from "node:fs";
-import { join as join7 } from "node:path";
+import { existsSync as existsSync8 } from "node:fs";
+import { join as join6 } from "node:path";
 var CONFIG_FILE = ".nexus/config.json";
 function readConfig(root) {
   const empty = { staticRules: [], protect: [] };
-  const file = join7(root, CONFIG_FILE);
-  if (!existsSync9(file)) return { config: empty, problem: null };
+  const file = join6(root, CONFIG_FILE);
+  if (!existsSync8(file)) return { config: empty, problem: null };
   try {
     const data = readJson(file);
     const errors = validate("config", data);
@@ -16101,8 +15752,8 @@ function ruleText(root, index) {
 }
 
 // core/progress.ts
-import { mkdirSync as mkdirSync3, readdirSync as readdirSync7, readFileSync as readFileSync6, statSync as statSync4, writeFileSync as writeFileSync3 } from "node:fs";
-import { dirname as dirname4, isAbsolute as isAbsolute2, join as join8, relative as relative3, resolve as resolve3, sep as sep3 } from "node:path";
+import { mkdirSync as mkdirSync3, readdirSync as readdirSync6, readFileSync as readFileSync6, statSync as statSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { dirname as dirname4, isAbsolute as isAbsolute2, join as join7, relative as relative3, resolve as resolve3, sep as sep3 } from "node:path";
 
 // core/ledger.ts
 function itemOf(line3) {
@@ -16210,22 +15861,22 @@ function planDocPath(build, plan) {
   return `${BUILD_DIR}/${build}/${plan.document}`.toLowerCase();
 }
 function findLedgers(root) {
-  const base = join8(root, ...LEDGER_DIR);
+  const base = join7(root, ...LEDGER_DIR);
   let names;
   if (linkRefusal(root, base) !== null) return [];
   try {
-    names = readdirSync7(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join8(base, d.name)) === null).map((d) => d.name);
+    names = readdirSync6(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join7(base, d.name)) === null).map((d) => d.name);
   } catch {
     return [];
   }
   const out = [];
   for (const name of names) {
-    const file = join8(base, name, "progress.md");
+    const file = join7(base, name, "progress.md");
     try {
       const text = readFileSync6(file, "utf8");
       let marker = null;
       try {
-        marker = readFileSync6(join8(base, name, "plan-path"), "utf8");
+        marker = readFileSync6(join7(base, name, "plan-path"), "utf8");
       } catch {
       }
       out.push({ path: `${LEDGER_DIR.join("/")}/${name}/progress.md`, text, modified: statSync4(file).mtimeMs, plans: ledgerPlanPaths(text, marker, root), named: firstLinePlan(text, root) });
@@ -16341,12 +15992,12 @@ function planProgress(root, name, build, file, logs) {
 function keepAsBuilt(root, build, ledgerFile, phase) {
   let text;
   try {
-    text = readFileSync6(join8(dirname4(ledgerFile), "as-built.md"), "utf8");
+    text = readFileSync6(join7(dirname4(ledgerFile), "as-built.md"), "utf8");
   } catch (e) {
     return e.code === "ENOENT" ? {} : { noNotes: e.message };
   }
   const rel = `${BUILD_DIR}/${build}/notes/${phase}-as-built.md`;
-  const target = join8(root, rel);
+  const target = join7(root, rel);
   let current;
   try {
     current = readFileSync6(target, "utf8");
@@ -16363,7 +16014,7 @@ function keepAsBuilt(root, build, ledgerFile, phase) {
 function importRun(root, build, text, ledgerFile, now) {
   let marker;
   try {
-    marker = readFileSync6(join8(dirname4(ledgerFile), "plan-path"), "utf8");
+    marker = readFileSync6(join7(dirname4(ledgerFile), "plan-path"), "utf8");
   } catch {
     marker = null;
   }
@@ -16401,11 +16052,11 @@ function importRun(root, build, text, ledgerFile, now) {
 var FILE_AREAS = ["documents", "notes", "files", "concepts"];
 function readSnapshot(root, name, opts = {}) {
   const dir = buildPath(root, name);
-  if (!existsSync10(dir)) throw new NexusError(`No build named "${name}"`, 404);
+  if (!existsSync9(dir)) throw new NexusError(`No build named "${name}"`, 404);
   const problems = [];
   const load = (rel, kind) => {
-    const file = join9(dir, rel);
-    if (!existsSync10(file)) {
+    const file = join8(dir, rel);
+    if (!existsSync9(file)) {
       problems.push({ file: rel, message: "missing" });
       return null;
     }
@@ -16426,7 +16077,7 @@ function readSnapshot(root, name, opts = {}) {
   const build = load("build.json", "build");
   const logs = {};
   for (const log of LOG_NAMES) {
-    if (log === "guardrails" && !existsSync10(join9(dir, "logs", "guardrails.json"))) {
+    if (log === "guardrails" && !existsSync9(join8(dir, "logs", "guardrails.json"))) {
       logs[log] = [];
       continue;
     }
@@ -16434,19 +16085,19 @@ function readSnapshot(root, name, opts = {}) {
     for (const dup of duplicateNames(entries)) problems.push({ file: `logs/${log}.json`, message: `duplicate name "${dup}"` });
     logs[log] = entries;
   }
-  const plan = existsSync10(join9(dir, "plan.json")) ? load("plan.json", "plan") : null;
-  const phases = existsSync10(join9(dir, "phases.json")) ? load("phases.json", "phases")?.phases ?? null : null;
+  const plan = existsSync9(join8(dir, "plan.json")) ? load("plan.json", "plan") : null;
+  const phases = existsSync9(join8(dir, "phases.json")) ? load("phases.json", "phases")?.phases ?? null : null;
   for (const dup of duplicateNames(phases ?? [])) problems.push({ file: "phases.json", message: `duplicate name "${dup}"` });
   const gates = [];
-  const gatesDir = join9(dir, "gates");
-  const requestFiles = existsSync10(gatesDir) ? readdirSync8(gatesDir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json")).sort() : [];
+  const gatesDir = join8(dir, "gates");
+  const requestFiles = existsSync9(gatesDir) ? readdirSync7(gatesDir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json")).sort() : [];
   for (const f of requestFiles) {
     const gate = f.slice(0, -".json".length);
     const request = load(`gates/${f}`, "gate-request");
     if (!request) continue;
     if (request.name !== gate) problems.push({ file: `gates/${f}`, message: `name "${request.name}" does not match the file name` });
     const answersRel = `gates/${gate}.answers.json`;
-    const answers = existsSync10(join9(dir, answersRel)) ? load(answersRel, "gate-answers") : null;
+    const answers = existsSync9(join8(dir, answersRel)) ? load(answersRel, "gate-answers") : null;
     if (answers) for (const message2 of checkAnswers(request, answers)) problems.push({ file: answersRel, message: message2 });
     gates.push({ name: gate, request, answers, read: build?.gates[gate]?.read ?? null });
   }
@@ -16473,6 +16124,374 @@ function readSnapshot(root, name, opts = {}) {
     files,
     problems
   };
+}
+
+// core/gates.ts
+function approvedPermit(a) {
+  return a.decision === "approve" && a.permit ? a.permit : null;
+}
+function gatePath(root, build, gate, answers = false) {
+  return buildPath(root, build, "gates", `${gate}${answers ? ".answers" : ""}.json`);
+}
+function stepProblem(request) {
+  switch (request.step) {
+    case "finish": {
+      const expected = request.phase ? `finish-${request.phase}` : "finish-<phase>";
+      const named = request.phase ? finishGatePattern(request.phase).test(request.name) : request.name.startsWith("finish-");
+      return request.type === "approve" && named ? null : `a finish gate is an approve gate named ${expected}, or ${expected}-2, -3, \u2026 once sent back`;
+    }
+    case "guardrails":
+      return request.log === "guardrails" ? null : 'a guardrails gate carries "log": "guardrails"';
+    case "scope":
+      return request.type === "mark-list" ? null : "a scope gate is a mark-list";
+    case "spec":
+    case "plan":
+      return request.type === "approve" && request.document ? null : `a ${request.step} gate is an approve gate with a document`;
+    case "decommission":
+      return (request.type === "mark-list" || request.type === "approve") && request.document ? null : "a decommission gate is a mark-list or an approve gate, with a document";
+    case void 0:
+      return null;
+    default: {
+      const unreachable = request.step;
+      return unreachable;
+    }
+  }
+}
+function openGate(root, build, input, now) {
+  if (input.type === "review") throw new NexusError(`Gate "${input.name}" is a review: reviews open in .nexus/reviews/ with \`nexus review open\`, not in a build.`);
+  const request = { ...input, opened: input.opened ?? now };
+  const errors = validate("gate-request", request);
+  if (errors.length) throw new NexusError(`Gate request is invalid: ${errors.join("; ")}`);
+  const step = stepProblem(request);
+  if (step) throw new NexusError(`Gate "${request.name}": ${step}`);
+  const b = readBuild(root, build);
+  const phase = currentPhase(b);
+  if (request.step !== "finish" && finishGatePattern(phase).test(request.name)) {
+    throw new NexusError(`Gate "${request.name}": a finish-${phase} name is only for the finish gate; set "step": "finish".`);
+  }
+  const dups = duplicateNames([...request.items ?? [], ...request.options ?? []]);
+  if (dups.length) throw new NexusError(`Gate rows must have unique names; repeated: ${dups.join(", ")}`);
+  const retiring = (request.items ?? []).filter((i) => i.retire);
+  if (retiring.length && request.log !== "guardrails") throw new NexusError(`Row "${retiring[0]?.name ?? ""}": a retire row belongs on a guardrails gate ("log": "guardrails")`);
+  if (retiring.length) {
+    const accepted = new Set(readSnapshot(root, build, { progress: false }).guardrails.filter((g) => g.state === "accepted").map((g) => g.entry.name));
+    for (const item of retiring) {
+      if (!accepted.has(item.name)) throw new NexusError(`Row "${item.name}" retires a guardrail, but "${item.name}" is not an accepted guardrail`);
+    }
+  }
+  if (request.log === "guardrails") {
+    const proposed = new Map(readLog(root, build, "guardrails").entries.filter((e) => e.status === "proposed").map((e) => [e.name, e.text]));
+    for (const item of request.items ?? []) {
+      const text = proposed.get(item.name);
+      if (text === void 0) throw new NexusError(`"${item.name}" is not a proposed guardrail. Propose it first with \`nexus guardrail propose\`.`);
+      if (text !== item.text) throw new NexusError(`Row "${item.name}" must show the guardrail's text exactly as proposed`);
+    }
+  }
+  for (const o of request.options ?? []) {
+    if (!existsSync10(buildPath(root, build, o.page))) throw new NexusError(`Concept page ${o.page} does not exist in the build`);
+  }
+  if (request.document && !existsSync10(buildPath(root, build, request.document))) {
+    throw new NexusError(`Document ${request.document} does not exist in the build`);
+  }
+  if (existsSync10(gatePath(root, build, request.name, true))) {
+    throw new NexusError(`Gate "${request.name}" was already answered. Open a new gate with a new name.`, 409);
+  }
+  if (existsSync10(gatePath(root, build, request.name))) throw new NexusError(`A gate named "${request.name}" is already open in this build`, 409);
+  writeJson(gatePath(root, build, request.name), request);
+  b.gates[request.name] = { opened: request.opened, read: null };
+  writeBuild(root, b);
+  return request;
+}
+function readGate(root, build, gate) {
+  assertReadableName(gate, "gate name");
+  const file = gatePath(root, build, gate);
+  if (!existsSync10(file)) throw new NexusError(`No gate "${gate}" in this build`, 404);
+  const data = readJson(file);
+  const errors = validate("gate-request", data);
+  if (errors.length) throw new NexusError(`gates/${gate}.json is invalid: ${errors.join("; ")}`);
+  return data;
+}
+function submitAnswers(root, build, gate, body, now) {
+  const request = readGate(root, build, gate);
+  const phase = currentPhase(readBuild(root, build));
+  if (finishGatePattern(phase).test(gate) && (request.step !== "finish" || request.type !== "approve")) {
+    throw new NexusError(
+      `Gate "${gate}" has a finish name but isn't a finish gate, so it can't be answered. Reopen it as finish-${phase}-2 (or the next number) with "step": "finish".`,
+      409
+    );
+  }
+  if (existsSync10(gatePath(root, build, gate, true))) throw new NexusError(`Gate "${gate}" has already been answered`, 409);
+  if (typeof body !== "object" || body === null || Array.isArray(body)) throw new NexusError("Answers must be a JSON object");
+  const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body;
+  const answers = { ...supplied, gate, submitted: now };
+  if (request.log === "guardrails") {
+    answers["log"] = "guardrails";
+    answers["texts"] = Object.fromEntries((request.items ?? []).map((i) => [i.name, i.text]));
+  }
+  if (request.type === "approve" && request.permit) answers["permit"] = { target: request.permit.target, change: request.permit.change };
+  const errors = validate("gate-answers", answers);
+  if (errors.length) throw new NexusError(`Answers are invalid: ${errors.join("; ")}`);
+  const problems = checkAnswers(request, answers);
+  if (problems.length) throw new NexusError(problems.join("; "));
+  writeJson(gatePath(root, build, gate, true), answers);
+  return answers;
+}
+function readAnswers(root, build, gate) {
+  const file = gatePath(root, build, gate, true);
+  if (!existsSync10(file)) throw new NexusError(`Gate "${gate}" has no answers yet`, 404);
+  const data = readJson(file);
+  const errors = validate("gate-answers", data);
+  if (errors.length) throw new NexusError(`gates/${gate}.answers.json is invalid: ${errors.join("; ")}`);
+  return data;
+}
+function applyAnswers(root, build, gate, now) {
+  const request = readGate(root, build, gate);
+  const answers = readAnswers(root, build, gate);
+  const problems = checkAnswers(request, answers);
+  if (problems.length) throw new NexusError(`gates/${gate}.answers.json does not fit the gate: ${problems.join("; ")}`);
+  const rowNoteOf = (name) => answers.notes && Object.hasOwn(answers.notes, name) ? answers.notes[name] : void 0;
+  let decisions = readLog(root, build, "decisions");
+  let questions = readLog(root, build, "questions");
+  const summary = { gate, type: request.type, accepted: [], research: [], declined: [], closed: [], reopened: [] };
+  if (answers.note) summary.note = answers.note;
+  if (answers.notes && Object.keys(answers.notes).length) {
+    const inRowOrder = (request.items ?? []).flatMap((item) => {
+      const note = rowNoteOf(item.name);
+      return note ? [[item.name, note]] : [];
+    });
+    summary.rowNotes = Object.fromEntries(inRowOrder);
+  }
+  const source = `${gate} gate`;
+  const withNote = answers.note ? { note: answers.note } : {};
+  const phaseTag = request.phase ? { phase: request.phase } : {};
+  const guardrailGate = request.log === "guardrails";
+  if (guardrailGate) summary.log = "guardrails";
+  const decommissionGate = request.step === "decommission";
+  if (request.type === "mark-list") {
+    for (const item of request.items ?? []) {
+      const mark = answers.marks?.[item.name];
+      if (!mark) continue;
+      if (guardrailGate && item.retire) {
+        const key = mark === "accepted" ? "retired" : "kept";
+        summary[key] = [...summary[key] ?? [], item.name];
+        continue;
+      }
+      summary[mark].push(item.name);
+      if (guardrailGate || decommissionGate) continue;
+      const rowNote = rowNoteOf(item.name);
+      const entry = { name: item.name, text: item.text, status: mark, source, time: answers.submitted, ...item.quote ? { quote: item.quote } : {}, ...rowNote ? { note: rowNote } : {}, ...phaseTag };
+      if (mark === "research") {
+        if (decisions.entries.some((e) => e.name === item.name)) summary.reopened.push(item.name);
+        questions = upsertEntry(questions, entry);
+        decisions = removeEntry(decisions, item.name);
+      } else {
+        if (questions.entries.some((e) => e.name === item.name)) summary.closed.push(item.name);
+        decisions = upsertEntry(decisions, entry);
+        questions = removeEntry(questions, item.name);
+      }
+    }
+    if (decommissionGate) {
+      const marked = ["accepted", "declined", "research"].filter((m) => summary[m].length).map((m) => `${m}: ${summary[m].join(", ")}`);
+      decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${marked.join("; ") || "nothing marked"}`, status: "accepted", source, time: answers.submitted, ...withNote, ...phaseTag });
+    }
+  } else if (request.type === "concept-pick") {
+    const options = request.options ?? [];
+    const label = (n) => options.find((o) => o.name === n)?.label ?? n;
+    const topic = topicOf(request);
+    const nextRound = `Open the next round on topic "${topic}" with new pages in concepts/${topic}/`;
+    const entry = (text, status) => ({ name: gate, text, status, source, time: answers.submitted, ...withNote, ...phaseTag });
+    if (answers.choices) {
+      const labels = answers.choices.map(label);
+      decisions = upsertEntry(decisions, entry(`${request.title}: combine ${labels.join(" + ")}`, "accepted"));
+      summary.choices = answers.choices;
+      summary.next = `${nextRound}, merging ${labels.join(" and ")}.`;
+    } else if (answers.none) {
+      decisions = upsertEntry(decisions, entry(`${request.title}: none of these`, "declined"));
+      summary.none = true;
+      summary.next = `${nextRound}, using the user's note.`;
+    } else {
+      const option = options.find((o) => o.name === answers.choice);
+      if (!option) throw new NexusError(`"${answers.choice}" is not one of the options`);
+      decisions = upsertEntry(decisions, entry(`${request.title}: ${option.label}`, "accepted"));
+      summary.choice = option.name;
+      summary.next = `Topic "${topic}" is settled.`;
+    }
+  } else {
+    const approved = answers.decision === "approve";
+    decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${approved ? "approved" : "sent back"}`, status: approved ? "accepted" : "declined", source, time: answers.submitted, ...withNote, ...phaseTag });
+    if (answers.decision) summary.decision = answers.decision;
+  }
+  writeLog(root, build, "decisions", decisions);
+  writeLog(root, build, "questions", questions);
+  const b = readBuild(root, build);
+  b.gates[gate] = { opened: b.gates[gate]?.opened ?? request.opened, read: now };
+  writeBuild(root, b);
+  if (request.step === "plan" && request.type === "approve" && answers.decision === "approve" && request.document) {
+    try {
+      if (!planIndexed(root, build, gate)) summary.indexed = indexPlan(root, build, request, now);
+    } catch (e) {
+      summary.indexed = { file: request.document.split("/").at(-1) ?? request.document, tasks: null, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  return summary;
+}
+function indexPlanGate(root, build, gate, now) {
+  const request = readGate(root, build, gate);
+  if (request.step !== "plan" || request.type !== "approve" || !request.document) {
+    throw new NexusError(`Gate "${gate}" isn't a plan gate: an approve gate with "step": "plan" and a document`);
+  }
+  if (readAnswers(root, build, gate).decision !== "approve") throw new NexusError(`Gate "${gate}" wasn't approved, so its plan isn't the one to track`, 409);
+  return indexPlan(root, build, request, now);
+}
+function summarize(request, a) {
+  let text;
+  if (a.marks) {
+    const c = { accepted: 0, research: 0, declined: 0 };
+    for (const m of Object.values(a.marks)) c[m]++;
+    text = `${c.accepted} accepted, ${c.research} research, ${c.declined} declined`;
+  } else if (a.choice) {
+    const label = request?.options?.find((o) => o.name === a.choice)?.label ?? a.choice;
+    text = `picked "${label}"`;
+  } else if (a.choices) {
+    const label = (n) => request?.options?.find((o) => o.name === n)?.label ?? n;
+    text = `combine ${a.choices.map((n) => `"${label(n)}"`).join(" + ")}`;
+  } else if (a.none) {
+    text = "none of these";
+  } else {
+    const permit = approvedPermit(a);
+    text = permit ? `approved permit for ${permit.target} ("${permit.change}")` : a.decision === "approve" ? "approved" : "sent back";
+  }
+  const rowNotes = Object.keys(a.notes ?? {}).length;
+  if (rowNotes) text += `; ${rowNotes} row ${rowNotes === 1 ? "note" : "notes"}`;
+  return a.note ? `${text}; note: "${a.note}"` : text;
+}
+function unreadAnswers(root) {
+  const waiting = [];
+  const problems = [];
+  for (const name of listBuilds(root)) {
+    const gatesDir = buildPath(root, name, "gates");
+    if (!existsSync10(gatesDir)) continue;
+    const answerFiles = readdirSync8(gatesDir).filter((f) => f.endsWith(".answers.json")).sort();
+    if (!answerFiles.length) continue;
+    let build = null;
+    try {
+      build = readBuild(root, name);
+    } catch (e) {
+      problems.push({ file: `${name}/build.json`, message: e.message });
+    }
+    for (const f of answerFiles) {
+      const gate = f.slice(0, -".answers.json".length);
+      let answers;
+      try {
+        const data = readJson(join9(gatesDir, f));
+        const errors = validate("gate-answers", data);
+        if (errors.length) throw new Error(errors.join("; "));
+        answers = data;
+      } catch (e) {
+        problems.push({ file: `${name}/gates/${f}`, message: e.message });
+        continue;
+      }
+      const read2 = build?.gates[gate]?.read ?? null;
+      if (read2 && Date.parse(answers.submitted) <= Date.parse(read2)) continue;
+      let request = null;
+      try {
+        request = readGate(root, name, gate);
+      } catch {
+        request = null;
+      }
+      const permit = approvedPermit(answers);
+      waiting.push({ build: name, gate, submitted: answers.submitted, summary: summarize(request, answers), ...permit ? { permit } : {} });
+    }
+  }
+  return { waiting, problems };
+}
+
+// core/git.ts
+import { execFileSync } from "node:child_process";
+function childEnv(extra) {
+  const env = { ...process.env };
+  for (const [k, v] of Object.entries(extra ?? {})) {
+    if (v === void 0) delete env[k];
+    else env[k] = v;
+  }
+  return env;
+}
+function raw(cwd, args, opts = {}) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    ...opts.maxBuffer !== void 0 ? { maxBuffer: opts.maxBuffer } : {},
+    env: childEnv(opts.env)
+  });
+}
+function message(e) {
+  const stderr = e.stderr;
+  const text = typeof stderr === "string" ? stderr.trim() : "";
+  return text || e.message;
+}
+function run(cwd, args, opts) {
+  try {
+    return raw(cwd, args, opts);
+  } catch (e) {
+    throw new NexusError(`git ${args[0] ?? ""} failed: ${message(e)}`);
+  }
+}
+function git(cwd, args, opts = {}) {
+  return run(cwd, args, opts).trim();
+}
+function gitTry(cwd, args, opts = {}) {
+  try {
+    const out = raw(cwd, args, opts);
+    return { ok: true, out: opts.raw ? out : out.trim() };
+  } catch (e) {
+    return { ok: false, err: message(e) };
+  }
+}
+function insideGit(cwd) {
+  const r = gitTry(cwd, ["rev-parse", "--is-inside-work-tree"]);
+  return r.ok && r.out === "true";
+}
+function currentBranch(cwd) {
+  const r = gitTry(cwd, ["branch", "--show-current"]);
+  return r.ok && r.out ? r.out : null;
+}
+function revParse(cwd, ref) {
+  const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  return r.ok && r.out ? r.out : null;
+}
+function fileAddedCommit(cwd, path) {
+  const r = gitTry(cwd, ["log", "--diff-filter=A", "--format=%H", "--reverse", "--", path]);
+  return r.ok ? r.out.split("\n")[0] || null : null;
+}
+var under = (path, prefix) => {
+  const p = prefix.replace(/\/+$/, "");
+  return path === p || path.startsWith(`${p}/`);
+};
+function dirtyPaths(cwd, except) {
+  const parts = run(cwd, ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {}).split("\0");
+  const paths = /* @__PURE__ */ new Set();
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i] ?? "";
+    if (entry.length < 4) continue;
+    paths.add(entry.slice(3));
+    if (entry[0] === "R" || entry[0] === "C") {
+      i++;
+      if (parts[i]) paths.add(parts[i] ?? "");
+    }
+  }
+  return [...paths].filter((p) => !except.some((e) => under(p, e))).sort();
+}
+
+// core/harness.ts
+var HARNESSES = ["claude-code", "codex", "antigravity"];
+var HARNESS_NAMES = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" };
+function skillCommand(skill, harness = currentHarness()) {
+  return `${harness === "codex" ? "$" : "/"}nexus:${skill}`;
+}
+function currentHarness() {
+  const built = typeof __NEXUS_HARNESS__ === "string" ? __NEXUS_HARNESS__ : void 0;
+  return HARNESSES.includes(built ?? "") ? built : "claude-code";
 }
 
 // core/vault/check.ts
@@ -17153,6 +17172,14 @@ function ruleTarget(harness) {
   if (harness === "antigravity") return { dir: AGENT_RULES_DIR, prefix: AGENT_RULES_PREFIX };
   return null;
 }
+var CODEX_DOC_MAX_BYTES = 32768;
+function capWarning(text, rules) {
+  const bytes = Buffer.byteLength(text, "utf8");
+  if (bytes <= CODEX_DOC_MAX_BYTES) return null;
+  const n = (v) => v.toLocaleString("en-US");
+  const largest = [...rules].sort((a, b) => b.bytes - a.bytes).slice(0, 3).map((r) => `${r.source} (${n(r.bytes)} bytes)`);
+  return `AGENTS.md would be ${n(bytes)} bytes, over the ${n(CODEX_DOC_MAX_BYTES)} bytes Codex reads (project_doc_max_bytes): Codex won't see what comes after.${largest.length ? ` Largest nexus rules: ${largest.join(", ")}.` : ""}`;
+}
 var archived = (rel) => rel.startsWith("governance/archive/") || rel.startsWith("superpowers/archive/");
 var link = (rel) => `- [[${rel.replace(/\.md$/, "")}]]`;
 function trimBlank(lines) {
@@ -17265,6 +17292,14 @@ function planSection(root, plan, section) {
   plan.writes.push(AGENTS_FILE);
   plan.issues.push({ file: AGENTS_FILE, kind: marker.hash === marker.actual ? "stale" : "edited" });
 }
+function agentsMdCap(root, section, rules) {
+  const path = join14(root, AGENTS_FILE);
+  const current = existsSync14(path) ? readFileSync9(path, "utf8") : null;
+  const at = current === null ? null : findSection(current);
+  if (current === null || at === null) return null;
+  const always = rules.filter((r) => r.paths.length === 0).map((r) => ({ source: r.source, bytes: Buffer.byteLength(demote(r.body).join("\n"), "utf8") }));
+  return capWarning(`${current.slice(0, at.start)}${section}${current.slice(at.end)}`, always);
+}
 var REPO_LOGS = ["governance/decisions.json", "governance/issues.json"];
 function hubFiles(docs, components, out, docsDir) {
   const isRecord = (n) => n.fm.data?.["class"] === "build-record";
@@ -17318,7 +17353,7 @@ function planGenerate(root, harness = currentHarness()) {
   const g = outputs(root, harness);
   const vault = isVault(join14(root, "docs"));
   const section = vault && harness === "codex" ? codexSection(g.rules) : null;
-  const plan = { expected: g.out, writes: [], removes: [], issues: [...g.issues], refusals: [...g.refusals], section };
+  const plan = { expected: g.out, writes: [], removes: [], issues: [...g.issues], refusals: [...g.refusals], section, warnings: [] };
   if (!vault) return plan;
   for (const [file, text] of [...plan.expected].sort(([a], [b]) => a.localeCompare(b))) {
     const path = join14(root, file);
@@ -17337,7 +17372,11 @@ function planGenerate(root, harness = currentHarness()) {
     plan.writes.push(file);
     plan.issues.push({ file, kind: marker.hash === marker.actual ? "stale" : "edited" });
   }
-  if (section !== null) planSection(root, plan, section);
+  if (section !== null) {
+    planSection(root, plan, section);
+    const warning = agentsMdCap(root, section, g.rules);
+    if (warning) plan.warnings.push(warning);
+  }
   const target = ruleTarget(harness);
   for (const { dir, prefix } of [...target ? [target] : [], { dir: HUBS_DIR, prefix: "" }]) {
     const abs = join14(root, dir);
@@ -17767,6 +17806,7 @@ function applyDecommission(root, build, opts) {
   let staged = false;
   let done;
   let record3 = null;
+  const lastBuild = readdirSync15(join21(at, ".build")).every((name) => name === build || name === ".gitattributes");
   const dirty = dirtyPaths(at, []);
   if (dirty.some((p) => p.startsWith(`${buildDir}/`) || p === BUILD_ATTRIBUTES)) {
     const paths = [buildDir, ...dirty.includes(BUILD_ATTRIBUTES) ? [BUILD_ATTRIBUTES] : []];
@@ -17795,6 +17835,7 @@ function applyDecommission(root, build, opts) {
     const rules = harness === "claude-code" ? existsSync20(join21(at, RULES_DIR)) ? [RULES_DIR] : [] : [...gen.writes, ...gen.removes].filter((p) => !p.startsWith("docs/"));
     git(at, ["add", "-A", "--", "docs", ...rules], { env });
     git(at, ["rm", "-r", "-q", "-f", "--cached", "--", buildDir], { env });
+    if (lastBuild) git(at, ["rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", BUILD_ATTRIBUTES], { env });
     git(at, ["commit", "-q", "-m", `Decommission ${build}`], { env });
     done = { commit: revParse(at, "HEAD") ?? "", record: record3, buildRecord, archived: archived2, ...records, generated: [...gen.writes, ...gen.removes], upgraded: [...up.adds.map((a) => a.path), ...up.contract ? ["docs/_meta/contract.md"] : []] };
   } catch (e) {
@@ -17806,22 +17847,31 @@ function applyDecommission(root, build, opts) {
   } catch {
     return { ...done, left: buildDir };
   }
+  if (lastBuild) {
+    try {
+      rmSync4(join21(at, BUILD_ATTRIBUTES), { force: true });
+      if (readdirSync15(join21(at, ".build")).length === 0) rmSync4(join21(at, ".build"), { recursive: true, force: true });
+    } catch {
+    }
+  }
   return done;
 }
 
 // core/doctor.ts
-import { existsSync as existsSync21, readdirSync as readdirSync15, readFileSync as readFileSync14 } from "node:fs";
+import { existsSync as existsSync21, readdirSync as readdirSync16, readFileSync as readFileSync14 } from "node:fs";
 import { join as join22 } from "node:path";
 function anchorTexts(a) {
   return typeof a.text === "string" ? [{ version: "", text: a.text }] : a.text;
 }
+var filled = (v) => typeof v === "string" && v.trim() !== "";
 function alternativesProblem(text) {
   if (!Array.isArray(text)) return "text must be a string or a list of { version, text }";
   if (text.length === 0) return "its list of wordings is empty";
   const seen = /* @__PURE__ */ new Set();
-  for (const x of text) {
+  for (const [i, x] of text.entries()) {
+    if (typeof x !== "object" || x === null) return `wording ${i + 1} must be an object`;
     const o = x;
-    if (typeof o.version !== "string" || typeof o.text !== "string" || o.file !== void 0 && typeof o.file !== "string") return "each wording needs version and text (and file, if given, is a path)";
+    if (!filled(o.version) || !filled(o.text) || o.file !== void 0 && !filled(o.file)) return `wording ${i + 1} needs version and text (and file, if given, is a path)`;
     if (seen.has(o.version)) return `version ${o.version} is listed twice`;
     seen.add(o.version);
   }
@@ -17836,9 +17886,10 @@ function anchorsFrom(doc) {
   const json = doc.slice(a + START.length, b).replace(/```json|```/g, "").trim();
   const data = JSON.parse(json);
   if (!Array.isArray(data)) throw new Error("The anchors block must be a JSON array");
-  return data.map((x) => {
+  return data.map((x, i) => {
+    if (typeof x !== "object" || x === null) throw new Error(`anchor ${i + 1} must be an object`);
     const o = x;
-    if (typeof o.file !== "string" || o.text === void 0 || typeof o.breaks !== "string") throw new Error("Each anchor needs file, text and breaks");
+    if (typeof o.file !== "string" || o.text === void 0 || typeof o.text === "string" && !filled(o.text) || typeof o.breaks !== "string") throw new Error("Each anchor needs file, text and breaks");
     if (typeof o.text === "string") return { file: o.file, text: o.text, breaks: o.breaks };
     const problem = alternativesProblem(o.text);
     if (problem) throw new Error(`Anchor in ${o.file}: ${problem}`);
@@ -17874,11 +17925,11 @@ function findSuperpowers(home, harness = currentHarness(), env = {}) {
   const cache2 = harness === "codex" ? join22(env.codexHome ?? join22(home, ".codex"), "plugins", "cache") : join22(home, ".claude", "plugins", "cache");
   if (!existsSync21(cache2)) return null;
   const found = [];
-  for (const market of readdirSync15(cache2, { withFileTypes: true })) {
+  for (const market of readdirSync16(cache2, { withFileTypes: true })) {
     if (!market.isDirectory()) continue;
     const base = join22(cache2, market.name, "superpowers");
     if (!existsSync21(base)) continue;
-    for (const v of readdirSync15(base, { withFileTypes: true })) {
+    for (const v of readdirSync16(base, { withFileTypes: true })) {
       if (v.isDirectory() && /^\d+(\.\d+)*$/.test(v.name)) found.push({ dir: join22(base, v.name), version: v.name });
     }
   }
@@ -17907,10 +17958,10 @@ function wallStrength(harness) {
 }
 
 // core/status.ts
-import { existsSync as existsSync24, readdirSync as readdirSync17 } from "node:fs";
+import { existsSync as existsSync24, readdirSync as readdirSync18 } from "node:fs";
 
 // core/permits.ts
-import { existsSync as existsSync23, readdirSync as readdirSync16 } from "node:fs";
+import { existsSync as existsSync23, readdirSync as readdirSync17 } from "node:fs";
 
 // core/review-files.ts
 import { existsSync as existsSync22, statSync as statSync6 } from "node:fs";
@@ -17977,7 +18028,7 @@ function openPermits(root, now) {
     }
     let files;
     try {
-      files = readdirSync16(dir);
+      files = readdirSync17(dir);
     } catch (e) {
       throw new NexusError(`Can't read ${dir}: ${e.message}`);
     }
@@ -18013,7 +18064,7 @@ function reviewPermits(root, now) {
   }
   let files;
   try {
-    files = readdirSync16(dir);
+    files = readdirSync17(dir);
   } catch {
     return [];
   }
@@ -18049,7 +18100,7 @@ function phaseGates(root, build, b) {
   const started = phasesOf(b).find((p) => p.name === phase)?.started ?? b.created;
   const dir = buildPath(root, build, "gates");
   if (!existsSync24(dir)) return [];
-  const names = readdirSync17(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json")).map((f) => f.slice(0, -".json".length)).sort();
+  const names = readdirSync18(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json")).map((f) => f.slice(0, -".json".length)).sort();
   const gates = [];
   for (const name of names) {
     const request = readGate(root, build, name);
@@ -18180,7 +18231,7 @@ function summarize2(plan, progress, opts = {}) {
 }
 
 // hooks/guard.ts
-import { existsSync as existsSync25, readdirSync as readdirSync18, readFileSync as readFileSync15, statSync as statSync7 } from "node:fs";
+import { existsSync as existsSync25, readdirSync as readdirSync19, readFileSync as readFileSync15, statSync as statSync7 } from "node:fs";
 import { hostname } from "node:os";
 import { dirname as dirname11, join as join24, posix as posix2 } from "node:path";
 
@@ -18199,6 +18250,11 @@ var DEFAULT_TARGETS = [
   { pattern: "GEMINI.md", kind: "rules", base: "anywhere" },
   { pattern: ".agents/rules/**", kind: "rules", base: "anywhere" },
   { pattern: ".agents/hooks.json", kind: "rules", base: "anywhere" },
+  // rules.json pulls in rule files from anywhere; .agent/ is the legacy rules folder, _agents/ and _agent/ older still.
+  { pattern: ".agents/rules.json", kind: "rules", base: "anywhere" },
+  { pattern: ".agent/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: "_agents/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: "_agent/rules/**", kind: "rules", base: "anywhere" },
   { pattern: ".codex/config.toml", kind: "rules", base: "anywhere" },
   { pattern: ".codex/AGENTS.override.md", kind: "rules", base: "home" },
   { pattern: ".gemini/config/**", kind: "rules", base: "home" },
@@ -18898,7 +18954,7 @@ function buildRootsInside(folder) {
   const out = [];
   try {
     if (existsSync25(join24(folder, BUILD_DIR))) out.push(folder);
-    for (const e of readdirSync18(folder, { withFileTypes: true })) {
+    for (const e of readdirSync19(folder, { withFileTypes: true })) {
       if (e.isDirectory() && existsSync25(join24(folder, e.name, BUILD_DIR))) out.push(join24(folder, e.name));
     }
   } catch {
@@ -18952,7 +19008,7 @@ function listFiles2(folder, cap = GLOB_CAP) {
   const walk = (dir, rel) => {
     let entries;
     try {
-      entries = readdirSync18(dir, { withFileTypes: true });
+      entries = readdirSync19(dir, { withFileTypes: true });
     } catch {
       return false;
     }
@@ -18987,7 +19043,7 @@ function expandGlob(glob, fold2, cap = GLOB_CAP, dots = true, literal = "") {
     for (const base of bases) {
       let names;
       try {
-        names = readdirSync18(base === "" ? "/" : /^[a-zA-Z]:$/.test(base) ? `${base}/` : base);
+        names = readdirSync19(base === "" ? "/" : /^[a-zA-Z]:$/.test(base) ? `${base}/` : base);
       } catch {
         continue;
       }
@@ -19293,7 +19349,7 @@ function runGuard(input, opts) {
 }
 
 // core/reviews.ts
-import { existsSync as existsSync29, mkdirSync as mkdirSync9, readdirSync as readdirSync25, writeFileSync as writeFileSync8 } from "node:fs";
+import { existsSync as existsSync29, mkdirSync as mkdirSync9, readdirSync as readdirSync26, writeFileSync as writeFileSync8 } from "node:fs";
 import { join as join34, posix as posix3 } from "node:path";
 
 // core/governance/env.ts
@@ -19385,12 +19441,30 @@ function attempt(location, problems, read2) {
 }
 
 // core/governance/inventory.ts
-import { readdirSync as readdirSync24, readFileSync as readFileSync16, statSync as statSync12 } from "node:fs";
+import { readdirSync as readdirSync25, readFileSync as readFileSync16, statSync as statSync12 } from "node:fs";
 import { join as join33, resolve as resolve11 } from "node:path";
 
 // core/governance/agents-md.ts
-import { existsSync as existsSync26, readdirSync as readdirSync19 } from "node:fs";
+import { existsSync as existsSync26, readdirSync as readdirSync20 } from "node:fs";
 import { basename as basename4, join as join28 } from "node:path";
+
+// core/governance/globs.ts
+function splitGlobs(globs) {
+  const out = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < globs.length; i++) {
+    const c = globs[i];
+    if (c === "{") depth += 1;
+    else if (c === "}" && depth > 0) depth -= 1;
+    else if (c === "," && depth === 0) {
+      out.push(globs.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(globs.slice(start));
+  return out.map((g) => g.trim()).filter((g) => g !== "");
+}
 
 // core/governance/instructions.ts
 import { basename as basename3, dirname as dirname13, isAbsolute as isAbsolute4, join as join27, resolve as resolve9 } from "node:path";
@@ -19541,7 +19615,7 @@ function agentRuleItems(root, found, problems) {
     return;
   }
   if (!existsSync26(dir)) return;
-  const entries = attempt(dir, problems, () => readdirSync19(dir, { withFileTypes: true }));
+  const entries = attempt(dir, problems, () => readdirSync20(dir, { withFileTypes: true }));
   for (const e of [...entries ?? []].sort((a, b) => a.name.localeCompare(b.name))) {
     if (!e.name.toLowerCase().endsWith(".md") || e.isDirectory()) continue;
     const file = join28(dir, e.name);
@@ -19556,7 +19630,7 @@ function agentRuleItems(root, found, problems) {
     const data = readFrontmatter(text).data;
     const trigger = data?.["trigger"];
     const globs = data?.["globs"] ?? data?.["glob"];
-    const paths = trigger === "glob" && typeof globs === "string" ? globs.split(",").map((g) => g.trim()).filter((g) => g !== "") : [];
+    const paths = trigger === "glob" && typeof globs === "string" ? splitGlobs(globs) : [];
     const marker = e.name.startsWith(AGENT_RULES_PREFIX) ? readMarker(text) : null;
     const scope = trigger === "always_on" ? "always" : paths.length ? "path-scoped" : "on-demand";
     const known = ["always_on", "glob", "model_decision", "manual"].includes(String(trigger));
@@ -19603,7 +19677,7 @@ function agentsMdItems(root, env, harness, problems, subfolders = []) {
 }
 
 // core/governance/memory.ts
-import { existsSync as existsSync27, readdirSync as readdirSync20, statSync as statSync9 } from "node:fs";
+import { existsSync as existsSync27, readdirSync as readdirSync21, statSync as statSync9 } from "node:fs";
 import { basename as basename5, dirname as dirname14, isAbsolute as isAbsolute5, join as join29, resolve as resolve10 } from "node:path";
 function relocated(root, env) {
   const scopes = [
@@ -19627,7 +19701,7 @@ function collect2(dir, base, extra, found, problems) {
     return;
   }
   if (!existsSync27(dir)) return;
-  const entries = attempt(dir, problems, () => readdirSync20(dir, { withFileTypes: true }));
+  const entries = attempt(dir, problems, () => readdirSync21(dir, { withFileTypes: true }));
   if (entries === null) return;
   const files = entries.filter((e) => !e.isDirectory() && e.name.toLowerCase().endsWith(".md")).map((e) => e.name);
   files.sort((a, b) => a === "MEMORY.md" ? -1 : b === "MEMORY.md" ? 1 : a.localeCompare(b));
@@ -19694,7 +19768,7 @@ function memoryItems(root, env, problems) {
 }
 
 // core/governance/rule-files.ts
-import { existsSync as existsSync28, readdirSync as readdirSync21, realpathSync as realpathSync4, statSync as statSync10 } from "node:fs";
+import { existsSync as existsSync28, readdirSync as readdirSync22, realpathSync as realpathSync4, statSync as statSync10 } from "node:fs";
 import { join as join30, sep as sep6 } from "node:path";
 function pathsOf(data) {
   const p = data?.["paths"];
@@ -19702,7 +19776,7 @@ function pathsOf(data) {
   if (typeof p === "string") return p.split(",").map((v) => v.trim()).filter((v) => v !== "");
   return [];
 }
-function mdFiles(dir, within, problems, list2 = readdirSync21, ancestors = /* @__PURE__ */ new Set(), guard = within) {
+function mdFiles(dir, within, problems, list2 = readdirSync22, ancestors = /* @__PURE__ */ new Set(), guard = within) {
   const refused = linkProblem(dir, guard);
   if (refused !== null) {
     problems.push({ location: dir, message: refused.problem });
@@ -19753,7 +19827,7 @@ function mdFiles(dir, within, problems, list2 = readdirSync21, ancestors = /* @_
 }
 function collect3(rulesDir, base, extra, found, problems) {
   const nexusDir = fold(join30(rulesDir, "nexus")) + sep6;
-  for (const file of mdFiles(rulesDir, rulesDir, problems, readdirSync21, /* @__PURE__ */ new Set(), base)) {
+  for (const file of mdFiles(rulesDir, rulesDir, problems, readdirSync22, /* @__PURE__ */ new Set(), base)) {
     const facts = fileFacts(file, rulesDir);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -19785,7 +19859,7 @@ function ruleFileItems(root, env, problems) {
 }
 
 // core/governance/subfolders.ts
-import { readdirSync as readdirSync22, realpathSync as realpathSync5, statSync as statSync11 } from "node:fs";
+import { readdirSync as readdirSync23, realpathSync as realpathSync5, statSync as statSync11 } from "node:fs";
 import { join as join31, relative as relative6, sep as sep7 } from "node:path";
 var SUBFOLDER_LIMIT = 2e4;
 var SKIP_NAMES = /* @__PURE__ */ new Set([".git", "node_modules", ".build", ".claude"]);
@@ -19826,7 +19900,7 @@ function subfolderItems(root, env, problems, opts = {}) {
   const base = attempt(root, problems, () => realpathSync5(root));
   if (base === null) return found;
   const ignored = ignoredPaths(root, opts.gitEnv, problems);
-  const list2 = opts.list ?? readdirSync22;
+  const list2 = opts.list ?? readdirSync23;
   const relOf = (p) => relative6(root, p).split(sep7).join("/");
   const isIgnored = (r, folder = false) => {
     if (ignored.size === 0) return false;
@@ -19971,7 +20045,7 @@ var SCOPE_ORDER = ["always", "path-scoped", "on-demand", "build"];
 var SCOPE_TITLES = { always: "Always loaded", "path-scoped": "Path-scoped", "on-demand": "On demand", build: "This build" };
 
 // core/governance/vault.ts
-import { readdirSync as readdirSync23 } from "node:fs";
+import { readdirSync as readdirSync24 } from "node:fs";
 import { join as join32 } from "node:path";
 var KINDS2 = [
   { folder: "decisions", kind: "decision", statuses: ["accepted"] },
@@ -19989,7 +20063,7 @@ function vaultItems(root, problems = [], read2 = cachedRead) {
   const found = [];
   for (const k of KINDS2) {
     const folder = join32(docs, "governance", k.folder);
-    for (const file of mdFiles(folder, folder, problems, readdirSync23, /* @__PURE__ */ new Set(), root)) {
+    for (const file of mdFiles(folder, folder, problems, readdirSync24, /* @__PURE__ */ new Set(), root)) {
       const facts = fileFacts(file, folder);
       if (facts !== null && "problem" in facts) {
         problems.push({ location: file, message: facts.problem });
@@ -20114,7 +20188,7 @@ function buildStats(root) {
   const names = (d, real) => {
     if (linkRefusal(root, d) !== null) return [];
     try {
-      return readdirSync24(d, { withFileTypes: true }).filter(real).map((e) => e.name).sort();
+      return readdirSync25(d, { withFileTypes: true }).filter(real).map((e) => e.name).sort();
     } catch {
       return [];
     }
@@ -20200,14 +20274,15 @@ function openReview(root, input, now, env) {
   writeReviewIndex(root, index);
   return request;
 }
-function submitReviewAnswers(root, name, body, now, env = inventoryEnv()) {
+function submitReviewAnswers(root, name, body, now, env = inventoryEnv(), walk) {
   const request = readRequest(root, name);
   if (existsSync29(reviewPath(root, name, true))) throw new NexusError(`Review "${name}" has already been answered`, 409);
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new NexusError("Answers must be a JSON object");
   const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body;
   const answers = { ...supplied, gate: name, submitted: now };
   answers["texts"] = Object.fromEntries((request.items ?? []).map((i) => [i.name, i.text]));
-  const items = new Map(fullInventory(root, env).items.map((i) => [i.id, i]));
+  const inventory = walk ? governanceInventory(root, env, { subfolders: walk.found, subfolderProblems: walk.problems }) : fullInventory(root, env);
+  const items = new Map(inventory.items.map((i) => [i.id, i]));
   const targets = {};
   for (const row of request.items ?? []) {
     const item = items.get(row.item ?? "");
@@ -20242,7 +20317,7 @@ function readReview(root, name) {
 function listReviews(root, problems = []) {
   const dir = reviewsDir(root);
   if (!existsSync29(dir)) return [];
-  const names = readdirSync25(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json") && f !== "index.json").map((f) => f.slice(0, -".json".length)).sort();
+  const names = readdirSync26(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json") && f !== "index.json").map((f) => f.slice(0, -".json".length)).sort();
   const out = [];
   for (const name of names) {
     try {
@@ -20443,7 +20518,7 @@ function answersText(a) {
 }
 
 // core/init/init.ts
-import { existsSync as existsSync32, mkdirSync as mkdirSync10, readdirSync as readdirSync26, readFileSync as readFileSync19, rmdirSync, rmSync as rmSync5, statSync as statSync13, writeFileSync as writeFileSync9 } from "node:fs";
+import { existsSync as existsSync32, mkdirSync as mkdirSync10, readdirSync as readdirSync27, readFileSync as readFileSync19, rmdirSync, rmSync as rmSync5, statSync as statSync13, writeFileSync as writeFileSync9 } from "node:fs";
 import { dirname as dirname16, join as join37, relative as relative7 } from "node:path";
 
 // core/init/standard.ts
@@ -20455,7 +20530,7 @@ var GITIGNORE_LINES = [".scratch/", "docs/.obsidian/workspace*.json"];
 var IGNORE_LINES = ["docs/governance/archive/", "docs/superpowers/archive/"];
 var flow = (items) => `[${items.map((i) => JSON.stringify(i)).join(", ")}]`;
 function filesUnder(dir, rel = "") {
-  return readdirSync26(join37(dir, rel), { withFileTypes: true }).flatMap((e) => {
+  return readdirSync27(join37(dir, rel), { withFileTypes: true }).flatMap((e) => {
     const r = rel ? `${rel}/${e.name}` : e.name;
     return e.isDirectory() ? filesUnder(dir, r) : [r];
   });
@@ -20491,7 +20566,7 @@ function existingContent(root, harness) {
   const problems = [];
   const docs = join37(root, "docs");
   if (existsSync32(docs)) {
-    const held = readdirSync26(docs, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "README.md").map((e) => e.isDirectory() ? `${e.name}/` : e.name).sort();
+    const held = readdirSync27(docs, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "README.md").map((e) => e.isDirectory() ? `${e.name}/` : e.name).sort();
     if (held.length) problems.push(`docs/ already holds ${held.join(", ")}: init sets up an empty vault, so move them out first and piece them in after (nothing was written)`);
   }
   return [...problems, ...unmarkedRules(root, harness)];
@@ -20502,7 +20577,7 @@ function unmarkedRules(root, harness) {
   const rules = target === null ? null : join37(root, target.dir);
   if (target !== null && rules !== null && existsSync32(rules)) {
     const ours = target.prefix ? `${target.dir}/${target.prefix}*.md files are ones nexus generates` : `${target.dir}/ holds only files nexus generates`;
-    for (const e of readdirSync26(rules, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const e of readdirSync27(rules, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       if (e.isFile() && e.name.endsWith(".md") && e.name.startsWith(target.prefix) && !readMarker(readFileSync19(join37(rules, e.name), "utf8"))) {
         problems.push(`${target.dir}/${e.name} has no generated marker: ${ours}, so move it first`);
       }
@@ -20857,6 +20932,21 @@ var antigravityAdapter = {
     }
     return [];
   },
+  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any
+  // workspacePaths the broken input still holds, and refuse when there are none.
+  foldersFromText(raw2) {
+    const found = [];
+    for (const list2 of raw2.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
+      for (const item of (list2[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+        try {
+          const path = JSON.parse(`"${item[1] ?? ""}"`);
+          if (path) found.push(path);
+        } catch {
+        }
+      }
+    }
+    return found.length ? found : null;
+  },
   toGuardOutput(guardOutput) {
     if (!guardOutput) return JSON.stringify({ decision: "allow" });
     let reason2 = guardOutput;
@@ -21079,7 +21169,7 @@ var COMMANDS = [
     usage: "docs generate [root] [--check]",
     summary: "write the vault's rules where the agent reads them, and the vault hubs; --check reports drift",
     group: "Repo setup",
-    detail: "Writes the vault's generated files: one rule file per active rule note (scoped rules load only on their paths) where the harness reads them (.claude/rules/nexus/ in Claude Code, .agents/rules/nexus-*.md in Antigravity, a section of AGENTS.md's nexus block in Codex), and one hub per component in docs/dev/context/. Each carries a marker naming its source and a hash, so hand edits show. Marked files whose source is gone are removed; a file without a marker stops it. --check writes nothing and exits 1 when anything is missing, stale, edited or orphaned.",
+    detail: "Writes the vault's generated files: one rule file per active rule note (scoped rules load only on their paths) where the harness reads them (.claude/rules/nexus/ in Claude Code, .agents/rules/nexus-*.md in Antigravity, a section of AGENTS.md's nexus block in Codex), and one hub per component in docs/dev/context/. Each carries a marker naming its source and a hash, so hand edits show. Marked files whose source is gone are removed; a file without a marker stops it. In Codex it warns when AGENTS.md would pass the 32 KiB Codex reads, naming the largest rules, and still writes it. --check writes nothing and exits 1 when anything is missing, stale, edited or orphaned.",
     when: "After setting a repo up, after seeding, at decommission, or when CI says the hubs are behind.",
     example: "nexus docs generate --check"
   },
@@ -21223,7 +21313,7 @@ var COMMANDS = [
     usage: "doctor superpowers [--path <dir>]",
     summary: "check the Superpowers anchors nexus relies on",
     group: "Diagnostics",
-    detail: "Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. --path points at a Superpowers folder other than the installed one.",
+    detail: "Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 6.4.1, 7.0.0 and 7.0.1. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.",
     when: "After every Superpowers update.",
     example: "nexus doctor superpowers"
   },
@@ -21285,7 +21375,7 @@ import { createServer } from "node:http";
 import { extname as extname2, join as join44, posix as posix5, resolve as resolve17, sep as sep9 } from "node:path";
 
 // core/views/read.ts
-import { closeSync, existsSync as existsSync36, fstatSync, openSync, readdirSync as readdirSync27, readSync, realpathSync as realpathSync6, statSync as statSync14 } from "node:fs";
+import { closeSync, existsSync as existsSync36, fstatSync, openSync, readdirSync as readdirSync28, readSync, realpathSync as realpathSync6, statSync as statSync14 } from "node:fs";
 import { dirname as dirname17, extname, join as join42, relative as relative11, resolve as resolve16, sep as sep8 } from "node:path";
 
 // core/views/data.ts
@@ -21506,7 +21596,7 @@ function listKey(repo, def) {
   const real = dataPath(repo, def);
   if (real === null) return null;
   const st = statSync14(real);
-  return st.isDirectory() ? `${def.type}|${def.data}|${readdirSync27(real).sort().join("/")}` : `${def.type}|${def.data}|${st.size}-${st.mtimeMs}`;
+  return st.isDirectory() ? `${def.type}|${def.data}|${readdirSync28(real).sort().join("/")}` : `${def.type}|${def.data}|${st.size}-${st.mtimeMs}`;
 }
 function remember(repo, def, key, images) {
   if (key === null) return;
@@ -21519,7 +21609,7 @@ function viewImages(repo, def) {
   const real = dataPath(repo, def);
   if (real === null) return { images: out, refused };
   if (def.type === "gallery" && statSync14(real).isDirectory()) {
-    const names = readdirSync27(real, { withFileTypes: true }).filter((e) => (e.isFile() || e.isSymbolicLink()) && isImage(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b));
+    const names = readdirSync28(real, { withFileTypes: true }).filter((e) => (e.isFile() || e.isSymbolicLink()) && isImage(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b));
     for (const name of names) {
       const t = targetIn(repo, join42(real, name), def.name);
       if ("file" in t) out.push({ file: t.file, caption: "", stamp: t.stamp, name });
@@ -21620,7 +21710,7 @@ function viewSignature(root) {
     try {
       const s = statSync14(p);
       if (!s.isDirectory()) return `${s.size}-${s.mtimeMs}`;
-      return readdirSync27(p, { withFileTypes: true }).map((d) => {
+      return readdirSync28(p, { withFileTypes: true }).map((d) => {
         if (!isImage(d.name) || !(d.isFile() || d.isSymbolicLink())) return d.name;
         if (d.isSymbolicLink()) {
           const t = repo === null ? null : targetIn(repo, join42(p, d.name), "signature");
@@ -21673,7 +21763,7 @@ function pipeFd(res, fd, size, headers) {
 }
 
 // server/events.ts
-import { existsSync as existsSync37, readdirSync as readdirSync28, realpathSync as realpathSync7, statSync as statSync15, watch } from "node:fs";
+import { existsSync as existsSync37, readdirSync as readdirSync29, realpathSync as realpathSync7, statSync as statSync15, watch } from "node:fs";
 import { join as join43 } from "node:path";
 function watchBuilds(root, onChange, opts = {}) {
   const dir = join43(root, BUILD_DIR);
@@ -21786,7 +21876,7 @@ function ledgerSignature(root) {
   let names;
   if (linkRefusal(root, base) !== null) return "";
   try {
-    names = readdirSync28(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join43(base, d.name)) === null).map((d) => d.name);
+    names = readdirSync29(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join43(base, d.name)) === null).map((d) => d.name);
   } catch {
     return "";
   }
@@ -21815,7 +21905,7 @@ function signature(root, dir) {
     const real = fold(realpathSync7.native(d));
     if (seen.has(real)) return;
     seen.add(real);
-    for (const e of readdirSync28(d, { withFileTypes: true })) {
+    for (const e of readdirSync29(d, { withFileTypes: true })) {
       const p = join43(d, e.name);
       if (e.isSymbolicLink() && linkRefusal(root, p) !== null) continue;
       if (e.isDirectory() || e.isSymbolicLink() && isDir2(p)) walk(p);
@@ -21835,7 +21925,7 @@ function reviewSignature(root) {
   if (linkRefusal(root, dir) !== null) return "-";
   let names;
   try {
-    names = readdirSync28(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+    names = readdirSync29(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
   } catch {
     return "";
   }
@@ -22144,7 +22234,7 @@ data: ${JSON.stringify({ repo: true })}
   };
   const stopRepo = opts.watch === false ? () => {
   } : watchRepo(opts.root, env, repoChanged);
-  const subfolders = subfolderCache(opts.root, env, { onChange: repoChanged });
+  const subfolders = subfolderCache(opts.root, env, { onChange: repoChanged, ...opts.subfolderStaleMs === void 0 ? {} : { staleMs: opts.subfolderStaleMs } });
   const stopSubfolders = opts.watch === false ? () => {
   } : watchSubfolders(subfolders, repoChanged);
   const heartbeat = setInterval(() => {
@@ -22187,7 +22277,7 @@ data: ${JSON.stringify({ repo: true })}
         assertReadableName(name, "review name");
         assertFromCockpit(req, token);
         const body = await readBody(req);
-        return sendJson(res, 201, { ok: true, answers: submitReviewAnswers(opts.root, name, body, now(), env) });
+        return sendJson(res, 201, { ok: true, answers: submitReviewAnswers(opts.root, name, body, now(), env, subfolders.get()) });
       }
       throw new NexusError("Not found", 404);
     }
@@ -22611,6 +22701,7 @@ async function run2(p, o, io) {
       const plan = planGenerate(root2);
       if (o.check) {
         for (const i of plan.issues) io.out(`  ${i.kind.padEnd(8)} ${i.file}`);
+        for (const w of plan.warnings) io.out(`  warning  ${w}`);
         io.out(`${plan.expected.size} generated files expected: ${plan.issues.length} to fix`);
         return plan.issues.length ? 1 : 0;
       }
@@ -22618,6 +22709,7 @@ async function run2(p, o, io) {
       io.out(`nexus docs generate: ${plan.writes.length} written, ${plan.removes.length} removed`);
       for (const f of plan.writes) io.out(`  write    ${f}`);
       for (const f of plan.removes) io.out(`  remove   ${f}`);
+      for (const w of plan.warnings) io.out(`  warning  ${w}`);
       return 0;
     }
     if (rest[0] !== "check") throw new NexusError("Use `docs check [root] [--file <path>] [--stale] [--json]`, `docs generate [root] [--check]` or `docs upgrade [root] [--check]`");
@@ -22900,6 +22992,8 @@ function describeApply(s) {
   const lines = [`Applied gate "${s.gate}".`];
   if (s.type === "mark-list") {
     lines.push(`Accepted: ${s.accepted.join(", ") || "none"}`, `Research: ${s.research.join(", ") || "none"}`, `Declined: ${s.declined.join(", ") || "none"}`);
+    if (s.retired?.length) lines.push(`Retired: ${s.retired.join(", ")}`);
+    if (s.kept?.length) lines.push(`Kept, not retired: ${s.kept.join(", ")}`);
     if (s.closed.length) lines.push(`Closed questions: ${s.closed.join(", ")}`);
     if (s.reopened.length) lines.push(`Reopened as questions: ${s.reopened.join(", ")}`);
   }

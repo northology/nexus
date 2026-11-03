@@ -29,13 +29,13 @@ without `docs/_meta/classes/` no view shows, and the Views section says to set t
 
 ```yaml
 ---
-name: station-load
-title: Station load
+name: traffic-load
+title: Traffic load
 type: table
-data: data/out/station-load.csv
+data: data/out/traffic-load.csv
 table:
-  columns: [station, calls, dropped]
-  sort: { column: calls, dir: desc }
+  columns: [region, requests, errors]
+  sort: { column: requests, dir: desc }
 ---
 ```
 

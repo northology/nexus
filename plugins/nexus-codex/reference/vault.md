@@ -35,7 +35,7 @@ source. Only governance classes carry a `status`: decisions `accepted` (archive:
 `governance/archive/`. A resolved issue is deleted; its fix is a `fixes:` line in the change stream.
 
 Typed links (`uses`, `feeds`, `supersedes`, `relates`) are quoted wikilinks with the full path from `docs/`:
-`uses: ["[[data/datasets/station-calls]]"]`. nexus reads them from the files itself; Obsidian still displays them, and
+`uses: ["[[data/datasets/event-log]]"]`. nexus reads them from the files itself; Obsidian still displays them, and
 nexus doesn't depend on how.
 
 No JavaScript query blocks (`dataviewjs`, `datacorejs`) and no Dataview inline fields in repo notes.
