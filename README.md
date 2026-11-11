@@ -128,12 +128,13 @@ Claude Code first.
    - **Scope:** what's in and out. You mark each row.
    - **Spec:** the design. You approve it or send it back with a note.
    - **Plan:** the implementation plan, and how it should run.
-   - **Finish:** approving merges the phase's branch into `main` and closes the phase out.
+   - **Finish:** approving closes the phase out. Its work stays on its branch, and the next phase starts from there.
 
    Between gates Claude works. The cockpit updates live, with the plan's progress, the logs and the documents.
 4. **Carry on or wrap up.** Another phase continues the same build with `/nexus:plan <build-name> <phase>`. When the
    build is done, `/nexus:decommission <build-name>` moves its lasting record into the repo and removes
-   `.build/<build-name>/` in one commit.
+   `.build/<build-name>/` in one commit, then fast-forwards `main` to it. Until then nothing reaches `main`, so builds
+   in parallel worktrees don't move it under each other.
 
 Commit `.build/` with the work: it is the record. Nothing is pushed for you.
 

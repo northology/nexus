@@ -18148,14 +18148,14 @@ function applyLine(g, build, now) {
 function nextStep(build, phase, stage, gates, rows, now) {
   const plan = skillCommand("plan");
   if (stage === "close-out") {
-    return `Phase "${phase}" is closed. If main doesn't contain this branch's tip, finish the merge from ${plan} step 5, item 2; otherwise start the next phase with ${plan} ${build} <next phase>.`;
+    return `Phase "${phase}" is closed and stays on its branch. Start the next phase with ${plan} ${build} <next phase>, or decommission the build with ${skillCommand("decommission")} ${build}.`;
   }
   const answered = gates.filter((g) => g.state === "answered").sort((a, b) => time(a.answers?.submitted ?? "") - time(b.answers?.submitted ?? ""));
   if (answered[0]) return applyLine(answered[0], build, now);
   const open = gates.filter((g) => g.state === "open").map((g) => g.request.name);
   if (open.length) return `${open.join(", ")} ${open.length === 1 ? "is" : "are"} waiting in the cockpit. Tell the user, and stop until they answer.`;
   const row = (step) => rows.find((r) => r.step === step);
-  if (row("finish")?.result === "approved") return `nexus stage close-out --build ${build}, commit the build folder, then merge from ${plan} step 5, item 2.`;
+  if (row("finish")?.result === "approved") return `nexus stage close-out --build ${build}, then commit the build folder on its branch (${plan} step 5).`;
   const sent = rows.find((r) => r.result === "sent back");
   if (sent?.gate) return `${sent.gate} was sent back. Revise per its note, then reopen it as ${reopenName(sent.gate, sent.step, phase)}.`;
   if (row("guardrails")?.state !== "applied" && row("scope")?.state !== "applied") return `${plan} step 2 (guardrails).`;
