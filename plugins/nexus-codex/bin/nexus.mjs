@@ -15834,6 +15834,56 @@ function importLedger(root, build, text, now, taskFor = () => null) {
   return result;
 }
 
+// core/plan-text.ts
+var STATE = {
+  pending: "pending",
+  "in-progress": "in progress",
+  "fix-round": "fix round",
+  done: "done",
+  incomplete: "not completed",
+  unknown: "unknown"
+};
+function plansOf(file, phase) {
+  return (file?.plans ?? []).filter((p) => p.phase === phase);
+}
+function currentOf(plans) {
+  return [...plans].reverse().find((p) => p.tasks.length > 0) ?? plans.at(-1) ?? null;
+}
+function currentPlanFor(file, phase) {
+  return currentOf(plansOf(file, phase));
+}
+function stateText(p) {
+  if (p.state === "done") return p.parked > 0 ? `done \xB7 ${p.parked} parked` : "done";
+  const last = p.fixRounds.at(-1);
+  if (p.state === "fix-round" && last) return `fix round ${last.round} \xB7 ${last.open} open`;
+  return STATE[p.state];
+}
+function summarize(plan, progress, opts = {}) {
+  const states = plan.tasks.map((task) => ({ task, p: progress?.tasks[task.id] }));
+  const count = (s) => states.filter((x) => (x.p?.state ?? "pending") === s).length;
+  const done = count("done");
+  const total = plan.tasks.length;
+  const parts = [`${done} of ${total} done`];
+  const current = states.filter((x) => x.p?.state === "in-progress" || x.p?.state === "fix-round");
+  if (current.length) {
+    const named = current.map((x) => {
+      const round = x.p?.state === "fix-round" ? x.p.fixRounds.at(-1)?.round : void 0;
+      return `${x.task.title}${round ? ` (fix round ${round})` : ""}`;
+    });
+    parts.push(`in progress: ${named.join(", ")}`);
+  }
+  const pending = count("pending");
+  if (pending) parts.push(`${pending} pending`);
+  const incomplete = count("incomplete");
+  if (incomplete) parts.push(`${incomplete} not completed`);
+  const source = progress?.source ?? "none";
+  if (source === "none" && total > 0 && pending === total) parts.push("not started");
+  const lost = source === "none" && total > 0 && count("unknown") === total;
+  const when = progress?.read && source === "ledger" ? { label: "ledger read", time: progress.read } : progress?.read && source === "record" ? { label: "record kept", time: progress.read } : null;
+  const notice = source === "none" && opts.replaced ? "No progress was kept for this plan before it was replaced." : lost ? "This run's ledger wasn't imported, so its progress wasn't kept." : null;
+  return { text: parts.join(" \xB7 "), when, notice, done, total };
+}
+
 // core/progress.ts
 var LEDGER_DIR = [".superpowers", "sdd"];
 var FIRST_LINE = /^#\s*SDD ledger\s*[—-]\s*plan:\s*(.+?)\s*$/;
@@ -15973,7 +16023,7 @@ function planProgress(root, name, build, file, logs) {
   const out = {};
   for (const [i, plan] of plans.entries()) {
     const superseded = plans.slice(i + 1).some((p) => p.document.toLowerCase() === plan.document.toLowerCase());
-    const newest = plans.filter((p) => p.phase === plan.phase).at(-1) === plan;
+    const newest = currentOf(plans.filter((p) => p.phase === plan.phase)) === plan;
     const ledger = superseded ? null : ledgerFor(ledgers, name, plan, indexed);
     if (ledger) {
       out[plan.id] = { source: "ledger", read: isoNow(new Date(ledger.modified)), ledger: ledger.path, ...readLedgerProgress(ledger.text, plan) };
@@ -16343,7 +16393,7 @@ function indexPlanGate(root, build, gate, now) {
   if (readAnswers(root, build, gate).decision !== "approve") throw new NexusError(`Gate "${gate}" wasn't approved, so its plan isn't the one to track`, 409);
   return indexPlan(root, build, request, now);
 }
-function summarize(request, a) {
+function summarize2(request, a) {
   let text;
   if (a.marks) {
     const c = { accepted: 0, research: 0, declined: 0 };
@@ -16400,7 +16450,7 @@ function unreadAnswers(root) {
         request = null;
       }
       const permit = approvedPermit(answers);
-      waiting.push({ build: name, gate, submitted: answers.submitted, summary: summarize(request, answers), ...permit ? { permit } : {} });
+      waiting.push({ build: name, gate, submitted: answers.submitted, summary: summarize2(request, answers), ...permit ? { permit } : {} });
     }
   }
   return { waiting, problems };
@@ -17937,12 +17987,13 @@ function findSuperpowers(home, harness = currentHarness(), env = {}) {
   return found[0]?.dir ?? null;
 }
 function checkAnchors(dir, anchors) {
+  const flat = (s) => s.replace(/\s+/g, " ");
   const read2 = (rel) => {
     const file = join22(dir, rel);
-    return existsSync21(file) ? readFileSync14(file, "utf8").replace(/\r\n/g, "\n") : null;
+    return existsSync21(file) ? flat(readFileSync14(file, "utf8")) : null;
   };
   return anchors.map((anchor) => {
-    const matched = anchorTexts(anchor).find((t) => read2(t.file ?? anchor.file)?.includes(t.text)) ?? null;
+    const matched = anchorTexts(anchor).find((t) => read2(t.file ?? anchor.file)?.includes(flat(t.text))) ?? null;
     return { anchor, ok: matched !== null, matched };
   });
 }
@@ -18181,53 +18232,6 @@ function describeStatus(s) {
   }
   lines.push(`Next: ${s.next}`);
   return lines.join("\n");
-}
-
-// core/plan-text.ts
-var STATE = {
-  pending: "pending",
-  "in-progress": "in progress",
-  "fix-round": "fix round",
-  done: "done",
-  incomplete: "not completed",
-  unknown: "unknown"
-};
-function plansOf(file, phase) {
-  return (file?.plans ?? []).filter((p) => p.phase === phase);
-}
-function currentPlanFor(file, phase) {
-  return plansOf(file, phase).at(-1) ?? null;
-}
-function stateText(p) {
-  if (p.state === "done") return p.parked > 0 ? `done \xB7 ${p.parked} parked` : "done";
-  const last = p.fixRounds.at(-1);
-  if (p.state === "fix-round" && last) return `fix round ${last.round} \xB7 ${last.open} open`;
-  return STATE[p.state];
-}
-function summarize2(plan, progress, opts = {}) {
-  const states = plan.tasks.map((task) => ({ task, p: progress?.tasks[task.id] }));
-  const count = (s) => states.filter((x) => (x.p?.state ?? "pending") === s).length;
-  const done = count("done");
-  const total = plan.tasks.length;
-  const parts = [`${done} of ${total} done`];
-  const current = states.filter((x) => x.p?.state === "in-progress" || x.p?.state === "fix-round");
-  if (current.length) {
-    const named = current.map((x) => {
-      const round = x.p?.state === "fix-round" ? x.p.fixRounds.at(-1)?.round : void 0;
-      return `${x.task.title}${round ? ` (fix round ${round})` : ""}`;
-    });
-    parts.push(`in progress: ${named.join(", ")}`);
-  }
-  const pending = count("pending");
-  if (pending) parts.push(`${pending} pending`);
-  const incomplete = count("incomplete");
-  if (incomplete) parts.push(`${incomplete} not completed`);
-  const source = progress?.source ?? "none";
-  if (source === "none" && total > 0 && pending === total) parts.push("not started");
-  const lost = source === "none" && total > 0 && count("unknown") === total;
-  const when = progress?.read && source === "ledger" ? { label: "ledger read", time: progress.read } : progress?.read && source === "record" ? { label: "record kept", time: progress.read } : null;
-  const notice = source === "none" && opts.replaced ? "No progress was kept for this plan before it was replaced." : lost ? "This run's ledger wasn't imported, so its progress wasn't kept." : null;
-  return { text: parts.join(" \xB7 "), when, notice, done, total };
 }
 
 // hooks/guard.ts
@@ -21313,7 +21317,7 @@ var COMMANDS = [
     usage: "doctor superpowers [--path <dir>]",
     summary: "check the Superpowers anchors nexus relies on",
     group: "Diagnostics",
-    detail: "Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 6.4.1, 7.0.0 and 7.0.1. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.",
+    detail: "Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 6.4.1, 7.0.0, 7.0.1 and 7.0.2. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.",
     when: "After every Superpowers update.",
     example: "nexus doctor superpowers"
   },
@@ -22866,7 +22870,7 @@ async function run2(p, o, io) {
         return 0;
       }
       const progress = snapshot.planProgress[plan.id];
-      const s = summarize2(plan, progress);
+      const s = summarize(plan, progress);
       io.out(`${plan.title} (${plan.phase}, approved at ${plan.gate})`);
       io.out(s.when ? `${s.text} \xB7 ${s.when.label} ${utcMinute(s.when.time)}` : s.text);
       if (s.notice) io.out(s.notice);
