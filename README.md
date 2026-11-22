@@ -112,6 +112,11 @@ Start the skills as `/nexus:init`, `/nexus:plan` and `/nexus:decommission`. `nex
 `AGENTS.md`, and the vault's rules go to `.agents/rules/nexus-<rule>.md`. There's no automatic check of vault notes
 after a write here: run `nexus docs check` yourself. To update, pull your clone and install the folder again.
 
+When Antigravity runs without your global plugins, as under a GUI that gives it its own config home (T3 Code does),
+install into the workspace instead: copy `plugins/nexus-antigravity/` to the repo's `.agents/plugins/nexus/` and
+Superpowers to `.agents/plugins/superpowers/`, and git-ignore `.agents/plugins/`. Each must be a real copy, not a link
+or a `.agents/plugins.json` entry. Copy again to update, between phases: during one, the wall refuses those writes.
+
 A repo already set up from one harness takes another by running `nexus init` there, which adds only that harness's
 `AGENTS.md` block. Claude Code's `nexus init` runs only on a new repo, so set up a repo that will use all three from
 Claude Code first.
