@@ -30,14 +30,15 @@ Decommission only the build the user named in this command. Formats are in
 ("Decommission gates").
 
 ## 1. Check
-1. Say which build you read from the arguments. With none, run `nexus builds` and ask which one.
+1. Say which build you read from the arguments. With none, run `nexus builds` and ask which one. These steps call
+   the repo's main branch `main`: where it has another name (`master`, say), use that name throughout.
 2. Run `git merge-base --is-ancestor main HEAD`. If it fails, `main` has moved since this build branched (another
    build landed): run `git merge main` on this branch, then the full test suite. If the merge conflicts or the suite
    fails, stop and tell the user: nothing is decommissioned yet. This touches only this checkout.
 3. Run `nexus decommission check <build>`. It refuses unless the build's last phase is closed with its finish
    approved, no other build is active, every gate is applied, the repo has a `docs/` vault this nexus supports, it
    runs from the root of a git repository, the tree is clean outside `.build/<build>/`, git ignores no file inside
-   it, and git doesn't ignore `.claude/rules/nexus/`. If it names a problem, tell the user what it says and stop.
+   it. If it names a problem, tell the user what it says and stop.
 4. It prints the build's `base` and `final` commits. `git diff --stat <base> <final>` is what the build changed.
 
 ## 2. Draft the final report
@@ -148,7 +149,7 @@ Keep the build's branches: deleting them is the user's call.
 ## Rules
 - Never answer a gate yourself by any means (an answers file, a request to the server): only the user answers, in the
   cockpit.
-- Never delete `.build/<build>/` yourself, and never write `.claude/rules/nexus/`, the archive, the build's record or
-  this build's entries in the two logs: apply does all five. Earlier builds' entries change only as step 4 says.
+- Never delete `.build/<build>/` yourself, and never write the archive, the build's record or
+  this build's entries in the two logs: apply does all four. Earlier builds' entries change only as step 4 says.
 - Never push or delete a branch, and never change the files of another checkout: decommission merges only as steps
   1 and 6 say, in this checkout.

@@ -16,14 +16,15 @@ Add `--build <name>` when a checkout holds more than one build.
 
 ## Planning
 The user starts planning with `/nexus:plan <build> [phase]`, which runs Superpowers' brainstorming and planning
-inside the build. Follow that skill. Never edit a Superpowers file.
+inside the build: follow that skill, and never edit a Superpowers file. When a typed `/nexus:<skill>` reaches you as
+plain text, read and follow `../../skills/<skill>/SKILL.md` (init, plan, decommission or grill-me).
 
 ## While a phase is active
 - Record items as they come up: `nexus log add questions <name> --text "<one sentence>" --status exploring --source "chat 11:20"`.
   Settled items go in `decisions`, problems in `issues`, scope or plan changes in `changes`. nexus tags each by phase.
 - New rules, guards or assumptions are guardrails:
   `nexus guardrail propose <name> --text "…" --source "…" --raised-by <user|claude|agent>`. One applies only once the
-  user accepts it at a gate; `withdraw` is for proposals. Never write a rule into memory, CLAUDE.md or settings.
+  user accepts it at a gate; `withdraw` is for proposals. Never write a rule into memory, AGENTS.md or `.agents/rules/`.
 - Check `nexus governance list` first: cite a recorded item that says the rule; if only outside items do, propose it.
 - Paste `nexus guardrail list --accepted` into every subagent's brief.
 - Whenever you'd give the user options shown visually (layouts, mockups, directions), from Impeccable, a companion
@@ -47,8 +48,8 @@ inside the build. Follow that skill. Never edit a Superpowers file.
 - After editing any JSON by hand, run `nexus check`.
 
 ## The wall
-While a phase is active, a hook refuses writes to permanent rules (CLAUDE.md, CLAUDE.local.md, AGENTS.md,
-`.claude/settings*`, `.claude/rules/`, memory, `.nexus/config.json`, `docs/_meta/`), to `build.json` (change it only
+While a phase is active, a hook refuses writes to permanent rules (AGENTS.md, GEMINI.md, `.agents/rules/`, `.agents/hooks.json`, `.agents/plugins/`, `~/.gemini/config/`,
+`.nexus/config.json`, `docs/_meta/`, and other harnesses' rule files), to `build.json` (change it only
 through `nexus stage` and `nexus phase`), to `docs/superpowers/`, to a concept page once its round has opened, to a
 review's answers and to the repo's record; `gates/*.answers.json` stay walled until decommission removes the build.
 If the user asks for a permanent-rule change, open an approve gate with a `permit` naming the file and the change.
@@ -72,8 +73,7 @@ cockpit. Read `notes/` at every gate.
 - `/nexus:decommission <build>` writes a closed build into `docs/`; never delete `.build/<name>/` yourself.
 
 ## Reference
-- `../../reference/contracts.md`: every file and field.
-- `../../reference/gates.md`: gate types, guardrail gates, permits, finish gates.
+- `../../reference/contracts.md`: every file and field; `gates.md`: gates, guardrails, permits.
 - `../../reference/cockpit.md`: the server API, navigation and view links.
 - `../../reference/writing.md`: how to write documents for the cockpit.
 - `../../reference/extending.md`: adding tools for a repo; `vault.md`: the vault, init, generate.

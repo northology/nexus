@@ -30,5 +30,5 @@ Run every command as `node "../../bin/nexus.mjs" <command>` (written `nexus <com
 5. Run `nexus init --answers .nexus/init-answers.json`. If it stops because the network is out, offer
    `nexus init --answers .nexus/init-answers.json --no-plugins` now and `nexus obsidian install` once online. If it
    stops on a conflict, show the user what it printed and stop: never edit around it.
-6. Report what was written, and the commit to make: `docs/`, `.nexus/`, `CLAUDE.md`, `.claude/settings.json`,
+6. Report what was written, and the commit to make: `docs/`, `.nexus/`, `AGENTS.md`,
    `.gitignore` and `.ignore`, by explicit paths. Never commit yourself.

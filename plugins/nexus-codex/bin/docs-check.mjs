@@ -15815,7 +15815,18 @@ var antigravityAdapter = {
   // Antigravity may ignore a non-zero exit, so a refusal is always a deny on stdout with exit 0.
   refusal: (message2) => ({ code: 0, stdout: denial(message2.trim()), stderr: "" }),
   toHookInput: (raw2) => firstOfPrompt(raw2) ? { cwd: workspace(record(raw2)) } : null,
-  toHookOutput: (text) => text ? JSON.stringify({ injectSteps: [{ userMessage: text }] }) : "{}",
+  // The hook speaks Claude Code's UserPromptSubmit JSON: unwrap its additionalContext into a system message, the step
+  // agy keeps in the conversation without showing it as the user's words (agy-customizations hooks.md, read 2026-11-21).
+  toHookOutput(text) {
+    if (!text) return "{}";
+    let message2 = text;
+    try {
+      const c = record(record(JSON.parse(text))["hookSpecificOutput"])["additionalContext"];
+      if (typeof c === "string") message2 = c;
+    } catch {
+    }
+    return JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: message2 } }] });
+  },
   // PostToolUse returns only {}, so nothing a docs check says could reach the agent.
   toDocsInputs: () => []
 };

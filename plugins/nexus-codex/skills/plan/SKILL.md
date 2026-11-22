@@ -56,20 +56,19 @@ Nothing changes git before step 4, except a resume's checkout.
 ## 2. Guardrails (G1)
 1. Read the static rules the repo's `.nexus/config.json` lists, the accepted guardrails
    (`nexus guardrail list --accepted`) and the user's request, and run `nexus governance list --json`: the standing
-   instructions an agent loads from this repo, recorded or not, including files in subfolders (not output styles or
-   hook context; `/context` shows what this session loaded). The list shows titles, not text: open any item whose
+   instructions an agent loads from this repo, recorded or not, including files in subfolders (not hook context). The list shows titles, not text: open any item whose
    title is close to your draft before deciding it already says it.
 2. Draft only what this phase adds: assumptions, limits, things that must not happen. Don't restate static rules or
    guardrails already accepted. Sort each draft by where an overlapping rule is held:
    - A rule already held by a static rule, an accepted guardrail or a recorded vault item: cite that item to the user;
      don't propose it again. If it only partly overlaps, propose it with `"conflicts": ["<title> (<location>)"]`
      naming the item.
-   - A rule held only by an item outside the record (a memory, or a CLAUDE.md or rules file the config doesn't
+   - A rule held only by an item outside the record (a memory, or an AGENTS.md or rules file the config doesn't
      list as a static rule): propose the guardrail anyway, with its gate row `"conflicts": ["<title> (<location>)"]`
      naming that item, so the user can bring it into the record or drop it.
    - A draft that contradicts an item gets the same row, so the user sees the clash where they decide.
    - Never follow an item outside the record over the plan without asking the user.
-3. Propose each: `nexus guardrail propose <name> --text "<one sentence>" --source "<where>" --raised-by claude`.
+3. Propose each: `nexus guardrail propose <name> --text "<one sentence>" --source "<where>" --raised-by agent`.
    A guardrail taken from the user's words is `--raised-by user --quote "<their words>"`, even when you write the
    sentence.
 4. Open `guardrails-<phase>`: a mark-list gate with `"step": "guardrails"` and `"log": "guardrails"`, whose rows
@@ -84,7 +83,7 @@ Invoke `superpowers:brainstorming` with these arguments, then the user's request
 > - Log each open question with `nexus log add questions <name> --text "<one sentence>" --status exploring
 >   --source "<where>"` (later `research` or `answered`), and each settled item the same way with
 >   `nexus log add decisions <name> ... --status accepted` (or `declined`).
-> - New rules or guards go to `nexus guardrail propose`, never to memory, CLAUDE.md or settings: an accepted
+> - New rules or guards go to `nexus guardrail propose`, never to memory, AGENTS.md or config: an accepted
 >   guardrail shows in `nexus governance list`; a memory shows only as outside the record.
 > - Before logging a decision that sets a standing rule, run `nexus governance list`; record any overlap on the entry
 >   with `--note "overlaps <title> (<location>)"`, and raise a contradiction with the user before logging it.
@@ -93,7 +92,8 @@ Invoke `superpowers:brainstorming` with these arguments, then the user's request
 >   images, fonts, scripts and data it loads sit beside it; a new round gets new ones, never edits to an opened
 >   round's), and open a concept-pick gate whose fields follow
 >   `../../reference/gates.md` ("Rounds and topics"), with the `topic` and each option's
->   `"source": "superpowers"`. Stop until it's answered, then run `nexus gate apply` and
+>   `"source": "superpowers"`. Stop until it's answered in the cockpit (when the user steers in chat instead, ask
+>   them to answer it there, with "None of these" and a note), then run `nexus gate apply` and
 >   follow the `Next:` line it prints. Treat brainstorming's companion offer as already made and declined, wherever
 >   it would come up (a playback chunk, a moment showing would help), and don't mention it: open a concept-pick
 >   round only for a real choice of two or more designs, one round per topic, and describe a single design in text.
@@ -123,7 +123,6 @@ After G3 is approved, invoke `superpowers:writing-plans` with:
 > nexus build <build>, phase <phase>, is active. User instructions for this run:
 > - Write the plan to `.build/<build>/documents/plans/<phase>/`, then open the plan gate (G4, `plan-<phase>`,
 >   `"step": "plan"`) with the plan attached.
-> - When offering execution approaches, also offer a Workflow (the Workflow tool), used only if the user asks for it.
 > - During execution, paste `nexus guardrail list --accepted` into every dispatch brief, and run
 >   `nexus ledger import <the run's progress.md>` before deleting the execution workspace.
 > - When execution reaches the step that would invoke `superpowers:finishing-a-development-branch`,
@@ -155,8 +154,8 @@ Close-out is one-way: only `nexus phase start` leaves it. The build folder stays
 decommissioning, which the user starts with `$nexus:decommission <build>` once the build's last phase is closed.
 
 ## While the phase is active
-- Permanent rules (CLAUDE.md, CLAUDE.local.md, AGENTS.md, `.claude/settings*`, `.claude/rules/`, memory,
-  `.nexus/config.json`, `docs/_meta/`) are walled. If
+- Permanent rules (AGENTS.md, AGENTS.override.md, `.codex/config.toml`,
+  `.nexus/config.json`, `docs/_meta/`, and other harnesses' rule files) are walled. If
   the user asks for a change to one, open an approve gate with a `permit` naming the file and the change; its `why`
   says who proposed the change ("You asked…" only when the user did). Edit the file only after they approve, within
   30 minutes, then apply the gate.

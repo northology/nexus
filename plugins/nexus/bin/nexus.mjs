@@ -16247,6 +16247,16 @@ function openGate(root, build, input, now) {
     throw new NexusError(`Gate "${request.name}" was already answered. Open a new gate with a new name.`, 409);
   }
   if (existsSync10(gatePath(root, build, request.name))) throw new NexusError(`A gate named "${request.name}" is already open in this build`, 409);
+  if (request.type === "concept-pick") {
+    const topic = topicOf(request);
+    for (const name of Object.keys(b.gates)) {
+      if (existsSync10(gatePath(root, build, name, true)) || !existsSync10(gatePath(root, build, name))) continue;
+      const earlier = readJson(gatePath(root, build, name));
+      if (earlier.type === "concept-pick" && topicOf(earlier) === topic) {
+        throw new NexusError(`Round "${name}" on topic "${topic}" is still waiting for the user: ask them to answer it in the cockpit first ("None of these" with a note steers the next round). Every round stays in the record, and decommission needs each one applied.`, 409);
+      }
+    }
+  }
   writeJson(gatePath(root, build, request.name), request);
   b.gates[request.name] = { opened: request.opened, read: null };
   writeBuild(root, b);
@@ -17118,31 +17128,52 @@ function addLines(current, lines) {
   if (!missing.length) return { status: "present" };
   return { status: "add", text: `${withEnd(current, eol)}${missing.join(eol)}${eol}` };
 }
+var MARKETPLACE_SOURCE = '{ "source": { "source": "github", "repo": "northology/nexus" } }';
 function addSettings(current) {
-  if (current === null) return { status: "create", text: `${JSON.stringify({ enabledPlugins: { "nexus@nexus": true } }, null, 2)}
+  if (current === null) {
+    return { status: "create", text: `{
+  "extraKnownMarketplaces": {
+    "nexus": ${MARKETPLACE_SOURCE}
+  },
+  "enabledPlugins": {
+    "nexus@nexus": true
+  }
+}
 ` };
+  }
   const bom = current.startsWith("\uFEFF") ? "\uFEFF" : "";
   const raw2 = current.slice(bom.length);
   let data;
   try {
     data = JSON.parse(raw2);
   } catch {
-    return { status: "conflict", reason: `isn't valid JSON (comments aren't allowed), so init won't rewrite it; add "enabledPlugins": { "nexus@nexus": true } by hand` };
+    return { status: "conflict", reason: `isn't valid JSON (comments aren't allowed), so init won't rewrite it; add "extraKnownMarketplaces": { "nexus": ${MARKETPLACE_SOURCE} } and "enabledPlugins": { "nexus@nexus": true } by hand` };
   }
   if (typeof data !== "object" || data === null || Array.isArray(data)) return { status: "conflict", reason: "isn't a JSON object" };
   const settings = data;
   const enabled = settings["enabledPlugins"] ?? {};
   if (typeof enabled !== "object" || enabled === null || Array.isArray(enabled)) return { status: "conflict", reason: "enabledPlugins isn't an object" };
+  const markets = settings["extraKnownMarketplaces"] ?? {};
+  if (typeof markets !== "object" || markets === null || Array.isArray(markets)) return { status: "conflict", reason: "extraKnownMarketplaces isn't an object" };
   const plugins = enabled;
-  if (plugins["nexus@nexus"] === true) return { status: "present" };
-  if (plugins["nexus@nexus"] !== void 0) {
+  if (plugins["nexus@nexus"] !== void 0 && plugins["nexus@nexus"] !== true) {
     return { status: "conflict", reason: `enabledPlugins["nexus@nexus"] is set to ${JSON.stringify(plugins["nexus@nexus"])}; init won't change it` };
   }
-  const at = openings(raw2);
-  const text = settings["enabledPlugins"] === void 0 ? insertMember(raw2, at.root, '"enabledPlugins": { "nexus@nexus": true }') : insertMember(raw2, at.enabled, '"nexus@nexus": true');
+  const needPlugin = plugins["nexus@nexus"] === void 0;
+  const needMarket = markets["nexus"] === void 0;
+  if (!needPlugin && !needMarket) return { status: "present" };
+  let text = raw2;
+  if (needPlugin) {
+    const at = openings(text, "enabledPlugins");
+    text = at.key === -1 ? insertMember(text, at.root, '"enabledPlugins": { "nexus@nexus": true }') : insertMember(text, at.key, '"nexus@nexus": true');
+  }
+  if (needMarket) {
+    const at = openings(text, "extraKnownMarketplaces");
+    text = at.key === -1 ? insertMember(text, at.root, `"extraKnownMarketplaces": { "nexus": ${MARKETPLACE_SOURCE} }`) : insertMember(text, at.key, `"nexus": ${MARKETPLACE_SOURCE}`);
+  }
   return { status: "add", text: `${bom}${text}` };
 }
-function openings(raw2) {
+function openings(raw2, name) {
   let depth = 0;
   let root = -1;
   let enabled = -1;
@@ -17170,10 +17201,10 @@ function openings(raw2) {
     else if (c === "{" || c === "[") {
       depth += 1;
       if (depth === 1) root = i + 1;
-      else if (depth === 2 && c === "{" && key === "enabledPlugins") enabled = i + 1;
+      else if (depth === 2 && c === "{" && key === name) enabled = i + 1;
     } else if (c === "}" || c === "]") depth -= 1;
   }
-  return { root, enabled };
+  return { root, key: enabled };
 }
 function insertMember(raw2, at, member) {
   const after = raw2.slice(at);
@@ -17964,13 +17995,13 @@ function compareVersions(a, b) {
 }
 function superpowersWhere(harness) {
   if (harness === "codex") return "$CODEX_HOME/plugins/cache/*/superpowers/ (~/.codex by default)";
-  if (harness === "antigravity") return "~/.gemini/config/plugins/superpowers/";
+  if (harness === "antigravity") return ".agents/plugins/superpowers/ in the workspace or ~/.gemini/config/plugins/superpowers/";
   return "~/.claude/plugins/cache/*/superpowers/";
 }
 function findSuperpowers(home, harness = currentHarness(), env = {}) {
   if (harness === "antigravity") {
-    const dir = join22(home, ".gemini", "config", "plugins", "superpowers");
-    return existsSync21(dir) ? dir : null;
+    const dirs = [...env.root ? [join22(env.root, ".agents", "plugins", "superpowers")] : [], join22(home, ".gemini", "config", "plugins", "superpowers")];
+    return dirs.find((d) => existsSync21(d)) ?? null;
   }
   const cache2 = harness === "codex" ? join22(env.codexHome ?? join22(home, ".codex"), "plugins", "cache") : join22(home, ".claude", "plugins", "cache");
   if (!existsSync21(cache2)) return null;
@@ -18256,6 +18287,9 @@ var DEFAULT_TARGETS = [
   { pattern: ".agents/hooks.json", kind: "rules", base: "anywhere" },
   // rules.json pulls in rule files from anywhere; .agent/ is the legacy rules folder, _agents/ and _agent/ older still.
   { pattern: ".agents/rules.json", kind: "rules", base: "anywhere" },
+  // Workspace plugins (and the file that points at more) bring their own hooks and skills.
+  { pattern: ".agents/plugins.json", kind: "rules", base: "anywhere" },
+  { pattern: ".agents/plugins/**", kind: "rules", base: "anywhere" },
   { pattern: ".agent/rules/**", kind: "rules", base: "anywhere" },
   { pattern: "_agents/rules/**", kind: "rules", base: "anywhere" },
   { pattern: "_agent/rules/**", kind: "rules", base: "anywhere" },
@@ -20447,14 +20481,22 @@ function doctorDocs(root, plugin) {
     ran = false;
   }
   results.push(ran ? { ok: true, text: "the docs-check bundle runs" } : { ok: false, text: `the docs-check bundle didn't run: ${(run3.stderr || run3.error?.message || `exit ${String(run3.status)}`).split(/\r?\n/)[0] ?? ""}. Rebuild the plugin (pnpm build) or reinstall it.` });
-  let wired = false;
-  try {
-    const config = JSON.parse(readFileSync17(plugin.hooks, "utf8"));
-    wired = (config.hooks?.PostToolUse ?? []).some((e) => (e.hooks ?? []).some((h) => (h.args ?? []).some((a) => a.endsWith("docs-check.mjs")) && (h.args ?? []).includes("--hook")));
-  } catch {
-    wired = false;
+  if (plugin.hooks === null) {
+    results.push({ ok: true, text: "this harness has no docs hook (nothing a hook says after a write reaches the agent): run nexus docs check after writing notes" });
+  } else {
+    const runsCheck = (h) => {
+      const words = [...(h.command ?? "").split(/\s+/), ...h.args ?? []].map((w) => w.replace(/^"|"$/g, ""));
+      return words.some((w) => w.endsWith("docs-check.mjs")) && words.includes("--hook");
+    };
+    let wired = false;
+    try {
+      const config = JSON.parse(readFileSync17(plugin.hooks, "utf8"));
+      wired = (config.hooks?.PostToolUse ?? []).some((e) => (e.hooks ?? []).some(runsCheck));
+    } catch {
+      wired = false;
+    }
+    results.push(wired ? { ok: true, text: "the PostToolUse hook runs docs-check.mjs --hook" } : { ok: false, text: "no PostToolUse entry runs docs-check.mjs --hook in hooks/hooks.json. Reinstall the plugin." });
   }
-  results.push(wired ? { ok: true, text: "the PostToolUse hook runs docs-check.mjs --hook" } : { ok: false, text: "no PostToolUse entry runs docs-check.mjs --hook in hooks/hooks.json. Reinstall the plugin." });
   const docs = join35(root, "docs");
   if (!existsSync30(docs) || !isVault(docs)) {
     results.push({ ok: true, text: "no docs vault here (docs/_meta/classes/ not found)" });
@@ -20553,6 +20595,14 @@ function registryFiles(standard, a) {
   set("docs/_meta/tags.md", "vocabulary", a.tags);
   return out;
 }
+function folderKeeps(registry) {
+  const out = /* @__PURE__ */ new Map();
+  for (const [rel, text] of registry) {
+    const folder = rel.startsWith("docs/_meta/classes/") ? /^folder:[ \t]*(\S+)[ \t]*$/m.exec(text)?.[1] : void 0;
+    if (folder) out.set(`docs/${folder.replace(/^\/+|\/+$/g, "")}/.gitkeep`, "");
+  }
+  return out;
+}
 function obsidianFiles(standard, repoName) {
   const dir = join37(standard, "obsidian", "vault");
   const name = JSON.stringify(repoName).slice(1, -1);
@@ -20616,7 +20666,8 @@ function planInit(root, opts) {
   }
   const actions = [];
   const problems = [];
-  const creates = new Map([...registryFiles(opts.standard, opts.answers), ...obsidianFiles(opts.standard, opts.repoName), ...opts.downloads ?? []]);
+  const registry = registryFiles(opts.standard, opts.answers);
+  const creates = new Map([...registry, ...folderKeeps(registry), ...obsidianFiles(opts.standard, opts.repoName), ...opts.downloads ?? []]);
   for (const [path, data] of creates) {
     if (existsSync32(join37(root, path))) problems.push(`${path} already exists`);
     else actions.push({ path, kind: "create", data });
@@ -20964,7 +21015,18 @@ var antigravityAdapter = {
   // Antigravity may ignore a non-zero exit, so a refusal is always a deny on stdout with exit 0.
   refusal: (message2) => ({ code: 0, stdout: denial(message2.trim()), stderr: "" }),
   toHookInput: (raw2) => firstOfPrompt(raw2) ? { cwd: workspace(record(raw2)) } : null,
-  toHookOutput: (text) => text ? JSON.stringify({ injectSteps: [{ userMessage: text }] }) : "{}",
+  // The hook speaks Claude Code's UserPromptSubmit JSON: unwrap its additionalContext into a system message, the step
+  // agy keeps in the conversation without showing it as the user's words (agy-customizations hooks.md, read 2026-11-21).
+  toHookOutput(text) {
+    if (!text) return "{}";
+    let message2 = text;
+    try {
+      const c = record(record(JSON.parse(text))["hookSpecificOutput"])["additionalContext"];
+      if (typeof c === "string") message2 = c;
+    } catch {
+    }
+    return JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: message2 } }] });
+  },
   // PostToolUse returns only {}, so nothing a docs check says could reach the agent.
   toDocsInputs: () => []
 };
@@ -22725,7 +22787,8 @@ async function run2(p, o, io) {
       const root2 = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const results2 = doctorDocs(root2, {
         bundle: fileURLToPath(new URL("./docs-check.mjs", import.meta.url)),
-        hooks: fileURLToPath(new URL("../hooks/hooks.json", import.meta.url))
+        // Antigravity's PostToolUse can't hand a docs check back to the agent, so its package has no docs hook.
+        hooks: currentHarness() === "antigravity" ? null : fileURLToPath(new URL("../hooks/hooks.json", import.meta.url))
       });
       for (const r of results2) {
         if (r.ok) io.out(`ok    ${r.text}`);
@@ -22755,7 +22818,7 @@ async function run2(p, o, io) {
     if (rest[0] !== "superpowers") throw new NexusError("Use `doctor guard`, `doctor docs` or `doctor superpowers [--path <version folder>]`");
     const harness = currentHarness();
     const codexHome = io.env["CODEX_HOME"];
-    const dir = o.path ? resolve18(io.cwd, o.path) : findSuperpowers(homedir2(), harness, codexHome ? { codexHome: resolve18(codexHome) } : {});
+    const dir = o.path ? resolve18(io.cwd, o.path) : findSuperpowers(homedir2(), harness, { root: findRepoRoot(io.cwd), ...codexHome ? { codexHome: resolve18(codexHome) } : {} });
     if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness)}. Pass --path <version folder>.`, 404);
     const anchors = readAnchors(fileURLToPath(new URL("../reference/superpowers.md", import.meta.url)));
     const results = checkAnchors(dir, anchors);
