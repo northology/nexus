@@ -98,8 +98,9 @@ codex plugin add superpowers@superpowers-dev
 Codex takes the Codex package, listed for it in `.agents/plugins/marketplace.json`. Then start `codex`, open `/hooks`
 and trust each of nexus's three hooks: until you do, the wall and nexus's status line don't run. Turn on
 `multi_agent = true` under `[features]` in Codex's `config.toml`, so Superpowers' spec check can send a subagent.
-Start the skills as `$nexus:init`, `$nexus:plan`, `$nexus:adhoc` and `$nexus:decommission`. Codex reads `AGENTS.md`,
-so `nexus init` puts its block there, and the vault's rules go into a generated section of that block.
+Start the skills as `$nexus:init`, `$nexus:plan`, `$nexus:adhoc`, `$nexus:audit` and `$nexus:decommission`. Codex
+reads `AGENTS.md`, so `nexus init` puts its block there, and the vault's rules go into a generated section of that
+block.
 
 **Antigravity:** clone this repository, then install the package folder and Superpowers:
 
@@ -108,9 +109,10 @@ agy plugin install <your clone>/plugins/nexus-antigravity
 agy plugin install https://github.com/obra/superpowers
 ```
 
-Start the skills as `/nexus:init`, `/nexus:plan`, `/nexus:adhoc` and `/nexus:decommission`. `nexus init` writes its
-block to `AGENTS.md`, and the vault's rules go to `.agents/rules/nexus-<rule>.md`. There's no automatic check of vault
-notes after a write here: run `nexus docs check` yourself. To update, pull your clone and install the folder again.
+Start the skills as `/nexus:init`, `/nexus:plan`, `/nexus:adhoc`, `/nexus:audit` and `/nexus:decommission`.
+`nexus init` writes its block to `AGENTS.md`, and the vault's rules go to `.agents/rules/nexus-<rule>.md`. There's no
+automatic check of vault notes after a write here: run `nexus docs check` yourself. To update, pull your clone and
+install the folder again.
 
 When Antigravity runs without your global plugins, as under a GUI that gives it its own config home (T3 Code does),
 install into the workspace instead: copy `plugins/nexus-antigravity/` to the repo's `.agents/plugins/nexus/` and
@@ -146,6 +148,11 @@ Commit `.build/` with the work: it is the record. Nothing is pushed for you.
 Work done outside a build (a fix, an update, an iterative job) has no decommission to record it: finish it with
 `/nexus:adhoc`, which updates the docs notes whose code changed and the month's change entries, then shows you the
 diff.
+
+To check the docs against the code from time to time, run `/nexus:audit`. It changes nothing. It reviews whether each
+note still says what its code does, whether each open issue is still open, and whether the code follows the repo's
+rules, and lists what no note covers. It brings back a report and an action list in `.scratch/audits/`, each finding
+with the file and line or commit behind it, and you pick what to act on.
 
 The cockpit's **Guidance** tab explains the rest: how a build flows, every view, every command and a glossary. The
 same pages are in [`plugins/nexus/reference/guide/`](plugins/nexus/reference/guide/). `/nexus:grill-me` is there when
