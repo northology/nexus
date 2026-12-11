@@ -17254,6 +17254,19 @@ function ruleTarget(harness) {
   return null;
 }
 var CODEX_DOC_MAX_BYTES = 32768;
+var AGY_RULE_MAX_BYTES = 24e3;
+function agyCapWarnings(expected) {
+  const n = (v) => v.toLocaleString("en-US");
+  const out = [];
+  for (const [file, text] of [...expected].sort(([a], [b]) => a.localeCompare(b))) {
+    if (!file.startsWith(`${AGENT_RULES_DIR}/${AGENT_RULES_PREFIX}`)) continue;
+    const bytes = Buffer.byteLength(text, "utf8");
+    if (bytes > AGY_RULE_MAX_BYTES) {
+      out.push(`${file} is ${n(bytes)} bytes, over the ${n(AGY_RULE_MAX_BYTES)} bytes Antigravity reads per rule file: Antigravity truncates what comes after.`);
+    }
+  }
+  return out;
+}
 function capWarning(text, rules) {
   const bytes = Buffer.byteLength(text, "utf8");
   if (bytes <= CODEX_DOC_MAX_BYTES) return null;
@@ -17458,6 +17471,7 @@ function planGenerate(root, harness = currentHarness()) {
     const warning = agentsMdCap(root, section, g.rules);
     if (warning) plan.warnings.push(warning);
   }
+  if (harness === "antigravity") plan.warnings.push(...agyCapWarnings(plan.expected));
   const target = ruleTarget(harness);
   for (const { dir, prefix } of [...target ? [target] : [], { dir: HUBS_DIR, prefix: "" }]) {
     const abs = join14(root, dir);
@@ -18143,7 +18157,7 @@ function wallStrength(harness) {
     return `Harness: ${name}. The wall is a PreToolUse hook, which Codex calls a guardrail, not an enforcement boundary: until you trust nexus's hooks in /hooks it doesn't run and writes go through. When the hook fails (an error, any exit code, a timeout or unreadable output) the tool call continues, so writes go through then too (codex-cli 0.162.0); nexus refuses only with an explicit deny, the one answer Codex holds to.`;
   }
   if (harness === "antigravity") {
-    return `Harness: ${name}. The wall is a PreToolUse hook. Antigravity's docs say a failing hook is ignored, so writes go through; on agy 1.4.12 a failing hook blocked the write instead, so nexus answers with an explicit deny and relies on neither. If the plugin's hooks don't load, writes go through.`;
+    return `Harness: ${name}. The wall is a PreToolUse hook. When the hook fails (an error, non-zero exit, timeout or unreadable output), Antigravity fails open and writes go through (agy 1.5.25+); nexus refuses only with an explicit deny (exit 0). If the plugin's hooks don't load, writes go through.`;
   }
   return `Harness: ${name}. The wall is a PreToolUse hook; while a build is in progress, a hook that can't run refuses the write.`;
 }
@@ -19023,7 +19037,7 @@ function postsGateAnswers(line3) {
 
 // hooks/guard.ts
 var FILE_FIELDS = { Write: "file_path", Edit: "file_path", MultiEdit: "file_path", NotebookEdit: "notebook_path" };
-var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell"]);
+var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell", "Monitor"]);
 var GATE_ANSWERS = DEFAULT_TARGETS.filter((t) => t.kind === "answers" && t.pattern.startsWith(`${BUILD_DIR}/`));
 function isFolder(path) {
   try {
@@ -19324,7 +19338,7 @@ function runGuard(input, opts) {
     delete env["OLDPWD"];
     const fold2 = opts.fold ?? (opts.win || process.platform === "darwin");
     const ctx = { cwd: input.cwd, home: opts.home, win: opts.win, fold: fold2, hostname: opts.hostname ?? hostname() };
-    const dots = tool !== "Bash" || /\b(?:pwsh|powershell)\b/i.test(typeof command === "string" ? command : "");
+    const dots = tool !== "Bash" && tool !== "Monitor" || /\b(?:pwsh|powershell)\b/i.test(typeof command === "string" ? command : "");
     const cwdRoot = findBuildRoot(input.cwd);
     const globs = globsFor(ctx, dots, [cwdRoot, findReviewsRoot(input.cwd)]);
     const onDisk = (p) => pathReadings(p, ctx).flatMap((r) => globs.has(r) ? globs.expand(r) ?? [] : [r]);
@@ -19751,7 +19765,7 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
 // core/governance/agents-md.ts
 var AGENTS_MD_NOTES = {
   codex: (folder) => `loads when Codex starts in ${folder}/ or below`,
-  antigravity: "Antigravity doesn't load files below the workspace",
+  antigravity: (folder) => `loads when Antigravity starts in ${folder}/ or below`,
   noTrigger: "Antigravity drops a rule without a trigger it knows"
 };
 function agentRuleItems(root, found, problems) {
@@ -19818,7 +19832,7 @@ function agentsMdItems(root, env, harness, problems, subfolders = []) {
   for (const f of subfolders) {
     if (f.kind !== "instructions" || basename4(f.file) !== "AGENTS.md" || f.folder === void 0) continue;
     const folder = f.folder.slice(root.length).replace(/^[\\/]+/, "").replace(/\\/g, "/");
-    found.push({ ...f, conditional: harness === "codex" ? AGENTS_MD_NOTES.codex(folder) : AGENTS_MD_NOTES.antigravity });
+    found.push({ ...f, conditional: harness === "codex" ? AGENTS_MD_NOTES.codex(folder) : AGENTS_MD_NOTES.antigravity(folder) });
   }
   return found;
 }
@@ -21325,6 +21339,8 @@ var WRITE_TOOLS = {
   multi_replace_file_content: "Edit"
 };
 function workspace(raw2) {
+  const cwd = raw2["cwd"];
+  if (typeof cwd === "string" && cwd) return cwd;
   const paths = raw2["workspacePaths"];
   return Array.isArray(paths) && typeof paths[0] === "string" ? paths[0] : void 0;
 }
@@ -21355,18 +21371,20 @@ var antigravityAdapter = {
     }
     return [];
   },
-  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any
+  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any cwd or
   // workspacePaths the broken input still holds, and refuse when there are none.
   foldersFromText(raw2) {
     const found = [];
-    for (const list2 of raw2.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
-      for (const item of (list2[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
-        try {
-          const path = JSON.parse(`"${item[1] ?? ""}"`);
-          if (path) found.push(path);
-        } catch {
-        }
+    const push = (quoted) => {
+      try {
+        const path = JSON.parse(`"${quoted ?? ""}"`);
+        if (path && !found.includes(path)) found.push(path);
+      } catch {
       }
+    };
+    for (const m of raw2.matchAll(/"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) push(m[1]);
+    for (const list2 of raw2.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
+      for (const item of (list2[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) push(item[1]);
     }
     return found.length ? found : null;
   },

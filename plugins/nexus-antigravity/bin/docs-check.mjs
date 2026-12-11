@@ -15757,6 +15757,8 @@ var WRITE_TOOLS = {
   multi_replace_file_content: "Edit"
 };
 function workspace(raw2) {
+  const cwd = raw2["cwd"];
+  if (typeof cwd === "string" && cwd) return cwd;
   const paths = raw2["workspacePaths"];
   return Array.isArray(paths) && typeof paths[0] === "string" ? paths[0] : void 0;
 }
@@ -15787,18 +15789,20 @@ var antigravityAdapter = {
     }
     return [];
   },
-  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any
+  // Hooks run from the plugin's folder, so the process folder says nothing about the workspace: read any cwd or
   // workspacePaths the broken input still holds, and refuse when there are none.
   foldersFromText(raw2) {
     const found = [];
-    for (const list of raw2.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
-      for (const item of (list[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
-        try {
-          const path = JSON.parse(`"${item[1] ?? ""}"`);
-          if (path) found.push(path);
-        } catch {
-        }
+    const push = (quoted) => {
+      try {
+        const path = JSON.parse(`"${quoted ?? ""}"`);
+        if (path && !found.includes(path)) found.push(path);
+      } catch {
       }
+    };
+    for (const m of raw2.matchAll(/"cwd"\s*:\s*"((?:[^"\\]|\\.)*)"/g)) push(m[1]);
+    for (const list of raw2.matchAll(/"workspacePaths"\s*:\s*\[([^\]]*)/g)) {
+      for (const item of (list[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)) push(item[1]);
     }
     return found.length ? found : null;
   },

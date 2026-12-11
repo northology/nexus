@@ -8692,7 +8692,7 @@ function postsGateAnswers(line) {
 
 // hooks/guard.ts
 var FILE_FIELDS = { Write: "file_path", Edit: "file_path", MultiEdit: "file_path", NotebookEdit: "notebook_path" };
-var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell"]);
+var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell", "Monitor"]);
 var GATE_ANSWERS = DEFAULT_TARGETS.filter((t) => t.kind === "answers" && t.pattern.startsWith(`${BUILD_DIR}/`));
 function isFolder(path) {
   try {
@@ -8993,7 +8993,7 @@ function runGuard(input, opts) {
     delete env["OLDPWD"];
     const fold2 = opts.fold ?? (opts.win || process.platform === "darwin");
     const ctx = { cwd: input.cwd, home: opts.home, win: opts.win, fold: fold2, hostname: opts.hostname ?? hostname() };
-    const dots = tool !== "Bash" || /\b(?:pwsh|powershell)\b/i.test(typeof command === "string" ? command : "");
+    const dots = tool !== "Bash" && tool !== "Monitor" || /\b(?:pwsh|powershell)\b/i.test(typeof command === "string" ? command : "");
     const cwdRoot = findBuildRoot(input.cwd);
     const globs = globsFor(ctx, dots, [cwdRoot, findReviewsRoot(input.cwd)]);
     const onDisk = (p) => pathReadings(p, ctx).flatMap((r) => globs.has(r) ? globs.expand(r) ?? [] : [r]);
