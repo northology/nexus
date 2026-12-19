@@ -183,3 +183,12 @@ Requires Node.js 22.18+ and pnpm 11 for development:
 | `pnpm build` | Build cockpit and all three harness packages into `dist/` |
 | `pnpm guide` | Regenerate `reference/guide/commands.md` from `scripts/commands.ts` |
 | `pnpm contracts` | Regenerate `reference/contracts.md` from `schemas/` |
+
+## License and contributing
+
+nexus is Fair Source software licensed under **[FSL-1.1-ALv2](LICENSE)** (Functional Source License, Version 1.1,
+Apache 2.0 Future License): free to use, fork, and customize for personal, municipal, and commercial internal work,
+while restricting competing commercial products or hosted services. Each release automatically converts to Apache
+License 2.0 two years after publication.
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and contributor terms.
