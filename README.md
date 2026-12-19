@@ -183,6 +183,7 @@ Requires Node.js 22.18+ and pnpm 11 for development:
 | `pnpm build` | Build cockpit and all three harness packages into `dist/` |
 | `pnpm guide` | Regenerate `reference/guide/commands.md` from `scripts/commands.ts` |
 | `pnpm contracts` | Regenerate `reference/contracts.md` from `schemas/` |
+| `pnpm notices` | Regenerate `THIRD-PARTY-NOTICES.md` from bundled runtime dependencies |
 
 ## License and contributing
 
@@ -191,4 +192,6 @@ Apache 2.0 Future License): free to use, fork, and customize for personal, munic
 while restricting competing commercial products or hosted services. Each release automatically converts to Apache
 License 2.0 two years after publication.
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and contributor terms.
+Third-party licences, bundled font notices (OFL-1.1), and acknowledgements live in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md)
+for guidelines and contributor terms.

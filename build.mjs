@@ -42,7 +42,7 @@ for (const { harness, out } of PACKAGES) {
   for (const dir of ['skills', 'reference', 'schemas', 'standard']) {
     cpSync(dir, `${out}/${dir}`, { recursive: true });
   }
-  for (const doc of ['README.md', 'CHANGELOG.md']) cpSync(doc, `${out}/${doc}`);
+  for (const doc of ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(doc, `${out}/${doc}`);
   cpSync('cockpit/dist', `${out}/cockpit`, { recursive: true });
 
   if (harness === 'claude-code') {

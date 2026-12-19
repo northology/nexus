@@ -133,10 +133,10 @@ describe('the Antigravity package', () => {
 });
 
 describe('every package', () => {
-  it('carries the same bin, reference, schemas, standard, cockpit, README and CHANGELOG', () => {
+  it('carries the same bin, reference, schemas, standard, cockpit, README, CHANGELOG, LICENSE and notices', () => {
     for (const pkg of [codexPkg, agyPkg]) {
       for (const dir of ['reference', 'schemas', 'standard', 'cockpit']) expect(files(join(pkg, dir)), `${pkg} ${dir}`).toEqual(files(join(plugin, dir)));
-      for (const f of ['README.md', 'CHANGELOG.md']) expect(readFileSync(join(pkg, f), 'utf8')).toBe(readFileSync(join(plugin, f), 'utf8'));
+      for (const f of ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) expect(readFileSync(join(pkg, f), 'utf8')).toBe(readFileSync(join(plugin, f), 'utf8'));
       expect(files(join(pkg, 'bin'))).toEqual(files(join(plugin, 'bin')));
     }
   });
@@ -150,8 +150,8 @@ describe('compiled plugin', () => {
     }
     expect(existsSync(join(plugin, 'node_modules'))).toBe(false);
   });
-  it('ships its README and changelog, and a manifest folder holding only plugin.json', () => {
-    for (const p of ['README.md', 'CHANGELOG.md']) expect(existsSync(join(plugin, p)), p).toBe(true);
+  it('ships its README, changelog, license, notices, and a manifest folder holding only plugin.json', () => {
+    for (const p of ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) expect(existsSync(join(plugin, p)), p).toBe(true);
     // The source folder also holds the nexus marketplace's manifest, which must not travel into the plugin.
     expect(readdirSync(join(plugin, '.claude-plugin'))).toEqual(['plugin.json']);
     expect(readJsonFile(join(plugin, '.claude-plugin', 'plugin.json'))).not.toMatchObject({ description: expect.stringContaining('removed at close-out') });

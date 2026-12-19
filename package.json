@@ -14,6 +14,7 @@
     "e2e": "vite build --config cockpit/vite.config.ts && playwright test",
     "build": "vite build --config cockpit/vite.config.ts && node build.mjs",
     "guide": "node scripts/gen-guide.ts",
+    "notices": "node scripts/gen-notices.ts",
     "snapshot": "node scripts/publish-source.ts",
     "obsidian:pin": "node scripts/obsidian-pin.ts"
   },
