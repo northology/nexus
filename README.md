@@ -3,7 +3,7 @@
 An end-to-end project management suite, browser review cockpit, and self-maintaining knowledge graph for AI-assisted
 repositories — built for Claude Code, Codex, and Antigravity.
 
-This repository is the private **nexus plugin marketplace** holding built releases for each harness:
+This repository is the **nexus plugin marketplace** holding pre-built releases for each harness:
 `plugins/nexus/` (Claude Code), `plugins/nexus-codex/` (Codex), and `plugins/nexus-antigravity/` (Antigravity).
 
 ## Why nexus
@@ -20,8 +20,9 @@ nexus turns a repository into a structured, self-maintaining workspace:
   build records fold automatically into a typed Markdown/Obsidian vault. Component hubs (`docs/dev/context/`) and
   harness rule files regenerate from one source of truth, `/nexus:adhoc` keeps notes fresh after standalone work, and
   `/nexus:audit` verifies docs and rules directly against live code.
-- **Enforced guardrails:** A pre-write guard protects standing rules and build records while a build is active, so
-  agreements only change through explicit gate approval.
+- **Enforced guardrails & full auditability:** A pre-write guard protects standing rules and build records while a
+  build is active, so agreements only change through explicit gate approval. Every decision, guardrail, and record
+  lives in plain Git-committed Markdown and JSON with zero external SaaS or telemetry.
 
 ## How a project stays coherent
 
@@ -72,7 +73,7 @@ the cockpit's **Guidance** tab ([`plugins/nexus/reference/guide/`](plugins/nexus
 |---|---|
 | **Supported harness** | Claude Code (2.1.288+), Codex CLI, or Antigravity |
 | **Node.js 20+** | Available as `node` on the harness `PATH` |
-| **Git** | Non-interactive access to this private repo (`gh auth setup-git` or unlocked SSH key) |
+| **Git** | Any recent version (each phase runs on its own branch with `.build/` committed) |
 | **[Superpowers](https://github.com/obra/superpowers)** | Handles brainstorming, specs, plans, and execution under `/nexus:plan` |
 
 Built and tested primarily on Windows; macOS and Linux paths are supported. Obsidian is optional.
@@ -81,8 +82,8 @@ Built and tested primarily on Windows; macOS and Linux paths are supported. Obsi
 
 ### Claude Code
 
-If you authenticate to GitHub over HTTPS without an SSH key, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` in Claude Code's
-environment first.
+If you prefer HTTPS over SSH for GitHub clones, set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` in Claude Code's environment
+first.
 
 ```text
 /plugin install superpowers@claude-plugins-official
@@ -96,7 +97,7 @@ Then, inside each repo where you want nexus, install at **project scope** (or ru
 /plugin install nexus@nexus
 ```
 
-Run `/reload-plugins` (or restart Claude Code), then verify with `nexus doctor guard`.
+Run `/reload-plugins` (or restart Claude Code), then ask your agent to run `nexus doctor guard`.
 
 ### Codex
 
@@ -116,6 +117,7 @@ Open `/hooks` inside `codex` and trust all three nexus hooks (the guard does not
 Clone this repository and install the Antigravity package and Superpowers:
 
 ```text
+git clone https://github.com/northology/nexus.git
 agy plugin install <clone>/plugins/nexus-antigravity
 agy plugin install https://github.com/obra/superpowers
 ```
@@ -139,6 +141,10 @@ updating Superpowers. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## Health checks and troubleshooting
 
+Ask your agent to run these checks, or invoke the CLI directly via `node <plugin>/bin/nexus.mjs <command>` using your
+installed plugin folder (`~/.claude/plugins/cache/nexus/nexus/<version>/`,
+`~/.codex/plugins/cache/nexus/nexus/<version>/`, or `~/.gemini/config/plugins/nexus/`):
+
 | Check | Purpose |
 |---|---|
 | `nexus doctor guard` | Confirms the guard loads, hook runs, and reports harness enforcement strength |
@@ -148,7 +154,7 @@ updating Superpowers. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 | Symptom | Fix |
 |---|---|
-| Marketplace clone/update fails | Check `gh auth status` or SSH keys; set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` if using HTTPS only. |
+| Marketplace clone/update fails | Set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` if using HTTPS without an SSH key, or check your Git network access. |
 | Agent write refused by guard | Expected while a build is active. Standing rules need an approved gate permit; build records change only via nexus and the cockpit. You can always edit files directly yourself. |
 | "The guard couldn't run" | Run `nexus doctor guard`, then reinstall the plugin. |
 | Cockpit can't reach server | Restart `nexus serve --open`; the page reconnects automatically. |
@@ -180,4 +186,4 @@ and `docs/` folders are left untouched.
 Open an issue in this repository with what you ran, what happened, and (for build issues) the output of
 `nexus phase status` and `nexus check`.
 
-Shared privately; all rights reserved. See [LICENSE](LICENSE).
+All rights reserved; free to install and use for your own work. See [LICENSE](LICENSE).
