@@ -90,8 +90,9 @@ Built and tested primarily on Windows; macOS and Linux paths are supported. Obsi
 
 ## Install
 
-See [INSTALL.md](INSTALL.md) for complete setup across all harnesses, building from source, and workspace-scoped
-installs.
+Pre-built packages for all three harnesses ship directly in this repository (`plugins/`), so most users can install
+without building from source. See [INSTALL.md](INSTALL.md) for Codex, Antigravity, workspace-scoped installs, and
+building from source.
 
 **Claude Code (recommended per repo via project scope):**
 
@@ -101,9 +102,7 @@ installs.
 /plugin install nexus@nexus
 ```
 
-To install from a local source checkout instead of the public `northology/nexus` marketplace, run
-`pnpm install && pnpm build`, copy `dist/*` into `plugins/` (see [INSTALL.md](INSTALL.md)), and add your local clone
-path as the marketplace.
+Run `/reload-plugins` (or restart Claude Code), then ask your agent to run `nexus doctor guard`.
 
 ## Harnesses
 
