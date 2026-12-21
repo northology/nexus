@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { checkAnswers } from '../core/answers.ts';
 import { openGate, type GateInput, submitAnswers, applyAnswers, summarize, unreadAnswers, gatePath, readGate } from '../core/gates.ts';
 import { readBuild } from '../core/build.ts';
 import { activeBuilds, changeStage } from '../core/lifecycle.ts';
 import { readLog } from '../core/logs.ts';
 import { openPermits } from '../core/permits.ts';
 import { runGuard } from '../hooks/guard.ts';
+import { main, type CliIO } from '../scripts/cli.ts';
 import { exampleRepo, NOW, LATER, readJsonFile, finishPhase } from './helpers.ts';
 
 const B = 'relay-rebuild';
@@ -490,5 +492,108 @@ describe('review gates', () => {
     openGate(root, 'relay-rebuild', { name: 'scope-look', type: 'mark-list', title: 'x', why: 'y', items: [{ name: 'quiet-board', text: 'x' }] }, NOW);
     const a = submitAnswers(root, 'relay-rebuild', 'scope-look', { marks: { 'quiet-board': 'accepted' }, targets: { 'quiet-board': ['CLAUDE.md'] } }, NOW);
     expect(a.targets).toBeUndefined();
+  });
+});
+
+describe('concept-pick visual pins', () => {
+  const samplePins = [
+    {
+      id: 'p-aaaabbbb',
+      page: 'concepts/quiet-board.html',
+      viewport: '1440',
+      theme: 'light' as const,
+      xPct: 24.5,
+      yPct: 40.25,
+      scrollY: 120,
+      docH: 1400,
+      kind: 'fix' as const,
+      note: 'Increase card gutter',
+      created: NOW,
+    },
+    {
+      id: 'p-ccccdddd',
+      page: 'concepts/dense-table.html',
+      viewport: '375',
+      theme: 'dark' as const,
+      xPct: 75,
+      yPct: 15,
+      kind: 'keep' as const,
+      note: 'Strong header alignment',
+      created: NOW,
+    },
+  ];
+
+  it('accepts optional pins on concept-pick, returns summary.pins, counts pins in summarize, and prints Pins in gate apply', async () => {
+    const root = exampleRepo();
+    const submitted = submitAnswers(root, B, 'look', { choice: 'quiet-board', note: 'Closer', pins: samplePins }, NOW);
+    expect(submitted.pins).toEqual(samplePins);
+    expect(readJsonFile(gatePath(root, B, 'look', true))).toEqual(submitted);
+
+    const request = readGate(root, B, 'look');
+    expect(summarize(request, submitted)).toBe('picked "Quiet board"; 2 pins; note: "Closer"');
+    expect(summarize(request, { gate: 'look', submitted: NOW, choice: 'quiet-board', pins: [samplePins[0]!] })).toBe('picked "Quiet board"; 1 pin');
+
+    const out: string[] = [];
+    const err: string[] = [];
+    const io: CliIO = { cwd: root, out: (l) => out.push(l), err: (l) => err.push(l), now: () => LATER, readStdin: async () => '', env: {} };
+    expect(await main(['gate', 'apply', 'look', '--build', B], io)).toBe(0);
+    expect(err).toEqual([]);
+    const text = out.join('\n');
+    expect(text).toContain('Pins:');
+    expect(text).toContain('- [!] concepts/quiet-board.html @ 1440 light (24.5%, 40.25%, y=120): Increase card gutter');
+    expect(text).toContain('- [+] concepts/dense-table.html @ 375 dark (75%, 15%): Strong header alignment');
+  });
+
+  it('returns summary.pins from applyAnswers directly', () => {
+    const root = exampleRepo();
+    submitAnswers(root, B, 'look', { choice: 'dense-table', pins: samplePins }, NOW);
+    const s = applyAnswers(root, B, 'look', LATER);
+    expect(s.pins).toEqual(samplePins);
+  });
+
+  it('rejects pins (including empty pins: []) on approve, mark-list, review, and maintain gates, and rejects unknown pin pages', () => {
+    const root = exampleRepo();
+    expect(() => submitAnswers(root, B, 'spec-review', { decision: 'approve', pins: samplePins }, NOW)).toThrow('pins are only for concept-pick gates');
+    expect(() => submitAnswers(root, B, 'spec-review', { decision: 'approve', pins: [] }, NOW)).toThrow('pins are only for concept-pick gates');
+
+    openGate(root, B, pauseGate, NOW);
+    expect(() =>
+      submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'accepted' }, pins: samplePins }, NOW),
+    ).toThrow('pins are only for concept-pick gates');
+    expect(() =>
+      submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'accepted' }, pins: [] }, NOW),
+    ).toThrow('pins are only for concept-pick gates');
+
+    expect(
+      checkAnswers(
+        { name: 'tidy-rules', type: 'review', title: 't', why: 'w', opened: NOW, items: [{ name: 'old-rule', text: 'x', item: '0123456789ab', target: 'CLAUDE.md' }] },
+        { gate: 'tidy-rules', submitted: NOW, marks: { 'old-rule': 'accepted' }, pins: [] },
+      ),
+    ).toContain('pins are only for concept-pick gates');
+    expect(
+      checkAnswers(
+        { name: 'maintain-repo', type: 'maintain', title: 't', why: 'w', opened: NOW, items: [{ name: 'close-old', text: 'x', lens: 'issues', action: 'close-issue' }] },
+        { gate: 'maintain-repo', submitted: NOW, marks: { 'close-old': 'accepted' }, pins: [] },
+      ),
+    ).toContain('pins are only for concept-pick gates');
+
+    expect(() =>
+      submitAnswers(
+        root,
+        B,
+        'look',
+        { choice: 'quiet-board', pins: [{ ...samplePins[0]!, page: 'concepts/not-an-option.html' }] },
+        NOW,
+      ),
+    ).toThrow(/concepts\/not-an-option\.html/);
+  });
+
+  it('keeps existing pin-free concept-pick answers passing unchanged', () => {
+    const root = exampleRepo();
+    const submitted = submitAnswers(root, B, 'look', { choice: 'quiet-board' }, NOW);
+    expect(submitted.pins).toBeUndefined();
+    const s = applyAnswers(root, B, 'look', LATER);
+    expect(s.pins).toBeUndefined();
+    expect(summarize(readGate(root, B, 'look'), submitted)).toBe('picked "Quiet board"');
   });
 });

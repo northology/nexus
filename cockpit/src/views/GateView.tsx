@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { topicOf, topicsOf } from '../../../core/concept-text.ts';
 import type { GateItem, GateType, GateView as Gate, Mark as MarkValue } from '../../../core/types.ts';
 import type { AnswerBody } from '../api/client.ts';
-import { ConceptRound } from '../components/ConceptRound.tsx';
+import { ConceptGateCard } from '../components/ConceptGateCard.tsx';
 import { Empty } from '../components/Empty.tsx';
 import { SubmitBar, Tally } from '../components/MarkParts.tsx';
 import { PhaseSelect } from '../components/PhaseSelect.tsx';
@@ -16,7 +16,7 @@ import { ALL_PHASES, inPhase, phaseInfo, selectedPhase } from '../lib/phases.ts'
 import { GATE_MARKS, opensNote } from '../lib/marks.ts';
 import { isMarkdown } from '../lib/markdown.ts';
 import { lastWrite } from '../lib/rail.ts';
-import { formatHash, keepBuild, withParams } from '../lib/route.ts';
+import { DESIGN_SUBS, formatHash, keepBuild, withParams } from '../lib/route.ts';
 import { formatTime } from '../lib/time.ts';
 import type { ViewProps } from './types.ts';
 
@@ -241,7 +241,7 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
     el?.scrollIntoView({ block: 'center' });
   };
 
-  // A later round links back to its topic's earlier rounds in Concepts › Chosen.
+  // A later round links back to its topic's earlier rounds in Design › Chosen.
   const topic = req.type === 'concept-pick' ? topicsOf(snapshot.gates).find((t) => t.name === topicOf(req)) : undefined;
   const roundNumber = topic?.rounds.find((r) => r.gate.name === gate.name)?.number ?? 1;
 
@@ -335,19 +335,17 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
 
       {topic && roundNumber > 1 && (
         <p className="crumb">
-          Earlier rounds: <a href={formatHash({ category: 'concepts', sub: 'chosen', params: { ...keepBuild(route), topic: topic.name } })}>{topic.title}</a>
+          Earlier rounds: <a href={formatHash({ category: 'design', sub: DESIGN_SUBS.chosen, params: { ...keepBuild(route), topic: topic.name } })}>{topic.title}</a>
         </p>
       )}
       {req.type === 'concept-pick' && (
-        <ConceptRound
+        <ConceptGateCard
           build={build}
           gate={answered}
           pages={new Set(snapshot.files.concepts.map((f) => f.path))}
           client={client}
-          theme={theme}
-          readOnly={readOnly}
-          sending={sending}
-          onSubmit={(b) => void submit(b)}
+          route={route}
+          topic={topic}
         />
       )}
 

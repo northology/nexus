@@ -94,8 +94,8 @@ test('concept frames follow the asset origin to its new port after the server re
   cpSync(join(ARTIFACTS, 'reference', 'examples'), root, { recursive: true });
   let server = await serve(root);
   try {
-    await page.goto(`${BASE}#/concepts/proposed?round=look`);
-    const frame = page.locator('.cround iframe.cframe');
+    await page.goto(`${BASE}#/design/~round?round=look`);
+    const frame = page.locator('.studio-stage iframe.cframe');
     await expect(frame).toHaveAttribute('src', /^http:\/\/127\.0\.0\.1:\d+\//);
     const before = new URL((await frame.getAttribute('src')) ?? '').port;
     expect(before).not.toBe(String(RESTART_PORT));

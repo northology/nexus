@@ -1,12 +1,11 @@
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { buildDir, serveSnapshot, urlFor } from './fixtures';
+import { buildDir, rootOf, serveSnapshot, signalUses, urlFor } from './fixtures';
 
 // The concepts fixture: status-look settled over three rounds (none, combine, pick) in phase replay and refined there
 // and in dashboard, the current phase; legend-1 (replay) and the example's look (no phase) open; and
-// concepts/scratch.html in no round. Tests of a topic's rounds in Chosen name phase replay. Tests that answer the open
-// rounds put them back first and last.
+// concepts/scratch.html + concepts/assets-check/page.html in no round.
 const OPEN = ['legend-1', 'look'];
 const reopen = () => {
   for (const g of OPEN) rmSync(join(buildDir('concepts'), 'gates', `${g}.answers.json`), { force: true });
@@ -16,40 +15,16 @@ test.beforeEach(reopen);
 test.afterAll(reopen);
 
 const answers = (gate: string) => JSON.parse(readFileSync(join(buildDir('concepts'), 'gates', `${gate}.answers.json`), 'utf8')) as Record<string, unknown>;
-const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
-const rounds = (page: Page) => page.getByRole('navigation', { name: 'Rounds waiting for you' });
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
+const railLink = (page: Page, name: string | RegExp) => rail(page).getByRole('link', { name });
 const topics = (page: Page) => page.getByRole('navigation', { name: 'Topics' });
 const lineage = (page: Page) => page.locator('ol.lineage > li');
-const railConcepts = (page: Page) => page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Concepts/ }).locator('.cnt');
-// Titles: the example's look round, and the status-look topic's rounds.
+const roundStrip = (page: Page) => page.getByRole('list', { name: 'Round options' });
+const looseStrip = (page: Page) => page.getByRole('list', { name: 'Loose concept pages' });
+const modeGroup = (page: Page) => page.getByRole('group', { name: 'Mode' });
+const stageModes = (page: Page) => page.getByRole('group', { name: 'Stage view mode' });
 const LOOK_TITLE = 'Pick a direction for the status page';
 const STATUS_TITLE = 'Pick a look for the lag view';
-
-/** Elements (and their ::before and ::after) under the selector that paint in the signal red, text or stroke. */
-async function signalUses(page: Page, selector: string): Promise<string[]> {
-  return page.locator(selector).evaluate((root) => {
-    const probe = document.createElement('span');
-    document.body.append(probe);
-    const resolve = (v: string) => {
-      probe.style.color = `var(${v})`;
-      return getComputedStyle(probe).color;
-    };
-    const reds = [resolve('--signal'), resolve('--signal-text')];
-    probe.remove();
-    const props = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'box-shadow', 'fill', 'stroke', 'text-decoration-color'];
-    const found: string[] = [];
-    for (const el of [root, ...root.querySelectorAll('*')]) {
-      for (const pseudo of [null, '::before', '::after']) {
-        const cs = getComputedStyle(el, pseudo);
-        for (const p of props) {
-          const v = cs.getPropertyValue(p);
-          if (reds.some((r) => v.includes(r))) found.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo ?? ''} ${p}`);
-        }
-      }
-    }
-    return found;
-  });
-}
 
 /** Whether the element's bottom edge is above the window's, with the main field scrolled to its top. */
 const aboveFold = (el: Locator) =>
@@ -80,108 +55,192 @@ async function answer(page: Page, gate: string, body: Record<string, unknown>): 
   expect(res.status()).toBe(201);
 }
 
-test.describe('Proposed', () => {
-  test('lists the open rounds oldest first, shows the selected one, and answers it', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts?phase=replay'));
-    await expect(tab(page, 'Proposed')).toHaveAttribute('aria-selected', 'true');
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveText('2');
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveClass(/needs/);
-    await expect(tab(page, 'Chosen').locator('.c')).toHaveText('1');
-    const entries = rounds(page).getByRole('button');
-    await expect(entries).toHaveCount(2);
-    await expect(entries.nth(0)).toContainText(LOOK_TITLE);
-    await expect(entries.nth(1)).toContainText('Pick the lag legend');
-    for (const e of await entries.all()) {
-      await expect(e).toContainText('round 1');
-      await expect(e.locator('.needs')).toHaveText('waiting for you');
-    }
-    // The oldest round shows first.
-    await expect(entries.nth(0)).toHaveAttribute('aria-current', 'true');
-    await expect(page.getByRole('heading', { level: 2, name: LOOK_TITLE })).toBeVisible();
-    await expect(page.locator('iframe.cframe')).toHaveAttribute('title', 'Quiet board');
+test.describe('Legacy #/concepts redirects and single-signal TopBar', () => {
+  test('redirects #/concepts, #/concepts/proposed, and #/concepts/chosen into #/design/~*', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/concepts'));
+    await expect(page).toHaveURL(/#\/design\/~round$/);
+    await expect(page.getByRole('heading', { level: 1, name: LOOK_TITLE })).toBeVisible();
 
-    await entries.nth(1).click();
+    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
+    await expect(page).toHaveURL(/#\/design\/~round\?round=legend-1$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick the lag legend' })).toBeVisible();
+
+    await page.goto(urlFor('concepts', '#/concepts/chosen?topic=status-look&phase=replay'));
+    await expect(page).toHaveURL(/#\/design\/~chosen\?topic=status-look&phase=replay$/);
+    await expect(page.locator('h2.ctopic')).toHaveText(STATUS_TITLE);
+  });
+
+  test('lights Design TopBar pip on Build without lighting Build pip (single-signal home)', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/gate/legend-1'));
+    await expect(page.locator('.cgate-card')).toBeVisible();
+    await expect(modeGroup(page).getByRole('button', { name: /^Design/ }).locator('.mode-pip')).toHaveCount(1);
+    await expect(modeGroup(page).getByRole('button', { name: /^Build/ }).locator('.mode-pip')).toHaveCount(0);
+
+    // No inline voting buttons, checkboxes, or comparator toolbars in Build › Gate.
+    const card = page.locator('.cgate-card');
+    await expect(card.getByRole('link', { name: 'Open in Design Studio →' })).toHaveAttribute('href', /#\/design\/~round\?.*round=legend-1/);
+    await expect(card.getByRole('button', { name: /Pick|Combine|None of these|Side by side|Swipe/ })).toHaveCount(0);
+    await expect(card.locator('input[type="checkbox"]')).toHaveCount(0);
+
+    // Navigating into Design Studio clears the TopBar pip (the red stays strictly on the rail item).
+    await card.getByRole('link', { name: 'Open in Design Studio →' }).click();
+    await expect(page).toHaveURL(/#\/design\/~round\?.*round=legend-1/);
+    await expect(modeGroup(page).getByRole('button', { name: /^Design/ }).locator('.mode-pip')).toHaveCount(0);
+    await expect(modeGroup(page).getByRole('button', { name: /^Build/ }).locator('.mode-pip')).toHaveCount(0);
+    await expect(railLink(page, /^Pick the lag legend/).locator('.cnt')).toHaveClass(/needs/);
+  });
+});
+
+test.describe('Design Studio ~round', () => {
+  test('lists open rounds oldest first in This build, shows the selected one, and answers it', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/design/~round'));
+    await expect(rail(page).locator('.rail-group-head')).toHaveText(['This build']);
+    await expect(railLink(page, new RegExp(`^${LOOK_TITLE}`))).toHaveAttribute('aria-current', 'page');
+    await expect(railLink(page, new RegExp(`^${LOOK_TITLE}`)).locator('.cnt')).toHaveText('2');
+    await expect(railLink(page, new RegExp(`^${LOOK_TITLE}`)).locator('.cnt')).toHaveClass(/needs/);
+    await expect(railLink(page, /^Pick the lag legend/).locator('.cnt')).toHaveClass(/needs/);
+    await expect(railLink(page, /^Chosen/).locator('.cnt')).toHaveText('1');
+    await expect(railLink(page, /^Chosen/).locator('.cnt')).not.toHaveClass(/needs/);
+    await expect(railLink(page, /^Loose pages/).locator('.cnt')).toHaveText('2');
+    await expect(railLink(page, /^Loose pages/).locator('.cnt')).not.toHaveClass(/needs/);
+
+    await expect(page.getByRole('heading', { level: 1, name: LOOK_TITLE })).toBeVisible();
+    await expect(page.locator('.studio-stage iframe.cframe')).toHaveAttribute('title', 'Quiet board');
+
+    await railLink(page, /^Pick the lag legend/).click();
     await expect(page).toHaveURL(/round=legend-1/);
-    await expect(page.getByRole('heading', { level: 2, name: 'Pick the lag legend' })).toBeVisible();
-    await expect(page.locator('iframe.cframe')).toHaveAttribute('title', 'Lag bars');
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick the lag legend' })).toBeVisible();
+    await expect(page.locator('.studio-stage iframe.cframe')).toHaveAttribute('title', 'Lag bars');
     await expect(page.locator('.cpanel .src')).toHaveText('design');
-    // Open raw opens the concept page on the asset/file URL with rel="noopener noreferrer".
-    const openRaw = page.locator('.view a[target="_blank"]');
+
+    // Stage iframe uses opt-in ?nexus-bridge=1; Open raw points at untouched URL without nexus-bridge.
+    await expect(page.locator('.studio-stage iframe.cframe')).toHaveAttribute('src', /nexus-bridge=1/);
+    const openRaw = page.locator('.view a[target="_blank"]', { hasText: 'Open raw' });
     await expect(openRaw).toHaveCount(1);
     await expect(openRaw).toHaveAttribute('rel', 'noopener noreferrer');
-    await expect(openRaw).toHaveAttribute('href', /concepts\/legend\/lag-bars\.html$/);
+    const rawHref = (await openRaw.getAttribute('href')) ?? '';
+    expect(rawHref).toMatch(/concepts\/legend\/lag-bars\.html$/);
+    expect(rawHref).not.toContain('nexus-bridge');
+    const rawRes = await page.request.get(rawHref);
+    expect(await rawRes.text()).not.toContain('data-nexus-bridge');
     await expect(page.locator('.view iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Pick this' }).click();
-    await expect(tab(page, 'Chosen').locator('.c')).toHaveText('2');
+    await expect(railLink(page, /^Chosen/).locator('.cnt')).toHaveText('2');
     expect(answers('legend-1')).toMatchObject({ choice: 'lag-bars' });
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveText('1');
+    await expect(railLink(page, /^Pick the lag legend/)).toHaveCount(0);
   });
 
   test('keeps a round it answered shown, read-only, with its outcome', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/proposed'));
-    await expect(page.getByRole('heading', { level: 2, name: LOOK_TITLE })).toBeVisible();
+    await page.goto(urlFor('concepts', '#/design/~round'));
+    await expect(page.getByRole('heading', { level: 1, name: LOOK_TITLE })).toBeVisible();
     const before = await page.evaluate(() => history.length);
     await page.getByRole('button', { name: 'Pick this' }).click();
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveText('1');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Quiet board');
     expect(answers('look')).toMatchObject({ choice: 'quiet-board' });
     // The address names the answered round, in place of the old entry.
-    await expect(page).toHaveURL(/#\/concepts\/proposed\?round=look$/);
+    await expect(page).toHaveURL(/#\/design\/~round\?round=look$/);
     expect(await page.evaluate(() => history.length)).toBe(before);
-    await expect(page.getByRole('heading', { level: 2, name: LOOK_TITLE })).toBeVisible();
-    await expect(page.locator('.cround .coutcome')).toHaveText('Picked Quiet board');
+    await expect(page.getByRole('heading', { level: 1, name: LOOK_TITLE })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Pick this' })).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', '#/concepts/chosen?topic=look');
-    // The round still waiting stays one click away.
-    await expect(rounds(page).getByRole('button')).toHaveCount(1);
-    await expect(rounds(page).getByRole('button')).toContainText('Pick the lag legend');
+    await expect(page.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', /#\/design\/~chosen\?(?:build=relay-rebuild&)?topic=look$/);
+    // The round still waiting stays one click away in the rail.
+    await expect(railLink(page, /^Pick the lag legend/)).toBeVisible();
+  });
+
+  test('keeps compare mode and below panel layout in sync when answering from default #/design', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('concepts', '#/design'));
+    await expect(page.getByRole('heading', { level: 1, name: LOOK_TITLE })).toBeVisible();
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
+    await expect(page.locator('.studio-stage')).toHaveAttribute('data-mode', 'side');
+    await expect(page.locator('.cpanel')).toHaveAttribute('data-layout', 'below');
+
+    await page.getByRole('button', { name: 'Pick this' }).click();
+    await expect(page).toHaveURL(/#\/design\/~round\?round=look$/);
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Quiet board');
+    await expect(page.locator('.studio-stage')).toHaveAttribute('data-mode', 'side');
+    await expect(page.locator('.cpanel')).toHaveAttribute('data-layout', 'below');
   });
 
   test('says so when a round was answered elsewhere, and shows that answer', async ({ page }) => {
-    // No live updates in this tab, so it still offers the buttons after the other answer is in.
     await page.route('**/api/events', (route) => route.abort());
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
     await expect(page.getByRole('button', { name: 'Pick this' })).toBeEnabled();
     await answer(page, 'legend-1', { choice: 'lag-dots', note: 'From the other tab' });
     await page.getByRole('button', { name: 'Pick this' }).click();
     await expect(page.getByRole('alert')).toContainText('This gate was already answered, perhaps in another tab. The recorded answer is shown below.');
-    await expect(page.getByRole('heading', { level: 2, name: 'Pick the lag legend' })).toBeVisible();
-    await expect(page.locator('.cround .coutcome')).toHaveText('Picked Lag dots');
-    await expect(page.getByRole('list', { name: 'Options' }).getByRole('button', { name: 'Lag dots', exact: true })).toHaveAttribute('data-kept', 'true');
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick the lag legend' })).toBeVisible();
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Lag dots');
+    await expect(roundStrip(page).getByRole('button', { name: 'Lag dots', exact: true })).toHaveAttribute('data-kept', 'true');
     await expect(page.getByRole('button', { name: 'Pick this' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', '#/concepts/chosen?topic=legend');
+    await expect(page.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', /#\/design\/~chosen\?(?:build=relay-rebuild&)?topic=legend$/);
     expect(answers('legend-1')).toMatchObject({ choice: 'lag-dots', note: 'From the other tab' });
   });
 
   test('combines options, then keeps the round shown read-only', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=look'));
-    const strip = page.getByRole('list', { name: 'Options' });
+    await page.goto(urlFor('concepts', '#/design/~round?round=look'));
+    const strip = roundStrip(page);
     for (const label of ['Quiet board', 'Dense table']) {
       await strip.getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Combine' }).check();
+      await page.locator('.cpanel').getByRole('checkbox', { name: 'Combine' }).check();
     }
     await page.getByRole('button', { name: 'Combine 2' }).click();
-    await expect(page.locator('.cround .coutcome')).toHaveText('Combined 2 of 2');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Combined 2 of 2');
     expect(answers('look')).toMatchObject({ choices: ['quiet-board', 'dense-table'] });
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveText('1');
-    await expect(page.getByRole('heading', { level: 2, name: LOOK_TITLE })).toBeVisible();
-    await expect(page.locator('.cround .coutcome')).toHaveText('Combined 2 of 2');
+    await expect(page.getByRole('heading', { level: 1, name: LOOK_TITLE })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Combine/ })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'See it in Chosen' })).toBeVisible();
   });
 
   test('sends none of these with a note, then keeps the round shown read-only', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
     await expect(page.getByRole('button', { name: 'None of these' })).toBeDisabled();
     await page.getByLabel('Note to the agent (needed for none of these)').fill('Neither reads at a glance');
     await page.getByRole('button', { name: 'None of these' }).click();
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveText('1');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('None of these');
     expect(answers('legend-1')).toMatchObject({ none: true, note: 'Neither reads at a glance' });
-    await expect(page.getByRole('heading', { level: 2, name: 'Pick the lag legend' })).toBeVisible();
-    await expect(page.locator('.cround .coutcome')).toHaveText('None of these');
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick the lag legend' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'None of these' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', '#/concepts/chosen?topic=legend');
+    await expect(page.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', /#\/design\/~chosen\?(?:build=relay-rebuild&)?topic=legend$/);
+  });
+
+  test('opens with Canon closed and RoundVotePanel beside stage, folding below when Canon toggles open', async ({ page }) => {
+    await page.route(/\/api\/design$/, (r) =>
+      r.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          studies: [],
+          problems: [],
+          canon: {
+            product: { name: 'PRODUCT.md', text: '# Product\n\nFocused workbench.' },
+            design: { name: 'DESIGN.md', text: '# Design\n\nSwiss flat sheet.' },
+          },
+        }),
+      }),
+    );
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    const frame = page.locator('.studio-stage iframe.cframe');
+    await expect(frame).toHaveAttribute('title', 'Lag bars');
+    await expect(page.locator('.design-canon')).toHaveCount(0);
+    const canonToggle = page.getByRole('button', { name: 'Canon' });
+    await expect(canonToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.cpanel')).toHaveAttribute('data-layout', 'side');
+    await expect.poll(() => aboveFold(frame)).toBe(true);
+    await expect(page.getByRole('button', { name: 'Pick this' })).toBeInViewport({ ratio: 1 });
+    const box = await frame.boundingBox();
+    expect(box).not.toBeNull();
+    if (box) expect(Math.abs(box.width / box.height - 1.6)).toBeLessThanOrEqual(0.02);
+
+    // Toggling Canon open folds RoundVotePanel cleanly below the stage.
+    await canonToggle.click();
+    await expect(page.locator('.design-canon')).toBeVisible();
+    await expect(page.locator('.cpanel')).toHaveAttribute('data-layout', 'below');
+    const [viewBox, panelBox] = await Promise.all([page.locator('.studio-view').boundingBox(), page.locator('.cpanel').boundingBox()]);
+    expect(viewBox && panelBox && panelBox.y >= viewBox.y + viewBox.height - 1).toBe(true);
   });
 
   test('shows a long option label in full in the strip', async ({ page }) => {
@@ -190,11 +249,10 @@ test.describe('Proposed', () => {
       const first = s.gates.find((g) => g.name === 'look')?.request.options?.[0];
       if (first) first.label = long;
     });
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=look'));
-    const label = page.getByRole('list', { name: 'Options' }).locator('.clabel').first();
+    await page.goto(urlFor('concepts', '#/design/~round?round=look'));
+    const label = roundStrip(page).locator('.clabel').first();
     await expect(label).toHaveText(long);
     expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).not.toBe('ellipsis');
-    // Nothing clipped: the label's box holds all of its text.
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
   });
 
@@ -204,8 +262,8 @@ test.describe('Proposed', () => {
   ] as const) {
     test(`fits the open round in a ${width}x${height} window, the frame at 16:10`, async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-      const frame = page.locator('.cround iframe.cframe');
+      await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+      const frame = page.locator('.studio-stage iframe.cframe');
       await expect(frame).toHaveAttribute('title', 'Lag bars');
       await expect.poll(() => aboveFold(frame)).toBe(true);
       await expect(page.getByRole('button', { name: 'Pick this' })).toBeInViewport({ ratio: 1 });
@@ -215,76 +273,140 @@ test.describe('Proposed', () => {
     });
   }
 
-  test('fits the round again once its outcome shows above the frame', async ({ page }) => {
+  test('fits the round again once its outcome shows in the panel', async ({ page }) => {
     await page.setViewportSize({ width: 2560, height: 1440 });
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-    const frame = page.locator('.cround iframe.cframe');
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    const frame = page.locator('.studio-stage iframe.cframe');
     await expect(frame).toHaveAttribute('title', 'Lag bars');
     await expect.poll(() => aboveFold(frame)).toBe(true);
     await page.getByRole('button', { name: 'Pick this' }).click();
-    await expect(page.locator('.cround .coutcome')).toHaveText('Picked Lag bars');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Lag bars');
     await expect(page.getByRole('link', { name: 'See it in Chosen' })).toBeVisible();
     await expect.poll(() => aboveFold(frame)).toBe(true);
   });
 
   test('keeps the frame at least 360 tall in a 1280x800 window', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-    const frame = page.locator('.cround iframe.cframe');
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    const frame = page.locator('.studio-stage iframe.cframe');
     await expect(frame).toHaveAttribute('title', 'Lag bars');
     await expect.poll(async () => (await frame.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(360);
   });
 
-  test('compares two options without red, and fits the pair in a 1920x1080 window', async ({ page }) => {
+  test('compares two options without Signal Red, and keeps RoundVotePanel clear of the stage', async ({ page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 });
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-    const strip = page.getByRole('list', { name: 'Options' });
-    for (const label of ['Lag bars', 'Lag dots']) {
-      await strip.getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Combine' }).check();
-    }
-    await page.locator('.cview-bar').getByRole('button', { name: 'Compare', exact: true }).click();
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    expect(await signalUses(page, '.studio-stage')).toEqual([]);
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     await expect(page.locator('.cpair iframe')).toHaveCount(2);
-    expect(await signalUses(page, '.cround')).toEqual([]);
-    for (const pick of await page.locator('.cpair').getByRole('button', { name: 'Pick', exact: true }).all()) await expect(pick).toBeInViewport({ ratio: 1 });
-    await page.getByRole('button', { name: 'Swipe' }).click();
+    expect(await signalUses(page, '.studio-stage')).toEqual([]);
+    await stageModes(page).getByRole('button', { name: 'Swipe' }).click();
     await expect(page.locator('.cswipe iframe')).toHaveCount(2);
-    expect(await signalUses(page, '.cround')).toEqual([]);
+    expect(await signalUses(page, '.studio-stage')).toEqual([]);
     await expect(page.getByRole('slider', { name: 'Reveal' })).toBeInViewport({ ratio: 1 });
   });
 
   test('puts no frame inside a button, and selects an option from its thumbnail', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-    const strip = page.getByRole('list', { name: 'Options' });
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    const strip = roundStrip(page);
     await expect(strip.locator('iframe')).toHaveCount(2);
     await expect(page.locator('button iframe')).toHaveCount(0);
     for (const label of ['Lag bars', 'Lag dots']) await expect(strip.getByRole('button', { name: label, exact: true })).toBeVisible();
     await clickThumb(page, strip.locator('li').filter({ hasText: 'Lag dots' }).locator('.cthumb-box'));
     await expect(strip.getByRole('button', { name: 'Lag dots', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.cround iframe.cframe')).toHaveAttribute('title', 'Lag dots');
+    await expect(page.locator('.studio-stage iframe.cframe')).toHaveAttribute('title', 'Lag dots');
   });
 
-  test('shows a page no round uses in a sandboxed frame', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts'));
-    const unused = page.getByRole('region', { name: 'Not in a round' });
-    await expect(unused.getByRole('button')).toHaveCount(2);
-    const scratch = unused.getByRole('button', { name: /^Scratch/ });
-    await expect(scratch).toContainText('concepts/scratch.html');
-    await expect(unused.locator('iframe')).toHaveCount(0);
-    await scratch.click();
+  test('shows loose pages in ~loose through StudioStage with zero Signal Red', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/design/~loose'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Loose pages' })).toBeVisible();
+    const strip = looseStrip(page);
+    await expect(strip.getByRole('button')).toHaveCount(2);
+    await strip.getByRole('button', { name: 'Scratch', exact: true }).click();
     await expect(page).toHaveURL(/page=concepts\/scratch\.html/);
-    const frame = unused.locator('iframe.cframe');
+    const frame = page.locator('.studio-stage iframe.cframe');
     await expect(frame).toHaveAttribute('title', 'Scratch');
     await expect(frame).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
-    await expect(frame).toHaveAttribute('src', /concepts\/scratch\.html$/);
+    await expect(frame).toHaveAttribute('src', /concepts\/scratch\.html\?nexus-bridge=1/);
+    // Loose concept pages omit Pin mode and FeedbackLedger entirely (no persistence target).
+    await expect(page.locator('button.studio-pin-toggle')).toHaveCount(0);
+    await expect(page.locator('.feedback-ledger')).toHaveCount(0);
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('p');
+    await expect(page.locator('.pin-overlay')).toHaveCount(0);
+    await expect(page.locator('.feedback-ledger')).toHaveCount(0);
+    expect(await signalUses(page, '.view')).toEqual([]);
   });
 
-  test('loads the font, module and data beside a page', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts'));
-    await page.getByRole('region', { name: 'Not in a round' }).getByRole('button', { name: /concepts\/assets-check\/page\.html/ }).click();
-    await expect(page.locator('.cunused iframe.cframe')).toHaveAttribute('src', /assets-check\/page\.html$/);
-    // Without the hash: the cockpit's own address names the page too, in its hash.
-    const found = () => page.frames().find((f) => (f.url().split('#')[0] ?? '').endsWith('/assets-check/page.html'));
+  test('attaches visual pins to a concept-pick vote, preserves draft note across Full view, persists pins[], and replays read-only', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Pick the lag legend' })).toBeVisible();
+
+    const noteField = page.getByLabel('Note to the agent (needed for none of these)');
+    await noteField.fill('Keep the bar scale tight');
+
+    // Enter Pin mode and drop pin #1 on Lag bars.
+    await page.getByRole('button', { name: 'Pin', exact: true }).click();
+    const overlay = page.locator('.pin-overlay');
+    await expect(overlay).toHaveAttribute('data-mode', 'pin');
+    const ovBox = await overlay.boundingBox();
+    await overlay.click({ position: { x: Math.round(ovBox!.width * 0.3), y: Math.round(ovBox!.height * 0.3) } });
+    const composer = page.locator('.pin-composer');
+    await composer.getByRole('radio', { name: '! Fix' }).click();
+    await composer.getByLabel('Pin note').fill('Align bar labels vertically');
+    await composer.getByRole('button', { name: 'Save pin' }).click();
+
+    await expect(page.locator('.round-pins-summary')).toHaveText('1 visual pin will be attached to this vote');
+
+    // Full view <-> Back preserves the RoundVotePanel draft note.
+    await page.getByRole('button', { name: 'Full view' }).click();
+    await expect(page.locator('.studio-stage')).toHaveAttribute('data-full', 'true');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(noteField).toHaveValue('Keep the bar scale tight');
+
+    // Drop pin #2 on Lag dots.
+    await roundStrip(page).getByRole('button', { name: 'Lag dots', exact: true }).click();
+    const ovBox2 = await overlay.boundingBox();
+    await overlay.click({ position: { x: Math.round(ovBox2!.width * 0.6), y: Math.round(ovBox2!.height * 0.45) } });
+    await composer.getByRole('radio', { name: '+ Keep' }).click();
+    await composer.getByLabel('Pin note').fill('Dot weight reads clearly');
+    await composer.getByRole('button', { name: 'Save pin' }).click();
+
+    await expect(page.locator('.round-pins-summary')).toHaveText('2 visual pins will be attached to this vote');
+    await expect(page.locator('.feedback-ledger .feedback-row')).toHaveCount(2);
+    expect(await signalUses(page, '.view')).toEqual([]);
+
+    // Submit vote and verify pins[] persisted in gate answers JSON.
+    await page.getByRole('button', { name: 'Pick this' }).click();
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Lag dots');
+    const recorded = answers('legend-1') as { choice?: string; note?: string; pins?: Array<{ page: string; kind: string; note: string }> };
+    expect(recorded.choice).toBe('lag-dots');
+    expect(recorded.note).toBe('Keep the bar scale tight');
+    expect(recorded.pins).toHaveLength(2);
+    expect(recorded.pins!.map((p) => ({ page: p.page, kind: p.kind, note: p.note }))).toEqual([
+      { page: 'concepts/legend/lag-bars.html', kind: 'fix', note: 'Align bar labels vertically' },
+      { page: 'concepts/legend/lag-dots.html', kind: 'keep', note: 'Dot weight reads clearly' },
+    ]);
+
+    // Reload answered round and verify pins replay read-only (no Pin toggle, Resolve, or Delete).
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Lag dots');
+    await expect(page.locator('button.studio-pin-toggle')).toHaveCount(0);
+    const ledger = page.locator('.feedback-ledger');
+    await expect(ledger.locator('.feedback-row')).toHaveCount(2);
+    await expect(ledger.getByRole('button', { name: 'Resolve' })).toHaveCount(0);
+    await expect(ledger.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+    await expect(ledger.getByRole('button', { name: 'Jump' })).toHaveCount(2);
+    await expect(ledger.getByRole('button', { name: 'Copy feedback as prompt' })).toBeEnabled();
+    expect(await signalUses(page, '.view')).toEqual([]);
+  });
+
+  test('loads the font, module and data beside a loose page', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/design/~loose'));
+    await looseStrip(page).getByRole('button', { name: 'Page', exact: true }).click();
+    await expect(page.locator('.studio-stage iframe.cframe')).toHaveAttribute('src', /assets-check\/page\.html\?nexus-bridge=1/);
+    const found = () => page.frames().find((f) => (f.url().split('?')[0] ?? '').endsWith('/assets-check/page.html'));
     await expect.poll(() => found() !== undefined).toBe(true);
     const frame = found();
     if (!frame) throw new Error('the assets-check frame is gone');
@@ -297,38 +419,38 @@ test.describe('Proposed', () => {
     await serveSnapshot(page, (s) => {
       s.gates = s.gates.filter((g) => g.request.type !== 'concept-pick');
     });
-    await page.goto(urlFor('concepts', '#/concepts/proposed'));
+    await page.goto(urlFor('concepts', '#/design/~round'));
     await expect(page.getByText('Nothing to choose right now')).toBeVisible();
-    await expect(tab(page, 'Proposed').locator('.c')).toHaveText('0');
-    await expect(tab(page, 'Proposed').locator('.c')).not.toHaveClass(/needs/);
-    await tab(page, 'Chosen').click();
-    await expect(page).toHaveURL(/#\/concepts\/chosen/);
+    await page.goto(urlFor('concepts', '#/design/~chosen'));
     await expect(page.getByText('Nothing chosen yet')).toBeVisible();
   });
 });
 
-test.describe('Chosen', () => {
-  test('See it in Chosen keeps the selected phase, and lands on the round’s topic', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/proposed?phase=replay&round=status-look-3'));
+test.describe('Design Studio ~chosen', () => {
+  test('See it in Chosen lands on the round’s topic with zero Signal Red', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/design/~round?round=status-look-3'));
     const link = page.getByRole('link', { name: 'See it in Chosen' });
-    await expect(link).toHaveAttribute('href', /phase=replay/);
+    await expect(link).toHaveAttribute('href', /#\/design\/~chosen\?.*topic=status-look/);
     await link.click();
     await expect(page.locator('h2.ctopic')).toHaveText(STATUS_TITLE);
-    await expect(lineage(page)).toHaveCount(3);
+    await expect(page.locator('.cpick .cpick-label')).toHaveText('Board top');
+    expect(await signalUses(page, '.view')).toEqual([]);
   });
+
   test('counts a topic’s rounds in the selected phase only', async ({ page }) => {
-    // status-look was refined in dashboard, but all three of its rounds were in replay.
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=dashboard&topic=status-look'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=dashboard&topic=status-look'));
     await expect(topics(page).getByRole('button', { name: new RegExp(STATUS_TITLE) })).toContainText('0 rounds');
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=all&topic=status-look'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=all&topic=status-look'));
     await expect(topics(page).getByRole('button', { name: new RegExp(STATUS_TITLE) })).toContainText('3 rounds');
   });
-  test('shows the pick and the lineage of its rounds', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
-    await expect(tab(page, 'Chosen')).toHaveAttribute('aria-selected', 'true');
+
+  test('shows the pick and the lineage of its rounds with zero Signal Red', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
+    await expect(railLink(page, /^Chosen/)).toHaveAttribute('aria-current', 'page');
     await expect(topics(page).getByRole('button')).toHaveCount(1);
     await expect(topics(page).getByRole('button')).toContainText(STATUS_TITLE);
     await expect(topics(page).getByRole('button')).toContainText('3 rounds');
+    expect(await signalUses(page, '.view')).toEqual([]);
 
     const pick = page.locator('.cpick');
     await expect(pick.locator('.cpick-label')).toHaveText('Board top');
@@ -344,8 +466,10 @@ test.describe('Chosen', () => {
     await expect(second).toHaveCount(3);
     const kept = await Promise.all((await second.all()).map((b) => b.getAttribute('data-kept')));
     expect(kept).toEqual(['true', 'false', 'true']);
-    await expect(page.locator('.view a[target="_blank"]')).toHaveCount(0);
     await expect(page.locator('.view iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
+
+    // Inspect round link jumps into ~round.
+    await expect(lineage(page).nth(0).getByRole('link', { name: 'Inspect round' })).toHaveAttribute('href', /#\/design\/~round\?(?:build=relay-rebuild&)?round=status-look-1$/);
 
     await lineage(page).nth(1).getByRole('button', { name: 'Stacked list' }).click();
     const full = page.locator('.cfull');
@@ -353,7 +477,7 @@ test.describe('Chosen', () => {
     await expect(full.locator('iframe.cframe')).toHaveAttribute('title', 'Stacked list');
     await expect(full.locator('iframe.cframe')).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
     await expect(full.getByRole('button', { name: 'Back' })).toBeFocused();
-    await expect(full.locator('.chint')).toHaveText('Back to return');
+    await expect(full.locator('.chint')).toHaveText('Back or Esc to return');
     await page.keyboard.press('Escape');
     await expect(full).toHaveCount(0);
     await lineage(page).nth(0).getByRole('button', { name: 'Ledger' }).click();
@@ -362,7 +486,7 @@ test.describe('Chosen', () => {
   });
 
   test('puts no frame inside a button, and opens a page from its thumbnail', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     await expect(lineage(page)).toHaveCount(3);
     await expect(page.locator('.chosen iframe')).not.toHaveCount(0);
     await expect(page.locator('button iframe')).toHaveCount(0);
@@ -370,7 +494,6 @@ test.describe('Chosen', () => {
     await expect(options).toHaveCount(3);
     for (const li of await options.all()) {
       const label = (await li.locator('.clabel').textContent()) ?? '';
-      // The name is the label, then whether the round kept or dropped it.
       await expect(li.getByRole('button', { name: new RegExp(`^${label}\\s*, (kept|dropped)$`) })).toBeVisible();
     }
     await clickThumb(page, options.filter({ hasText: 'Stacked list' }).locator('.cthumb-box'));
@@ -382,16 +505,16 @@ test.describe('Chosen', () => {
   });
 
   test('tells assistive tech which options each round kept and dropped', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     const second = page.locator('.lineage > li').nth(1).locator('.lthumbs');
     await expect(second.getByRole('button', { name: /, kept$/ })).toHaveCount(2);
     await expect(second.getByRole('button', { name: /, dropped$/ })).toHaveCount(1);
-    // The visible label stays as it was.
     await expect(second.locator('button .clabel').first()).not.toContainText('kept');
   });
+
   test('keeps a dropped option’s label as readable as a kept one’s, in the dark', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('nexus.theme', 'dark'));
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     const second = '.lineage > li:nth-child(2) .lthumbs > li';
     const kept = `${second}:has(button[data-kept="true"]) .clabel`;
@@ -403,9 +526,9 @@ test.describe('Chosen', () => {
   });
 
   test('shows the example look, once answered, as a one-round topic with no source tag', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/proposed'));
+    await page.goto(urlFor('concepts', '#/design/~round'));
     await answer(page, 'look', { choice: 'dense-table' });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?topic=look'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?topic=look&phase=all'));
     await expect(topics(page).getByRole('button')).toHaveCount(2);
     const entry = topics(page).getByRole('button', { name: new RegExp(LOOK_TITLE) });
     await expect(entry).toHaveAttribute('aria-current', 'true');
@@ -425,12 +548,11 @@ test.describe('Chosen', () => {
       const legend = s.gates.find((g) => g.name === 'legend-1');
       if (legend) legend.answers = { gate: 'legend-1', submitted: '2026-10-02T19:10:00Z', choice: 'lag-dots' };
     });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
-    // Most recently answered first.
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     await expect(topics(page).getByRole('button')).toHaveCount(2);
     await expect(topics(page).getByRole('button').nth(0)).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.cpick-label')).toHaveText('Lag dots');
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay&topic=status-look'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay&topic=status-look'));
     await expect(topics(page).getByRole('button', { name: new RegExp(STATUS_TITLE) })).toHaveAttribute('aria-current', 'true');
     await expect(topics(page).getByRole('button', { name: /Pick the lag legend/ })).not.toHaveAttribute('aria-current', 'true');
     await expect(page.locator('.cpick-label')).toHaveText('Board top');
@@ -441,29 +563,29 @@ test.describe('Chosen', () => {
     await serveSnapshot(page, (s) => {
       s.gates = s.gates.filter((g) => g.name !== 'status-look-3');
     });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     await expect(page.getByText("Waiting for the agent's next round")).toBeVisible();
     await expect(page.locator('.cpick-label')).toHaveCount(0);
     await expect(lineage(page)).toHaveCount(2);
   });
 
-  test('links a topic with an open round to it in Proposed', async ({ page }) => {
+  test('links a topic with an open round to it in ~round', async ({ page }) => {
     await serveSnapshot(page, (s) => {
       const third = s.gates.find((g) => g.name === 'status-look-3');
       if (third) third.answers = null;
     });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     const link = page.getByRole('link', { name: 'Round 3 is waiting for you' });
-    await expect(link).toHaveAttribute('href', '#/concepts/proposed?round=status-look-3');
+    await expect(link).toHaveAttribute('href', /#\/design\/~round\?(?:build=relay-rebuild&)?round=status-look-3$/);
     await expect(lineage(page).nth(2)).toHaveAttribute('data-outcome', 'open');
-    expect(await signalUses(page, '.view-body')).toEqual([]);
+    expect(await signalUses(page, '.view')).toEqual([]);
     await link.click();
-    await expect(page.getByRole('heading', { level: 2, name: STATUS_TITLE })).toBeVisible();
-    await expect(rounds(page).getByRole('button', { name: /round 3/ })).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByRole('heading', { level: 1, name: STATUS_TITLE })).toBeVisible();
+    await expect(railLink(page, new RegExp(`^${STATUS_TITLE}`))).toHaveAttribute('aria-current', 'page');
   });
 
   test('lists the topic’s refinements in its rounds’ phase, the later phase’s behind Show all phases', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     const refinements = page.locator('.crefine');
     await expect(refinements.getByRole('heading', { name: 'Refinements' })).toBeVisible();
     await expect(refinements.locator('li')).toHaveCount(1);
@@ -478,9 +600,8 @@ test.describe('Chosen', () => {
   });
 
   test('lists a topic refined in a later phase under that phase: its pick and refinement, none of its rounds', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/concepts/chosen'));
+    await page.goto(urlFor('concepts', '#/design/~chosen'));
     await expect(page.locator('.phase-select select')).toHaveValue('dashboard');
-    await expect(tab(page, 'Chosen').locator('.c')).toHaveText('1');
     await expect(topics(page).getByRole('button')).toHaveCount(1);
     await expect(topics(page).getByRole('button')).toContainText(STATUS_TITLE);
     await expect(page.locator('.cpick .cpick-label')).toHaveText('Board top');
@@ -497,18 +618,18 @@ test.describe('Chosen', () => {
     await serveSnapshot(page, (s) => {
       s.logs.changes = s.logs.changes.filter((e) => e.topic !== 'status-look');
     });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     await expect(page.locator('.cpick')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Refinements' })).toHaveCount(0);
   });
 
-  test('shows only the selected phase’s rounds, and open rounds under every phase', async ({ page }) => {
+  test('shows only the selected phase’s rounds, and open rounds in the rail under every phase', async ({ page }) => {
     await serveSnapshot(page, (s) => {
       s.build?.phases?.unshift({ name: 'design', branch: 'build/relay-rebuild-design', started: '2026-10-02T10:00:00Z', finished: '2026-10-02T11:00:00Z' });
       const first = s.gates.find((g) => g.name === 'status-look-1');
       if (first) first.request.phase = 'design';
     });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
     await expect(page.locator('.phase-select select')).toHaveValue('replay');
     await expect(lineage(page)).toHaveCount(2);
     await expect(lineage(page).locator('.lout')).toHaveText(['Round 2 · Combined 2 of 3', 'Round 3 · Picked Board top']);
@@ -518,14 +639,12 @@ test.describe('Chosen', () => {
     await expect(page.getByRole('link', { name: 'Show all phases' })).toHaveCount(0);
 
     for (const phase of ['replay', 'design']) {
-      await page.goto(urlFor('concepts', `#/concepts/proposed?phase=${phase}`));
-      await expect(rounds(page).getByRole('button', { name: /Pick the lag legend/ })).toBeVisible();
+      await page.goto(urlFor('concepts', `#/design/~round?phase=${phase}`));
+      await expect(railLink(page, /^Pick the lag legend/)).toBeVisible();
     }
   });
 
   test('lists a topic in Chosen only under a phase it has rounds or refinements in', async ({ page }) => {
-    // Every status-look round in an earlier phase, the last one open, and its only refinement in dashboard: it waits
-    // in Proposed whatever the phase, but Chosen under replay has none of its rounds or refinements to show.
     await serveSnapshot(page, (s) => {
       s.build?.phases?.unshift({ name: 'design', branch: 'build/relay-rebuild-design', started: '2026-10-02T10:00:00Z', finished: '2026-10-02T11:00:00Z' });
       for (const g of s.gates) if (g.name.startsWith('status-look-')) g.request.phase = 'design';
@@ -533,29 +652,25 @@ test.describe('Chosen', () => {
       if (third) third.answers = null;
       s.logs.changes = s.logs.changes.filter((e) => e.phase !== 'replay');
     });
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
-    await expect(tab(page, 'Chosen').locator('.c')).toHaveText('0');
-    await expect(page.getByText('Nothing chosen yet')).toBeVisible();
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=design'));
-    await expect(tab(page, 'Chosen').locator('.c')).toHaveText('1');
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
+    await expect(page.getByText('Nothing chosen in this phase')).toBeVisible();
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=design'));
     await expect(lineage(page)).toHaveCount(3);
-    await page.goto(urlFor('concepts', '#/concepts/chosen?phase=dashboard'));
-    await expect(tab(page, 'Chosen').locator('.c')).toHaveText('1');
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=dashboard'));
     await expect(lineage(page)).toHaveCount(0);
     await expect(page.locator('.crefine li')).toHaveCount(1);
-    await page.goto(urlFor('concepts', '#/concepts/proposed'));
-    await expect(rounds(page).getByRole('button', { name: /round 3/ })).toBeVisible();
+    await page.goto(urlFor('concepts', '#/design/~round'));
+    await expect(railLink(page, new RegExp(`^${STATUS_TITLE}`))).toBeVisible();
   });
 });
 
-test('the rail counts topics and marks open rounds until both are answered', async ({ page }) => {
-  await page.goto(urlFor('concepts', '#/concepts'));
-  await expect(railConcepts(page)).toHaveText('3');
-  await expect(railConcepts(page)).toHaveClass(/needs/);
+test('the Design rail marks open rounds until both are answered and clears red', async ({ page }) => {
+  await page.goto(urlFor('concepts', '#/design/~round'));
+  await expect(rail(page).locator('.cnt.needs')).toHaveCount(2);
   await answer(page, 'legend-1', { choice: 'lag-dots' });
   await answer(page, 'look', { choice: 'quiet-board' });
-  await expect(railConcepts(page)).not.toHaveClass(/needs/);
-  await expect(railConcepts(page)).toHaveText('3');
+  await expect(rail(page).locator('.cnt.needs')).toHaveCount(0);
+  await expect(railLink(page, /^Chosen/).locator('.cnt')).toHaveText('3');
 });
 
 /** Every iframe under the selector: its src is on another origin than the cockpit, and it keeps that origin. */
@@ -571,47 +686,54 @@ async function expectOwnOrigin(page: Page, selector: string): Promise<void> {
 }
 
 test('serves every concept frame from an origin of its own', async ({ page }) => {
-  await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1&page=concepts/scratch.html'));
-  await expect(page.locator('.cunused iframe.cframe')).toHaveCount(1);
+  await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+  await expect(page.locator('.studio-stage iframe.cframe')).toHaveCount(1);
   await expectOwnOrigin(page, '.view');
-  await page.goto(urlFor('concepts', '#/concepts/chosen?phase=replay'));
+  await page.goto(urlFor('concepts', '#/design/~loose?page=concepts/scratch.html'));
+  await expect(page.locator('.studio-stage iframe.cframe')).toHaveCount(1);
+  await expectOwnOrigin(page, '.view');
+  await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
   await expect(lineage(page)).toHaveCount(3);
   await lineage(page).nth(1).getByRole('button', { name: 'Stacked list' }).click();
   await expect(page.locator('.cfull iframe.cframe')).toHaveCount(1);
   await expectOwnOrigin(page, '.view');
   await page.goto(urlFor('concepts', '#/gate/status-look-3'));
-  await expect(page.locator('.cround')).toBeVisible();
-  await expectOwnOrigin(page, '.cround');
+  await expect(page.locator('.cgate-card')).toBeVisible();
+  await expectOwnOrigin(page, '.cgate-card');
 });
 
-test.describe('the Gate view', () => {
-  test('links a later round to its topic, and opens an answered round on its kept option', async ({ page }) => {
+test.describe('the Gate view handoff card', () => {
+  test('links a later round to its topic in Chosen and shows the answered summary card', async ({ page }) => {
     await page.goto(urlFor('concepts', '#/gate/status-look-3'));
     const crumb = page.locator('.crumb');
     await expect(crumb).toHaveText(`Earlier rounds: ${STATUS_TITLE}`);
-    await expect(crumb.getByRole('link')).toHaveAttribute('href', '#/concepts/chosen?topic=status-look');
-    await expect(page.locator('.cround .ccount')).toHaveText('2 of 2');
-    await expect(page.getByRole('list', { name: 'Options' }).getByRole('button', { name: 'Board top', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(crumb.getByRole('link')).toHaveAttribute('href', /#\/design\/~chosen\?(?:build=relay-rebuild&)?topic=status-look$/);
+    const card = page.locator('.cgate-card');
+    await expect(card).toHaveAttribute('data-answered', 'true');
+    await expect(card.locator('.cgate-count')).toHaveText('2 options');
+    await expect(card.locator('.cgate-status')).toHaveText('Picked Board top');
+    await expect(card.locator('.cgate-opt[data-kept="true"]')).toContainText('Board top');
+    await expect(card.getByRole('link', { name: 'Open in Design Studio →' })).toHaveAttribute('href', /#\/design\/~round\?.*round=status-look-3/);
+    await expect(card.getByRole('link', { name: 'See it in Chosen' })).toHaveAttribute('href', /#\/design\/~chosen\?.*topic=status-look/);
+    await expect(card.getByRole('button', { name: /^Pick|Combine|None/ })).toHaveCount(0);
     await crumb.getByRole('link').click();
-    await expect(tab(page, 'Chosen')).toHaveAttribute('aria-selected', 'true');
+    await expect(railLink(page, /^Chosen/)).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.cpick-label')).toHaveText('Board top');
   });
 
-  test('compares two options of an answered round, with no Pick', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/gate/status-look-1'));
-    const strip = page.getByRole('list', { name: 'Options' });
-    await expect(page.getByRole('checkbox', { name: 'Combine' })).toHaveCount(0);
+  test('opens an answered round in Design Studio ~round and compares two options with no Pick', async ({ page }) => {
+    await page.goto(urlFor('concepts', '#/design/~round?round=status-look-1'));
+    const strip = roundStrip(page);
+    await expect(page.locator('.cpanel .ccombine')).toContainText('Compare');
     for (const label of ['Signal wall', 'Ledger']) {
       await strip.getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Compare' }).check();
+      await page.locator('.cpanel').getByRole('checkbox', { name: 'Compare' }).check();
     }
-    await page.locator('.cview-bar').getByRole('button', { name: 'Compare', exact: true }).click();
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     await expect(page.locator('.cpair iframe')).toHaveCount(2);
     await expect(page.locator('.cpair figcaption')).toContainText(['Signal wall', 'Ledger']);
-    await expect(page.locator('.cpair figure').nth(0).getByRole('checkbox', { name: 'Compare Signal wall' })).toBeChecked();
-    await expect(page.locator('.cpair figure').nth(1).getByRole('checkbox', { name: 'Compare Ledger' })).toBeChecked();
-    await expect(page.locator('.cround').getByRole('button', { name: /^Pick/ })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Swipe' }).click();
+    await expect(page.locator('.cpanel').getByRole('button', { name: /^Pick/ })).toHaveCount(0);
+    await stageModes(page).getByRole('button', { name: 'Swipe' }).click();
     await expect(page.locator('.cswipe iframe')).toHaveCount(2);
     await expect(page.locator('.cswipe-label[data-edge="start"]')).toHaveText('Signal wall');
     await expect(page.locator('.cswipe-label[data-edge="end"]')).toHaveText('Ledger');
@@ -621,47 +743,32 @@ test.describe('the Gate view', () => {
     await page.getByRole('group', { name: 'Viewport width' }).getByRole('button', { name: '1440' }).click();
     await expect(page.locator('.cswipe[data-scaled="true"]')).toBeVisible();
     await page.getByRole('group', { name: 'Viewport width' }).getByRole('button', { name: 'Fit' }).click();
-    await expect(page.locator('.cround').getByRole('button', { name: /^Pick/ })).toHaveCount(0);
-  });
-
-  test('unticking a compared option keeps focus in the round, on that option', async ({ page }) => {
-    await page.goto(urlFor('concepts', '#/gate/status-look-1'));
-    const strip = page.getByRole('list', { name: 'Options' });
-    for (const label of ['Signal wall', 'Ledger']) {
-      await strip.getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('checkbox', { name: 'Compare' }).check();
-    }
-    await page.locator('.cview-bar').getByRole('button', { name: 'Compare', exact: true }).click();
-    const box = page.locator('.cpair figure').nth(1).getByRole('checkbox', { name: 'Compare Ledger' });
-    await box.focus();
-    await page.keyboard.press('Space');
-    await expect(page.locator('.cpair')).toHaveCount(0);
-    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
-    await expect(strip.getByRole('button', { name: 'Ledger', exact: true })).toBeFocused();
+    await expect(page.locator('.cpanel').getByRole('button', { name: /^Pick/ })).toHaveCount(0);
   });
 
   test('fits the frame again when the problems notice appears above it', async ({ page }) => {
-    const issues = join(buildDir('concepts'), 'logs', 'issues.json');
-    const good = readFileSync(issues, 'utf8');
+    const scratch = join(rootOf('concepts'), '.scratch');
+    const badStudy = join(scratch, 'design', 'bad-study');
     await page.setViewportSize({ width: 2560, height: 1440 });
-    await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-    const frame = page.locator('.cround iframe.cframe');
+    await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+    const frame = page.locator('.studio-stage iframe.cframe');
     await expect.poll(() => aboveFold(frame)).toBe(true);
     try {
-      writeFileSync(issues, '{ not json');
-      await expect(page.getByRole('region', { name: 'Files that need fixing' })).toBeVisible();
+      mkdirSync(badStudy, { recursive: true });
+      writeFileSync(join(badStudy, 'study.json'), '{ not json');
+      await expect(page.getByRole('region', { name: 'Design study problems' })).toBeVisible({ timeout: 6000 });
       await expect.poll(() => aboveFold(frame)).toBe(true);
     } finally {
-      writeFileSync(issues, good);
+      rmSync(badStudy, { recursive: true, force: true });
     }
   });
 
   test('shows no earlier-rounds line for a one-round topic, or on a first round', async ({ page }) => {
     await page.goto(urlFor('concepts', '#/gate/legend-1'));
-    await expect(page.locator('.cround')).toBeVisible();
+    await expect(page.locator('.cgate-card')).toBeVisible();
     await expect(page.locator('.crumb')).toHaveCount(0);
     await page.goto(urlFor('concepts', '#/gate/status-look-1'));
-    await expect(page.locator('.cround .coutcome')).toHaveText('None of these');
+    await expect(page.locator('.cgate-card .cgate-status')).toHaveText('None of these');
     await expect(page.locator('.crumb')).toHaveCount(0);
     await page.goto(urlFor('concepts', '#/gate/status-look-2'));
     await expect(page.locator('.crumb')).toHaveText(`Earlier rounds: ${STATUS_TITLE}`);

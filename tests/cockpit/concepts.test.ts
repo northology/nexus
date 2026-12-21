@@ -3,7 +3,7 @@ import { topicsOf } from '../../core/concept-text.ts';
 import type { FileEntry, GateAnswers, GateRequest, GateView } from '../../core/types.ts';
 import { ALL_PHASES } from '../../cockpit/src/lib/phases.ts';
 import type { LogEntry, Snapshot } from '../../core/types.ts';
-import { chosenInPhase, chosenTopics, refinementsOf, conceptTab, roundsInPhase, topicsInPhase, unusedPages } from '../../cockpit/src/lib/concepts.ts';
+import { chosenInPhase, chosenTopics, refinementsOf, roundsInPhase, topicsInPhase, unusedPages } from '../../cockpit/src/lib/concepts.ts';
 
 const gate = (name: string, opened: string, answers: Partial<GateAnswers> | null = null, extra: Partial<GateRequest> = {}): GateView => ({
   name,
@@ -24,15 +24,6 @@ const gate = (name: string, opened: string, answers: Partial<GateAnswers> | null
 });
 const file = (path: string): FileEntry => ({ path, size: 1, modified: '2026-10-05T10:00:00Z' });
 const names = (topics: { name: string }[]) => topics.map((t) => t.name);
-
-describe('conceptTab', () => {
-  it('reads proposed and chosen, and falls back to proposed', () => {
-    expect(conceptTab('chosen')).toBe('chosen');
-    expect(conceptTab('proposed')).toBe('proposed');
-    expect(conceptTab(null)).toBe('proposed');
-    expect(conceptTab('nonsense')).toBe('proposed');
-  });
-});
 
 describe('topicsInPhase', () => {
   const topics = topicsOf([

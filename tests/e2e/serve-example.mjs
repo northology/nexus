@@ -371,7 +371,9 @@ openGate(
 );
 roots.finished = F;
 
-// design: standalone .scratch/design/lag-study/ (Track B study.json + theme-listening HTML studies) with PRODUCT.md and DESIGN.md canon.
+// design: standalone .scratch/design/lag-study/ (Track B study.json + theme-listening HTML studies),
+// single-scroll/ (1 scrollable page + custom preset + brief), five-pages/ (5 pages for Strip | List),
+// PRODUCT.md, DESIGN.md (full token workbench), and .nexus/config.json designReferences.
 const D = mkdtempSync(join(tmpdir(), 'nexus-e2e-design-'));
 const studyDir = join(D, '.scratch', 'design', 'lag-study');
 mkdirSync(studyDir, { recursive: true });
@@ -400,6 +402,7 @@ const studyHtml = (title, bg) => `<!doctype html>
 const STUDY_TIME = new Date('2026-10-10T15:30:00Z');
 writeFileSync(join(studyDir, 'slope.html'), studyHtml('Slope Chart', '#f3efe6'));
 writeFileSync(join(studyDir, 'dots.html'), studyHtml('Cleveland Dot Plot', '#e8eef2'));
+writeFileSync(join(studyDir, 'brief.md'), '# Lag Study Brief\n\nCompare ranked slopes against dot plots for rank-change tasks.\n');
 writeFileSync(
   join(studyDir, 'study.json'),
   JSON.stringify({
@@ -414,7 +417,71 @@ writeFileSync(
     },
   }),
 );
-for (const f of ['slope.html', 'dots.html', 'study.json']) utimesSync(join(studyDir, f), STUDY_TIME, STUDY_TIME);
+for (const f of ['slope.html', 'dots.html', 'brief.md', 'study.json']) utimesSync(join(studyDir, f), STUDY_TIME, STUDY_TIME);
+utimesSync(studyDir, STUDY_TIME, STUDY_TIME);
+
+const singleScrollDir = join(D, '.scratch', 'design', 'single-scroll');
+mkdirSync(singleScrollDir, { recursive: true });
+const singleScrollHtml = (marker = 'Overview') => `<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><title>Single Scroll Poster</title>
+<style>
+  html, body { margin: 0; font-family: sans-serif; background: #f5f5f3; color: #111; }
+  html[data-theme="dark"], html[data-theme="dark"] body { background: #141414; color: #ededed; }
+  main { padding: 32px; }
+  section { min-height: 760px; border-bottom: 1px solid rgba(128,128,128,0.25); }
+</style></head>
+<body>
+  <main>
+    <section><h1>${marker}</h1><p id="theme-readout">light</p></section>
+    <section><h2>Middle band</h2><p id="scroll-marker">mid</p></section>
+    <section><h2>Bottom band</h2><p>end</p></section>
+  </main>
+  <script>
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'nexus-theme') {
+        document.documentElement.dataset.theme = e.data.theme;
+        const el = document.getElementById('theme-readout');
+        if (el) el.textContent = e.data.theme;
+      }
+    });
+    window.parent.postMessage({ type: 'nexus-theme-ready' }, '*');
+  </script>
+</body></html>
+`;
+const SINGLE_TIME = new Date('2026-10-10T15:00:00Z');
+writeFileSync(join(singleScrollDir, 'overview.html'), singleScrollHtml('Overview'));
+writeFileSync(join(singleScrollDir, 'brief.md'), '# Poster Brief\n\nSingle-page scrollable layout check.\n');
+writeFileSync(
+  join(singleScrollDir, 'study.json'),
+  JSON.stringify({
+    title: 'Single Scroll Poster',
+    presets: [{ label: 'Poster', width: 1080, height: 1350 }],
+    pages: { 'overview.html': { label: 'Overview poster' } },
+  }),
+);
+for (const f of ['overview.html', 'brief.md', 'study.json']) utimesSync(join(singleScrollDir, f), SINGLE_TIME, SINGLE_TIME);
+utimesSync(singleScrollDir, SINGLE_TIME, SINGLE_TIME);
+
+const fiveDir = join(D, '.scratch', 'design', 'five-pages');
+mkdirSync(fiveDir, { recursive: true });
+const FIVE_TIME = new Date('2026-10-10T14:30:00Z');
+const fivePages = {};
+for (let i = 1; i <= 5; i += 1) {
+  const file = `p${i}.html`;
+  writeFileSync(join(fiveDir, file), studyHtml(`Sheet ${i}`, '#f0efe9'));
+  utimesSync(join(fiveDir, file), FIVE_TIME, FIVE_TIME);
+  fivePages[file] = { label: `Sheet ${i}` };
+}
+writeFileSync(join(fiveDir, 'study.json'), JSON.stringify({ title: 'Five Sheet Matrix', pages: fivePages }));
+utimesSync(join(fiveDir, 'study.json'), FIVE_TIME, FIVE_TIME);
+utimesSync(fiveDir, FIVE_TIME, FIVE_TIME);
+
+mkdirSync(join(D, '.nexus'), { recursive: true });
+mkdirSync(join(D, 'refs'), { recursive: true });
+writeFileSync(join(D, '.nexus', 'config.json'), JSON.stringify({ designReferences: ['refs/chart-notes.md'] }));
+writeFileSync(join(D, 'refs', 'chart-notes.md'), '# Chart Reference Notes\n\nUse zero baselines for bar encodings and direct labels where readable.\n');
+
 writeFileSync(
   join(D, 'DESIGN.md'),
   [
@@ -422,11 +489,43 @@ writeFileSync(
     'name: demo',
     'colors:',
     '  ground: "#F5F5F3"',
-    '  ink: "#111"',
+    '  ground-dark: "#141414"',
+    '  ink: "#111111"',
+    '  ink-dark: "#EDEDEA"',
+    '  muted: "#777777"',
     '  select: "#11111122"',
     '  bad5: "#12345"',
     '  bad7: "#1234567"',
     '  inject: "url(javascript:alert(1))"',
+    'typography:',
+    '  label:',
+    '    fontFamily: "Fragment Mono, monospace"',
+    '    fontSize: "12px"',
+    '    fontWeight: 400',
+    '    lineHeight: 1.4',
+    '  body:',
+    '    fontFamily: "Schibsted Grotesk, sans-serif"',
+    '    fontSize: "14px"',
+    '    fontWeight: 400',
+    '    lineHeight: 1.5',
+    '  title:',
+    '    fontFamily: "Schibsted Grotesk, sans-serif"',
+    '    fontSize: "22px"',
+    '    fontWeight: 600',
+    '    lineHeight: 1.2',
+    '  figure:',
+    '    fontFamily: "Schibsted Grotesk, sans-serif"',
+    '    fontSize: "60px"',
+    '    fontWeight: 600',
+    '    lineHeight: 1',
+    'spacing:',
+    '  xs: "4px"',
+    '  sm: "8px"',
+    '  md: "16px"',
+    '  lg: "24px"',
+    'rounded:',
+    '  flat: "0px"',
+    '  subtle: "2px"',
     '---',
     '',
     '# Design Canon',

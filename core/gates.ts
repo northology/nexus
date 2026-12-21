@@ -12,7 +12,7 @@ import { indexPlan, planIndexed, type IndexResult } from './plan.ts';
 import { validate } from './schemas.ts';
 import { readSnapshot } from './snapshot.ts';
 import { readJson, writeJson } from './store.ts';
-import type { Build, GateAnswers, GateRequest, GateType, LogEntry, Problem, StampedPermit } from './types.ts';
+import type { Build, DesignPin, GateAnswers, GateRequest, GateType, LogEntry, Problem, StampedPermit } from './types.ts';
 
 export type GateInput = Omit<GateRequest, 'opened'> & { opened?: string };
 export interface ApplySummary {
@@ -33,6 +33,7 @@ export interface ApplySummary {
   none?: true;
   /** What the agent does next, for a concept-pick round. */
   next?: string;
+  pins?: DesignPin[];
   decision?: 'approve' | 'send-back';
   note?: string;
   rowNotes?: Record<string, string>;
@@ -297,6 +298,7 @@ export function applyAnswers(root: string, build: string, gate: string, now: str
       summary.choice = option.name;
       summary.next = `Topic "${topic}" is settled.`;
     }
+    if (answers.pins?.length) summary.pins = answers.pins;
   } else {
     const approved = answers.decision === 'approve';
     decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${approved ? 'approved' : 'sent back'}`, status: approved ? 'accepted' : 'declined', source, time: answers.submitted, ...withNote, ...phaseTag });
@@ -350,6 +352,8 @@ export function summarize(request: GateRequest | null, a: GateAnswers): string {
   }
   const rowNotes = Object.keys(a.notes ?? {}).length;
   if (rowNotes) text += `; ${rowNotes} row ${rowNotes === 1 ? 'note' : 'notes'}`;
+  const pinCount = a.pins?.length ?? 0;
+  if (pinCount) text += `; ${pinCount} ${pinCount === 1 ? 'pin' : 'pins'}`;
   return a.note ? `${text}; note: "${a.note}"` : text;
 }
 

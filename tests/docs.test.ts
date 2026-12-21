@@ -771,7 +771,7 @@ describe('the planned phases', () => {
     expect(flat('skills/nexus/SKILL.md')).toContain('Planned phases go only in `.build/<name>/phases.json`, in order: add, split, reorder or drop them there.');
     expect(flat('skills/plan/SKILL.md')).toContain('write them in order to `.build/<build>/phases.json`');
     expect(flat('skills/plan/SKILL.md')).toContain('It is the one place the list is kept.');
-    expect(flat('reference/cockpit.md')).toContain('Gate, Plan, Phases, Logs, Concepts, Documents, Guidance');
+    expect(flat('reference/cockpit.md')).toContain('Gate, Plan, Phases, Logs, Documents, Guidance');
     expect(flat('reference/cockpit.md')).toContain('| Phases | `phases.json`');
   });
 });

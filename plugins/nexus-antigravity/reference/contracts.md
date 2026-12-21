@@ -195,6 +195,7 @@ Written only by the cockpit, once per gate. Exactly one of marks, choice, choice
 | `texts` | map of name → string | no | Stamped by the server: each row's text exactly as the user saw it. |
 | `permit` | object (fields below) | no | Stamped by the server from an approve gate's permit, exactly as the user saw it. |
 | `targets` | map of name → list of string | no | Stamped by the server on review answers: the files each row's mark may change, exactly as the user saw them. |
+| `pins` | list of pin (fields below) | no | concept-pick only: optional visual review pins attached to the vote. |
 
 The stamped permit (approve gates with a permit only):
 
@@ -202,6 +203,23 @@ The stamped permit (approve gates with a permit only):
 |---|---|---|---|
 | `target` | string | yes | The protected file the user approved a change to. |
 | `change` | string | yes | The one-sentence change, as the user saw it. |
+
+Each pin in `pins` (concept-pick only):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | Stable pin identifier inside the feedback list. |
+| `page` | string | yes | Relative HTML page path inside the build. |
+| `viewport` | string | yes | Viewport preset key when the pin was dropped (e.g. fit, 1440, 375). |
+| `theme` | `light` / `dark` | yes | Active preview theme when the pin was dropped. |
+| `xPct` | number | yes | Horizontal coordinate as a percentage of the frame width. |
+| `yPct` | number | yes | Vertical coordinate as a percentage of the frame height. |
+| `scrollY` | number | no | Optional iframe scroll offset in pixels when captured via the opt-in bridge. |
+| `docH` | number | no | Optional iframe document height in pixels when captured via the opt-in bridge. |
+| `kind` | `keep` / `tweak` / `fix` / `question` | yes | Pin review intent. |
+| `note` | string | yes | Reviewer note for the agent. |
+| `created` | time | yes | When the pin was created. |
+| `resolved` | boolean | no | Whether the pin has been marked resolved (omitted when false). |
 
 ## plan.json
 
@@ -323,6 +341,33 @@ Each item in `items` (`note` required when `action` is `revise` or `suggest`):
 | `title` | string | yes | Item title or suggested heading. |
 | `note` | string | yes | User direction (required for revise and suggest; optional for remove). |
 | `created` | time | yes | When the item was staged. |
+
+## .scratch/design/<slug>/feedback.json (Design feedback)
+
+User-placed visual review pins for a standalone design study. Written only via CSRF-checked cockpit endpoints into gitignored .scratch/design/<slug>/feedback.json; never mutates study HTML or vault files, and never grants wall permits.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `version` | `1` | yes | Design feedback schema version. |
+| `updated` | time | yes | When the feedback file was last saved. |
+| `pins` | list of pin (fields below) | yes | Visual review pins placed on study pages. |
+
+Each pin in `pins`:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | Stable pin identifier inside the feedback list. |
+| `page` | string | yes | Relative HTML page path inside the study or build. |
+| `viewport` | string | yes | Viewport preset key when the pin was dropped (e.g. fit, 1440, 375). |
+| `theme` | `light` / `dark` | yes | Active preview theme when the pin was dropped. |
+| `xPct` | number | yes | Horizontal coordinate as a percentage of the frame width. |
+| `yPct` | number | yes | Vertical coordinate as a percentage of the frame height. |
+| `scrollY` | number | no | Optional iframe scroll offset in pixels when captured via the opt-in bridge. |
+| `docH` | number | no | Optional iframe document height in pixels when captured via the opt-in bridge. |
+| `kind` | `keep` / `tweak` / `fix` / `question` | yes | Pin review intent. |
+| `note` | string | yes | Reviewer note for the agent. |
+| `created` | time | yes | When the pin was created. |
+| `resolved` | boolean | no | Whether the pin has been marked resolved (omitted when false). |
 
 ## docs/_meta/views/<name>.md (a declared view)
 

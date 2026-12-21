@@ -502,11 +502,15 @@ describe('every HTML response from the cockpit origin is unframeable or sandboxe
     ['an unknown route', 'logs/issues'],
     ['a cockpit file by name', 'index.html'],
     ['a concept page', `api/builds/${B}/files/concepts/quiet-board.html`],
+    ['a bridged concept page', `api/builds/${B}/files/concepts/quiet-board.html?nexus-bridge=1`],
+    ['a bridged design page', 'api/design/demo/a.html?nexus-bridge=1'],
     ['a document', `api/builds/${B}/files/documents/specs/relay-rebuild-spec.md`],
     ['a static rules file', 'api/rules/0'],
   ])('%s', async (_name, path) => {
     const root = exampleRepo();
     mkdirSync(join(root, '.nexus'), { recursive: true });
+    mkdirSync(join(root, '.scratch', 'design', 'demo'), { recursive: true });
+    writeFileSync(join(root, '.scratch', 'design', 'demo', 'a.html'), '<html><head><title>Demo</title></head><body>Hi</body></html>');
     writeFileSync(join(root, '.nexus', 'config.json'), JSON.stringify({ staticRules: ['RULES.md'] }));
     writeFileSync(join(root, 'RULES.md'), '# Rules\n\n<script>parent.postMessage("hi", "*")</script>\n');
     const s = await serve(root);
@@ -781,6 +785,12 @@ describe('standalone design assets, /_ping CORS and /api/health', () => {
       name: 'DESIGN.md',
       text: '# Design\n\nRuled sheet.\n',
       swatches: [{ name: 'ink', hex: '#111111' }],
+      tokens: {
+        colors: [{ name: 'ink', hex: '#111111' }],
+        typography: [],
+        spacing: [],
+        rounded: [],
+      },
     });
   });
 
@@ -807,5 +817,263 @@ describe('standalone design assets, /_ping CORS and /api/health', () => {
     expect((await fetch(`${s.assets}_design/alpha-study/sibling.html`)).status).toBe(403);
     expect((await fetch(`${s.assets}_design/alpha-study/root.txt`)).status).toBe(403);
     expect((await fetch(`${s.url}api/design/alpha-study/sibling.html`)).status).toBe(403);
+  });
+});
+
+describe('opt-in studio bridge (?nexus-bridge=1)', () => {
+  const HTML = '<!doctype html><html><head><title>A</title><script>window.__page=1</script></head><body>Hi</body></html>';
+  const HTM = '<html><head><title>H</title></head><body>Htm</body></html>';
+  const NON_HTML = {
+    'style.css': 'body { color: #111; }\n',
+    'app.js': 'console.log("ok");\n',
+    'data.json': '{"ok":true}\n',
+    'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+  };
+
+  function seedBridgeRepo() {
+    const root = exampleRepo();
+    const designDir = join(root, '.scratch', 'design', 'demo');
+    const conceptDir = join(root, '.build', B, 'concepts');
+    const docDir = join(root, '.build', B, 'documents');
+    mkdirSync(designDir, { recursive: true });
+    mkdirSync(conceptDir, { recursive: true });
+    mkdirSync(docDir, { recursive: true });
+
+    const bigHtml = `<!doctype html><html><head><title>Big</title></head><body>${'x'.repeat(5 * 1024 * 1024 + 1)}</body></html>`;
+    for (const dir of [designDir, conceptDir]) {
+      writeFileSync(join(dir, 'a.html'), HTML);
+      writeFileSync(join(dir, 'b.htm'), HTM);
+      writeFileSync(join(dir, 'big.html'), bigHtml);
+      for (const [name, content] of Object.entries(NON_HTML)) writeFileSync(join(dir, name), content);
+    }
+    writeFileSync(join(docDir, 'page.html'), HTML);
+    return { root, bigBytes: Buffer.from(bigHtml, 'utf8') };
+  }
+
+  const assetCsp = 'sandbox allow-scripts allow-same-origin allow-forms allow-popups';
+  const cockpitCsp = 'sandbox allow-scripts allow-popups allow-forms';
+
+  it('serves untouched bytes without ?nexus-bridge=1 and injects only on GET .html/.htm with ?nexus-bridge=1 across both origins', async () => {
+    const { root } = seedBridgeRepo();
+    const s = await serve(root);
+    const routes = [
+      { url: `${s.assets}_design/demo/`, csp: assetCsp, head: true },
+      { url: `${s.assets}${B}/concepts/`, csp: assetCsp, head: true },
+      { url: `${s.url}api/design/demo/`, csp: cockpitCsp, head: true },
+      { url: `${s.url}api/builds/${B}/files/concepts/`, csp: cockpitCsp, head: false },
+    ];
+    const htmlBytes = Buffer.from(HTML, 'utf8');
+
+    for (const r of routes) {
+      // Unparameterised and non-"1" values return untouched disk bytes.
+      for (const qs of ['', '?nexus-bridge=0', '?nexus-bridge=true']) {
+        const raw = await fetch(`${r.url}a.html${qs}`);
+        expect(raw.status, `${r.url}a.html${qs}`).toBe(200);
+        expect(raw.headers.get('content-security-policy')).toBe(r.csp);
+        const buf = Buffer.from(await raw.arrayBuffer());
+        expect(buf.equals(htmlBytes), `${r.url}a.html${qs}`).toBe(true);
+        expect(buf.toString('utf8')).not.toContain('data-nexus-bridge="1"');
+      }
+
+      // Opt-in GET .html and .htm inject bridge before page scripts, keeping exact headers.
+      for (const file of ['a.html', 'b.htm']) {
+        const res = await fetch(`${r.url}${file}?nexus-bridge=1&v=123`);
+        expect(res.status, `${r.url}${file}`).toBe(200);
+        expect(res.headers.get('content-type'), `${r.url}${file}`).toBe('text/html; charset=utf-8');
+        expect(res.headers.get('cache-control'), `${r.url}${file}`).toBe('no-cache');
+        expect(res.headers.get('content-security-policy'), `${r.url}${file}`).toBe(r.csp);
+        expect(res.headers.get('x-content-type-options'), `${r.url}${file}`).toBe('nosniff');
+        const text = await res.text();
+        expect(text, `${r.url}${file}`).toContain('<head><script data-nexus-bridge="1">');
+        expect(text, `${r.url}${file}`).not.toContain('nexus-theme-ready');
+      }
+
+      // HEAD with ?nexus-bridge=1 stays uninjected and matches raw HEAD headers.
+      if (r.head) {
+        const rawHead = await fetch(`${r.url}a.html`, { method: 'HEAD' });
+        const bridgeHead = await fetch(`${r.url}a.html?nexus-bridge=1`, { method: 'HEAD' });
+        expect(bridgeHead.status, `HEAD ${r.url}`).toBe(200);
+        expect(bridgeHead.headers.get('content-type')).toBe(rawHead.headers.get('content-type'));
+        expect(bridgeHead.headers.get('content-length')).toBe(rawHead.headers.get('content-length'));
+        expect(bridgeHead.headers.get('content-security-policy')).toBe(r.csp);
+        expect(await bridgeHead.text()).toBe('');
+      }
+
+      // Non-HTML files with ?nexus-bridge=1 return untouched raw bytes.
+      for (const [name, content] of Object.entries(NON_HTML)) {
+        const res = await fetch(`${r.url}${name}?nexus-bridge=1`);
+        expect(res.status, `${r.url}${name}`).toBe(200);
+        const buf = Buffer.from(await res.arrayBuffer());
+        expect(buf.equals(Buffer.from(content, 'utf8')), `${r.url}${name}`).toBe(true);
+      }
+    }
+
+    // Non-concept build files never inject the bridge even with ?nexus-bridge=1.
+    const docRes = await fetch(`${s.url}api/builds/${B}/files/documents/page.html?nexus-bridge=1`);
+    expect(docRes.status).toBe(200);
+    expect(Buffer.from(await docRes.arrayBuffer()).equals(htmlBytes)).toBe(true);
+  });
+
+  it('falls back to untouched raw bytes when an HTML file exceeds 5 MiB', async () => {
+    const { root, bigBytes } = seedBridgeRepo();
+    const s = await serve(root);
+    for (const url of [
+      `${s.assets}_design/demo/big.html?nexus-bridge=1`,
+      `${s.assets}${B}/concepts/big.html?nexus-bridge=1`,
+      `${s.url}api/design/demo/big.html?nexus-bridge=1`,
+      `${s.url}api/builds/${B}/files/concepts/big.html?nexus-bridge=1`,
+    ]) {
+      const res = await fetch(url);
+      expect(res.status, url).toBe(200);
+      const buf = Buffer.from(await res.arrayBuffer());
+      expect(buf.equals(bigBytes), url).toBe(true);
+      expect(buf.includes('data-nexus-bridge="1"')).toBe(false);
+    }
+  });
+});
+
+describe('design feedback HTTP endpoints (/api/design/:slug/feedback)', () => {
+  const samplePin = {
+    page: 'a.html',
+    viewport: '1440',
+    theme: 'light',
+    xPct: 42.5,
+    yPct: 18.25,
+    scrollY: 120,
+    docH: 1800,
+    kind: 'tweak',
+    note: 'Tighten heading tracking',
+  };
+
+  function seedFeedbackRepo() {
+    const root = exampleRepo();
+    const studyDir = join(root, '.scratch', 'design', 'demo');
+    mkdirSync(studyDir, { recursive: true });
+    writeFileSync(join(studyDir, 'a.html'), '<!doctype html><html><head><title>A</title></head><body>Hi</body></html>');
+    return { root, studyDir, feedbackFile: join(studyDir, 'feedback.json') };
+  }
+
+  it('serves empty feedback initially, persists pins via POST with CSRF token, deletes file on empty pins, and keeps HTML routes working', async () => {
+    const { root, feedbackFile } = seedFeedbackRepo();
+    const s = await serve(root);
+
+    // Initial GET returns empty DesignFeedback without creating feedback.json.
+    const initial = await fetch(`${s.url}api/design/demo/feedback`);
+    expect(initial.status).toBe(200);
+    expect(await initial.json()).toEqual({ version: 1, updated: '1970-01-01T00:00:00Z', pins: [] });
+    expect(existsSync(feedbackFile)).toBe(false);
+
+    // POST persists feedback.json and returns 200 DesignFeedback.
+    const savedRes = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: cockpitHeaders(s),
+      body: JSON.stringify({ pins: [samplePin] }),
+    });
+    expect(savedRes.status).toBe(200);
+    const saved = await savedRes.json();
+    expect(saved.version).toBe(1);
+    expect(saved.updated).toBe(NOW);
+    expect(saved.pins).toHaveLength(1);
+    expect(saved.pins[0]).toMatchObject({ ...samplePin, created: NOW });
+    expect(saved.pins[0].id).toMatch(/^p-[0-9a-f]{8}$/);
+    expect(existsSync(feedbackFile)).toBe(true);
+
+    // Subsequent GET returns persisted pins, and HEAD returns 200 with empty body.
+    const after = await fetch(`${s.url}api/design/demo/feedback`);
+    expect(after.status).toBe(200);
+    expect(await after.json()).toEqual(saved);
+    const head = await fetch(`${s.url}api/design/demo/feedback`, { method: 'HEAD' });
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe('');
+
+    // Static HTML route still serves untouched raw bytes without route collision.
+    const rawHtml = await fetch(`${s.url}api/design/demo/a.html`);
+    expect(rawHtml.status).toBe(200);
+    expect(await rawHtml.text()).toBe('<!doctype html><html><head><title>A</title></head><body>Hi</body></html>');
+
+    // Empty pins deletes feedback.json cleanly.
+    const clearedRes = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: cockpitHeaders(s),
+      body: JSON.stringify({ pins: [] }),
+    });
+    expect(clearedRes.status).toBe(200);
+    expect(await clearedRes.json()).toEqual({ version: 1, updated: NOW, pins: [] });
+    expect(existsSync(feedbackFile)).toBe(false);
+  });
+
+  it('requires CSRF token, enforces 64 KiB body cap, validates payloads, checks 404/405, and refuses symlink escapes', async () => {
+    const { root, feedbackFile } = seedFeedbackRepo();
+    const outside = join(tempDir(), 'outside-study');
+    mkdirSync(outside, { recursive: true });
+    symlinkSync(outside, join(root, '.scratch', 'design', 'linked-study'), 'junction');
+    const s = await serve(root);
+
+    // Missing and wrong token -> 403.
+    const noTok = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ pins: [samplePin] }),
+    });
+    expect(noTok.status).toBe(403);
+    const badTok = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: { ...JSON_HEADERS, 'x-nexus-token': '0'.repeat(32) },
+      body: JSON.stringify({ pins: [samplePin] }),
+    });
+    expect(badTok.status).toBe(403);
+    expect(existsSync(feedbackFile)).toBe(false);
+
+    // 64 KiB body cap -> 413.
+    const tooBig = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: cockpitHeaders(s),
+      body: JSON.stringify({ pins: [{ ...samplePin, note: 'x'.repeat(65 * 1024) }] }),
+    });
+    expect(tooBig.status).toBe(413);
+
+    // Invalid pin payload -> 400.
+    const badPin = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: cockpitHeaders(s),
+      body: JSON.stringify({ pins: [{ ...samplePin, xPct: 140 }] }),
+    });
+    expect(badPin.status).toBe(400);
+    const nonObject = await fetch(`${s.url}api/design/demo/feedback`, {
+      method: 'POST',
+      headers: cockpitHeaders(s),
+      body: JSON.stringify([]),
+    });
+    expect(nonObject.status).toBe(400);
+
+    // Unknown slug -> 404 on GET and POST.
+    expect((await fetch(`${s.url}api/design/missing-slug/feedback`)).status).toBe(404);
+    expect(
+      (
+        await fetch(`${s.url}api/design/missing-slug/feedback`, {
+          method: 'POST',
+          headers: cockpitHeaders(s),
+          body: JSON.stringify({ pins: [] }),
+        })
+      ).status,
+    ).toBe(404);
+
+    // Symlinked slug -> 403 on GET and POST.
+    expect((await fetch(`${s.url}api/design/linked-study/feedback`)).status).toBe(403);
+    expect(
+      (
+        await fetch(`${s.url}api/design/linked-study/feedback`, {
+          method: 'POST',
+          headers: cockpitHeaders(s),
+          body: JSON.stringify({ pins: [] }),
+        })
+      ).status,
+    ).toBe(403);
+
+    // Unsupported methods -> 405.
+    for (const method of ['DELETE', 'PUT']) {
+      const res = await fetch(`${s.url}api/design/demo/feedback`, { method, headers: cockpitHeaders(s) });
+      expect(res.status, method).toBe(405);
+    }
   });
 });

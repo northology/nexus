@@ -62,18 +62,41 @@ real data, and repo canon earn every layout, type scale, and chart idiom.
      browser/screenshot runner was available).
 5. **Present in the Cockpit:**
    - **Pre-build / standalone:** Write pages under `.scratch/design/<slug>/` (plus optional UTF-8 no-BOM `study.json`
-     shaped `{ "title", "track": "ui"|"viz", "idiom"?, "task"?, "n"?, "source"?, "pages": { "a.html": { "label", ... } } }`),
-     start `nexus serve --open` if not already running, and direct the user to the Cockpit **Design** space (`Single |
-     Side by side | Swipe`, `Fit | 1440 | 960 | 375`, and `Canon` split pane beside `PRODUCT.md` / `DESIGN.md`).
+     shaped `{ "title", "track": "ui"|"viz", "idiom"?, "task"?, "n"?, "source"?, "presets"?: [{ "label", "width",
+     "height" }], "pages": { "a.html": { "label", "thumb"?, ... } } }`), start `nexus serve --open` if not already
+     running, and direct the user to the Cockpit **Design** space (`Single | Side by side | Swipe | Light × Dark |
+     Matrix`, `Fit | 1440 | 960 | 375 | More ▾`, CVD/grid overlays, and the read-only **Canon & WCAG 2.1 Token
+     Workbench**).
+     - `presets[]` accepts up to 4 custom presets (label 1–24 chars, integer width/height 240–3840 px) alongside the
+       built-in `1920`, `16:9` (`1200×675`), and `Letter` (`816×1056`) entries under `More ▾`.
+     - `pages[f].thumb` accepts an inside-slug `.png`, `.jpg`, `.jpeg`, `.webp`, or `.svg` preview image so the
+       filmstrip can show static thumbnails instead of live 1280×800 iframes (above 4 pages, it defaults to `List`).
    - **Mid-build (active `.build/<name>/`):** Write pages under `.build/<build>/concepts/<topic>/` and open a
      `concept-pick` gate (`${CLAUDE_PLUGIN_ROOT}/reference/gates.md`) with `"topic": "<topic>"` and
      `"source": "design"` on each option. Never edit a page after its round opens; a new round gets new filenames.
-6. **Converge & Hand Off:**
+     Open rounds appear inside **Design › This build** (`#/design/~round`) with a handoff card under `Build › Gate`.
+6. **Iterate on Visual Pins & Telemetry Signals:**
+   - **Opt-in studio bridge (`?nexus-bridge=1`):** Cockpit previews automatically load HTML studies with
+     `?nexus-bridge=1` (while `Open raw ↗` always serves untouched bytes). The bridge reports live scroll position,
+     computed typography & background telemetry (`fontFamily`, `fontSize`, `bgHex`, `theme: listener` vs `data-attr`),
+     and bounded runtime errors (`js`, `resource`, `rejection`, non-invasive `console.error`, capped at 25). When a
+     user pastes runtime errors copied from the quiet graphite badge, fix them in the study HTML and reload.
+   - **Standalone visual pin feedback (`.scratch/design/<slug>/feedback.json`):** Reviewers drop scroll-anchored
+     pins (`+ Keep`, `~ Tweak`, `! Fix`, `? Question`) in **Pin** mode (`P`). Unresolved pins persist permit-free
+     and surface automatically via `UserPromptSubmit` on every prompt (active build or idle), or via the user's
+     1-click **Copy feedback as prompt**. Address each pin cleanly and report changes so the user can resolve or
+     clear pins in Design Studio (never delete or overwrite `feedback.json` silently).
+   - **Active-build round pins (`gate-answers.pins[]`):** Pins dropped during an open `concept-pick` round attach to
+     the vote and print in `nexus gate apply` output under `Pins:`. Read them alongside any vote note before opening
+     the next round or implementing the pick.
+7. **Converge & Hand Off:**
    - Once the user picks a direction or hybrid, prune discarded variants and save a concise **Visual Direction & Token
      Brief** beside the winning specimen (in `.scratch/design/<slug>/` pre-build for `/nexus:plan` ingestion, or in
-     `.build/<build>/documents/briefs/` mid-build). Do not link transient `.build/<build>/concepts/...` HTMLs with
-     relative Markdown links inside `documents/briefs/` (they break after decommission); reference the direction by
-     name/token spec instead. Flag concrete token deltas to calibrate into `DESIGN.md`.
+     `.build/<build>/documents/briefs/` mid-build). The user can also click **Stage direction** on standalone studies
+     to copy a clipboard-only Markdown direction brief (with active view, canon docs, and open pins) straight into
+     `/nexus:plan`. Do not link transient `.build/<build>/concepts/...` HTMLs with relative Markdown links inside
+     `documents/briefs/` (they break after decommission); reference the direction by name/token spec instead. Flag
+     concrete token deltas to calibrate into `DESIGN.md`.
 
 ## Track B — Data Visualisation Study Lab
 1. **Interrogate Live Data First (`dataviz-idioms.md`):**

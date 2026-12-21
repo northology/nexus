@@ -3,37 +3,73 @@
 The cockpit is a local web app served by `nexus serve` at `http://127.0.0.1:4410/` (recorded in `.nexus/server.json`
 so repeat invocations reuse the live server, and stopped with `nexus serve stop`). If that port is taken, it uses the
 next free one and prints the address. It reads `.build/`, `.scratch/design/`, and the repo's standing instructions,
-and writes only gate answers, review/maintenance answers, and staged Repo Change Queue directions.
+and writes only gate answers (including optional `concept-pick` `pins[]`), review/maintenance answers, staged Repo
+Change Queue directions, and permit-free standalone design feedback in `.scratch/design/<slug>/feedback.json`.
 
 ## Navigation
 
-1. **Rail categories:** Gate, Plan, Phases, Logs, Concepts, Documents, Guidance. The **Build | Repo | Design** switch
-   in the top bar moves between the active build, the repo's standing record ([Repo mode](#repo-mode)), and standalone
-   design studies under `.scratch/design/<slug>/`. Pressing `[` (or the navigation toggle beside **nexus**) collapses
-   or expands the left rail on desktop, and toggles the slide-over drawer below 768 px.
+1. **Rail categories:** Gate, Plan, Phases, Logs, Documents, Guidance. The **Build | Repo | Design** switch
+   in the top bar moves between the active build, the repo's standing record ([Repo mode](#repo-mode)), and the unified
+   **Design** studio (which holds both active-build concept rounds under `This build` and standalone studies under
+   `Standalone`, `.scratch/design/<slug>/`). When a `concept-pick` round is open, the top-bar `Design` button shows a
+   Signal-Red pip while viewing another space (`Build` or `Repo`), and the open round's rail row lights under
+   `This build`; `Build › Gate` renders a quiet handoff card ("Open in Design Studio ↗") so `Build` never lights for
+   the same round. Pressing `[` (or the navigation toggle beside **nexus**) collapses or expands the left rail on
+   desktop, and toggles the slide-over drawer below 768 px.
    Guidance is the guide for people using nexus, built into the cockpit from `reference/guide/`; it reads no build,
    so it has no count and stays reachable with no build, offline or while choosing a build (the rail then holds it
    alone). `?h=<heading slug>` scrolls to a heading; an unknown one shows the page from the top.
 2. **Sub-menu** along the top:
    - Logs: `decisions`, `issues`, `changes`, `questions`, `guardrails`.
-   - Concepts: `proposed` (the default: concept rounds waiting for you, one at a time, and pages in no round) and
-     `chosen` (one topic at a time: its pick, and the lineage of its rounds with what each kept and dropped, then
-     its Refinements: log entries tagged with the topic, oldest first, within the selected phase). A topic shows
-     under a phase when it has rounds or refinements there, so a concept chosen in one phase and refined in a later
-     one shows under both; under the later phase its lineage holds none of its rounds, and "Show all phases" brings
-     them back.
    - Documents: `plans`, `specs`, `briefs`, `audits`, `reports`, `notes`.
    - Guidance: `overview` (the default), `flow` (how a build runs), `commands`, `views` (how to declare a view).
 
-   **Compare & Design studio.** A concept round (in Proposed or Gate) or standalone Design study compares options in
-   `Single`, `Side by side`, or `Swipe` (with `Swap A/B` and keyboard-accessible Reveal slider) across virtual
-   viewports (`Fit | 1440 | 960 | 375` with CSS scaling), `postMessage` Light/Dark theme sync (`{ type: 'nexus-theme' }`
-   with `event.source` verification), `Open raw` (asset origin, or sandboxed `/api/design/<slug>/<path>` on single-port
-   fallback), and optional Track B metadata strips (`Idiom · Task · n · Source`). **Design mode** loads studies from
-   `.scratch/design/<slug>/` (with optional `study.json` manifest) live via `watchDesign`, and adds a read-only
-   **Canon** split pane (`DESIGN.md | PRODUCT.md`, frontmatter-stripped Markdown plus flat validated hex swatches,
-   docked right at `>=1600px` and collapsible below). **One at a time** or Esc returns to single view (Esc leaves full
-   view first).
+   **Unified Design studio.** Active-build concept review and standalone design studies share one two-group rail:
+   - `This build` (when a build is open): open `concept-pick` rounds (`#/design/~round?round=<gate>`), `Chosen`
+     (`#/design/~chosen`: one topic at a time, its pick, round lineage with kept/dropped thumbnails, and Refinements
+     tagged with the topic in the selected phase; "Show all phases" brings earlier rounds back), and conditional
+     `Loose pages` (`#/design/~loose`: build concept HTML pages not attached to any gate).
+   - `Standalone`: studies under `.scratch/design/<slug>/` (`#/design/<slug>?file=<path>`), with optional `study.json`
+     metadata (`presets[]`, `pages[f].thumb`, Track B fields). When a study has open pins, its rail row shows a
+     graphite `countLabel` (`<pages> · <N>p`), never Signal Red. Legacy `#/concepts*` links redirect to `#/design*`.
+
+   **Studio stage & Craft QA.** Shared `<StudioStage />` and `<StudyFilmstrip />` (`Strip | List`, auto-switching to
+   `List` above 4 pages) power open/answered rounds, loose pages, and standalone studies with:
+   - Modes: `Single`, `Side by side`, `Swipe` (with `Swap A/B` and keyboard-accessible Reveal slider), `Light × Dark`
+     (split or swipe), and proportional `Matrix` (`1440 / 960 / 375`).
+   - Viewports: `Fit | 1440 | 960 | 375`, plus `More ▾` (`1920`, `16:9` `1200×675`, `Letter` `816×1056`, and up to 4
+     custom `study.json` presets from 240–3840 px), scaled with CSS transforms.
+   - Pure-browser QA overlays: Machado (2009) SVG colour-vision simulation (`Normal`, `Protanopia`, `Deuteranopia`,
+     `Tritanopia`, `Greyscale`), virtual-viewport-scaled alignment grid (`Off`, `12-col`, `8px baseline`, `Safe area`),
+     percentage-based Sync Scroll, `postMessage` Light/Dark theme sync (`{ type: 'nexus-theme' }` with `event.source`
+     verification), scroll-preserving `?v=<mtimeMs>` live reload, optional Track B metadata strips, and **Open raw**
+     (untouched unbridged bytes on the asset origin, or sandboxed `/api/design/<slug>/<path>` on single-port fallback).
+   - **Canon & WCAG 2.1 Token Workbench.** Read-only split pane (`Tokens | DESIGN.md | PRODUCT.md | Brief | Refs`,
+     docked right at `>=1600px` and collapsible below) with frontmatter-parsed tokens, click-to-copy hex or
+     `var(--token)`, palette-aware Light/Dark WCAG 2.1 contrast matrix, ad-hoc pair checker, and type/spacing/radius
+     specimens. Clipboard copy only; never edits files.
+
+   **Visual pin annotations & permit-free feedback queue.** In `Single`, `Side by side`, and `Light × Dark` split
+   (omitted on `#/design/~loose` so every pin has a persistence target), toggle **Pin** mode (`P`) to drop flat
+   graphite markers (`20×20px`, `2px` radius, `--ink`/`--ground` with `1px` `--ground` halo) typed as `+ Keep`,
+   `~ Tweak`, `! Fix`, or `? Question`. Pins scroll-anchor via `?nexus-bridge=1` (falling back to viewport-locked
+   without the bridge) and list in the ruled feedback ledger below the stage with `Jump`, `Resolve`/`Reopen`,
+   `Delete`, `Clear resolved`, two-step `Clear all`, **Copy feedback as prompt**, and clipboard-only **Stage
+   direction** (standalone studies only). Standalone pins save permit-free to gitignored
+   `.scratch/design/<slug>/feedback.json` and surface on every prompt via the `UserPromptSubmit` hook; open
+   `concept-pick` round pins attach to `gate-answers.pins[]` and render read-only after voting.
+
+   **Live craft telemetry & quiet runtime-error badge.** Opt-in `?nexus-bridge=1` GET HTML responses emit computed
+   `fontFamily`, `fontSize`, resolved `bgHex`, and theme handshake (`theme: listener` / `theme: data-attr`) into a
+   quiet mono strip below the stage, plus bounded runtime errors (`js`, `resource`, `rejection`, non-invasive
+   `console.error`, capped at 25 with overflow note). The graphite error badge stays hidden at zero errors and expands
+   to a ruled list with **Copy errors for agent**. Zero Signal Red appears on pins, telemetry, or runtime errors.
+
+   **Studio keyboard shortcuts.** Press `?` (or the `?` toolbar button) for the hairline shortcut legend: `1–9`
+   select item, `S` side by side, `W` swipe, `M` matrix, `L` Light × Dark, `T` cycle theme, `P` toggle Pin mode, `G`
+   cycle alignment grid, `V` cycle colour-vision simulation, `C` toggle Canon, `F` toggle Full view, `Esc` layered
+   exit (legend → draft pin → Pin mode → Full view → compare). Shortcuts ignore editable targets and modifier combos,
+   and leave `[` reserved for the rail toggle.
 3. **View bar:** slice, view mode, search, status toggles, match count, copy this view.
 
 ## View links
@@ -50,14 +86,14 @@ The view lives in the URL hash, so a link opens the cockpit at exactly that plac
 | `q` | search text | `q=replay` |
 | `mode` | view mode, where a section has several | `mode=diagram`, `mode=board` |
 | `slice` | scope or slice, where a section has several | `slice=relay` |
-| `phase` | the phase shown in Logs, Documents, Gate, Plan and Concepts (`all` for every phase, except in Plan) | `phase=dashboard` |
+| `phase` | the phase shown in Logs, Documents, Gate, Plan and Design (`all` for every phase, except in Plan) | `phase=dashboard` |
 | `tab` | the Gate tab to show when no gate is named (`guardrails`, `scope`, `spec`, `plan`, `finish`, `decommission`, `permits`, `other`) | `tab=finish` |
 | `doc` | the open document, as a build-relative path | `doc=documents/specs/relay-rebuild-spec.md` |
 | `task` | the task open in Plan, by its ID | `task=t-9c2e7b10` |
 | `plan` | an earlier plan of the phase, shown read-only in Plan, by its ID | `plan=p-3f9a1c2e` |
-| `round` | the concept round shown in Concepts › Proposed, by its gate name: open, or answered and shown read-only (default: the oldest open round) | `round=legend-1` |
-| `page` | a concept page in no round, shown in Concepts › Proposed, as a build-relative path | `page=concepts/scratch.html` |
-| `topic` | the topic shown in Concepts › Chosen (default: the most recently answered) | `topic=status-look` |
+| `round` | the concept round shown in `#/design/~round`, by its gate name: open, or answered and shown read-only (default: the oldest open round) | `round=legend-1` |
+| `page` | a loose concept page in `#/design/~loose`, as a build-relative path | `page=concepts/scratch.html` |
+| `topic` | the topic shown in `#/design/~chosen` (default: the most recently answered) | `topic=status-look` |
 | `file` | the study page open in Design mode (`#/design/<slug>?file=<path>`) | `file=option-a.html` |
 
 For example: `http://127.0.0.1:4410/#/logs/issues?show=open,addressed&q=replay`.
@@ -70,7 +106,7 @@ For example: `http://127.0.0.1:4410/#/logs/issues?show=open,addressed&q=replay`.
 | Plan | `plan.json` (tasks indexed at the plan gate, and the record kept at `nexus ledger import`); while a run is live, its ledger `.superpowers/sdd/*/progress.md` |
 | Phases | `phases.json`: the build's planned phases in order, each numbered by its place; a build without one shows how to add it |
 | Logs | `logs/decisions.json`, `logs/issues.json`, `logs/changes.json`, `logs/questions.json` |
-| Concepts | concept-pick gates (`gates/*.json`, `gates/*.answers.json`) and the pages in `concepts/**/*.html` (a page no gate names shows under "Not in a round"). Gates sharing a `topic` are rounds of one topic. Every concept page renders inside the cockpit in a sandboxed `<iframe>`, loaded from the asset origin (below) so the fonts, modules and data beside it load. Users can open a page directly via **Open raw** (`rel="noopener noreferrer"`), and a Markdown document's link to a concept page opens it in a new tab on the asset origin, sandboxed by that origin's CSP. |
+| Design | Active-build `concept-pick` gates (`gates/*.json`, `gates/*.answers.json` including optional `pins[]`) and `concepts/**/*.html` (pages in no round show under `Loose pages`), plus standalone `.scratch/design/<slug>/` studies, optional `study.json`, and permit-free `feedback.json`. Gates sharing a `topic` are rounds of one topic. Every concept and study page renders in a sandboxed `<iframe>` from the asset origin (below) so fonts, modules and data beside it load. **Open raw** serves untouched unbridged bytes (`rel="noopener noreferrer"`), and a Markdown document's link to a concept page opens it in a new tab on the asset origin, sandboxed by that origin's CSP. |
 | Documents | `documents/**`, `notes/**`: Markdown, `.csv`, list-of-objects `.json` and images, each shown by type, with a folder's images as one gallery; a table over 5 MB is named, not fetched |
 
 ## Repo mode
@@ -171,8 +207,10 @@ gets 403.
 | Route | Returns |
 |---|---|
 | `GET /api/health` | `{ ok: true, root, pid }`: live server health and canonical checkout root |
-| `GET /api/design` | `{ studies, problems, canon }`: standalone design studies under `.scratch/design/<slug>/` plus read-only `DESIGN.md` / `PRODUCT.md` canon |
-| `GET /api/design/<slug>/<path>` | a standalone design study file, sandboxed on the cockpit origin (same-origin fallback when the asset port is unreachable) |
+| `GET /api/design` | `{ studies, problems, canon }`: standalone design studies under `.scratch/design/<slug>/` (with optional `unresolvedPins`) plus read-only `DESIGN.md` / `PRODUCT.md` canon and configured `designReferences` |
+| `GET /api/design/<slug>/feedback` | `{ version: 1, updated, pins }`: permit-free visual pin feedback from `.scratch/design/<slug>/feedback.json` (empty list when absent; 403 on link escape, 404 unknown slug) |
+| `POST /api/design/<slug>/feedback` | `200 { version: 1, updated, pins }`: validates and saves visual pins permit-free into `.scratch/design/<slug>/feedback.json` (removes the file when `pins` is empty; CSRF token required, zero wall permits) |
+| `GET /api/design/<slug>/<path>` | a standalone design study file, sandboxed on the cockpit origin (same-origin fallback when the asset port is unreachable); opt-in `?nexus-bridge=1` injects the studio telemetry/scroll/error bridge on GET HTML only |
 | `GET /api/builds` | `{ root, builds: string[], assets: string or null }`: `assets` is the asset origin's base URL, ending in `/` |
 | `GET /api/builds/<build>` | the build's snapshot (below) |
 | `GET /api/builds/<build>/files/<path>` | the raw file, sandboxed (see below). Only under `documents/`, `notes/`, `files/` and `concepts/`; anything else gets 403. |

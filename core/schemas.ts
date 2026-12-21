@@ -21,7 +21,8 @@ export type SchemaKind =
   | 'view'
   | 'init-answers'
   | 'obsidian-pins'
-  | 'change-queue';
+  | 'change-queue'
+  | 'design-feedback';
 
 const Ajv = AjvModule.default;
 let compiled: Record<SchemaKind, ValidateFunction> | null = null;
@@ -52,6 +53,7 @@ function validators(): Record<SchemaKind, ValidateFunction> {
     'init-answers': ajv.compile(SCHEMA_FILES['init-answers']),
     'obsidian-pins': ajv.compile(SCHEMA_FILES['obsidian-pins']),
     'change-queue': ajv.compile(SCHEMA_FILES['change-queue']),
+    'design-feedback': ajv.compile(SCHEMA_FILES['design-feedback']),
   };
   return compiled;
 }

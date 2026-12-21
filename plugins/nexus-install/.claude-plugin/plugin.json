@@ -1,6 +1,6 @@
 {
   "name": "nexus-install",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "One-time user installer for nexus: environment pre-flight and repo bootstrap (/nexus-install:init, /nexus-install:convert, /nexus-install:align).",
   "author": {
     "name": "Brent Colman"

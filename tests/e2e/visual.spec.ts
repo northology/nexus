@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { rmSync } from 'node:fs';
+import { rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReviewState } from '../../core/types.ts';
-import { buildDir, guarded, serveRepo, serveSnapshot, urlFor } from './fixtures';
+import { buildDir, guarded, rootOf, serveRepo, serveSnapshot, urlFor } from './fixtures';
 
 const VIEWPORTS = [
   { width: 960, height: 1080 },
@@ -146,8 +146,8 @@ for (const theme of ['light', 'dark'] as const) {
 
 for (const theme of ['light', 'dark'] as const) {
   for (const view of [
-    { name: 'concepts-proposed', hash: '#/concepts/proposed?round=legend-1' },
-    { name: 'concepts-chosen', hash: '#/concepts/chosen?phase=replay&topic=status-look' },
+    { name: 'design-round', hash: '#/design/~round?round=legend-1' },
+    { name: 'design-chosen', hash: '#/design/~chosen?phase=replay&topic=status-look' },
   ] as const) {
     test(`${view.name} in ${theme} at 1280`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 1440 });
@@ -162,6 +162,9 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('.view iframe').first()).toBeVisible();
       // Every concept page in view is its own frame: wait for each to load before the shot.
       for (const frame of page.frames()) await frame.waitForLoadState('load');
+      if (view.name === 'design-round') {
+        await expect(page.locator('.telemetry-strip')).toContainText('theme: data-attr');
+      }
       await page.evaluate(() => document.fonts.ready);
       await expect(page).toHaveScreenshot(`${view.name}-${theme}-1280.png`, { mask: [page.locator('[data-volatile]')] });
     });
@@ -170,7 +173,7 @@ for (const theme of ['light', 'dark'] as const) {
 
 for (const theme of ['light', 'dark'] as const) {
   for (const mode of ['side', 'swipe'] as const) {
-    test(`concepts compare ${mode} in ${theme} at 1280`, async ({ page }) => {
+    test(`design compare ${mode} in ${theme} at 1280`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 1440 });
       await page.addInitScript((t) => {
         try {
@@ -179,22 +182,19 @@ for (const theme of ['light', 'dark'] as const) {
           // storage blocked: the default theme is fine for this run
         }
       }, theme);
-      await page.goto(urlFor('concepts', '#/concepts/proposed?round=legend-1'));
-      const strip = page.getByRole('list', { name: 'Options' });
-      for (const label of ['Lag bars', 'Lag dots']) {
-        await strip.getByRole('button', { name: label, exact: true }).click();
-        await page.getByRole('checkbox', { name: 'Combine' }).check();
-      }
-      await page.locator('.cview-bar').getByRole('button', { name: 'Compare', exact: true }).click();
+      await page.goto(urlFor('concepts', '#/design/~round?round=legend-1'));
+      await page.getByRole('group', { name: 'Stage view mode' }).getByRole('button', { name: mode === 'side' ? 'Side by side' : 'Swipe' }).click();
       if (mode === 'swipe') {
-        await page.getByRole('button', { name: 'Swipe' }).click();
         await expect(page.getByRole('slider', { name: 'Reveal' })).toHaveValue('50');
       }
       await expect(page.locator(mode === 'swipe' ? '.cswipe iframe' : '.cpair iframe')).toHaveCount(2);
       // Every concept page in view is its own frame: wait for each to load before the shot.
       for (const frame of page.frames()) await frame.waitForLoadState('load');
+      if (mode === 'side') {
+        await expect(page.locator('.telemetry-strip')).toContainText('theme: data-attr');
+      }
       await page.evaluate(() => document.fonts.ready);
-      await expect(page).toHaveScreenshot(`concepts-compare-${mode}-${theme}-1280.png`, { mask: [page.locator('[data-volatile]')] });
+      await expect(page).toHaveScreenshot(`design-compare-${mode}-${theme}-1280.png`, { mask: [page.locator('[data-volatile]')] });
     });
   }
 }
@@ -222,6 +222,8 @@ for (const theme of ['light', 'dark'] as const) {
         }, theme);
         await page.goto(urlFor('repo', view.hash));
         await page.locator(view.ready).first().waitFor();
+        // Wait for useCockpit to load the open look round so the Design TopBar pip renders deterministically.
+        await expect(page.getByRole('group', { name: 'Mode' }).getByRole('button', { name: /^Design/ }).locator('.mode-pip')).toHaveCount(1);
         // Every image must be loaded and decoded before the shot (gallery image cards).
         await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0));
         await page.evaluate(() => Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => undefined))));
@@ -381,13 +383,116 @@ for (const theme of ['light', 'dark'] as const) {
         // storage blocked: the default theme is fine for this run
       }
     }, theme);
-    await page.goto(urlFor('design', '#/design'));
+    await page.goto(urlFor('design', '#/design/lag-study'));
     await expect(page.locator('.design-canon')).toBeVisible();
-    await expect(page.locator('.design-stage iframe').first()).toBeVisible();
+    await expect(page.locator('.studio-stage iframe.cframe').first()).toBeVisible();
     for (const frame of page.frames()) await frame.waitForLoadState('load');
-    await expect(page.frameLocator('.design-stage iframe').first().locator('#theme-readout')).toHaveText(theme);
+    await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+    await expect(page.locator('.telemetry-strip')).toContainText(theme === 'dark' ? '#181818' : '#E8EEF2');
+    await expect(page.locator('.telemetry-strip')).toContainText('theme: listener');
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`design-studio-${theme}-1920.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+  });
+
+  test(`design pins and feedback ledger in ${theme} at 1280`, async ({ page }) => {
+    const singleDir = join(rootOf('design'), '.scratch', 'design', 'single-scroll');
+    const feedbackPath = join(singleDir, 'feedback.json');
+    const origTime = new Date('2026-10-10T15:00:00Z');
+    try {
+      writeFileSync(
+        feedbackPath,
+        JSON.stringify({
+          version: 1,
+          updated: '2026-10-10T15:31:00Z',
+          pins: [
+            {
+              id: 'p-a1b2c3d4',
+              page: 'overview.html',
+              viewport: 'fit',
+              theme,
+              xPct: 28.5,
+              yPct: 22,
+              scrollY: 0,
+              docH: 2280,
+              kind: 'fix',
+              note: 'Tighten the opening heading measure for faster scanning.',
+              created: '2026-10-10T15:30:00Z',
+            },
+            {
+              id: 'p-e5f6a7b8',
+              page: 'overview.html',
+              viewport: 'fit',
+              theme,
+              xPct: 64,
+              yPct: 58.5,
+              scrollY: 0,
+              docH: 2280,
+              kind: 'keep',
+              note: 'Hairline divider weight between bands feels balanced.',
+              created: '2026-10-10T15:31:00Z',
+            },
+          ],
+        }),
+      );
+      utimesSync(singleDir, origTime, origTime);
+      await page.setViewportSize({ width: 1280, height: 1440 });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nexus.theme', t);
+        } catch {
+          // storage blocked: the default theme is fine for this run
+        }
+      }, theme);
+      await page.goto(urlFor('design', '#/design/single-scroll'));
+      await expect(page.locator('.pin-overlay .pin-marker')).toHaveCount(2);
+      await expect(page.locator('.feedback-ledger .feedback-row')).toHaveCount(2);
+      await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+      await expect(page.locator('.telemetry-strip')).toContainText(theme === 'dark' ? '#141414' : '#F5F5F3');
+      await expect(page.locator('.telemetry-strip')).toContainText('theme: listener');
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`design-pins-${theme}-1280.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+    } finally {
+      rmSync(feedbackPath, { force: true });
+      utimesSync(singleDir, origTime, origTime);
+    }
+  });
+
+  test(`design matrix in ${theme} at 1920`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem('nexus.theme', t);
+      } catch {
+        // storage blocked: the default theme is fine for this run
+      }
+    }, theme);
+    await page.goto(urlFor('design', '#/design/lag-study'));
+    await page.getByRole('group', { name: 'Stage view mode' }).getByRole('button', { name: 'Matrix' }).click();
+    await expect(page.locator('.matrix-grid iframe')).toHaveCount(3);
+    for (const frame of page.frames()) await frame.waitForLoadState('load');
+    await expect(page.frameLocator('.matrix-grid iframe').first().locator('#theme-readout')).toHaveText(theme);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`design-matrix-${theme}-1920.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+  });
+
+  test(`design list mode in ${theme} at 1280`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1440 });
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem('nexus.theme', t);
+      } catch {
+        // storage blocked: the default theme is fine for this run
+      }
+    }, theme);
+    await page.goto(urlFor('design', '#/design/five-pages'));
+    await expect(page.locator('ul.cstrip-list')).toBeVisible();
+    await expect(page.locator('.studio-stage iframe.cframe').first()).toBeVisible();
+    for (const frame of page.frames()) await frame.waitForLoadState('load');
+    await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+    await expect(page.locator('.telemetry-strip')).toContainText(theme === 'dark' ? '#181818' : '#F0EFE9');
+    await expect(page.locator('.telemetry-strip')).toContainText('theme: listener');
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`design-list-${theme}-1280.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
   });
 
   test(`gate mobile in ${theme} at 375`, async ({ page }) => {

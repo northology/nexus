@@ -16,6 +16,15 @@ export function checkAnswers(request: GateRequest, answers: GateAnswers): string
   if (request.type !== 'concept-pick' && (answers.choices !== undefined || answers.none !== undefined)) {
     out.push('choices and none are only for concept-pick gates');
   }
+  if (answers.pins !== undefined) {
+    if (request.type !== 'concept-pick') {
+      out.push('pins are only for concept-pick gates');
+    } else if (answers.pins.length > 0) {
+      const pages = new Set((request.options ?? []).map((o) => o.page));
+      const unknown = [...new Set(answers.pins.map((p) => p.page).filter((page) => !pages.has(page)))];
+      if (unknown.length) out.push(`pins reference pages that are not in the gate: ${unknown.join(', ')}`);
+    }
+  }
   if (isMarked) {
     const marks = answers.marks;
     if (!marks) return [...out, `a ${request.type} gate needs marks`];

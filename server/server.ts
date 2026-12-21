@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { extname, join, posix, resolve, sep } from 'node:path';
 import { DESIGN_DIR, readDesignPayload } from '../core/design.ts';
+import { readDesignFeedback, writeDesignFeedback } from '../core/design-feedback.ts';
 import { NexusError } from '../core/errors.ts';
 import { fold, linkRefusal } from '../core/fs-guard.ts';
 import { inventoryEnv } from '../core/governance/env.ts';
@@ -19,6 +20,7 @@ import { readSnapshot } from '../core/snapshot.ts';
 import { listViews, readView, readViewFile } from '../core/views/read.ts';
 import { isoNow } from '../core/time.ts';
 import type { RepoSnapshot } from '../core/types.ts';
+import { BRIDGE_MAX_BYTES, BRIDGE_QUERY_PARAM, injectStudioBridge } from './bridge.ts';
 import { pipeFd } from './fd-stream.ts';
 import { subfolderCache, watchBuilds, watchDesign, watchRepo, watchSubfolders } from './events.ts';
 
@@ -33,6 +35,7 @@ const CONCEPT_AREA: ReadonlySet<string> = new Set(['concepts']);
 const TYPES: Record<string, string> = {
   '.md': 'text/markdown; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
@@ -56,6 +59,7 @@ const TYPES: Record<string, string> = {
   '.wasm': 'application/wasm',
 };
 const MAX_BODY = 256 * 1024;
+const FEEDBACK_MAX_BODY = 64 * 1024;
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
@@ -107,14 +111,14 @@ function sendError(res: ServerResponse, e: unknown): void {
   sendJson(res, status, { error: e instanceof Error ? e.message : String(e) });
 }
 
-function readBody(req: IncomingMessage): Promise<unknown> {
+function readBody(req: IncomingMessage, maxBytes = MAX_BODY): Promise<unknown> {
   return new Promise((done, fail) => {
     let size = 0;
     let tooLarge = false;
     const chunks: Buffer[] = [];
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > MAX_BODY) {
+      if (size > maxBytes) {
         // Keep draining without buffering instead of destroying the socket, so the client reads the 413 rather than
         // a reset connection.
         if (!tooLarge) {
@@ -164,6 +168,33 @@ function sendFile(res: ServerResponse, file: string, headers: Record<string, str
   stream.pipe(res);
 }
 
+function isBridgeHtml(file: string): boolean {
+  const ext = extname(file).toLowerCase();
+  return ext === '.html' || ext === '.htm';
+}
+
+function sendMaybeBridged(
+  res: ServerResponse,
+  file: string,
+  size: number,
+  headers: Record<string, string>,
+  bridge: boolean,
+  method: string | undefined,
+): void {
+  if (!bridge || method !== 'GET' || !isBridgeHtml(file) || size > BRIDGE_MAX_BYTES) {
+    sendFile(res, file, headers);
+    return;
+  }
+  const body = Buffer.from(injectStudioBridge(readFileSync(file, 'utf8')), 'utf8');
+  res.writeHead(200, {
+    'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+    'cache-control': 'no-cache',
+    'content-length': body.length,
+    ...headers,
+  });
+  res.end(body);
+}
+
 /**
  * Serves a file under one of `areas` in the build folder. Each decoded segment must be a plain name (an encoded slash
  * or backslash, `.` or `..` is refused), the normalised path must stay in an allowed area, and the real path, after
@@ -179,7 +210,9 @@ function serveBuildFile(
     headers = BUILD_FILE_HEADERS,
     areas = READABLE_AREAS,
     refusal = 'That path is not readable from the cockpit',
-  }: { headers?: Record<string, string>; areas?: ReadonlySet<string>; refusal?: string } = {},
+    bridge = false,
+    method = 'GET',
+  }: { headers?: Record<string, string>; areas?: ReadonlySet<string>; refusal?: string; bridge?: boolean; method?: string | undefined } = {},
 ): void {
   const refuse = (): never => {
     throw new NexusError(refusal, 403);
@@ -197,7 +230,8 @@ function serveBuildFile(
   // doesn't carry its files along.
   const real = realpathSync(file);
   if (!isInside(realpathSync(areaDir), real) || !isInside(realpathSync(buildPath(root, build)), real)) refuse();
-  sendFile(res, real, headers);
+  const shouldBridge = bridge && area === 'concepts' && method === 'GET' && isBridgeHtml(real);
+  sendMaybeBridged(res, real, shouldBridge ? statSync(real).size : 0, headers, shouldBridge, method);
 }
 
 /**
@@ -210,6 +244,7 @@ function serveDesignFile(
   segments: string[],
   res: ServerResponse,
   headers: Record<string, string>,
+  { bridge = false, method = 'GET' }: { bridge?: boolean; method?: string | undefined } = {},
 ): void {
   const refuse = (): never => {
     throw new NexusError('That path is not a design study file', 403);
@@ -226,7 +261,8 @@ function serveDesignFile(
   if (!existsSync(file) || !statSync(file).isFile()) throw new NexusError('File not found', 404);
   const real = realpathSync(file);
   if (!isInside(realpathSync(slugDir), real) || !isInside(realpathSync(designRoot), real) || !isInside(realpathSync(root), real)) refuse();
-  sendFile(res, real, headers);
+  const shouldBridge = bridge && method === 'GET' && isBridgeHtml(real);
+  sendMaybeBridged(res, real, shouldBridge ? statSync(real).size : 0, headers, shouldBridge, method);
 }
 
 /**
@@ -246,6 +282,7 @@ export function createAssetServer(root: string) {
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new NexusError('Concept files are read-only', 405);
       const url = new URL(req.url ?? '/', 'http://localhost');
       const parts = pathParts(url.pathname);
+      const bridge = url.searchParams.get(BRIDGE_QUERY_PARAM) === '1';
       if (parts.length === 1 && parts[0] === '_ping') {
         res.writeHead(204, { 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
         res.end();
@@ -259,7 +296,7 @@ export function createAssetServer(root: string) {
       if (parts[0] === '_design') {
         const [, slug, ...rest] = parts;
         if (!slug || rest.length === 0) throw new NexusError('Not found', 404);
-        serveDesignFile(root, slug, rest, res, ASSET_HEADERS);
+        serveDesignFile(root, slug, rest, res, ASSET_HEADERS, { bridge, method: req.method });
         return;
       }
       const [build, area, ...rest] = parts;
@@ -267,7 +304,7 @@ export function createAssetServer(root: string) {
       if (area !== 'concepts') throw new NexusError('Only concept pages are served here', 403);
       if (rest.length === 0) throw new NexusError('Not found', 404);
       assertReadableName(build, 'build name');
-      serveBuildFile(root, build, ['concepts', ...rest], res, { headers: ASSET_HEADERS, areas: CONCEPT_AREA, refusal: 'That path is not a concept page' });
+      serveBuildFile(root, build, ['concepts', ...rest], res, { headers: ASSET_HEADERS, areas: CONCEPT_AREA, refusal: 'That path is not a concept page', bridge, method: req.method });
     } catch (e) {
       sendError(res, e);
     }
@@ -331,6 +368,7 @@ export function createNexusServer(opts: ServerOptions) {
     if (!isLocalHost(req.headers.host)) throw new NexusError('This server only answers requests addressed to 127.0.0.1 or localhost', 403);
     const url = new URL(req.url ?? '/', 'http://localhost');
     const parts = pathParts(url.pathname);
+    const bridge = url.searchParams.get(BRIDGE_QUERY_PARAM) === '1';
     if (parts[0] !== 'api') return serveStatic(opts.cockpitDir, url.pathname, res, token);
 
     if (req.method === 'GET' && parts.length === 2 && parts[1] === 'events') {
@@ -344,10 +382,33 @@ export function createNexusServer(opts: ServerOptions) {
       return sendJson(res, 200, { ok: true, root: resolve(opts.root), pid: process.pid });
     }
     if (parts[1] === 'design') {
+      if (parts.length === 4 && parts[3] === 'feedback') {
+        const slug = parts[2] ?? '';
+        if (req.method === 'GET' || req.method === 'HEAD') {
+          const data = readDesignFeedback(opts.root, slug);
+          if (req.method === 'HEAD') {
+            const body = Buffer.from(JSON.stringify(data), 'utf8');
+            res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache', 'content-length': body.length });
+            res.end();
+            return;
+          }
+          return sendJson(res, 200, data);
+        }
+        if (req.method === 'POST') {
+          assertFromCockpit(req, token);
+          const body = await readBody(req, FEEDBACK_MAX_BODY);
+          if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            throw new NexusError('Feedback body must be a JSON object');
+          }
+          const saved = writeDesignFeedback(opts.root, slug, (body as Record<string, unknown>)['pins'], now());
+          return sendJson(res, 200, saved);
+        }
+        throw new NexusError('Design feedback supports GET and POST only', 405);
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new NexusError('Design studies are read-only', 405);
       if (parts.length === 2) return sendJson(res, 200, readDesignPayload(opts.root));
       if (parts.length >= 4) {
-        serveDesignFile(opts.root, parts[2] ?? '', parts.slice(3), res, BUILD_FILE_HEADERS);
+        serveDesignFile(opts.root, parts[2] ?? '', parts.slice(3), res, BUILD_FILE_HEADERS, { bridge, method: req.method });
         return;
       }
       throw new NexusError('Not found', 404);
@@ -442,7 +503,7 @@ export function createNexusServer(opts: ServerOptions) {
       const build = parts[2];
       assertReadableName(build, 'build name');
       if (req.method === 'GET' && parts.length === 3) return sendJson(res, 200, readSnapshot(opts.root, build));
-      if (req.method === 'GET' && parts[3] === 'files' && parts.length > 4) return serveBuildFile(opts.root, build, parts.slice(4), res);
+      if (req.method === 'GET' && parts[3] === 'files' && parts.length > 4) return serveBuildFile(opts.root, build, parts.slice(4), res, { bridge: bridge && parts[4] === 'concepts', method: req.method });
       if (req.method === 'POST' && parts[3] === 'gates' && parts[4] && parts[5] === 'answers' && parts.length === 6) {
         assertFromCockpit(req, token);
         const body = await readBody(req);

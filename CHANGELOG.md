@@ -2,6 +2,43 @@
 
 nexus follows semantic versioning.
 
+## 2.1.0 (2026-12-21)
+
+Unified Design Studio, pure-browser Craft QA modes, upgraded Canon & WCAG 2.1 Token Workbench, Visual Pin Annotations,
+permit-free Design Feedback Queue, and opt-in bridge Craft Telemetry & Runtime Error signals (no breaking changes).
+
+- **Unified Design Studio IA (`Build › Concepts` retired):** Retired `Build › Concepts` (`ConceptsView.tsx` &
+  `ConceptRound.tsx` deleted; legacy `#/concepts*` routes redirect to `#/design*`), wired active-build context into
+  top-level **Design** with a two-group rail (`This build`: open rounds, `Chosen` lineage/refinements, conditional
+  `Loose pages`; `Standalone`: `.scratch/design/<slug>/` studies with graphite `<pages> · <N>p` pin counts), added a
+  single-home TopBar `Design` Signal-Red pip for open `concept-pick` rounds, and replaced inline round voting in
+  `Build › Gate` with a lightweight `<ConceptGateCard />` handoff card (`Open in Design Studio ↗`).
+- **Shared `<StudioStage />`, `<StudyFilmstrip />` & Craft QA modes:** Unified standalone studies, `~round`, and
+  `~loose` behind one stage with `Strip | List` filmstrip (auto-`List` at `>4` pages, optional `study.json`
+  `pages[f].thumb` poster thumbnails), built-in `More ▾` viewport presets (`1920`, `16:9` `1200×675`, `Letter`
+  `816×1056`) plus custom `study.json` `presets[]`, `Light × Dark` split/swipe (even on single-page studies),
+  proportionally weighted `Responsive Matrix` (`1440 + 960 + 375`), Machado 2009 SVG `CVD + Greyscale` simulator,
+  virtual-viewport-scaled `Alignment Grid`, percentage-based Sync Scroll, and `?v=<mtimeMs>` scroll-preserving reload.
+- **Upgraded Read-Only `Canon` & WCAG 2.1 Token Workbench:** Full `DESIGN.md` frontmatter token parsing (`colors`,
+  `typography`, `spacing`, `rounded` + CSS `--var` fallback), `Tokens | DESIGN.md | PRODUCT.md | Brief | Refs`
+  switcher wiring `resolveDesignReferences()` and study-local `.md` briefs, Light/Dark WCAG 2.1 contrast matrix
+  (alpha-composited with palette-aware swatch grouping), click-two-swatches ad-hoc pair checker, live type/spacing
+  specimens, and click-to-copy `#hex` / `var(--token)`.
+- **Visual Pin Annotations & Permit-Free Design Feedback Queue:** Added `ViewportFrame`-hosted scroll-anchored
+  `<PinOverlay />` (`P` mode, Swiss flat `20×20px` graphite markers, `+`/`~`/`!`/`?` kinds, viewport-locked fallback),
+  ruled `<FeedbackLedger />` (`Jump`, `Resolve`/`Reopen`, `Delete`, inline two-step `Clear all`, `Copy feedback as
+  prompt`, clipboard-only `Stage direction`), `schemas/design-feedback.schema.json`, CSRF-checked
+  `GET`/`HEAD`/`POST /api/design/:slug/feedback` writing strictly to `.scratch/design/<slug>/feedback.json` (zero wall
+  permits; deleted when empty), optional `pins[]` on `schemas/gate-answers.schema.json` with read-only replay on
+  answered rounds and `nexus gate apply` pin output, and fail-silent `UserPromptSubmit` surfacing in `hooks/hook.ts`
+  (both idle and active build).
+- **Opt-In Bridge Telemetry, Quiet Runtime Error Badge & Studio Shortcuts:** Added `server/bridge.ts` strictly on
+  opt-in `?nexus-bridge=1` GET HTML requests (`<= 5 MiB`; `Open raw` and unparameterised URLs stream untouched bytes),
+  providing scroll anchoring/sync, Shadow-DOM-safe `Escape` forwarding, eager `<CraftTelemetryStrip />` (`fontFamily`,
+  `fontSize`, `bgHex`, `theme: listener` / `data-attr`), and non-invasive bounded runtime error capture (25-error cap +
+  overflow sentinel, graphite-only badge + `Copy errors for agent`), plus studio keyboard shortcuts
+  (`1–9, S, W, M, L, T, P, G, V, C, F, Esc, ?`) with a hairline `?` `<ShortcutLegend />`.
+
 ## 2.0.0 (2026-12-20)
 
 Major architecture, onboarding, three-space cockpit, governance lifecycle, and Design Studio release (vault contract 4).

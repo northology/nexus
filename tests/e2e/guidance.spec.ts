@@ -104,7 +104,7 @@ test('the guide stays put when the build becomes ready under it', async ({ page 
     el.setAttribute('data-kept', 'yes');
   });
   await page.unroute('**/api/**');
-  await expect(rail(page).getByRole('link')).toHaveCount(7, { timeout: 15_000 });
+  await expect(rail(page).getByRole('link')).toHaveCount(6, { timeout: 15_000 });
   await expect(page.locator('.guide[data-kept="yes"]')).toHaveCount(1);
 });
 
@@ -133,7 +133,7 @@ test('a heading link keeps the chosen build in a checkout with several', async (
   await page.getByRole('link', { name: 'gate apply', exact: true }).click();
   await expect(page).toHaveURL(/build=relay-rebuild/);
   await expect(page.getByRole('heading', { level: 3, name: 'gate apply' })).toBeInViewport();
-  await expect(rail(page).getByRole('link')).toHaveCount(7);
+  await expect(rail(page).getByRole('link')).toHaveCount(6);
 });
 
 test('an unknown heading or sub-page shows the overview or page from the top', async ({ page }) => {

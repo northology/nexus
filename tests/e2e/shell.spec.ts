@@ -3,21 +3,22 @@ import { urlFor } from './fixtures';
 
 const sections = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Sections' });
 
-test('shows the build, its stage and the five sections', async ({ page }) => {
+test('shows the build, its stage, the Build sections, and a single Design mode pip for an open concept round', async ({ page }) => {
   await page.goto(urlFor('visual'));
   await expect(page.getByRole('banner')).toContainText('relay-rebuild');
   await expect(page.getByRole('banner')).toContainText('build/relay-rebuild');
   await expect(page.locator('.stage[aria-current="step"]')).toContainText('Plan');
-  for (const name of ['Gate', 'Plan', 'Logs', 'Concepts', 'Documents']) {
+  for (const name of ['Gate', 'Plan', 'Logs', 'Documents']) {
     await expect(sections(page).getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
   }
+  await expect(sections(page).getByRole('link', { name: /^Concepts/ })).toHaveCount(0);
   const gate = sections(page).getByRole('link', { name: /^Gate/ }).locator('.cnt');
   await expect(gate).toHaveText('3');
   await expect(gate).toHaveClass(/needs/);
-  // The example's look round is open: Concepts counts its one topic, in red.
-  const concepts = sections(page).getByRole('link', { name: /^Concepts/ }).locator('.cnt');
-  await expect(concepts).toHaveText('1');
-  await expect(concepts).toHaveClass(/needs/);
+  // The example's look round is open: Design lights its TopBar pip while Build has none.
+  const modes = page.getByRole('group', { name: 'Mode' });
+  await expect(modes.getByRole('button', { name: /^Design/ }).locator('.mode-pip')).toHaveCount(1);
+  await expect(modes.getByRole('button', { name: /^Build/ }).locator('.mode-pip')).toHaveCount(0);
 });
 
 test('moves between sections through the URL and keeps the place on reload', async ({ page }) => {

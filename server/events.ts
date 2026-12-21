@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_FILE } from '../core/config.ts';
-import { DESIGN_DIR } from '../core/design.ts';
+import { CONFIG_FILE, readConfig } from '../core/config.ts';
+import { DESIGN_DIR, resolveDesignReferences } from '../core/design.ts';
 import { fold, fsCode, isInside, linkRefusal } from '../core/fs-guard.ts';
 import { inventorySignature } from '../core/governance/inventory.ts';
 import { walkSubfolders } from '../core/governance/subfolders.ts';
@@ -391,7 +391,7 @@ export function watchRepo(
   };
 }
 
-/** Signature of repo-root canon files (PRODUCT.md, DESIGN.md) plus `.scratch/design/`. Never creates `.scratch/design/`. */
+/** Signature of repo-root canon files (PRODUCT.md, DESIGN.md), `.nexus/config.json` + configured `designReferences`, and `.scratch/design/`. Never creates `.scratch/design/`. */
 export function designSignature(root: string): string {
   const parts: string[] = [];
   let realRoot: string;
@@ -416,6 +416,75 @@ export function designSignature(root: string): string {
       parts.push(`${name}:${s.mtimeMs}:${s.size}`);
     } catch {
       parts.push(`${name}:-`);
+    }
+  }
+  const configFile = join(root, CONFIG_FILE);
+  if (linkRefusal(root, configFile) !== null) {
+    parts.push(`${CONFIG_FILE}:refused`);
+  } else if (existsSync(configFile)) {
+    try {
+      const realConfig = realpathSync.native(configFile);
+      if (!isInside(realRoot, realConfig)) {
+        parts.push(`${CONFIG_FILE}:outside`);
+      } else {
+        const cfgStat = statSync(realConfig);
+        if (cfgStat.isFile()) {
+          parts.push(`${CONFIG_FILE}:${cfgStat.mtimeMs}:${cfgStat.size}`);
+          const { config } = readConfig(root);
+          const { references } = resolveDesignReferences(root, config);
+          const seenRefDirs = new Set<string>();
+          const seenRefFiles = new Set<string>();
+          const walkRef = (d: string, rel: string): void => {
+            const real = fold(realpathSync.native(d));
+            if (seenRefDirs.has(real)) return;
+            seenRefDirs.add(real);
+            for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+              if (e.name.startsWith('.')) continue;
+              const p = join(d, e.name);
+              if (linkRefusal(root, p) !== null) continue;
+              const nextRel = rel ? `${rel}/${e.name}` : e.name;
+              let realEntry: string;
+              let entryStat;
+              try {
+                realEntry = realpathSync.native(p);
+                entryStat = statSync(realEntry);
+              } catch {
+                continue;
+              }
+              if (!isInside(realRoot, realEntry)) continue;
+              if (entryStat.isDirectory()) walkRef(p, nextRel);
+              else if (entryStat.isFile() && e.name.toLowerCase().endsWith('.md')) {
+                const key = fold(realEntry);
+                if (seenRefFiles.has(key)) continue;
+                seenRefFiles.add(key);
+                parts.push(`ref:${nextRel}:${entryStat.mtimeMs}:${entryStat.size}`);
+              }
+            }
+          };
+          for (const rel of references) {
+            const abs = join(root, rel);
+            if (linkRefusal(root, abs) !== null) continue;
+            let realTarget: string;
+            let targetStat;
+            try {
+              realTarget = realpathSync.native(abs);
+              targetStat = statSync(realTarget);
+            } catch {
+              continue;
+            }
+            if (!isInside(realRoot, realTarget)) continue;
+            if (targetStat.isDirectory()) walkRef(abs, rel);
+            else if (targetStat.isFile() && rel.toLowerCase().endsWith('.md')) {
+              const key = fold(realTarget);
+              if (seenRefFiles.has(key)) continue;
+              seenRefFiles.add(key);
+              parts.push(`ref:${rel}:${targetStat.mtimeMs}:${targetStat.size}`);
+            }
+          }
+        }
+      }
+    } catch {
+      parts.push(`${CONFIG_FILE}:-`);
     }
   }
   const dir = join(root, ...DESIGN_DIR);

@@ -61,29 +61,45 @@ test.describe('a concept round', () => {
     rmSync(join(buildDir('live'), 'gates', 'look.answers.json'), { force: true });
   });
 
-  const round = (page: Page) => page.locator('.cround');
-  const frame = (page: Page) => page.locator('iframe.cframe');
-  const counter = (page: Page) => page.locator('.cround .ccount');
-  const thumb = (page: Page, label: string) => page.getByRole('list', { name: 'Options' }).getByRole('button', { name: label, exact: true });
+  const stage = (page: Page) => page.locator('.studio-stage');
+  const frame = (page: Page) => page.locator('.studio-stage iframe.cframe');
+  const counter = (page: Page) => page.locator('.cstrip-meta .ccount');
+  const thumb = (page: Page, label: string) => page.getByRole('list', { name: 'Round options' }).getByRole('button', { name: label, exact: true });
+  const stageModes = (page: Page) => page.getByRole('group', { name: 'Stage view mode' });
 
-  test('shows a strip, a counter and the selected page in a sandboxed frame', async ({ page }) => {
+  test('Build › Gate renders a quiet ConceptGateCard with no inline voting controls', async ({ page }) => {
     await page.goto(urlFor('live', '#/gate/look'));
-    await expect(page.getByRole('list', { name: 'Options' }).getByRole('button')).toHaveCount(2);
+    const card = page.locator('.cgate-card');
+    await expect(card).toBeVisible();
+    await expect(card.locator('.cgate-count')).toHaveText('2 options');
+    await expect(card.locator('.cgate-status')).toHaveText('Review and vote in Design Studio');
+    await expect(card.locator('.cgate-opt')).toHaveCount(2);
+    await expect(card.locator('iframe')).toHaveCount(2);
+    await expect(card.locator('iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
+    await expect(card.getByRole('link', { name: 'Open in Design Studio →' })).toHaveAttribute('href', /#\/design\/~round\?.*round=look/);
+    await expect(card.getByRole('button', { name: /Pick|Combine|None of these|Side by side|Swipe/ })).toHaveCount(0);
+    await expect(card.locator('input[type="checkbox"]')).toHaveCount(0);
+  });
+
+  test('shows a strip, a counter and the selected page in a bridged sandboxed frame with unbridged Open raw', async ({ page }) => {
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await expect(page.getByRole('list', { name: 'Round options' }).getByRole('button')).toHaveCount(2);
     await expect(thumb(page, 'Quiet board')).toHaveAttribute('aria-pressed', 'true');
     await expect(thumb(page, 'Dense table')).toHaveAttribute('aria-pressed', 'false');
     await expect(counter(page)).toHaveText('1 of 2');
     await expect(frame(page)).toHaveAttribute('title', 'Quiet board');
     await expect(frame(page)).toHaveAttribute('sandbox', 'allow-scripts allow-same-origin');
-    await expect(frame(page)).toHaveAttribute('src', /concepts\/quiet-board\.html$/);
-    await expect(page.locator('.cround iframe')).toHaveCount(3);
-    await expect(page.locator('.cround iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
-    const raw = page.locator('.gate a[target="_blank"]');
+    await expect(frame(page)).toHaveAttribute('src', /concepts\/quiet-board\.html\?nexus-bridge=1/);
+    await expect(stage(page).locator('iframe')).toHaveCount(3);
+    await expect(stage(page).locator('iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
+    const raw = page.locator('.studio-stage a[target="_blank"]', { hasText: 'Open raw' });
     await expect(raw).toHaveCount(1);
     await expect(raw).toHaveAttribute('rel', 'noopener noreferrer');
+    expect((await raw.getAttribute('href')) ?? '').not.toContain('nexus-bridge');
   });
 
   test('steps through the strip with the arrow keys, stopping at the ends', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
     await thumb(page, 'Quiet board').focus();
     await page.keyboard.press('ArrowRight');
     await expect(frame(page)).toHaveAttribute('title', 'Dense table');
@@ -97,26 +113,25 @@ test.describe('a concept round', () => {
   });
 
   test('expands the frame to full view and returns on Escape or Back', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    await expect(round(page)).toHaveAttribute('data-full', 'false');
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await expect(stage(page)).not.toHaveAttribute('data-full', 'true');
     await page.getByRole('button', { name: 'Full view' }).click();
-    await expect(round(page)).toHaveAttribute('data-full', 'true');
+    await expect(stage(page)).toHaveAttribute('data-full', 'true');
     await expect(page.getByRole('button', { name: 'Back' })).toBeFocused();
-    await expect(page.locator('.cview-bar')).toContainText('Back to return');
+    await expect(page.locator('.studio-toolbar')).toContainText('Back or Esc to return');
     await page.keyboard.press('Escape');
-    await expect(round(page)).toHaveAttribute('data-full', 'false');
+    await expect(stage(page)).not.toHaveAttribute('data-full', 'true');
     await page.getByRole('button', { name: 'Full view' }).click();
     await page.getByRole('button', { name: 'Back' }).click();
-    await expect(round(page)).toHaveAttribute('data-full', 'false');
+    await expect(stage(page)).not.toHaveAttribute('data-full', 'true');
   });
 
   test('keeps the frame at full width where the window has no room to fit it', async ({ page }) => {
-    // In the gates fixture the look gate's head sits above the round: at 1920x1080 a frame capped to fit would fall
-    // under 360 tall, so none is capped.
-    await page.goto(urlFor('gates', '#/gate/look'));
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.goto(urlFor('gates', '#/design/~round?round=look'));
     await expect(frame(page)).toHaveAttribute('title', 'Quiet board');
     const gap = () =>
-      page.locator('.cround .cview').evaluate((view) => {
+      page.locator('.studio-stage .studio-canvas').evaluate((view) => {
         const cs = getComputedStyle(view);
         const content = view.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         return Math.abs((view.querySelector('.cframe')?.getBoundingClientRect().width ?? 0) - content);
@@ -128,32 +143,33 @@ test.describe('a concept round', () => {
     await serveSnapshot(page, (s) => {
       s.files.concepts = s.files.concepts.filter((f) => f.path !== 'concepts/dense-table.html');
     });
-    await page.goto(urlFor('live', '#/gate/look'));
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
     await thumb(page, 'Dense table').click();
     await expect(page.locator('.cframe-missing')).toHaveText('Page missing: concepts/dense-table.html');
     await expect(frame(page)).toHaveCount(0);
   });
 
-  test('scrolls a strip of nine and counts them', async ({ page }) => {
+  test('opens nine options in List mode with zero thumbnail iframes and toggles to Strip', async ({ page }) => {
     await serveSnapshot(page, (s) => {
       const look = s.gates.find((g) => g.name === 'look');
       if (look) look.request.options = Array.from({ length: 9 }, (_, i) => ({ name: `opt-${i + 1}`, label: `Option ${i + 1}`, page: `concepts/opt-${i + 1}.html` }));
     });
-    await page.goto(urlFor('live', '#/gate/look'));
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
     await expect(counter(page)).toHaveText('1 of 9');
-    const strip = page.locator('.cstrip');
-    expect(await strip.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
-    await thumb(page, 'Option 1').focus();
+    await expect(page.locator('ul.cstrip-list')).toBeVisible();
+    await expect(page.locator('ul.cstrip-list iframe')).toHaveCount(0);
+    const listOpt = (n: number) => page.getByRole('list', { name: 'Round options' }).getByRole('button', { name: new RegExp(`^Option ${n}\\b`) });
+    await listOpt(1).focus();
     await page.keyboard.press('ArrowLeft');
     await expect(counter(page)).toHaveText('1 of 9');
-    await thumb(page, 'Option 9').click();
+    await listOpt(9).click();
     await expect(counter(page)).toHaveText('9 of 9');
     await page.keyboard.press('ArrowRight');
     await expect(counter(page)).toHaveText('9 of 9');
   });
 
   test('keeps None of these until the note has text', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
     const none = page.getByRole('button', { name: 'None of these' });
     const note = page.getByLabel('Note to the agent (needed for none of these)');
     const hint = page.getByText('Write a note to send none of these');
@@ -165,13 +181,13 @@ test.describe('a concept round', () => {
     await note.fill('too cold');
     await expect(hint).toHaveCount(0);
     await none.click();
-    await expect(page.getByRole('status')).toContainText('You chose none of these');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('None of these');
     expect(answers('look')).toMatchObject({ none: true, note: 'too cold' });
   });
 
-  test('combines the checked options, in option order', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    const combine = page.getByRole('checkbox', { name: 'Combine' });
+  test('combines the checked options in option order without hijacking stage mode', async ({ page }) => {
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    const combine = page.locator('.cpanel').getByRole('checkbox', { name: 'Combine' });
     await expect(page.getByRole('button', { name: 'Combine 0' })).toBeDisabled();
     await thumb(page, 'Dense table').click();
     await combine.check();
@@ -179,19 +195,18 @@ test.describe('a concept round', () => {
     await thumb(page, 'Quiet board').click();
     await expect(combine).not.toBeChecked();
     await combine.check();
+    // Ticking checkboxes never auto-switches away from Single mode.
+    await expect(stage(page)).toHaveAttribute('data-mode', 'single');
     await page.getByRole('button', { name: 'Combine 2' }).click();
-    await expect(page.getByRole('status')).toContainText('You combined Quiet board + Dense table');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Combined 2 of 2');
     expect(answers('look')).toMatchObject({ choices: ['quiet-board', 'dense-table'] });
-    // Answered: the round says how it ended and outlines the kept options.
-    await expect(page.locator('.cround .coutcome')).toHaveText('Combined 2 of 2');
     await expect(thumb(page, 'Quiet board')).toHaveAttribute('data-kept', 'true');
-    await expect(page.getByRole('checkbox', { name: 'Combine' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Pick this' })).toHaveCount(0);
   });
 
-  test('picks the selected option', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
+  test('picks the selected option and locks controls while reload is pending', async ({ page }) => {
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
     await thumb(page, 'Dense table').click();
-    // Hold back the snapshot reload so the gate still looks open for a moment after the answer is sent.
     let delay = false;
     await page.route(/\/api\/builds\/relay-rebuild$/, async (route) => {
       if (delay) await new Promise((r) => setTimeout(r, 1500));
@@ -199,194 +214,98 @@ test.describe('a concept round', () => {
     });
     delay = true;
     await page.getByRole('button', { name: 'Pick this' }).click();
-    // The reload is still pending: the round must already be locked, with no false "already answered".
-    await expect(page.getByRole('status')).toContainText('Sent', { timeout: 1000 });
-    await expect(page.locator('.gate')).toHaveAttribute('data-state', 'open');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Dense table', { timeout: 1000 });
     await expect(page.getByRole('button', { name: 'Pick this' })).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(answers('look')).toMatchObject({ choice: 'dense-table' });
-    await expect(page.locator('.cround .coutcome')).toHaveText('Picked Dense table');
     await expect(thumb(page, 'Dense table')).toHaveAttribute('data-kept', 'true');
     await expect(thumb(page, 'Quiet board')).toHaveAttribute('data-kept', 'false');
   });
 
-  /** Ticks each option's Combine box, selecting it first. */
-  const tick = async (page: Page, labels: string[]) => {
-    for (const label of labels) {
-      await thumb(page, label).click();
-      await page.getByRole('checkbox', { name: 'Combine' }).check();
-    }
-  };
-  const compareButton = (page: Page) => page.locator('.cview-bar').getByRole('button', { name: 'Compare', exact: true });
-
-  test('compares two ticked options side by side, each with its own Pick', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    await expect(compareButton(page)).toHaveCount(0);
-    await tick(page, ['Quiet board']);
-    await expect(compareButton(page)).toHaveCount(0);
-    await tick(page, ['Dense table']);
-    await compareButton(page).click();
+  test('compares two options side by side with Page A/B and folds RoundVotePanel below', async ({ page }) => {
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     await expect(page.locator('.cpair iframe')).toHaveCount(2);
-    // The pressed Compare button is gone: focus lands on the pressed mode.
-    await expect(page.getByRole('button', { name: 'Side by side' })).toBeFocused();
     const figures = page.locator('.cpair figure');
-    await expect(figures).toHaveCount(2);
     await expect(figures.nth(0).locator('figcaption')).toContainText('Quiet board');
     await expect(figures.nth(1).locator('figcaption')).toContainText('Dense table');
-    await expect(figures.nth(0).locator('iframe')).toHaveAttribute('title', 'Quiet board');
-    await expect(figures.nth(1).locator('iframe')).toHaveAttribute('title', 'Dense table');
-    for (const f of await figures.all()) await expect(f.getByRole('button', { name: 'Pick', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Side by side' })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: 'Swipe' })).toHaveAttribute('aria-pressed', 'false');
-    // The answer panel keeps Combine 2, None of these and the note, without the one-option heading or Pick this.
-    await expect(page.getByRole('button', { name: 'Combine 2' })).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'None of these' })).toBeVisible();
-    await expect(page.getByLabel('Note to the agent (needed for none of these)')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Pick this' })).toHaveCount(0);
-    await expect(page.locator('.cpanel h3')).toHaveCount(0);
-    // Below the frames, not beside them.
+    await expect(page.getByLabel('Compare page A')).toHaveValue('quiet-board');
+    await expect(page.getByLabel('Compare page B')).toHaveValue('dense-table');
+    await expect(page.locator('.cpanel')).toHaveAttribute('data-layout', 'below');
     const pair = await page.locator('.cpair').boundingBox();
     const panel = await page.locator('.cpanel').boundingBox();
-    expect(pair && panel && panel.y >= pair.y + pair.height).toBe(true);
-    // Each figure carries its own tick box, named for its option; there is none outside the two figures.
-    await expect(figures.nth(0).getByRole('checkbox', { name: 'Combine Quiet board' })).toBeChecked();
-    await expect(figures.nth(1).getByRole('checkbox', { name: 'Combine Dense table' })).toBeChecked();
-    await expect(figures.nth(0).locator('label')).toHaveText('Combine Quiet board');
-    await expect(figures.nth(0).locator('label .visually-hidden')).toHaveText('Quiet board');
-    await expect(page.locator('.cround input[type="checkbox"]')).toHaveCount(2);
-    await expect(page.locator('.cround figure input[type="checkbox"]')).toHaveCount(2);
-    // The left-hand box unticks Quiet board, and only it.
-    // A click, not uncheck(): the box leaves with its figure, so there is no box left to read back.
-    await figures.nth(0).getByRole('checkbox', { name: 'Combine Quiet board' }).click();
-    await expect(page.locator('.cpair')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Combine 1' })).toBeDisabled();
-    await thumb(page, 'Quiet board').click();
-    await expect(page.getByRole('checkbox', { name: 'Combine' })).not.toBeChecked();
-    await thumb(page, 'Dense table').click();
-    await expect(page.getByRole('checkbox', { name: 'Combine' })).toBeChecked();
+    expect(pair && panel && panel.y >= pair.y + pair.height - 1).toBe(true);
+    await expect(page.getByRole('button', { name: 'Pick this' })).toBeVisible();
   });
 
-  test('picks from the right-hand figure', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    await tick(page, ['Quiet board', 'Dense table']);
-    await compareButton(page).click();
-    await page.locator('.cpair figure').nth(1).getByRole('button', { name: 'Pick', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('You picked Dense table');
-    expect(answers('look')).toMatchObject({ choice: 'dense-table' });
-  });
-
-  test('swipes one page over the other with a Reveal slider', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    await tick(page, ['Quiet board', 'Dense table']);
-    await compareButton(page).click();
-    await page.getByRole('button', { name: 'Swipe' }).click();
-    await expect(page.getByRole('button', { name: 'Swipe' })).toHaveAttribute('aria-pressed', 'true');
+  test('swipes one page over the other with a Reveal slider and Swap A/B', async ({ page }) => {
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await stageModes(page).getByRole('button', { name: 'Swipe' }).click();
+    await expect(stageModes(page).getByRole('button', { name: 'Swipe' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.cpair')).toHaveCount(0);
     const swipe = page.locator('.cswipe');
-    await expect(swipe).toHaveCount(1);
     await expect(swipe.locator('iframe')).toHaveCount(2);
-    // The first option on top, the second under it, the same size.
     await expect(swipe.locator('.cswipe-top iframe')).toHaveAttribute('title', 'Quiet board');
     await expect(swipe.locator(':scope > iframe')).toHaveAttribute('title', 'Dense table');
-    const sizes = await swipe.locator('iframe').evaluateAll((fs) => fs.map((f) => `${f.getBoundingClientRect().width}x${f.getBoundingClientRect().height}`));
-    expect(sizes[0]).toBe(sizes[1]);
-    await expect(swipe).toContainText('Quiet board');
-    await expect(swipe).toContainText('Dense table');
-    // No tick box while swiping: the boxes belong to the side-by-side figures.
-    await expect(page.locator('.cround input[type="checkbox"]')).toHaveCount(0);
     const clip = () => page.locator('.cswipe-top').evaluate((e) => getComputedStyle(e).clipPath);
     const before = await clip();
     const reveal = page.getByRole('slider', { name: 'Reveal' });
     await expect(reveal).toHaveValue('50');
-    await expect(reveal).toHaveAttribute('aria-valuetext', '50% Quiet board');
     await reveal.focus();
     for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
     await expect(reveal).toHaveValue('55');
-    await expect(reveal).toHaveAttribute('aria-valuetext', '55% Quiet board');
     expect(await clip()).not.toBe(before);
+    await page.getByRole('button', { name: 'Swap A/B' }).click();
+    await expect(swipe.locator('.cswipe-top iframe')).toHaveAttribute('title', 'Dense table');
   });
 
-  test('returns to one at a time: the button, Escape, or unticking', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    await tick(page, ['Quiet board', 'Dense table']);
-    const single = page.locator('.cview > iframe.cframe');
-    await compareButton(page).click();
-    await expect(single).toHaveCount(0);
-    await page.getByRole('button', { name: 'One at a time' }).click();
-    await expect(page.locator('.cpair')).toHaveCount(0);
-    await expect(single).toHaveCount(1);
-    await expect(page.getByRole('button', { name: 'Pick this' })).toBeVisible();
-    // One at a time is gone too: focus goes back to Compare.
-    await expect(compareButton(page)).toBeFocused();
-
-    await compareButton(page).click();
+  test('Escape leaves full view first, then returns compare mode to Single', async ({ page }) => {
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     await expect(page.locator('.cpair')).toHaveCount(1);
-    await page.locator('.cview-bar').getByRole('button', { name: 'Swipe' }).focus();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.cpair, .cswipe')).toHaveCount(0);
-    await expect(single).toHaveCount(1);
-
-    // Escape leaves full view first, then compare.
-    await compareButton(page).click();
     await page.getByRole('button', { name: 'Full view' }).click();
-    await expect(round(page)).toHaveAttribute('data-full', 'true');
+    await expect(stage(page)).toHaveAttribute('data-full', 'true');
     await page.keyboard.press('Escape');
-    await expect(round(page)).toHaveAttribute('data-full', 'false');
+    await expect(stage(page)).not.toHaveAttribute('data-full', 'true');
     await expect(page.locator('.cpair')).toHaveCount(1);
     await page.keyboard.press('Escape');
     await expect(page.locator('.cpair')).toHaveCount(0);
-
-    // Unticking either option ends compare: here the right-hand one.
-    await compareButton(page).click();
-    await expect(page.locator('.cpair')).toHaveCount(1);
-    // A click, not uncheck(): the box leaves with its figure.
-    await page.locator('.cpair figure').nth(1).getByRole('checkbox', { name: 'Combine Dense table' }).click();
-    await expect(page.locator('.cpair')).toHaveCount(0);
-    await expect(single).toHaveCount(1);
-    await expect(compareButton(page)).toHaveCount(0);
+    await expect(stage(page)).toHaveAttribute('data-mode', 'single');
   });
 
   test('fills the main area with the pair in full view', async ({ page }) => {
-    await page.goto(urlFor('live', '#/gate/look'));
-    await tick(page, ['Quiet board', 'Dense table']);
-    await compareButton(page).click();
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     await page.getByRole('button', { name: 'Full view' }).click();
-    await expect(round(page)).toHaveAttribute('data-full', 'true');
+    await expect(stage(page)).toHaveAttribute('data-full', 'true');
     const box = (sel: string) => page.locator(sel).evaluate((e) => e.getBoundingClientRect().toJSON() as DOMRect);
-    const r = await box('.cround');
+    const s = await box('.studio-stage');
     const pair = await box('.cpair');
-    const view = await box('.cround .cview');
+    const view = await box('.studio-stage .studio-canvas');
     expect(Math.abs(pair.width - view.width)).toBeLessThanOrEqual(1);
-    // The pair runs to the round's bottom padding.
-    expect(r.bottom - pair.bottom).toBeLessThanOrEqual(30);
-    expect(pair.height).toBeGreaterThan(r.height * 0.75);
+    expect(s.bottom - pair.bottom).toBeLessThanOrEqual(30);
+    expect(pair.height).toBeGreaterThan(s.height * 0.65);
     await expect(page.locator('.cpair iframe')).toHaveCount(2);
   });
 
-  test('compares where a page is missing, and still picks it', async ({ page }) => {
+  test('compares where a page is missing', async ({ page }) => {
     await serveSnapshot(page, (s) => {
       s.files.concepts = s.files.concepts.filter((f) => f.path !== 'concepts/dense-table.html');
     });
-    await page.goto(urlFor('live', '#/gate/look'));
-    await tick(page, ['Quiet board', 'Dense table']);
-    await compareButton(page).click();
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     const second = page.locator('.cpair figure').nth(1);
     await expect(second).toContainText('Page missing: concepts/dense-table.html');
     await expect(second.locator('iframe')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Swipe' }).click();
+    await stageModes(page).getByRole('button', { name: 'Swipe' }).click();
     await expect(page.locator('.cswipe')).toContainText('Page missing: concepts/dense-table.html');
     await expect(page.locator('.cswipe iframe')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Side by side' }).click();
-    await page.locator('.cpair figure').nth(1).getByRole('button', { name: 'Pick', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('You picked Dense table');
-    expect(answers('look')).toMatchObject({ choice: 'dense-table' });
   });
 
   test('stacks the pair in a narrow window', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 900 });
-    await page.goto(urlFor('live', '#/gate/look'));
-    await tick(page, ['Quiet board', 'Dense table']);
-    await compareButton(page).click();
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
+    await stageModes(page).getByRole('button', { name: 'Side by side' }).click();
     const figures = page.locator('.cpair figure');
     await expect(figures).toHaveCount(2);
     const first = await figures.nth(0).boundingBox();
@@ -395,9 +314,8 @@ test.describe('a concept round', () => {
   });
 
   test('says so when the round was answered elsewhere, and shows that answer', async ({ page }) => {
-    // No live updates in this tab, so it still offers the buttons after the other answer is in.
     await page.route('**/api/events', (route) => route.abort());
-    await page.goto(urlFor('live', '#/gate/look'));
+    await page.goto(urlFor('live', '#/design/~round?round=look'));
     await expect(page.getByRole('button', { name: 'Pick this' })).toBeEnabled();
     const token = (await page.locator('meta[name="nexus-token"]').getAttribute('content')) ?? '';
     const other = await page.request.post(urlFor('live', 'api/builds/relay-rebuild/gates/look/answers'), {
@@ -407,8 +325,7 @@ test.describe('a concept round', () => {
     expect(other.status()).toBe(201);
     await page.getByRole('button', { name: 'Pick this' }).click();
     await expect(page.getByRole('alert')).toContainText('This gate was already answered, perhaps in another tab.');
-    await expect(page.getByRole('status')).toContainText('You picked Quiet board');
-    await expect(page.getByRole('status')).toContainText('From the other tab');
+    await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked Quiet board');
     expect(answers('look')).toMatchObject({ choice: 'quiet-board' });
   });
 });

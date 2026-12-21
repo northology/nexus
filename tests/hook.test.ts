@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runHook } from '../hooks/hook.ts';
+import { writeDesignFeedback } from '../core/design-feedback.ts';
 import { addEntry } from '../core/logs.ts';
 import { submitAnswers, gatePath, openGate } from '../core/gates.ts';
 import { pauseBuild } from '../core/lifecycle.ts';
@@ -284,5 +285,89 @@ describe('hook', () => {
     const hook = config.hooks.UserPromptSubmit[0]!.hooks[0]!;
     expect(hook).toMatchObject({ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/bin/nexus.mjs', 'hook'] });
     expect(hook.timeout).toBeLessThanOrEqual(10);
+  });
+
+  describe('standalone design feedback', () => {
+    function study(root: string, slug: string): string {
+      const dir = join(root, '.scratch', 'design', slug);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'a.html'), '<h1>A</h1>');
+      return dir;
+    }
+
+    it('emits unresolved feedback lines when idle and when a build is active', () => {
+      const idle = tempDir();
+      study(idle, 'grid-study');
+      writeDesignFeedback(
+        idle,
+        'grid-study',
+        [
+          { page: 'a.html', viewport: '1440', theme: 'light', xPct: 20, yPct: 30, kind: 'fix', note: 'Tighten spacing' },
+          { page: 'a.html', viewport: '375', theme: 'dark', xPct: 10, yPct: 15, kind: 'keep', note: 'Done', resolved: true },
+        ],
+        NOW,
+      );
+      const idleNested = join(idle, 'src');
+      mkdirSync(idleNested, { recursive: true });
+      const idleOut = JSON.parse(runHook({ cwd: idleNested }, { cli: CLI }));
+      expect(idleOut.hookSpecificOutput.additionalContext).toBe(
+        'nexus: 1 unresolved design feedback pin in .scratch/design/grid-study/feedback.json — read and address them, or have the user resolve/clear them in Design Studio.',
+      );
+
+      const active = exampleRepo();
+      study(active, 'card-study');
+      writeDesignFeedback(
+        active,
+        'card-study',
+        [
+          { page: 'a.html', viewport: '1440', theme: 'light', xPct: 20, yPct: 30, kind: 'fix', note: 'Fix 1' },
+          { page: 'a.html', viewport: '960', theme: 'dark', xPct: 40, yPct: 60, kind: 'tweak', note: 'Tweak 2' },
+        ],
+        NOW,
+      );
+      const activeText: string = JSON.parse(runHook({ cwd: active }, { cli: CLI })).hookSpecificOutput.additionalContext;
+      expect(activeText).toContain(
+        'nexus: 2 unresolved design feedback pins in .scratch/design/card-study/feedback.json — read and address them, or have the user resolve/clear them in Design Studio.',
+      );
+      expect(activeText).toContain('nexus: build relay-rebuild · phase replay · stage plan');
+    });
+
+    it('emits nothing when all pins are resolved, JSON is corrupt, or feedback.json is a symlink', () => {
+      const resolved = tempDir();
+      study(resolved, 'done-study');
+      writeDesignFeedback(
+        resolved,
+        'done-study',
+        [{ page: 'a.html', viewport: 'fit', theme: 'light', xPct: 10, yPct: 10, kind: 'keep', note: 'Good', resolved: true }],
+        NOW,
+      );
+      expect(runHook({ cwd: resolved }, { cli: CLI })).toBe('');
+
+      const corrupt = tempDir();
+      const corruptDir = study(corrupt, 'bad-study');
+      writeFileSync(join(corruptDir, 'feedback.json'), '{ broken');
+      expect(runHook({ cwd: corrupt }, { cli: CLI })).toBe('');
+
+      const sym = tempDir();
+      const symDir = study(sym, 'sym-study');
+      const outside = tempDir();
+      const outsideFile = join(outside, 'feedback.json');
+      writeFileSync(
+        outsideFile,
+        JSON.stringify({
+          version: 1,
+          updated: NOW,
+          pins: [{ id: 'p-12345678', page: 'a.html', viewport: 'fit', theme: 'light', xPct: 10, yPct: 10, kind: 'fix', note: 'Leak', created: NOW }],
+        }),
+      );
+      let linked = false;
+      try {
+        symlinkSync(outsideFile, join(symDir, 'feedback.json'), 'file');
+        linked = existsSync(join(symDir, 'feedback.json'));
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
+      }
+      if (linked) expect(runHook({ cwd: sym }, { cli: CLI })).toBe('');
+    });
   });
 });

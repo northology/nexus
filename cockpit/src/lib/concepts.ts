@@ -2,14 +2,6 @@ import type { Round, Topic } from '../../../core/concept-text.ts';
 import type { FileEntry, GateView, LogEntry, LogName, Snapshot } from '../../../core/types.ts';
 import { inPhase } from './phases.ts';
 
-export const CONCEPT_TABS = ['proposed', 'chosen'] as const;
-export type ConceptTab = (typeof CONCEPT_TABS)[number];
-
-/** The Concepts sub-page; anything else opens Proposed. */
-export function conceptTab(sub: string | null): ConceptTab {
-  return sub === 'chosen' ? 'chosen' : 'proposed';
-}
-
 /** Topics with a round in the phase. An open round needs the user whatever the phase, so its topic always shows. */
 export function topicsInPhase(topics: Topic[], phase: string | null): Topic[] {
   return topics.filter((t) => t.rounds.some((r) => r.outcome.kind === 'open' || inPhase(r.gate.request.phase, phase)));

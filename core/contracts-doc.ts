@@ -95,6 +95,9 @@ export function renderContracts(): string {
   const answersSchema = at(s['init-answers'], 'init-answers');
   const changeQueue = at(s['change-queue'], 'change-queue');
   const queueItem = at(changeQueue.definitions?.['queueItem'], 'queue item');
+  const designFeedback = at(s['design-feedback'], 'design-feedback');
+  const designPin = at(designFeedback.definitions?.['pin'], 'design pin');
+  const answerPin = at(answers.definitions?.['pin'], 'gate answer pin');
   const answerPermit = at(answers.properties?.['permit'], 'the stamped permit');
   const option = at(at(request.properties?.['options'], 'gate options').items, 'gate option');
   const optionMeta = at(option.properties?.['meta'], 'gate option metadata');
@@ -157,11 +160,15 @@ export function renderContracts(): string {
     '',
     answers.description ?? '',
     '',
-    table(answers),
+    table(answers, answers.definitions),
     '',
     'The stamped permit (approve gates with a permit only):',
     '',
     table(answerPermit),
+    '',
+    'Each pin in `pins` (concept-pick only):',
+    '',
+    table(answerPin),
     '',
     '## plan.json',
     '',
@@ -220,6 +227,16 @@ export function renderContracts(): string {
     'Each item in `items` (`note` required when `action` is `revise` or `suggest`):',
     '',
     table(queueItem),
+    '',
+    '## .scratch/design/<slug>/feedback.json (Design feedback)',
+    '',
+    designFeedback.description ?? '',
+    '',
+    table(designFeedback, designFeedback.definitions),
+    '',
+    'Each pin in `pins`:',
+    '',
+    table(designPin),
     '',
     '## docs/_meta/views/<name>.md (a declared view)',
     '',

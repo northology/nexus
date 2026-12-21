@@ -29,7 +29,7 @@ const PLACES: Place[] = [
   framed('gate', '', 'li.row'),
   framed('gate pause-scope', '#/gate/pause-scope', 'li.row'),
   framed('gate spec-review', '#/gate/spec-review', '.reader .md h1'),
-  framed('gate look', '#/gate/look', '.cround'),
+  framed('gate look', '#/gate/look', '.cgate-card'),
   framed('gate scope', '#/gate/scope', 'li.row'),
   framed('logs decisions', '#/logs/decisions', '.erow'),
   framed('logs issues', '#/logs/issues', '.erow'),
@@ -40,8 +40,8 @@ const PLACES: Place[] = [
   framed('documents audits', '#/documents/audits', '.empty'),
   framed('documents reports', '#/documents/reports', '.empty'),
   framed('documents notes', '#/documents/notes', '.reader .md p'),
-  framed('concepts', '#/concepts', '.cround'),
-  { name: 'concepts chosen', fixture: 'concepts', hash: '#/concepts/chosen?phase=replay', ready: '.lineage', frame: true },
+  { name: 'design round', fixture: 'visual', hash: '#/design/~round', ready: '.studio-stage', frame: false },
+  { name: 'design chosen', fixture: 'concepts', hash: '#/design/~chosen?phase=replay', ready: '.lineage', frame: false },
   framed('plan', '#/plan', '.head'),
   { name: 'plan list', fixture: 'plan', hash: '#/plan', ready: '.prow', frame: true },
   { name: 'plan board', fixture: 'plan', hash: '#/plan?mode=board', ready: '.bcard', frame: true },
@@ -221,17 +221,17 @@ test('documents: contents beside the text when wide, list and contents above the
   expect(b.list.y + b.list.height, 'document list above the reader').toBeLessThanOrEqual(b.reader.y + 1);
 });
 
-test('collapsible rail via [ persists across reload and lets full-view concepts span left 0', async ({ page }) => {
+test('collapsible rail via [ persists across reload and lets full-view Design Studio span left 0', async ({ page }) => {
   for (const viewport of [
     { width: 960, height: 1080 },
     { width: 1920, height: 1080 },
   ] as const) {
     await page.setViewportSize(viewport);
-    await page.goto(urlFor('visual', '#/gate/look'));
-    await expect(page.locator('.cround')).toBeVisible();
+    await page.goto(urlFor('visual', '#/design/~round?round=look'));
+    await expect(page.locator('.studio-stage')).toBeVisible();
     await page.evaluate(() => localStorage.removeItem('nexus.railCollapsed'));
     await page.reload();
-    await expect(page.locator('.cround')).toBeVisible();
+    await expect(page.locator('.studio-stage')).toBeVisible();
 
     const expanded = await page.locator('.rail').evaluate((el) => Math.round(el.getBoundingClientRect().width));
     expect(expanded).toBeGreaterThan(150);
@@ -248,14 +248,15 @@ test('collapsible rail via [ persists across reload and lets full-view concepts 
     await expect.poll(() => page.locator('.rail').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(0);
 
     await page.reload();
-    await expect(page.locator('.cround')).toBeVisible();
+    await expect(page.locator('.studio-stage')).toBeVisible();
     expect(await page.locator('.rail').evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(0);
 
-    // Full-view concept frame expands all the way to left: 0 when rail is collapsed.
+    // Full-view studio stage expands all the way to left: 0 when rail is collapsed.
     await page.getByRole('button', { name: 'Full view' }).click();
-    const fullBox = await page.locator('.cround[data-full="true"]').boundingBox();
+    const fullBox = await page.locator('.studio-stage[data-full="true"]').boundingBox();
     expect(fullBox?.x).toBe(0);
     await page.keyboard.press('Escape');
+    await expect(page.locator('.studio-stage[data-full="true"]')).toHaveCount(0);
 
     // Pressing [ again restores the rail.
     await page.keyboard.press('[');

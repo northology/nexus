@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { sectionOf } from '../../cockpit/src/lib/repo.ts';
-import { DEFAULT_ROUTE, LOG_TABS, formatHash, keepBuild, parseHash, withParams } from '../../cockpit/src/lib/route.ts';
+import { CATEGORIES, DEFAULT_ROUTE, DESIGN_SUBS, LOG_TABS, formatHash, keepBuild, parseHash, withParams } from '../../cockpit/src/lib/route.ts';
 
 describe('view links', () => {
   it('parses the documented example', () => {
@@ -50,10 +50,37 @@ describe('view links', () => {
     const route = { category: 'repo' as const, sub: 'views', params: { view: 'a/b#c' } };
     expect(parseHash(formatHash(route))).toEqual(route);
   });
-  it('parses and formats design routes', () => {
+  it('removes concepts from CATEGORIES and redirects legacy concept hashes to design', () => {
+    expect(CATEGORIES).not.toContain('concepts');
+    expect(DESIGN_SUBS).toEqual({ round: '~round', chosen: '~chosen', loose: '~loose' });
+    expect(parseHash('#/concepts')).toEqual({ category: 'design', sub: '~round', params: {} });
+    expect(parseHash('#/concepts/proposed?round=look&build=b')).toEqual({ category: 'design', sub: '~round', params: { round: 'look', build: 'b' } });
+    expect(parseHash('#/concepts/chosen?topic=t&phase=p')).toEqual({ category: 'design', sub: '~chosen', params: { topic: 't', phase: 'p' } });
+    expect(parseHash('#/concepts/proposed?build=b&page=concepts/a.html&drop=1')).toEqual({
+      category: 'design',
+      sub: '~round',
+      params: { build: 'b', page: 'concepts/a.html' },
+    });
+  });
+  it('parses and formats design routes without percent-encoding tilde', () => {
     expect(parseHash('#/design')).toEqual({ category: 'design', sub: null, params: {} });
     expect(parseHash('#/design/card-study?file=sub/alt.html')).toEqual({ category: 'design', sub: 'card-study', params: { file: 'sub/alt.html' } });
     expect(formatHash({ category: 'design', sub: 'card-study', params: { file: 'sub/alt.html' } })).toBe('#/design/card-study?file=sub/alt.html');
+    expect(formatHash({ category: 'design', sub: 'lag-study', params: { file: 'a.html' } })).toBe('#/design/lag-study?file=a.html');
+    expect(parseHash('#/design/~round?round=look')).toEqual({ category: 'design', sub: '~round', params: { round: 'look' } });
+    expect(formatHash({ category: 'design', sub: '~round', params: { round: 'look' } })).toBe('#/design/~round?round=look');
+    expect(formatHash({ category: 'design', sub: '~chosen', params: { topic: 'look' } })).toBe('#/design/~chosen?topic=look');
+    expect(formatHash({ category: 'design', sub: '~loose', params: { page: 'concepts/a.html' } })).toBe('#/design/~loose?page=concepts/a.html');
+    expect(parseHash(formatHash({ category: 'design', sub: '~round', params: { round: 'look' } }))).toEqual({
+      category: 'design',
+      sub: '~round',
+      params: { round: 'look' },
+    });
+    expect(parseHash(formatHash({ category: 'design', sub: 'lag-study', params: { file: 'a.html' } }))).toEqual({
+      category: 'design',
+      sub: 'lag-study',
+      params: { file: 'a.html' },
+    });
   });
   it('carries only the build parameter between sections', () => {
     expect(keepBuild(parseHash('#/logs?q=x&build=second-build'))).toEqual({ build: 'second-build' });

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { openRounds, topicsOf } from '../../core/concept-text.ts';
 import { createClient } from './api/client.ts';
 import { pageToken } from './api/token.ts';
 import { BuildPicker } from './components/BuildPicker.tsx';
@@ -13,12 +14,12 @@ import { useQueue } from './hooks/useQueue.ts';
 import { useRepo } from './hooks/useRepo.ts';
 import { useReviews } from './hooks/useReviews.ts';
 import { useRoute } from './hooks/useRoute.ts';
-import { GUIDANCE_ITEM, railItems, type RailItem } from './lib/rail.ts';
+import { designRailItems, GUIDANCE_ITEM, railItems, type RailItem } from './lib/rail.ts';
 import { repoName, repoRailItems } from './lib/repo.ts';
 import { reviewPhase } from './lib/reviews.ts';
 import { gateState } from './lib/gates.ts';
 import { keepBuild, withParams, type Route } from './lib/route.ts';
-import { DesignView, designRailItems } from './views/DesignView.tsx';
+import { DesignView } from './views/DesignView.tsx';
 import { GuidanceView } from './views/GuidanceView.tsx';
 import { VIEWS } from './views/index.ts';
 import { RepoView } from './views/RepoView.tsx';
@@ -91,7 +92,7 @@ export function App() {
   const reviewsState = useReviews(client);
   const queue = useQueue(client, route.params['build'] ?? null);
   const repoNeeds = reviewsState.reviews.some((r) => reviewPhase(r) === 'open');
-  const { studies, canon: designCanon, problems: designProblems, error: designError } = useDesign(client);
+  const { studies, canon: designCanon, problems: designProblems, error: designError, revision: designRevision } = useDesign(client);
   // Each space keeps its last route, so switching returns to where the viewer was. Guidance belongs to none.
   const lastBuild = useRef<Route | null>(null);
   const lastRepo = useRef<Route | null>(null);
@@ -117,6 +118,7 @@ export function App() {
     if (load.state === 'empty' && window.location.hash.replace(/^#\/?/, '') === '') navigate({ category: 'repo', sub: 'overview', params: {} }, { replace: true });
   }, [load.state, navigate]);
   const repoTitle = repoName(repo);
+  const designNeeds = load.state === 'ready' && openRounds(topicsOf(load.snapshot.gates)).length > 0;
   const openGatesCount = load.state === 'ready' ? load.snapshot.gates.filter((g) => gateState(g) === 'open').length : 0;
   const openReviewsCount = reviewsState.reviews.filter((r) => reviewPhase(r) === 'open').length;
   const waitingTotal = openGatesCount + openReviewsCount;
@@ -143,7 +145,7 @@ export function App() {
   if (route.category === 'repo' || (route.category === 'guidance' && side.current === 'repo')) {
     return (
       <div className="app" {...appAttrs}>
-        <TopBar build={null} mode="repo" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
+        <TopBar build={null} mode="repo" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} designNeeds={designNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
         {backdrop}
         <Rail items={repoRailItems(repo)} route={route} builds={[]} build="" zone={prefs.zone} onZone={prefs.setZone} onBuild={() => {}} collapsed={railCollapsed} onNavigate={closeMobileRail} />
         <main id="main">
@@ -163,11 +165,36 @@ export function App() {
   }
 
   if (route.category === 'design' || (route.category === 'guidance' && side.current === 'design')) {
+    const activeSnapshot = load.state === 'ready' ? load.snapshot : null;
+    const designBuild = load.state === 'ready' ? load.snapshot.build : null;
+    const designBuildName = load.state === 'ready' ? load.build : '';
+    const designBuilds = load.state === 'ready' || load.state === 'choose' ? load.builds : [];
     return (
       <div className="app" {...appAttrs}>
-        <TopBar build={null} mode="design" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
+        <TopBar
+          build={designBuild}
+          mode="design"
+          onMode={onMode}
+          repoTitle={repoTitle}
+          repoNeeds={repoNeeds}
+          designNeeds={designNeeds}
+          theme={prefs.theme}
+          onTheme={prefs.setTheme}
+          railOpen={railOpen}
+          onToggleRail={toggleNav}
+        />
         {backdrop}
-        <Rail items={designRailItems(studies)} route={route} builds={[]} build="" zone={prefs.zone} onZone={prefs.setZone} onBuild={() => {}} collapsed={railCollapsed} onNavigate={closeMobileRail} />
+        <Rail
+          items={designRailItems(studies, activeSnapshot)}
+          route={route}
+          builds={designBuilds}
+          build={designBuildName}
+          zone={prefs.zone}
+          onZone={prefs.setZone}
+          onBuild={(b) => navigate({ category: 'design', sub: null, params: { build: b } })}
+          collapsed={railCollapsed}
+          onNavigate={closeMobileRail}
+        />
         <main id="main">
           {guide}
           {!guide && (
@@ -176,7 +203,11 @@ export function App() {
               canon={designCanon}
               problems={designProblems}
               error={designError}
+              designRevision={designRevision}
               hasBuild={load.state === 'ready' || load.state === 'choose'}
+              snapshot={activeSnapshot}
+              build={designBuildName}
+              refresh={refresh}
               route={route}
               navigate={navigate}
               client={client}
@@ -194,7 +225,7 @@ export function App() {
     const back: RailItem = { category: 'gate', label: load.state === 'choose' ? 'Builds' : 'Build', count: '', needs: false, cells: [] };
     return (
       <div className="app" {...appAttrs}>
-        <TopBar build={null} mode="build" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
+        <TopBar build={null} mode="build" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} designNeeds={designNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
         {backdrop}
         <Rail items={[back, GUIDANCE_ITEM]} route={route} builds={[]} build="" zone={prefs.zone} onZone={prefs.setZone} onBuild={() => {}} collapsed={railCollapsed} onNavigate={closeMobileRail} />
         <main id="main">
@@ -239,7 +270,7 @@ export function App() {
   const View = VIEWS[route.category];
   return (
     <div className="app" {...appAttrs}>
-      <TopBar build={snapshot.build} plannedPhases={snapshot.phases?.length} mode="build" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
+      <TopBar build={snapshot.build} plannedPhases={snapshot.phases?.length} mode="build" onMode={onMode} repoTitle={repoTitle} repoNeeds={repoNeeds} designNeeds={designNeeds} theme={prefs.theme} onTheme={prefs.setTheme} railOpen={railOpen} onToggleRail={toggleNav} />
       {backdrop}
       <Rail
         items={railItems(snapshot)}

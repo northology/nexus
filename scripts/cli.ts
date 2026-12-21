@@ -30,7 +30,7 @@ import { LOG_STATUSES } from '../core/schema-files.ts';
 import { readSnapshot } from '../core/snapshot.ts';
 import { readJson } from '../core/store.ts';
 import { isoNow } from '../core/time.ts';
-import type { LogEntry } from '../core/types.ts';
+import type { DesignPinKind, LogEntry } from '../core/types.ts';
 import { runGuard, type GuardInput } from '../hooks/guard.ts';
 import { runHook } from '../hooks/hook.ts';
 import { doctorDocs } from '../core/vault/doctor.ts';
@@ -963,6 +963,8 @@ export function serveLines(running: { url: string; assets: string }): string[] {
   return [`nexus cockpit: ${running.url}`, `nexus concept pages: ${running.assets}`];
 }
 
+const PIN_GLYPH: Record<DesignPinKind, string> = { keep: '+', tweak: '~', fix: '!', question: '?' };
+
 function describeApply(s: ApplySummary): string {
   const lines = [`Applied gate "${s.gate}".`];
   if (s.type === 'mark-list') {
@@ -978,6 +980,15 @@ function describeApply(s: ApplySummary): string {
   if (s.decision) lines.push(s.decision === 'approve' ? 'Approved.' : 'Sent back.');
   if (s.log === 'guardrails') lines.push("Guardrail marks stay in the answers file; `nexus guardrail list` shows each guardrail's state.");
   if (s.rowNotes) lines.push('Row notes:', ...Object.entries(s.rowNotes).map(([row, note]) => `- ${row}: ${note}`));
+  if (s.pins?.length) {
+    lines.push(
+      'Pins:',
+      ...s.pins.map((p) => {
+        const scroll = p.scrollY !== undefined ? `, y=${p.scrollY}` : '';
+        return `- [${PIN_GLYPH[p.kind]}] ${p.page} @ ${p.viewport} ${p.theme} (${p.xPct}%, ${p.yPct}%${scroll}): ${p.note}`;
+      }),
+    );
+  }
   if (s.note) lines.push(`Note from the user: ${s.note}`);
   if (s.next) lines.push(`Next: ${s.next}`);
   if (s.indexed) lines.push(indexLine(s.indexed, s.gate));

@@ -67,3 +67,42 @@ export async function serveSnapshot(page: Page, edit: (s: Snapshot) => void): Pr
 export async function serveRepo(page: Page, edit: (r: RepoSnapshot) => void, fixture: Fixture = 'repo'): Promise<void> {
   await serveEdited(page, new RegExp(`:${PORTS[fixture]}/api/repo$`), edit);
 }
+
+/** Elements (and their ::before and ::after) under the selector that paint in Signal Red, text or stroke. */
+export async function signalUses(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluate((root) => {
+    const probe = document.createElement('span');
+    document.body.append(probe);
+    const resolve = (v: string) => {
+      probe.style.color = `var(${v})`;
+      return getComputedStyle(probe).color;
+    };
+    const reds = [resolve('--signal'), resolve('--signal-text')];
+    probe.remove();
+    const props = [
+      'color',
+      'background-color',
+      'background-image',
+      'border-top-color',
+      'border-right-color',
+      'border-bottom-color',
+      'border-left-color',
+      'outline-color',
+      'box-shadow',
+      'fill',
+      'stroke',
+      'text-decoration-color',
+    ];
+    const found: string[] = [];
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      for (const pseudo of [null, '::before', '::after']) {
+        const cs = getComputedStyle(el, pseudo);
+        for (const p of props) {
+          const v = cs.getPropertyValue(p);
+          if (reds.some((r) => v.includes(r))) found.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo ?? ''} ${p}`);
+        }
+      }
+    }
+    return found;
+  });
+}

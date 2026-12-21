@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react';
 import type { Category } from '../lib/route.ts';
-import { ConceptsView } from './ConceptsView.tsx';
 import { DocumentsView } from './DocumentsView.tsx';
 import { GateView } from './GateView.tsx';
 import { GuidanceView } from './GuidanceView.tsx';
@@ -15,7 +14,6 @@ export const VIEWS: Record<Exclude<Category, 'repo' | 'design'>, ComponentType<V
   plan: PlanView,
   phases: PhasesView,
   logs: LogsView,
-  concepts: ConceptsView,
   documents: DocumentsView,
   guidance: GuidanceView,
 };

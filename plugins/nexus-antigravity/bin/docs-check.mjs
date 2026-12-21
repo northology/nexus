@@ -14861,6 +14861,33 @@ var gate_answers_schema_default = {
       description: "Stamped by the server on review answers: the files each row's mark may change, exactly as the user saw them.",
       propertyNames: { $ref: "urn:nexus:schema:defs#/definitions/name" },
       additionalProperties: { type: "array", minItems: 1, items: { type: "string", minLength: 1 } }
+    },
+    pins: {
+      type: "array",
+      maxItems: 50,
+      description: "concept-pick only: optional visual review pins attached to the vote.",
+      items: { $ref: "#/definitions/pin" }
+    }
+  },
+  definitions: {
+    pin: {
+      type: "object",
+      required: ["id", "page", "viewport", "theme", "xPct", "yPct", "kind", "note", "created"],
+      additionalProperties: false,
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Stable pin identifier inside the feedback list." },
+        page: { type: "string", minLength: 1, maxLength: 300, pattern: "\\S", description: "Relative HTML page path inside the build." },
+        viewport: { type: "string", minLength: 1, maxLength: 64, pattern: "\\S", description: "Viewport preset key when the pin was dropped (e.g. fit, 1440, 375)." },
+        theme: { enum: ["light", "dark"], description: "Active preview theme when the pin was dropped." },
+        xPct: { type: "number", minimum: 0, maximum: 100, description: "Horizontal coordinate as a percentage of the frame width." },
+        yPct: { type: "number", minimum: 0, maximum: 100, description: "Vertical coordinate as a percentage of the frame height." },
+        scrollY: { type: "number", minimum: 0, description: "Optional iframe scroll offset in pixels when captured via the opt-in bridge." },
+        docH: { type: "number", minimum: 0, description: "Optional iframe document height in pixels when captured via the opt-in bridge." },
+        kind: { enum: ["keep", "tweak", "fix", "question"], description: "Pin review intent." },
+        note: { type: "string", minLength: 1, maxLength: 2e3, pattern: "\\S", description: "Reviewer note for the agent." },
+        created: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the pin was created." },
+        resolved: { type: "boolean", description: "Whether the pin has been marked resolved (omitted when false)." }
+      }
     }
   },
   oneOf: [{ required: ["marks"] }, { required: ["choice"] }, { required: ["choices"] }, { required: ["none"] }, { required: ["decision"] }]
@@ -15275,6 +15302,47 @@ var change_queue_schema_default = {
   }
 };
 
+// schemas/design-feedback.schema.json
+var design_feedback_schema_default = {
+  $id: "urn:nexus:schema:design-feedback",
+  title: "Design feedback",
+  description: "User-placed visual review pins for a standalone design study. Written only via CSRF-checked cockpit endpoints into gitignored .scratch/design/<slug>/feedback.json; never mutates study HTML or vault files, and never grants wall permits.",
+  type: "object",
+  required: ["version", "updated", "pins"],
+  additionalProperties: false,
+  properties: {
+    version: { const: 1, description: "Design feedback schema version." },
+    updated: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the feedback file was last saved." },
+    pins: {
+      type: "array",
+      maxItems: 100,
+      description: "Visual review pins placed on study pages.",
+      items: { $ref: "#/definitions/pin" }
+    }
+  },
+  definitions: {
+    pin: {
+      type: "object",
+      required: ["id", "page", "viewport", "theme", "xPct", "yPct", "kind", "note", "created"],
+      additionalProperties: false,
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Stable pin identifier inside the feedback list." },
+        page: { type: "string", minLength: 1, maxLength: 300, pattern: "\\S", description: "Relative HTML page path inside the study or build." },
+        viewport: { type: "string", minLength: 1, maxLength: 64, pattern: "\\S", description: "Viewport preset key when the pin was dropped (e.g. fit, 1440, 375)." },
+        theme: { enum: ["light", "dark"], description: "Active preview theme when the pin was dropped." },
+        xPct: { type: "number", minimum: 0, maximum: 100, description: "Horizontal coordinate as a percentage of the frame width." },
+        yPct: { type: "number", minimum: 0, maximum: 100, description: "Vertical coordinate as a percentage of the frame height." },
+        scrollY: { type: "number", minimum: 0, description: "Optional iframe scroll offset in pixels when captured via the opt-in bridge." },
+        docH: { type: "number", minimum: 0, description: "Optional iframe document height in pixels when captured via the opt-in bridge." },
+        kind: { enum: ["keep", "tweak", "fix", "question"], description: "Pin review intent." },
+        note: { type: "string", minLength: 1, maxLength: 2e3, pattern: "\\S", description: "Reviewer note for the agent." },
+        created: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the pin was created." },
+        resolved: { type: "boolean", description: "Whether the pin has been marked resolved (omitted when false)." }
+      }
+    }
+  }
+};
+
 // core/schema-files.ts
 var SCHEMA_FILES = {
   defs: defs_schema_default,
@@ -15297,7 +15365,8 @@ var SCHEMA_FILES = {
   view: view_schema_default,
   "init-answers": init_answers_schema_default,
   "obsidian-pins": obsidian_pins_schema_default,
-  "change-queue": change_queue_schema_default
+  "change-queue": change_queue_schema_default,
+  "design-feedback": design_feedback_schema_default
 };
 function statusesOf(schema) {
   const s = schema;
@@ -15340,7 +15409,8 @@ function validators() {
     view: ajv.compile(SCHEMA_FILES.view),
     "init-answers": ajv.compile(SCHEMA_FILES["init-answers"]),
     "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"]),
-    "change-queue": ajv.compile(SCHEMA_FILES["change-queue"])
+    "change-queue": ajv.compile(SCHEMA_FILES["change-queue"]),
+    "design-feedback": ajv.compile(SCHEMA_FILES["design-feedback"])
   };
   return compiled;
 }

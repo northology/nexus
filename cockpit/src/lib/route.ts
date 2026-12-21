@@ -1,6 +1,9 @@
 /** View state lives in the URL hash: #/<category>[/<sub-page>][?<params>]. See reference/cockpit.md. */
-export const CATEGORIES = ['gate', 'plan', 'phases', 'logs', 'concepts', 'documents', 'repo', 'design', 'guidance'] as const;
+export const CATEGORIES = ['gate', 'plan', 'phases', 'logs', 'documents', 'repo', 'design', 'guidance'] as const;
 export type Category = (typeof CATEGORIES)[number];
+export const DESIGN_SUBS = { round: '~round', chosen: '~chosen', loose: '~loose' } as const;
+export type DesignSub = (typeof DESIGN_SUBS)[keyof typeof DESIGN_SUBS];
+const LEGACY_CONCEPT_PARAMS = new Set(['build', 'round', 'topic', 'phase', 'page']);
 export const LOG_TABS = ['decisions', 'issues', 'changes', 'questions', 'guardrails'] as const;
 export type LogTab = (typeof LOG_TABS)[number];
 export const DOC_TABS = ['briefs', 'plans', 'specs', 'audits', 'reports', 'notes'] as const;
@@ -34,6 +37,17 @@ function isCategory(value: string): value is Category {
 export function parseHash(hash: string): Route {
   const [path, query] = splitOnce(hash.replace(/^#\/?/, ''), '?');
   const [first = '', second] = path.split('/').filter(Boolean).map(safeDecode);
+  if (first === 'concepts') {
+    const params: Record<string, string> = {};
+    for (const [k, v] of new URLSearchParams(query)) {
+      if (v !== '' && LEGACY_CONCEPT_PARAMS.has(k)) params[k] = v;
+    }
+    return {
+      category: 'design',
+      sub: second === 'chosen' ? DESIGN_SUBS.chosen : DESIGN_SUBS.round,
+      params,
+    };
+  }
   if (!isCategory(first)) return { ...DEFAULT_ROUTE, params: {} };
   const params: Record<string, string> = {};
   for (const [k, v] of new URLSearchParams(query)) if (v !== '') params[k] = v;

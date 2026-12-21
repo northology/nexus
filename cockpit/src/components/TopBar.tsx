@@ -27,16 +27,19 @@ interface TopBarProps {
   onMode: (m: Mode) => void;
   repoTitle: string;
   repoNeeds?: boolean;
+  designNeeds?: boolean;
   theme: Theme;
   onTheme: (t: Theme) => void;
   railOpen: boolean;
   onToggleRail: () => void;
 }
 
-export function TopBar({ build, plannedPhases, mode, onMode, repoTitle, repoNeeds = false, theme, onTheme, railOpen, onToggleRail }: TopBarProps) {
+export function TopBar({ build, plannedPhases, mode, onMode, repoTitle, repoNeeds = false, designNeeds = false, theme, onTheme, railOpen, onToggleRail }: TopBarProps) {
   const current = build ? STAGES.findIndex((s) => s.key === build.stage) : -1;
   const reach = (current + 1) * 100;
   const phase = build ? phaseLabel(phaseInfo(build), build.name, plannedPhases) : null;
+  const designTitle = build ? build.name : repoTitle;
+  const designSubtitle = build ? `${build.name} · concepts & standalone studies` : DESIGN_SUBTITLE;
   return (
     <header className="top">
       <div className="brand">
@@ -73,8 +76,8 @@ export function TopBar({ build, plannedPhases, mode, onMode, repoTitle, repoNeed
         )}
         {mode === 'design' && (
           <div className="build-name">
-            <strong><span className="build-title">{repoTitle}</span></strong>
-            <span className="mono" title={DESIGN_SUBTITLE}>{DESIGN_SUBTITLE}</span>
+            <strong><span className="build-title">{designTitle}</span></strong>
+            <span className="mono" title={designSubtitle}>{designSubtitle}</span>
           </div>
         )}
         {mode === 'build' && build && (
@@ -110,14 +113,18 @@ export function TopBar({ build, plannedPhases, mode, onMode, repoTitle, repoNeed
       <div className="mode" role="group" aria-label="Mode">
         {MODES.map((m) => {
           const active = mode === m.key;
-          const showPip = m.key === 'repo' && repoNeeds && !active;
+          const showRepoPip = m.key === 'repo' && repoNeeds && !active;
+          const showDesignPip = m.key === 'design' && designNeeds && !active;
+          const showPip = showRepoPip || showDesignPip;
           return (
             <button key={m.key} type="button" aria-pressed={active} onClick={() => onMode(m.key)}>
               {m.label}
               {showPip && (
                 <>
                   <i className="mode-pip" aria-hidden="true" />
-                  <span className="visually-hidden"> (open review waiting)</span>
+                  <span className="visually-hidden">
+                    {showDesignPip ? ' (open concept round waiting)' : ' (open review waiting)'}
+                  </span>
                 </>
               )}
             </button>

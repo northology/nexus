@@ -129,6 +129,8 @@ export interface GateAnswers {
   permit?: StampedPermit;
   /** Stamped by the server on review answers: the files each row's mark may change. */
   targets?: Record<string, string[]>;
+  /** concept-pick only: optional visual review pins attached to the vote. */
+  pins?: DesignPin[];
 }
 /** A repo-level review in .nexus/reviews/: its request, its answers once the user submits, when it opened and was applied. */
 export interface ReviewState { request: GateRequest; answers: GateAnswers | null; opened: string; read: string | null }
@@ -205,12 +207,61 @@ export interface Snapshot {
 export interface RepoSnapshot { inventory: Inventory; views: ViewSummary[]; problems: string[] }
 
 /** Standalone design studies under `.scratch/design/<slug>/` and read-only repo canon (browser-safe). */
-export interface DesignStudyFile { path: string; modified: string; label?: string; meta?: DesignMeta }
-export interface DesignStudy { slug: string; title?: string; track?: 'ui' | 'viz'; meta?: DesignMeta; files: DesignStudyFile[]; updated: string }
+export interface DesignViewportPreset { label: string; width: number; height: number }
+export interface DesignStudyBrief { path: string; label: string; text: string; modified: string }
+export interface DesignTypeToken { name: string; fontFamily?: string; fontSize?: string; fontWeight?: string | number; lineHeight?: string | number; letterSpacing?: string }
+export interface DesignScaleToken { name: string; value: string }
+export interface DesignTokens { colors: DesignSwatch[]; typography: DesignTypeToken[]; spacing: DesignScaleToken[]; rounded: DesignScaleToken[] }
+export interface DesignCanonRef { path: string; label: string; text: string }
+export interface DesignStudyFile { path: string; modified: string; label?: string; meta?: DesignMeta; thumb?: string }
+export interface DesignStudy {
+  slug: string;
+  title?: string;
+  track?: 'ui' | 'viz';
+  meta?: DesignMeta;
+  presets?: DesignViewportPreset[];
+  files: DesignStudyFile[];
+  briefs?: DesignStudyBrief[];
+  updated: string;
+  unresolvedPins?: number;
+}
 export interface DesignSwatch { name: string; hex: string }
-export interface DesignCanonDoc { name: 'PRODUCT.md' | 'DESIGN.md'; text: string; swatches?: DesignSwatch[] }
-export interface DesignCanon { product: DesignCanonDoc | null; design: DesignCanonDoc | null }
+export interface DesignCanonDoc { name: 'PRODUCT.md' | 'DESIGN.md'; text: string; swatches?: DesignSwatch[]; tokens?: DesignTokens }
+export interface DesignCanon { product: DesignCanonDoc | null; design: DesignCanonDoc | null; references?: DesignCanonRef[] }
 export interface DesignResponse { studies: DesignStudy[]; problems: string[]; canon: DesignCanon }
+
+/** Visual pin feedback types (browser-safe). */
+export type DesignPinKind = 'keep' | 'tweak' | 'fix' | 'question';
+export interface DesignPin {
+  id: string;
+  page: string;
+  viewport: string;
+  theme: 'light' | 'dark';
+  xPct: number;
+  yPct: number;
+  scrollY?: number;
+  docH?: number;
+  kind: DesignPinKind;
+  note: string;
+  created: string;
+  resolved?: boolean;
+}
+export interface DesignPinInput {
+  id?: string;
+  page: string;
+  viewport: string;
+  theme: 'light' | 'dark';
+  xPct: number;
+  yPct: number;
+  scrollY?: number;
+  docH?: number;
+  kind: DesignPinKind;
+  note: string;
+  created?: string;
+  resolved?: boolean;
+}
+export interface DesignFeedback { version: 1; updated: string; pins: DesignPin[] }
+export interface PendingDesignFeedback { slug: string; unresolvedCount: number; totalCount: number; file: string }
 
 /** Permit-free Repo Change Queue types (browser-safe). */
 export type QueueAction = 'revise' | 'remove' | 'suggest';

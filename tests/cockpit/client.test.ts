@@ -227,6 +227,61 @@ describe('concept pages on the asset origin', () => {
     await Promise.all([buildsPromise, designPromise]);
     expect(client.designFileUrl('card-study', 'index.html')).toBe('http://127.0.0.1:4599/_design/card-study/index.html');
   });
+
+  it('appends ?nexus-bridge=1 and v only when requested on both separate asset origin and single-port fallback', async () => {
+    const dual = createClient({ base: '', token: 'x', fetch: fakeBuilds('http://127.0.0.1:5001/') });
+    await dual.builds();
+    expect(dual.fileUrl('b', 'concepts/t/x.html')).toBe('http://127.0.0.1:5001/b/concepts/t/x.html');
+    expect(dual.fileUrl('b', 'concepts/t/x.html', { bridge: true, v: 1234 })).toBe('http://127.0.0.1:5001/b/concepts/t/x.html?nexus-bridge=1&v=1234');
+    expect(dual.designFileUrl('card-study', 'index.html')).toBe('http://127.0.0.1:5001/_design/card-study/index.html');
+    expect(dual.designFileUrl('card-study', 'index.html', { bridge: true, v: 1234 })).toBe('http://127.0.0.1:5001/_design/card-study/index.html?nexus-bridge=1&v=1234');
+
+    const fallback = createClient({ base: '', token: 'x', fetch: fakeBuilds(null) });
+    await fallback.builds();
+    expect(fallback.fileUrl('b', 'concepts/t/x.html')).toBe('/api/builds/b/files/concepts/t/x.html');
+    expect(fallback.fileUrl('b', 'concepts/t/x.html', { bridge: true, v: 1234 })).toBe('/api/builds/b/files/concepts/t/x.html?nexus-bridge=1&v=1234');
+    expect(fallback.designFileUrl('card-study', 'index.html')).toBe('/api/design/card-study/index.html');
+    expect(fallback.designFileUrl('card-study', 'index.html', { bridge: true, v: 1234 })).toBe('/api/design/card-study/index.html?nexus-bridge=1&v=1234');
+  });
+
+  it('preserves canon.design.tokens, canon.references, and study presets/briefs in design()', async () => {
+    const payload = {
+      studies: [
+        {
+          slug: 'lag-study',
+          presets: [{ label: '16:9', width: 1200, height: 675 }],
+          files: [{ path: 'a.html', modified: '2026-10-05T10:00:00Z', thumb: 'a.png' }],
+          briefs: [{ path: 'brief.md', label: 'brief', text: '# Brief', modified: '2026-10-05T10:00:00Z' }],
+          updated: '2026-10-05T10:00:00Z',
+        },
+      ],
+      problems: [],
+      canon: {
+        product: null,
+        design: {
+          name: 'DESIGN.md',
+          text: '# Design',
+          tokens: {
+            colors: [{ name: 'ink', hex: '#111111' }],
+            typography: [{ name: 'body', fontSize: '14px' }],
+            spacing: [{ name: 'gutter', value: '24px' }],
+            rounded: [{ name: 'sm', value: '2px' }],
+          },
+        },
+        references: [{ path: 'ref/a.md', label: 'a', text: '# Ref' }],
+      },
+    };
+    const client = createClient({
+      base: '',
+      token: 'x',
+      fetch: async () => new Response(JSON.stringify(payload), { status: 200 }),
+    });
+    const res = await client.design();
+    expect(res.canon.design?.tokens).toEqual(payload.canon.design.tokens);
+    expect(res.canon.references).toEqual(payload.canon.references);
+    expect(res.studies[0]?.presets).toEqual(payload.studies[0]?.presets);
+    expect(res.studies[0]?.briefs).toEqual(payload.studies[0]?.briefs);
+  });
 });
 
 describe('reviews', () => {

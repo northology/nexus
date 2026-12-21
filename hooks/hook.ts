@@ -1,4 +1,5 @@
 import { readBuild } from '../core/build.ts';
+import { findDesignRoot, listPendingDesignFeedback } from '../core/design-feedback.ts';
 import { unreadAnswers, type Waiting } from '../core/gates.ts';
 import { skillCommand } from '../core/harness.ts';
 import { activeBuilds, isPausedBuild } from '../core/lifecycle.ts';
@@ -128,8 +129,27 @@ function idleQueueLines(cwd: string, cli: string): string[] {
 }
 
 /**
+ * Unresolved standalone design feedback pins under `.scratch/design/<slug>/feedback.json`.
+ * Runs both when idle and when a build is active; skips missing/symlinked/invalid paths and never throws.
+ */
+function designFeedbackLines(cwd: string): string[] {
+  try {
+    const root = findDesignRoot(cwd);
+    if (!root) return [];
+    const pending = listPendingDesignFeedback(root);
+    if (!pending.length) return [];
+    return pending.map(
+      (p) =>
+        `nexus: ${p.unresolvedCount} unresolved design feedback ${p.unresolvedCount === 1 ? 'pin' : 'pins'} in ${p.file} — read and address them, or have the user resolve/clear them in Design Studio.`,
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
  * UserPromptSubmit hook. Runs on every prompt in every repo, so it must be fast, and silent where there is neither an
- * active build nor an answered review nor an idle change queue. Returns the hook's stdout ('' for nothing).
+ * active build nor an answered review nor an idle change queue nor unresolved design feedback. Returns the hook's stdout ('' for nothing).
  */
 export function runHook(input: { cwd?: unknown }, opts: { cli: string; now?: Date }): string {
   const now = opts.now ?? new Date();
@@ -137,8 +157,9 @@ export function runHook(input: { cwd?: unknown }, opts: { cli: string; now?: Dat
   const root = findBuildRoot(input.cwd);
   const reviews = reviewLines(input.cwd, opts.cli);
   const idleQueue = idleQueueLines(input.cwd, opts.cli);
+  const feedback = designFeedbackLines(input.cwd);
   if (!root) {
-    const out = [...reviews, ...idleQueue];
+    const out = [...reviews, ...idleQueue, ...feedback];
     return out.length ? context(out) : '';
   }
   const { waiting, problems } = unreadAnswers(root);
@@ -162,7 +183,7 @@ export function runHook(input: { cwd?: unknown }, opts: { cli: string; now?: Dat
     }
     for (const p of problems) lines.push(`- Could not read ${p.file}: ${p.message}`);
   }
-  lines.push(...reviews, ...idleQueue, ...reminderLines(root));
+  lines.push(...reviews, ...idleQueue, ...feedback, ...reminderLines(root));
   return lines.length ? context(lines) : '';
 }
 

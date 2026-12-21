@@ -19,6 +19,7 @@ import view from '../schemas/view.schema.json' with { type: 'json' };
 import initAnswers from '../schemas/init-answers.schema.json' with { type: 'json' };
 import obsidianPins from '../schemas/obsidian-pins.schema.json' with { type: 'json' };
 import changeQueue from '../schemas/change-queue.schema.json' with { type: 'json' };
+import designFeedback from '../schemas/design-feedback.schema.json' with { type: 'json' };
 import type { LogName } from './types.ts';
 
 export const SCHEMA_FILES = {
@@ -43,6 +44,7 @@ export const SCHEMA_FILES = {
   'init-answers': initAnswers,
   'obsidian-pins': obsidianPins,
   'change-queue': changeQueue,
+  'design-feedback': designFeedback,
 };
 
 export const LOG_NAMES: LogName[] = ['decisions', 'issues', 'changes', 'questions', 'guardrails'];

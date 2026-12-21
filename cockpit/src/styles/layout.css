@@ -55,6 +55,8 @@
 .rail { border-right: 1px solid var(--rule); padding: 24px 0; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
 .app[data-rail-collapsed="true"] .rail { width: 0; padding: 0; border-right: 0; overflow: hidden; visibility: hidden; }
 .rail nav { display: flex; flex-direction: column; }
+.rail-group-head { padding: 12px var(--edge) 6px; margin-top: 12px; border-top: 1px solid var(--rule); font-size: var(--f-label); color: var(--g3); font-weight: 400; }
+.rail nav > .rail-group-head:first-child { margin-top: 0; }
 .rail a { display: grid; grid-template-columns: 1fr auto; row-gap: 7px; padding: 12px var(--edge); text-decoration: none; color: var(--g1); border-top: 1px solid transparent; position: relative; }
 .rail a + a { border-top-color: var(--rule-soft); }
 .rail .lab { font-size: var(--f-body); }

@@ -1,5 +1,5 @@
 import type { InventoryItem } from '../../../core/governance/types.ts';
-import type { DesignResponse, GateAnswers, QueueItemInput, QueueState, RepoSnapshot, ReviewState, Snapshot } from '../../../core/types.ts';
+import type { DesignFeedback, DesignPin, DesignPinInput, DesignResponse, GateAnswers, QueueItemInput, QueueState, RepoSnapshot, ReviewState, Snapshot } from '../../../core/types.ts';
 import type { ViewAnswer } from '../../../core/views/types.ts';
 
 /** status 0 means the server could not be reached at all. */
@@ -15,20 +15,27 @@ export class ApiError extends Error {
 type Marks = Record<string, 'accepted' | 'revise' | 'declined'>;
 export type AnswerBody =
   | { marks: Marks; notes?: Record<string, string>; note?: string }
-  | { choice: string; note?: string }
-  | { choices: string[]; note?: string }
-  | { none: true; note: string }
+  | { choice: string; note?: string; pins?: DesignPin[] }
+  | { choices: string[]; note?: string; pins?: DesignPin[] }
+  | { none: true; note: string; pins?: DesignPin[] }
   | { decision: 'approve' | 'send-back'; note?: string };
+
+export interface FileUrlOptions {
+  bridge?: boolean;
+  v?: string | number;
+}
 
 export interface Client {
   /** Also reads where concept pages are served from, so fileUrl follows the server across a restart. */
   builds(): Promise<string[]>;
   snapshot(build: string): Promise<Snapshot>;
-  fileUrl(build: string, path: string): string;
-  designFileUrl(slug: string, path: string): string;
+  fileUrl(build: string, path: string, opts?: FileUrlOptions): string;
+  designFileUrl(slug: string, path: string, opts?: FileUrlOptions): string;
   /** True when an advertised separate asset origin was unreachable and previews fell back to cockpit same-origin routes. */
   singlePort(): boolean;
   design(): Promise<DesignResponse>;
+  getDesignFeedback(slug: string): Promise<DesignFeedback>;
+  saveDesignFeedback(slug: string, pins: DesignPinInput[]): Promise<DesignFeedback>;
   getQueue(build?: string | null): Promise<QueueState>;
   saveQueue(items: QueueItemInput[], build?: string | null): Promise<QueueState>;
   fileText(build: string, path: string): Promise<string>;
@@ -67,6 +74,13 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
   let buildsInflight: Promise<string[]> | null = null;
   const enc = (s: string) => encodeURIComponent(s);
   const encPath = (p: string) => p.split('/').map(enc).join('/');
+  const appendFileQuery = (url: string, opts?: FileUrlOptions): string => {
+    if (!opts) return url;
+    const parts: string[] = [];
+    if (opts.bridge) parts.push('nexus-bridge=1');
+    if (opts.v !== undefined && opts.v !== '') parts.push(`v=${enc(String(opts.v))}`);
+    return parts.length > 0 ? `${url}?${parts.join('&')}` : url;
+  };
 
   async function probeAssets(url: string | null): Promise<void> {
     if (!url) {
@@ -158,14 +172,20 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
       // The server validated every file before building the snapshot; it is trusted as-is here.
       return (await (await call(`/api/builds/${enc(build)}`)).json()) as Snapshot;
     },
-    fileUrl(build, path) {
+    fileUrl(build, path, opts) {
       // Concept pages load from the asset origin when reachable, falling back to sandboxed cockpit same-origin routes over single-port tunnels.
-      if (assets && assetReachable && path.startsWith('concepts/')) return `${assets}${enc(build)}/${encPath(path)}`;
-      return `${base}/api/builds/${enc(build)}/files/${encPath(path)}`;
+      const url =
+        assets && assetReachable && path.startsWith('concepts/')
+          ? `${assets}${enc(build)}/${encPath(path)}`
+          : `${base}/api/builds/${enc(build)}/files/${encPath(path)}`;
+      return appendFileQuery(url, opts);
     },
-    designFileUrl(slug, path) {
-      if (assets && assetReachable) return `${assets}_design/${enc(slug)}/${encPath(path)}`;
-      return `${base}/api/design/${enc(slug)}/${encPath(path)}`;
+    designFileUrl(slug, path, opts) {
+      const url =
+        assets && assetReachable
+          ? `${assets}_design/${enc(slug)}/${encPath(path)}`
+          : `${base}/api/design/${enc(slug)}/${encPath(path)}`;
+      return appendFileQuery(url, opts);
     },
     singlePort() {
       return assets !== null && !assetReachable;
@@ -178,8 +198,28 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
       return {
         studies: Array.isArray(body.studies) ? body.studies : [],
         problems: Array.isArray(body.problems) ? body.problems.filter((p): p is string => typeof p === 'string') : [],
-        canon: body.canon && typeof body.canon === 'object' ? { product: body.canon.product ?? null, design: body.canon.design ?? null } : { product: null, design: null },
+        canon:
+          body.canon && typeof body.canon === 'object'
+            ? {
+                product: body.canon.product ?? null,
+                design: body.canon.design ?? null,
+                ...(Array.isArray(body.canon.references) ? { references: body.canon.references } : {}),
+              }
+            : { product: null, design: null },
       };
+    },
+    async getDesignFeedback(slug) {
+      return (await (await call(`/api/design/${enc(slug)}/feedback`)).json()) as DesignFeedback;
+    },
+    async saveDesignFeedback(slug, pins) {
+      const res = await withToken((t) =>
+        call(`/api/design/${enc(slug)}/feedback`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-nexus-token': t },
+          body: JSON.stringify({ pins }),
+        }),
+      );
+      return (await res.json()) as DesignFeedback;
     },
     async getQueue(build) {
       const q = build ? `?build=${enc(build)}` : '';
