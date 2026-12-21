@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readConfig } from '../core/config.ts';
-import { compileTargets, configTargets, DEFAULT_TARGETS, globToRegExp, matchAncestor, matchTarget, normalizePath, type TargetKind } from '../core/protect.ts';
+import { compileTargets, configTargets, DEFAULT_TARGETS, globToRegExp, matchAncestor, matchTarget, normalizePath, staticRuleTargets, type TargetKind } from '../core/protect.ts';
 import { tempDir } from './helpers.ts';
 
 const WIN = { cwd: 'E:\\Work\\repo', home: 'C:\\Users\\dev', win: true };
@@ -171,6 +171,33 @@ describe('the docs vault registry', () => {
     expect(matchTarget(normalizePath('packages\\app\\docs\\_meta\\tags.md', WIN), all)).toBeNull();
     expect(matchTarget(normalizePath('standard\\classes\\decision.md', WIN), all)).toBeNull();
     expect(matchTarget(normalizePath('docs\\governance\\decisions\\x.md', WIN), all)).toBeNull();
+  });
+});
+
+describe('staticRuleTargets', () => {
+  it('emits repo-local literal rules targets, escapes brackets, drops ../home/absolute, and deduplicates DEFAULT_TARGETS', () => {
+    const targets = staticRuleTargets([
+      'CLAUDE.md',
+      './AGENTS.md',
+      'GEMINI.md',
+      '../.claude/rules/working.md',
+      '~/global.md',
+      '/etc/rules.md',
+      'C:\\abs\\rules.md',
+      'C:drive-relative.md',
+      'PRODUCT.md',
+      './DESIGN.md',
+      'PRODUCT.md',
+      'docs/guide [v2].md',
+    ]);
+    expect(targets).toEqual([
+      { pattern: 'PRODUCT.md', kind: 'rules', base: 'root' },
+      { pattern: 'DESIGN.md', kind: 'rules', base: 'root' },
+      { pattern: 'docs/guide \\[v2\\].md', kind: 'rules', base: 'root' },
+    ]);
+    const compiled = compileTargets(targets, { root: POSIX.cwd, home: POSIX.home, win: false });
+    expect(matchTarget('/home/dev/repo/docs/guide [v2].md', compiled)?.kind).toBe('rules');
+    expect(matchTarget('/home/dev/repo/docs/guide v.md', compiled)).toBeNull();
   });
 });
 

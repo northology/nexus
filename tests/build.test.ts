@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { cpSync, mkdirSync, writeFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createBuild, readBuild, setStage } from '../core/build.ts';
+import { checkNewBuild, createBuild, readBuild, setStage } from '../core/build.ts';
+import { NexusError } from '../core/errors.ts';
+import { git } from '../core/git.ts';
 import { findBuildRoot, findRepoRoot, resolveBuild, listBuilds } from '../core/paths.ts';
 import { readSnapshot } from '../core/snapshot.ts';
 import { validate } from '../core/schemas.ts';
@@ -11,7 +13,7 @@ describe('createBuild', () => {
   it('creates the standard folder with valid files', () => {
     const root = tempDir();
     const dir = createBuild(root, { name: 'relay-rebuild', summary: 'Retry and replay', branch: 'build/relay-rebuild', now: NOW });
-    for (const f of ['logs', 'gates', 'concepts', 'documents/plans', 'documents/specs', 'documents/audits', 'documents/reports', 'notes', 'files']) {
+    for (const f of ['logs', 'gates', 'concepts', 'documents/briefs', 'documents/plans', 'documents/specs', 'documents/audits', 'documents/reports', 'notes', 'files']) {
       expect(existsSync(join(dir, f)), f).toBe(true);
     }
     expect(validate('build', readJsonFile(join(dir, 'build.json')))).toEqual([]);
@@ -85,6 +87,32 @@ describe('createBuild', () => {
     writeFileSync(join(old, '.build', '.gitattributes'), '* text eol=lf\n');
     createBuild(old, { name: 'relay-rebuild', branch: 'b', now: NOW });
     expect(readFileSync(join(old, '.build', '.gitattributes'), 'utf8')).toBe('* text=auto eol=lf\n');
+  });
+  it('refuses a new build in a git repository with an unborn HEAD (0 commits)', () => {
+    const root = tempDir();
+    git(root, ['init', '-b', 'main']);
+    let caught: unknown;
+    try {
+      checkNewBuild(root, { name: 'relay-rebuild' });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(NexusError);
+    expect((caught as NexusError).status).toBe(409);
+    expect((caught as NexusError).message).toMatch(/unborn HEAD/i);
+  });
+  it('allows a new build in a non-git folder or a git repo with an initial commit', () => {
+    const plain = tempDir();
+    expect(checkNewBuild(plain, { name: 'relay-rebuild' })).toEqual({ name: 'relay-rebuild', phase: 'relay-rebuild' });
+
+    const repo = tempDir();
+    git(repo, ['init', '-b', 'main']);
+    git(repo, ['config', 'user.name', 'Test']);
+    git(repo, ['config', 'user.email', 'test@example.com']);
+    writeFileSync(join(repo, 'README.md'), '# test\n');
+    git(repo, ['add', 'README.md']);
+    git(repo, ['commit', '-m', 'init']);
+    expect(checkNewBuild(repo, { name: 'relay-rebuild' })).toEqual({ name: 'relay-rebuild', phase: 'relay-rebuild' });
   });
 });
 

@@ -39,7 +39,10 @@ Decommission only the build the user named in this command. Formats are in
    approved, no other build is active, every gate is applied, the repo has a `docs/` vault this nexus supports, it
    runs from the root of a git repository, the tree is clean outside `.build/<build>/`, git ignores no file inside
    it, and git doesn't ignore `.claude/rules/nexus/`. If it names a problem, tell the user what it says and stop.
-4. It prints the build's `base` and `final` commits. `git diff --stat <base> <final>` is what the build changed.
+4. It prints the build's `base` and `final` commits, any **Candidate earlier-build resolutions** (open issues and
+   active decisions whose paths or components overlap `<base>..<final>`), and any **Queued repo changes** staged in
+   `.build/<build>/change-queue.json`. `git diff --stat <base> <final>` is what the build changed. Verify every
+   candidate earlier-build resolution against `<base>..<final>` before proposing it in step 3.
 
 ## 2. Draft the final report
 Write `.build/<build>/documents/reports/<build> final report.md`, from the build's logs, gates, plan and documents.
@@ -56,7 +59,9 @@ Then the report:
 2. **Guardrails:** every accepted guardrail, with its outcome filled in after the gate (step 4).
 3. **Decisions:** under "To the decision log", the ones `decisions:` lists; under "Kept in this record", the other
    accepted decisions, by phase. The user sees the split on the gate.
-4. **Issues:** the open ones (they go to the issues log) and the ones the build fixed.
+4. **Issues:** first check `.build/<build>/logs/issues.json` for any open issue from an earlier phase that a later
+   phase fixed, and mark it addressed (`nexus log status issues <name> addressed`) before drafting. Then list the
+   remaining open issues (they go to the repo issues log) and the ones the build fixed.
 5. **Earlier builds:** the entries earlier builds left in `docs/governance/issues.json` and `decisions.json` that this
    build settles: each issue it fixed and each decision it replaced, by name and build, with why. Step 4 changes
    them, so the user sees the list on the gate. Leave the section out when there are none.
@@ -64,13 +69,18 @@ Then the report:
 
 ## 3. The gate
 Run `nexus guardrail list --accepted`. Every guardrail it prints is a row: never leave one out or sort them yourself.
-Write the request to a scratch file in `.build/<build>/files/` and run `nexus gate open <file>`:
+When using grouped rows, mark them `"group": "guardrail"` (ungrouped rows default to `"guardrail"`). When this build
+also proposes retiring an existing active repo rule (`"retire-guardrail"`), closing a verified earlier-build issue
+(`"close-issue"`), superseding an earlier-build decision (`"supersede-decision"`), or applying queued items from
+`.build/<build>/change-queue.json` (`"repo-change"`), add those rows on the same gate with their typed `group` (and
+`refBuild` / `refName` for earlier-build entries). Write the request to a scratch file in `.build/<build>/files/` and
+run `nexus gate open <file>`:
 
 ```json
 { "name": "decommission-<build>", "type": "mark-list", "step": "decommission", "title": "Decommission <build>",
-  "why": "Mark each guardrail: accept it to make it a rule for this repo, or decline it to leave it with the build.",
+  "why": "Mark each guardrail, earlier-build resolution, and queued repo change.",
   "document": "documents/reports/<build> final report.md",
-  "items": [{ "name": "<the guardrail's name>", "text": "<the guardrail's text>" }] }
+  "items": [{ "name": "<the guardrail's name>", "text": "<the guardrail's text>", "group": "guardrail" }] }
 ```
 
 With no accepted guardrail there are no rows, but the user still approves what the report moves:
@@ -89,23 +99,33 @@ as its note says and open `decommission-<build>-2` (then `-3`) the same way.
 | Mark | What you do |
 |---|---|
 | accepted | write its rule note (below) |
-| research | nothing: the report says it is undecided |
+| revise | nothing: the report says it is undecided |
 | declined | nothing: the report says it stayed with the build |
 
 A rule note is `docs/governance/rules/<the guardrail's name>.md`, with `class: rule`, `status: active`,
-`build: <build>` and `tier: always`, or `tier: scoped` with `paths` when the row note names paths.
+`build: <build>` and `tier: always`, or `tier: scoped` with `paths` when the row note names paths. If an accepted
+guardrail is already superseded and retired at the same decommission, write it directly to
+`docs/governance/archive/rules/<the guardrail's name>.md` (`status: retired`). For an accepted `retire-guardrail`
+row, move the existing rule note from `docs/governance/rules/<slug>.md` to `docs/governance/archive/rules/<slug>.md`
+with `status: retired`.
 
 ## 4. Write what the build leaves behind
-- The rule notes, from the table above.
-- **Earlier builds' entries:** for each one the report lists, change that entry in its log and nothing else: an issue
-  gets `"status": "closed"` and `"closedBy": "<build>"`, a decision `"status": "superseded"` and
-  `"supersededBy": "<build>"`. These two logs are written only here, at decommission: the wall keeps them shut while a
-  build is active.
+- The rule notes (and any archived `retire-guardrail` notes), from the table above.
+- **Earlier builds' entries:** accepted `close-issue` and `supersede-decision` rows are written atomically by
+  `nexus decommission apply` in step 5: an issue gets `"status": "closed"` and `"closedBy": "<build>"` (and any
+  legacy `docs/governance/issues/*.md` note is deleted), and a decision gets `"status": "superseded"` and
+  `"supersededBy": "<build>"`. Never edit those two JSON logs by hand while a build is active.
+- **Queued repo changes:** carry out approved `repo-change` items. If an approved `repo-change` edits a file outside
+  `docs/` (such as a repo instruction file), commit that edit explicitly on the build branch *before* step 5 so
+  the `Decommission <build>` commit stays strictly `docs/` and generated rules.
 - **What changed:** create or update the note for each thing the build touched (system, integration, script,
   dataset, pipeline, method…, by the vault's classes), one note per `source`, and add one line per phase to each
   touched component's change stream for the month: `- yyyy-mm-dd · applied · <what> (<commit>)`.
-- **The report:** fill in section 2 with each guardrail's outcome, link the notes you wrote (rules, systems,
-  changes) by full path, and finish the rest.
+- **The report:** fill in section 2 with each guardrail's outcome, link the notes you wrote using Obsidian wikilinks
+  from `docs/` (for example `[[governance/rules/<slug>]]`, `[[dev/systems/<slug>]]`, `[[governance/change/<month>]]`),
+  and finish the rest.
+- **Verify vault links before apply:** run `nexus docs check` and resolve any blocking issue or broken link before
+  step 5 (essential on harnesses without a post-write docs hook).
 
 Write nothing else into `docs/`. Apply does the build's record, the archive, this build's log entries and the
 generated files.
@@ -118,10 +138,11 @@ in front of `node` falls outside this skill's pre-approved prefix, so expect a p
 It commits the build folder as it stands (`Record <build> before decommission`), so the gate's answers and the whole
 record stay in git history. Then, in one commit, `Decommission <build>`, on the branch you are on:
 
-- every spec, plan, report and audit goes to `docs/superpowers/archive/<build>/`, by phase;
-- the build's `notes/`, `.scratch/` and the build's Superpowers run workspaces (`.superpowers/sdd/`) are carried to
-  the archive's `_carried/` folder, and the last two removed; a file git still ignores there, or one over 5 MB, stays
-  and is named;
+- every brief, spec, plan, report and audit goes to `docs/superpowers/archive/<build>/`, by phase;
+- the build's `notes/`, non-reserved `.scratch/` files (reserved `.scratch/{ideation,design,audits,abandoned}/` stay
+  untouched across builds), and the build's Superpowers run workspaces (`.superpowers/sdd/`) are carried to the
+  archive's `_carried/` folder, and the last two removed; a file git still ignores there, or one over 5 MB, stays and
+  is named;
 - the final report becomes the build's record, `docs/governance/builds/<build>.md` (`class: build-record`), with a
   line of the build's approvals and a link to every archived and carried file;
 - the decisions `decisions:` lists go to `docs/governance/decisions.json` and every open issue to
@@ -146,6 +167,9 @@ belongs to whoever works there.
 4. If the fast-forward is refused because it isn't one (`main` moved during the decommission), stop and tell the
    user: the decommission is committed on `<branch>`, not yet on `main`. If it's refused for any other reason, stop
    and tell the user what git said.
+5. **Protected-`main` PR handoff (when `main` is branch-protected or the user requests a PR):** leave local `main`
+   untouched, keep the decommission commit on `<branch>`, and print the branch name, commit hash, and exact push/PR
+   commands for the user to run. Never push, run `gh pr create`, or touch another worktree without explicit approval.
 
 Keep the build's branches: deleting them is the user's call.
 

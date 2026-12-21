@@ -10,7 +10,7 @@ const NO_PROBLEMS: string[] = [];
  * every (re)connect, like useRepo. While a read has failed it also retries on any change event. `problems` names
  * each review that couldn't be read; `error` is a read that failed outright, with the last good reviews kept.
  */
-export function useReviews(client: Client): { reviews: ReviewState[]; problems: string[]; error: string | null; refresh: () => void } {
+export function useReviews(client: Client | null): { reviews: ReviewState[]; problems: string[]; error: string | null; refresh: () => void } {
   const [read, setRead] = useState<{ reviews: ReviewState[]; problems: string[] }>({ reviews: [], problems: NO_PROBLEMS });
   const [error, setError] = useState<string | null>(null);
   const failing = useRef(false);
@@ -20,6 +20,7 @@ export function useReviews(client: Client): { reviews: ReviewState[]; problems: 
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   useEffect(() => {
+    if (!client) return;
     let cancelled = false;
     client.getReviews().then(
       (r) => {
@@ -35,15 +36,14 @@ export function useReviews(client: Client): { reviews: ReviewState[]; problems: 
       cancelled = true;
     };
   }, [client, tick]);
-  useEffect(
-    () =>
-      subscribeEvents(client, {
-        change: (data) => {
-          if (isRepoChange(data) || failing.current) refresh();
-        },
-        open: refresh,
-      }),
-    [client, refresh],
-  );
+  useEffect(() => {
+    if (!client) return;
+    return subscribeEvents(client, {
+      change: (data) => {
+        if (isRepoChange(data) || failing.current) refresh();
+      },
+      open: refresh,
+    });
+  }, [client, refresh]);
   return { reviews: read.reviews, problems: read.problems, error, refresh };
 }

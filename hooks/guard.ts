@@ -7,8 +7,9 @@ import { BUILD_DIR, findBuildRoot, listBuilds } from '../core/paths.ts';
 import { openPermits } from '../core/permits.ts';
 import { type OpenedPage, openedPages } from '../core/concept-pages.ts';
 import { findReviewsRoot, REVIEWS_DIR } from '../core/review-files.ts';
-import { compileTargets, type CompiledTarget, configTargets, DEFAULT_TARGETS, escapeGlob, globToRegExp, matchAncestor, matchTail, matchTarget, normalizePath, type PathContext, pathReadings, type TargetKind, unmappable } from '../core/protect.ts';
+import { compileTargets, type CompiledTarget, configTargets, DEFAULT_TARGETS, escapeGlob, globToRegExp, matchAncestor, matchTail, matchTarget, normalizePath, type PathContext, pathReadings, staticRuleTargets, type TargetKind, unmappable } from '../core/protect.ts';
 import { postsGateAnswers, type ShellOptions, type ShellWrite, shellWrites, UNKNOWN } from '../core/shell.ts';
+import { stripBom } from '../core/store.ts';
 
 export interface GuardInput { tool_name?: unknown; tool_input?: unknown; cwd?: unknown }
 /** `fold` (case-insensitive names) defaults to Windows and macOS; `hostname` to this machine's; `env` to this process's. */
@@ -17,8 +18,10 @@ export interface GuardOptions { home: string; win: boolean; now: Date; fold?: bo
 const FILE_FIELDS: Record<string, string> = { Write: 'file_path', Edit: 'file_path', MultiEdit: 'file_path', NotebookEdit: 'notebook_path' };
 const SHELL_TOOLS = new Set(['Bash', 'PowerShell', 'Monitor']);
 
-/** A build's gate answers: walled while its build folder exists, active or finished, so only the cockpit answers. */
-const GATE_ANSWERS = DEFAULT_TARGETS.filter((t) => t.kind === 'answers' && t.pattern.startsWith(`${BUILD_DIR}/`));
+/** A build's gate answers, resume markers, change queue, and build.json: walled while its build folder exists, active, paused, or finished. */
+const ALWAYS_WALLED_BUILD = DEFAULT_TARGETS.filter(
+  (t) => (t.kind === 'answers' || t.pattern === `${BUILD_DIR}/*/build.json`) && t.pattern.startsWith(`${BUILD_DIR}/`),
+);
 
 /** `literals` is set only for a build nexus can't read: a write whose path contains one is refused (see stateOf). */
 /** `active`: the builds holding the wall up, or `['*']` when nexus can't read them (all count as active). */
@@ -73,7 +76,7 @@ function longestLiteral(pattern: string): string {
  */
 const FALLBACK = [
   ...new Set([
-    ...['claude.md', 'agents.md', '.claude/', 'memory/', '.answers.json', 'build.json', 'plan.json', 'docs/superpowers', '.nexus/'],
+    ...['claude.md', 'agents.md', '.claude/', 'memory/', '.answers.json', '.resumed.json', 'change-queue.json', 'build.json', 'plan.json', 'docs/superpowers', '.nexus/'],
     ...DEFAULT_TARGETS.map((t) => longestLiteral(t.pattern)),
   ]),
 ];
@@ -84,12 +87,21 @@ function fallbackTargets(cwd: unknown): string[] {
   try {
     const root = typeof cwd === 'string' && cwd ? findBuildRoot(cwd) : null;
     if (!root) return out;
-    const config: unknown = JSON.parse(readFileSync(join(root, CONFIG_FILE), 'utf8'));
+    const config: unknown = JSON.parse(stripBom(readFileSync(join(root, CONFIG_FILE), 'utf8')));
     const protect = typeof config === 'object' && config !== null ? (config as Record<string, unknown>)['protect'] : null;
     if (Array.isArray(protect)) {
       for (const entry of protect) {
         const literal = typeof entry === 'string' ? literalOf(entry) : '';
         if (literal) out.push(literal);
+      }
+    }
+    const staticRules = typeof config === 'object' && config !== null ? (config as Record<string, unknown>)['staticRules'] : null;
+    if (Array.isArray(staticRules)) {
+      for (const target of staticRuleTargets(staticRules.filter((x): x is string => typeof x === 'string'))) {
+        // staticRules entries are literal repo-relative paths (not globs); keep leading '[' intact while requiring
+        // at least one alphanumeric so punctuation-only entries never match JSON array syntax in fallback mode.
+        const literal = target.pattern.replace(/\\([*?[\]\\])/g, '$1').toLowerCase();
+        if (/[a-z0-9]/.test(literal)) out.push(literal);
       }
     }
   } catch {
@@ -481,8 +493,10 @@ export function runGuard(input: GuardInput, opts: GuardOptions): string {
       return deny('Only the user answers gates, in the cockpit. Never post answers or read the page token yourself: tell the user the gate is waiting.');
     }
     const cache = new Map<string, RootState | null>();
-    const protectedTargets = (root: string): CompiledTarget[] =>
-      compileTargets([...DEFAULT_TARGETS, ...configTargets(readConfig(root).config.protect)], { root, home: opts.home, win: opts.win, fold });
+    const protectedTargets = (root: string): CompiledTarget[] => {
+      const cfg = readConfig(root).config;
+      return compileTargets([...DEFAULT_TARGETS, ...configTargets(cfg.protect), ...staticRuleTargets(cfg.staticRules)], { root, home: opts.home, win: opts.win, fold });
+    };
     const rawInput = rawInputOf(input.tool_input);
     const stateOf = (root: string): RootState | null => {
       const key = normalizePath(root, { ...ctx, cwd: '/' });
@@ -642,10 +656,12 @@ export function runGuard(input: GuardInput, opts: GuardOptions): string {
           }
         }
         if (fileRoot && within(fileRoot)) {
-          const answers = compileTargets(GATE_ANSWERS, { root: fileRoot, home: opts.home, win: opts.win, fold });
-          if (matchTarget(path, answers)) return deny(reason('answers', '', raw));
-          // Deleting the gates folder, the build or .build/ takes the answers with it.
-          if (takes && matchAncestor(path, answers)) return deny(`${doing} ${raw} would take the build's gate answers with it. ${reason('answers', '', raw)}`);
+          const alwaysWalled = compileTargets(ALWAYS_WALLED_BUILD, { root: fileRoot, home: opts.home, win: opts.win, fold });
+          const alwaysHit = matchTarget(path, alwaysWalled);
+          if (alwaysHit) return deny(reason(alwaysHit.kind, '', raw));
+          // Deleting the gates folder, the build or .build/ takes the answers and build state with it.
+          const alwaysHolder = takes ? matchAncestor(path, alwaysWalled) : null;
+          if (alwaysHolder) return deny(`${doing} ${raw} would take the build's gate answers or state with it. ${reason(alwaysHolder.kind, '', raw)}`);
         }
       }
     }

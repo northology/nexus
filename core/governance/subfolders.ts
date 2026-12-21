@@ -126,6 +126,10 @@ export function subfolderItems(root: string, env: InventoryEnv, problems: Invent
               : SUBFOLDER_NOTES.claude(r);
       addFile(agents, dir, note);
     }
+    const gemini = join(dir, 'GEMINI.md');
+    if (names.has('gemini.md') && !isIgnored(relOf(gemini))) {
+      addFile(gemini, dir, `loads when Antigravity starts in ${r}/ or below`);
+    }
     const rulesDir = join(dir, '.claude', 'rules');
     if (!dotClaude || isIgnored(relOf(rulesDir), true)) return;
     // mdFiles keeps what it reads inside rulesDir; this keeps rulesDir itself (through a linked .claude or rules) in the repo.

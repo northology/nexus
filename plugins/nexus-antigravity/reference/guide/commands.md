@@ -6,39 +6,53 @@ Most of the time the agent runs them for you as a build moves along; the ones yo
 
 ## Not typed in a terminal
 
+- **`/nexus-install:init`** *(or `/nexus:init` / `$nexus:init`)* sets a new repo up once: its `docs/` vault, base
+  Obsidian settings, multi-harness charters, optional modules, and `nexus@nexus` enabled in `.claude/settings.json`.
+- **`/nexus-install:convert`** *(or `/nexus:convert` / `$nexus:convert`)* scans an existing repo, scaffolds nexus, and
+  guides a cockpit-gated conversion build to seed a verified `docs/` vault from live code.
+- **`/nexus-install:align`** *(or `/nexus:align` / `$nexus:align`)* runs focused interviews to create or calibrate
+  living `PRODUCT.md`, `DESIGN.md`, and `SECURITY.md` baselines walled via `staticRules`.
+- **`/nexus:ideate [topic]`** drafts a whole-initiative brief in `.scratch/ideation/` to seed `phases.json` and travel
+  in `documents/briefs/` before `/nexus:plan` starts.
+- **`/nexus:design [ui|viz] [topic]`** opens standalone Track A UI or Track B live-data visualisation studies under
+  `.scratch/design/` for comparison in the Cockpit `Design` space. Agent-callable `ui-craft` and `dataviz-craft` lenses
+  carry those standards into implementation.
 - **`/nexus:plan <build> [phase]`** is a slash command you type in the agent's chat. It starts a build, or picks an
   existing one back up, and walks it through planning: guardrails, brainstorm and scope, spec, plan, execution and
   finish, with a gate for you at each step.
 - **`/nexus:decommission <build>`** is a slash command too. Once a build's last phase is closed, the agent drafts
-  the build's final report and opens one gate on it: you mark which guardrails become repo rules, or approve the
-  report when there are none. Then everything lands in the repo's `docs/` in one commit.
-- **`/nexus:init`** sets a repo up once: its `docs/` vault, Obsidian, and nexus enabled for Claude Code.
+  the build's final report and opens one grouped gate on it: you mark which guardrails become repo rules, approve any
+  earlier-build closures, supersessions or queued repo changes, or approve the report when there are no rows. Then
+  everything lands in the repo's `docs/` in one commit.
 - **`/nexus:adhoc`** brings the `docs/` vault up to date after work done outside a build: the agent updates the notes
   whose code changed (from `docs touched`) and the month's change entries, then shows you the diff.
-- **`/nexus:audit`** is a routine review of the vault, and changes nothing. From `docs audit`, the agent checks each
-  note against its code, each open issue against what has changed since, and each code-checkable rule against the
-  code, and lists what no note covers. It brings back a report and an action list in `.scratch/audits/`, and waits
-  for you to pick the actions.
+- **`/nexus:maintain`** is a five-lens repository gardener (replacing `/nexus:audit`). From `docs maintain`, the agent
+  checks notes against live code, open issues and active decisions for staleness or duplicates, active rules for
+  overlap or 0-match paths, alignment docs for drift, and pending idle Repo Change Queue items. With `--report-only`
+  it writes a read-only report under `.scratch/audits/`; otherwise it opens a permit-free Maintenance gate in the
+  cockpit's Repo view so you approve, revise, or skip each action.
+- **`/nexus:grill-me`** stress-tests an idea, design, or plan before committing to it.
 - **The UserPromptSubmit hook** runs before each of your prompts reaches the agent, and adds the active build's state:
   its phase and stage, how many guardrails are accepted, and any gates you've answered. With or without a build, it
-  also names each review you've answered that the agent hasn't applied. It never blocks a prompt.
+  also names each review you've answered that the agent hasn't applied. When idle, it also surfaces pending Repo Change
+  Queue items. It never blocks a prompt.
 - **The PreToolUse hook** is the wall. It runs before each of the agent's writes and shell commands, and refuses writes
-  to protected files while a build is active, a review's answers among them. A build's gate answers stay refused until
-  decommission removes the build. A permit you approve at a gate lets through one change to a standing rule file, such
-  as `CLAUDE.md`; the build's own record never takes a permit.
+  to protected files while a build is active, a review's answers and `staticRules` files among them. A build's gate
+  answers stay refused until decommission removes the build. A permit you approve at a gate lets through one change to
+  a standing rule file, such as `CLAUDE.md`; the build's own record never takes a permit.
 - **The PostToolUse hook** checks a note in a repo's `docs/` vault after the agent writes it, against the vault's class
   notes in `docs/_meta/`, and tells the agent what to fix. It never undoes a write, and it stays silent outside a vault.
 
-The plugin registers all three hooks; you don't run them yourself.
+The project plugin registers all three hooks; `nexus-install` ships hookless by design.
 
 <!-- generated:commands:start -->
-- **Builds and phases:** [builds](#/guidance/commands?h=builds) · [new](#/guidance/commands?h=new) · [phase start](#/guidance/commands?h=phase-start) · [phase status](#/guidance/commands?h=phase-status) · [stage](#/guidance/commands?h=stage) · [decommission check](#/guidance/commands?h=decommission-check) · [decommission apply](#/guidance/commands?h=decommission-apply)
-- **Repo setup:** [init](#/guidance/commands?h=init) · [obsidian install](#/guidance/commands?h=obsidian-install) · [docs generate](#/guidance/commands?h=docs-generate) · [docs upgrade](#/guidance/commands?h=docs-upgrade) · [governance list](#/guidance/commands?h=governance-list)
+- **Builds and phases:** [builds](#/guidance/commands?h=builds) · [new](#/guidance/commands?h=new) · [phase start](#/guidance/commands?h=phase-start) · [phase status](#/guidance/commands?h=phase-status) · [stage](#/guidance/commands?h=stage) · [pause](#/guidance/commands?h=pause) · [resume](#/guidance/commands?h=resume) · [abandon](#/guidance/commands?h=abandon) · [decommission check](#/guidance/commands?h=decommission-check) · [decommission apply](#/guidance/commands?h=decommission-apply)
+- **Repo setup:** [init](#/guidance/commands?h=init) · [convert scan](#/guidance/commands?h=convert-scan) · [convert sanitize](#/guidance/commands?h=convert-sanitize) · [obsidian install](#/guidance/commands?h=obsidian-install) · [docs generate](#/guidance/commands?h=docs-generate) · [docs upgrade](#/guidance/commands?h=docs-upgrade) · [governance list](#/guidance/commands?h=governance-list)
 - **Logs and guardrails:** [log add](#/guidance/commands?h=log-add) · [log status](#/guidance/commands?h=log-status) · [guardrail propose](#/guidance/commands?h=guardrail-propose) · [guardrail withdraw](#/guidance/commands?h=guardrail-withdraw) · [guardrail list](#/guidance/commands?h=guardrail-list)
-- **Gates:** [gate open](#/guidance/commands?h=gate-open) · [gate apply](#/guidance/commands?h=gate-apply) · [review open](#/guidance/commands?h=review-open) · [review apply](#/guidance/commands?h=review-apply) · [review list](#/guidance/commands?h=review-list)
+- **Gates:** [gate open](#/guidance/commands?h=gate-open) · [gate apply](#/guidance/commands?h=gate-apply) · [queue list](#/guidance/commands?h=queue-list) · [queue clear](#/guidance/commands?h=queue-clear) · [review open](#/guidance/commands?h=review-open) · [review apply](#/guidance/commands?h=review-apply) · [review list](#/guidance/commands?h=review-list)
 - **Plans and ledgers:** [ledger import](#/guidance/commands?h=ledger-import) · [plan](#/guidance/commands?h=plan) · [plan index](#/guidance/commands?h=plan-index)
-- **Diagnostics:** [check](#/guidance/commands?h=check) · [doctor guard](#/guidance/commands?h=doctor-guard) · [doctor superpowers](#/guidance/commands?h=doctor-superpowers) · [doctor docs](#/guidance/commands?h=doctor-docs) · [docs check](#/guidance/commands?h=docs-check) · [docs touched](#/guidance/commands?h=docs-touched) · [docs audit](#/guidance/commands?h=docs-audit)
-- **Serving and hooks:** [serve](#/guidance/commands?h=serve) · [hook](#/guidance/commands?h=hook) · [guard](#/guidance/commands?h=guard)
+- **Diagnostics:** [check](#/guidance/commands?h=check) · [doctor](#/guidance/commands?h=doctor) · [doctor env](#/guidance/commands?h=doctor-env) · [doctor guard](#/guidance/commands?h=doctor-guard) · [doctor superpowers](#/guidance/commands?h=doctor-superpowers) · [doctor docs](#/guidance/commands?h=doctor-docs) · [docs check](#/guidance/commands?h=docs-check) · [docs touched](#/guidance/commands?h=docs-touched) · [docs maintain](#/guidance/commands?h=docs-maintain)
+- **Serving and hooks:** [serve](#/guidance/commands?h=serve) · [serve stop](#/guidance/commands?h=serve-stop) · [hook](#/guidance/commands?h=hook) · [guard](#/guidance/commands?h=guard)
 
 ## Builds and phases
 
@@ -122,6 +136,54 @@ Moves the current phase to a stage: planning (guardrails, brainstorm and scope),
 nexus stage build
 ```
 
+### pause
+
+```
+nexus pause [--build <b>] [--gate <name>]
+```
+
+Pauses an active build once the user approves a numbered pause-<phase>-<n> approve gate in the cockpit. Lowering the wall relaxes ordinary repo/docs edits while keeping gate answers, resumed markers and change-queue files walled. Without --gate, picks the highest-numbered approved un-resumed pause gate for the current phase.
+
+**When:** You need to step out of an active build temporarily to work on unrelated changes without abandoning it.
+
+**Example:**
+
+```bash
+nexus pause --build landing-card
+```
+
+### resume
+
+```
+nexus resume [--build <b>]
+```
+
+Resumes a paused build: writes the walled .build/<build>/gates/<gate>.resumed.json marker so the old pause approval can never be replayed, appends the cycle to build.pauses, and restores the build wall immediately.
+
+**When:** Returning to work on a paused build.
+
+**Example:**
+
+```bash
+nexus resume --build landing-card
+```
+
+### abandon
+
+```
+nexus abandon <build> [--gate <name>]
+```
+
+Requires an approved abandon-<build> cockpit gate. Moves .build/<build>/ to gitignored .nexus/abandoned/<build>-<date>/, leaves docs/governance/ untouched, and renames local build/<build>* branches to abandoned/<build>-<date>[-<suffix>] so /nexus:plan cannot accidentally resume them.
+
+**When:** Walking away from a mis-seeded or cancelled build without writing anything into the permanent record.
+
+**Example:**
+
+```bash
+nexus abandon landing-card
+```
+
 ### decommission check
 
 ```
@@ -144,7 +206,7 @@ nexus decommission check relay-rebuild
 nexus decommission apply <build>
 ```
 
-Needs the decommission gate applied: a mark-list with a row for every accepted guardrail or, for a build with none, an approve gate the user approved; a rule note for each row you accepted, and the final report drafted in the build, listing its decisions of note (and, where the repo lists components, the ones it touched). It first commits the build folder as it stands, so the gate's answers and the whole record stay in git history. Then, in one commit on the current branch: the build's specs, plans, reports and audits go to docs/superpowers/archive/<build>/, its notes/, .scratch/ and its Superpowers run workspaces are carried to the archive's _carried/ folder (the scratch sources are removed after the commit; a file git still ignores there, or one over 5 MB, stays and is named), its final report to docs/governance/builds/<build>.md as the build's record, its decisions of note to docs/governance/decisions.json and its open issues to docs/governance/issues.json, the vault is upgraded if it is older, rule files and hubs are generated, the vault is checked, and .build/<build>/ is removed. If a step fails, the decommission isn't committed and the build folder stays. If something holds the build folder open once the commit exists, apply says so and leaves the folder for git clean -fd. It never merges, pushes or deletes a branch. Commits use git's identity, or GIT_AUTHOR_* and GIT_COMMITTER_* when set.
+Needs the decommission gate applied: a mark-list with a row for every accepted guardrail or, for a build with none, an approve gate the user approved; a rule note for each row you accepted, and the final report drafted in the build, listing its decisions of note (and, where the repo lists components, the ones it touched). It first commits the build folder as it stands, so the gate's answers and the whole record stay in git history. Then, in one commit on the current branch: the build's briefs, specs, plans, reports and audits go to docs/superpowers/archive/<build>/, its notes/, .scratch/ and its Superpowers run workspaces are carried to the archive's _carried/ folder (the scratch sources are removed after the commit; a file git still ignores there, or one over 5 MB, stays and is named), its final report to docs/governance/builds/<build>.md as the build's record, its decisions of note to docs/governance/decisions.json and its open issues to docs/governance/issues.json, the vault is upgraded if it is older, rule files and hubs are generated, the vault is checked, and .build/<build>/ is removed. If a step fails, the decommission isn't committed and the build folder stays. If something holds the build folder open once the commit exists, apply says so and leaves the folder for git clean -fd. It never merges, pushes or deletes a branch. Commits use git's identity, or GIT_AUTHOR_* and GIT_COMMITTER_* when set.
 
 **When:** After the user answers the decommission gate and the agent has written the rule notes. /nexus:decommission runs it.
 
@@ -159,17 +221,49 @@ nexus decommission apply relay-rebuild
 ### init
 
 ```
-nexus init [root] [--answers <file>] [--no-plugins] [--check]
+nexus init [root] [--answers <file>] [--with-obsidian-plugins] [--no-plugins] [--add-harness <harness>] [--check]
 ```
 
-Sets a repo up with the docs vault standard, once: the registry in docs/_meta/ (with the components and tags from an answers file), the shared Obsidian settings and the pinned plugins and theme, downloaded and checked by hash, and nexus enabled in .claude/settings.json. It only adds to CLAUDE.md, .gitignore, .ignore and the settings file, never changing a line already there. Everything is checked before anything is written, so a conflict or a failed download leaves the repo unchanged. --check prints the plan; --no-plugins skips the downloads.
+Sets a repo up with the docs vault standard, base Obsidian settings, multi-harness charters (CLAUDE.md, AGENTS.md, GEMINI.md), .nexus/config.json, .gitattributes, hardened .gitignore, .ignore, README.md, .env.example, and optional stack/CI/licence/hygiene modules from an answers file. It only adds to shared files, never changing or removing an existing line or key, and stops with nothing written on any conflict. --check prints the plan; --with-obsidian-plugins opts in to downloading the pinned Obsidian plugin pack and Baseline theme (--no-plugins skips downloads even if obsidianPack is set in answers); --add-harness adds another harness to an initialized repo without touching docs/_meta/.
 
-**When:** Once, on a new repo, before any other setup. /nexus:init asks the questions and runs it for you.
+**When:** Once on a new repo, or with --add-harness to join another harness. /nexus-install:init (or /nexus:init / $nexus:init) runs the interview and executes it for you.
 
 **Example:**
 
 ```bash
 nexus init --answers .nexus/init-answers.json
+```
+
+### convert scan
+
+```
+nexus convert scan [root] [--json]
+```
+
+Inspects an existing repository read-only before onboarding: git branch, cleanliness and worktree state, existing docs/ folders and static-site generators (MkDocs, VitePress, Docusaurus, Quartz), .gitignore trap probes against .build/ and archive paths, code-coupled docs/ references across source, tests and CI, existing charter and alignment files, stack signals, candidate components, and Tier 1 vs Tier 2 conversion sizing.
+
+**When:** At the start of /nexus-install:convert (or /nexus:convert) on an established repository.
+
+**Example:**
+
+```bash
+nexus convert scan --json
+```
+
+### convert sanitize
+
+```
+nexus convert sanitize <src> <dest> --build <name> [--json]
+```
+
+Copies a legacy markdown file or directory tree into the vault archive, fencing any foreign YAML frontmatter into a yaml code block, rewriting bare leading horizontal rules to ***, and falling back to .txt when a note contains blocked JS query blocks, sits in assets/, or carries a generated marker. Both source and destination are checked to stay strictly inside the repo.
+
+**When:** During /nexus-install:convert Step 2 when archiving explicitly retained legacy markdown files before retirement.
+
+**Example:**
+
+```bash
+nexus convert sanitize legacy-docs/guide.md docs/superpowers/archive/repo-seed/guide.md --build repo-seed
 ```
 
 ### obsidian install
@@ -178,7 +272,7 @@ nexus init --answers .nexus/init-answers.json
 nexus obsidian install [root] [--check]
 ```
 
-Downloads the pinned plugin and theme files missing from an initialized vault's docs/.obsidian/, each checked against its pinned hash. A file already there with the pinned hash is left alone; one with other content stops it, and nothing is replaced. --check says what is missing.
+Downloads the pinned plugin and theme files missing from an initialized vault's docs/.obsidian/, each checked against its pinned hash, and applies missing Obsidian pack config upgrades without replacing user-edited settings. A pinned file already there with the pinned hash is left alone; one with other content stops it, and nothing is replaced. --check says what downloads and pack config updates are planned.
 
 **When:** After nexus init --no-plugins once you are online, or on a clone whose plugin files went missing.
 
@@ -207,17 +301,17 @@ nexus docs generate --check
 ### docs upgrade
 
 ```
-nexus docs upgrade [root] [--check]
+nexus docs upgrade [root] [--check] [--sync-blocks]
 ```
 
-Brings a vault set up by an older nexus up to the contract this nexus supports: it copies in each standard class note the vault lacks and sets docs/_meta/contract.md to the supported number. It never changes or removes any other file, so a repo's own classes and edited standard classes stay as they are. It refuses a vault newer than this nexus and, since docs/_meta/ is walled during a build, a repo with an active build; decommission runs it for you inside its commit. --check lists what it would add and writes nothing.
+Brings a vault set up by an older nexus up to the contract this nexus supports: it copies in each standard class note and standard template under docs/_meta/templates/ that the vault lacks, and sets docs/_meta/contract.md to the supported number. Pass --sync-blocks (when no build exists in .build/) to refresh existing <!-- nexus:start --> ... <!-- nexus:end --> blocks in CLAUDE.md and AGENTS.md while preserving Codex nested <!-- nexus:rules:start/end --> bodies, EOL, BOM and surrounding prose (failing closed on malformed markers and skipping files without markers such as GEMINI.md). --check previews without writing.
 
-**When:** docs check warns that the vault follows an older contract, and no build is active.
+**When:** docs check warns that the vault follows an older contract, or after upgrading nexus to refresh managed charter blocks outside a build.
 
 **Example:**
 
 ```bash
-nexus docs upgrade --check
+nexus docs upgrade --sync-blocks --check
 ```
 
 ### governance list
@@ -352,13 +446,45 @@ Reads the answers you gave in the cockpit and records them: rows go to the decis
 nexus gate apply scope-phase-1
 ```
 
+### queue list
+
+```
+nexus queue list [--build <name>] [--idle] [--json]
+```
+
+Reads the Repo Change Queue: .build/<build>/change-queue.json when a build exists (including close-out) or gitignored .nexus/change-queue.json when idle. Pass --build <name> to target a specific build or --idle to inspect .nexus/change-queue.json explicitly. --json prints the full queue state.
+
+**When:** Reviewing user-staged directions from the cockpit Repo view before acting on them or decommissioning.
+
+**Example:**
+
+```bash
+nexus queue list --json
+```
+
+### queue clear
+
+```
+nexus queue clear
+```
+
+Removes the idle .nexus/change-queue.json file after the agent and user have handled its directions. Never touches a build-scoped .build/<build>/change-queue.json, which is walled until decommission.
+
+**When:** After applying or discussing idle Repo Change Queue items.
+
+**Example:**
+
+```bash
+nexus queue clear
+```
+
 ### review open
 
 ```
 nexus review open <request.json>
 ```
 
-Opens a review in .nexus/reviews/: each row names one item the Repo view lists (a memory, a rule file, a CLAUDE.md), by its id and location, and the cockpit shows Keep, Adjust and Remove on that item's card. It works with or without a build; the folder is ignored by git, since a review can name personal memory.
+Opens a review in .nexus/reviews/: each row names one item the Repo view lists (a memory, a rule file, a CLAUDE.md), by its id and location, and the cockpit shows Keep, Revise and Remove on that item's card. It works with or without a build; the folder is ignored by git, since a review can name personal memory.
 
 **When:** You want to tidy memory or rule files: the agent opens the review, you mark it in the Repo view, the agent makes each change.
 
@@ -374,7 +500,7 @@ nexus review open tidy-memory.json
 nexus review apply <name>
 ```
 
-Prints how many rows were kept, adjusted and removed, then each Adjust or Remove row with its file and note, and marks the review applied, which closes the permits it opened during a build. The agent runs it after making each change: Adjust follows its row note, Remove deletes the file.
+Prints how many rows were kept, revised and removed, then each Revise or Remove row with its file and note, and marks the review applied, which closes the permits it opened during a build. The agent runs it after making each change: Revise follows its row note, Remove deletes the file.
 
 **When:** The agent runs it after making the changes you marked.
 
@@ -468,6 +594,38 @@ Reads every file in the build folder against its schema and prints each problem 
 nexus check
 ```
 
+### doctor
+
+```
+nexus doctor [--json]
+```
+
+Runs the umbrella diagnostic suite: Node 20+, git, Superpowers anchors, Obsidian advisory, Claude Code plugin version parity, the wall guard bundle (or hookless status in nexus-install), docs vault machinery and git repo hygiene. Warnings never fail the exit code; any failing check exits 1. --json prints a structured report.
+
+**When:** After installing or updating nexus, or at the end of /nexus-install:init.
+
+**Example:**
+
+```bash
+nexus doctor --json
+```
+
+### doctor env
+
+```
+nexus doctor env [--json] [--path <dir>]
+```
+
+Checks the machine environment before setting up a repo: Node.js >= 20, git on PATH, Superpowers install and anchors (honouring CLAUDE_CONFIG_DIR and CODEX_HOME), optional Obsidian CLI/plugin presence, and version parity between nexus-install and nexus in Claude Code's cache. --json prints a structured report.
+
+**When:** At the start of /nexus-install:init, or on a new machine.
+
+**Example:**
+
+```bash
+nexus doctor env
+```
+
 ### doctor guard
 
 ```
@@ -490,7 +648,7 @@ nexus doctor guard
 nexus doctor superpowers [--path <dir>]
 ```
 
-Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 6.4.1, 7.0.0, 7.0.1 and 7.0.2. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.
+Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 7.0.0, 7.0.1 and 7.0.2. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.
 
 **When:** After every Superpowers update.
 
@@ -548,20 +706,20 @@ Compares the repo with a starting commit (committed and uncommitted changes, unt
 nexus docs touched --since main~5
 ```
 
-### docs audit
+### docs maintain
 
 ```
-nexus docs audit [root] [--json]
+nexus docs maintain [root] [--json]
 ```
 
-Lists each thing note with its source (present, gone, or not a path in the repo), its last commit and the commits to its source since then, and whether the source has uncommitted changes; the files no note covers (tracked and untracked, leaving out docs/ and .build/), a folder none of whose files is covered as one entry; the open issues in docs/governance/issues.json and the issue notes, with the commits since each and the paths its text names; the active rules, and how many files a scoped rule's paths match; unresolved links and generated drift. It reads git and the vault and writes nothing: whether a note still says what its code does, an issue is fixed or the code follows a rule is for the reviewer that reads it.
+Gathers the five-lens repository maintenance report read-only: each thing note vs its source and git history, uncovered files (excluding built-in lockfiles/minified bundles and .nexus/config.json auditIgnore globs), open issues and active decisions across both JSON logs and legacy notes with duplicate hints, active rules with zero-match and overlap hints, root alignment docs (PRODUCT.md, DESIGN.md, SECURITY.md), unresolved links, generated drift, and any pending idle Repo Change Queue items. Replaces docs audit.
 
-**When:** As a routine review of the vault; /nexus:audit runs it, then reviews each component and reports.
+**When:** As a routine repository gardening pass; /nexus:maintain runs it, reviews each lens, and opens a permit-free Maintenance gate.
 
 **Example:**
 
 ```bash
-nexus docs audit --json
+nexus docs maintain --json
 ```
 
 ## Serving and hooks
@@ -569,17 +727,33 @@ nexus docs audit --json
 ### serve
 
 ```
-nexus serve [--port <n>] [--open] [--cockpit <dir>]
+nexus serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]
 ```
 
-Starts the cockpit server on this machine only, at http://127.0.0.1:4410/ unless you pick a port, and prints its address and the concept-page address. --open opens it in your browser; --cockpit serves a cockpit build from another folder, for developing nexus. It keeps running until you stop it.
+Starts the cockpit server on this machine only, at http://127.0.0.1:4410/ unless you pick a port, and records its coordinates in gitignored .nexus/server.json so a second `nexus serve` reuses the live instance for this checkout. Pass --asset-port <n> to pin the concept/design asset listener for single-port tunnels, --open to open your browser, or --cockpit to serve a cockpit build from another folder.
 
-**When:** Whenever you want the cockpit open; /nexus:plan starts it for you.
+**When:** Opening the cockpit or pinning the asset port for an SSH tunnel or remote editor.
 
 **Example:**
 
 ```bash
 nexus serve --open
+```
+
+### serve stop
+
+```
+nexus serve stop
+```
+
+Reads .nexus/server.json, verifies the live server at that port belongs to this checkout, stops it cleanly, and removes .nexus/server.json (clearing stale records without touching servers from other checkouts).
+
+**When:** Stopping the cockpit cleanly before decommissioning or freeing its port.
+
+**Example:**
+
+```bash
+nexus serve stop
 ```
 
 ### hook

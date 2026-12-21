@@ -7,32 +7,38 @@ import { validate } from '../core/schemas.ts';
 import { internalNames } from '../scripts/source-snapshot.ts';
 import { ARTIFACTS } from './helpers.ts';
 
-const VAULT = join(STANDARD, 'obsidian', 'vault');
-const json = (rel: string) => JSON.parse(readFileSync(join(VAULT, rel), 'utf8')) as Record<string, unknown>;
+const BASE = join(STANDARD, 'obsidian', 'base');
+const PACK = join(STANDARD, 'obsidian', 'pack');
+const jsonBase = (rel: string) => JSON.parse(readFileSync(join(BASE, rel), 'utf8')) as Record<string, unknown>;
+const jsonPack = (rel: string) => JSON.parse(readFileSync(join(PACK, rel), 'utf8')) as Record<string, unknown>;
 const files = (dir: string): string[] => readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => statSync(join(dir, f)).isFile());
 
 describe('the shipped Obsidian baseline', () => {
-  it('sets the links, exclusions and attachments nexus depends on', () => {
-    expect(json('app.json')).toMatchObject({ newLinkFormat: 'absolute', alwaysUpdateLinks: true, attachmentFolderPath: './assets', userIgnoreFilters: ['governance/archive/', 'superpowers/archive/'] });
+  it('sets the links, exclusions, templates folder and attachments nexus depends on in base/', () => {
+    expect(jsonBase('app.json')).toMatchObject({ newLinkFormat: 'absolute', alwaysUpdateLinks: true, attachmentFolderPath: './assets', userIgnoreFilters: ['governance/archive/', 'superpowers/archive/'] });
+    expect(jsonBase('templates.json')).toEqual({ folder: '_meta/templates' });
+    expect(JSON.parse(readFileSync(join(BASE, 'community-plugins.json'), 'utf8'))).toEqual([]);
+    expect(jsonBase('appearance.json')['cssTheme']).toBe('');
   });
   it('types the lean property set', () => {
-    expect(json('types.json')['types']).toMatchObject({ class: 'text', component: 'text', source: 'text', status: 'text', build: 'text', tier: 'text', paths: 'multitext', uses: 'multitext', feeds: 'multitext', supersedes: 'multitext', relates: 'multitext' });
+    expect(jsonBase('types.json')['types']).toMatchObject({ class: 'text', component: 'text', source: 'text', status: 'text', build: 'text', tier: 'text', paths: 'multitext', uses: 'multitext', feeds: 'multitext', supersedes: 'multitext', relates: 'multitext' });
   });
   it('keeps DataviewJS off and Obsidian Sync out of the shared setup', () => {
-    expect(json('plugins/dataview/data.json')).toMatchObject({ enableDataviewJs: false, enableInlineDataviewJs: false });
-    expect(json('core-plugins.json')['sync']).toBe(false);
+    expect(jsonPack('plugins/dataview/data.json')).toMatchObject({ enableDataviewJs: false, enableInlineDataviewJs: false });
+    expect(jsonBase('core-plugins.json')['sync']).toBe(false);
   });
-  it('lists the 14 plugins and the Baseline theme, and ships no per-user files or plugin code', () => {
-    expect((JSON.parse(readFileSync(join(VAULT, 'community-plugins.json'), 'utf8')) as string[]).length).toBe(14);
-    expect(json('appearance.json')['cssTheme']).toBe('Baseline');
-    expect(files(VAULT).filter((f) => /workspace|main\.js|styles\.css|manifest\.json/.test(f))).toEqual([]);
+  it('lists the 14 plugins and the Baseline theme in pack/, and ships no per-user files or plugin code', () => {
+    expect((JSON.parse(readFileSync(join(PACK, 'community-plugins.json'), 'utf8')) as string[]).length).toBe(14);
+    expect(jsonPack('appearance.json')['cssTheme']).toBe('Baseline');
+    expect(files(BASE).filter((f) => /workspace|main\.js|styles\.css|manifest\.json/.test(f))).toEqual([]);
+    expect(files(PACK).filter((f) => /workspace|main\.js|styles\.css|manifest\.json/.test(f))).toEqual([]);
   });
-  it('keeps Hearth: the repo name as title, no logo, no runtime keys, and Freddie', () => {
-    const text = readFileSync(join(VAULT, 'plugins', 'hearth', 'data.json'), 'utf8');
-    expect(json('plugins/hearth/data.json')['title']).toBe(REPO_NAME_TOKEN);
+  it('keeps Hearth: the repo name as title, no logo, no runtime keys, and zero personal pet presets', () => {
+    const text = readFileSync(join(PACK, 'plugins', 'hearth', 'data.json'), 'utf8');
+    expect(jsonPack('plugins/hearth/data.json')['title']).toBe(REPO_NAME_TOKEN);
     expect(text).not.toContain('titleIcon');
     expect(text).not.toContain('lastPlayedAt');
-    expect(text).toContain('"name": "freddie"');
+    expect(text).not.toMatch(/freddie/i);
   });
   it('is workspace-neutral: no absolute paths, organization names or other-vault references anywhere in standard/', () => {
     // Absolute paths and the workspace vault's own folder names (as keys or paths); organization and project names come
@@ -53,9 +59,9 @@ describe('the shipped pinned list', () => {
   it('pins every enabled plugin and the theme, each with main.js and manifest.json', () => {
     const pins = JSON.parse(readFileSync(join(STANDARD, 'obsidian', 'plugins.json'), 'utf8')) as { plugins: { id: string; files: { name: string }[] }[]; theme: { name: string } };
     expect(validate('obsidian-pins', pins)).toEqual([]);
-    const enabled = JSON.parse(readFileSync(join(VAULT, 'community-plugins.json'), 'utf8')) as string[];
+    const enabled = JSON.parse(readFileSync(join(PACK, 'community-plugins.json'), 'utf8')) as string[];
     expect(pins.plugins.map((p) => p.id).sort()).toEqual([...enabled].sort());
-    expect(pins.theme.name).toBe(json('appearance.json')['cssTheme']);
+    expect(pins.theme.name).toBe(jsonPack('appearance.json')['cssTheme']);
     for (const p of pins.plugins) expect(p.files.map((f) => f.name), p.id).toEqual(expect.arrayContaining(['main.js', 'manifest.json']));
   });
 });

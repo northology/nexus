@@ -47,10 +47,11 @@ export function repoRailItems(repo: RepoSnapshot | null): RailItem[] {
   const outside = recordCounts(items).outside;
   const kindItem = (section: Exclude<RepoSection, 'overview' | 'views'>): RailItem => {
     const list = itemsFor(section, items);
-    return { category: 'repo', sub: section, label: SECTION_TITLES[section], count: String(list.length), needs: false, cells: list.slice(0, MAX_CELLS).map((i): Cell => (i.record === 'outside' ? 'need' : 'on')) };
+    // Signal Red is strictly reserved for items waiting on the user (H9): outside files stay graphite.
+    return { category: 'repo', sub: section, label: SECTION_TITLES[section], count: String(list.length), needs: false, cells: list.slice(0, MAX_CELLS).map((): Cell => 'on') };
   };
   return [
-    { category: 'repo', sub: 'overview', label: 'Overview', count: `${outside} out`, needs: outside > 0, cells: [] },
+    { category: 'repo', sub: 'overview', label: 'Overview', count: `${outside} out`, needs: false, cells: [] },
     kindItem('decisions'), kindItem('rules'), kindItem('issues'), kindItem('instructions'), kindItem('memory'), kindItem('guardrails'),
     { category: 'repo', sub: 'views', label: 'Views', count: String(repo?.views.length ?? 0), needs: false, cells: (repo?.views ?? []).slice(0, MAX_CELLS).map((): Cell => 'on') },
     GUIDANCE_ITEM,

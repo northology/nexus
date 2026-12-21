@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PREF_KEYS, initialTheme, initialZone, readPref, writePref, type KeyValueStore } from '../../cockpit/src/lib/prefs.ts';
+import { PREF_KEYS, initialRailCollapsed, initialTheme, initialZone, readPref, writePref, type KeyValueStore } from '../../cockpit/src/lib/prefs.ts';
 
 function memory(): KeyValueStore & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -39,5 +39,14 @@ describe('viewer settings', () => {
     expect(initialZone(store, 'UTC', valid)).toBe('America/Regina');
     store.data.set(PREF_KEYS.zone, 'Mars/Olympus');
     expect(initialZone(store, 'UTC', valid)).toBe('UTC');
+  });
+  it('remembers railCollapsed and defaults to false', () => {
+    const store = memory();
+    expect(initialRailCollapsed(store)).toBe(false);
+    expect(initialRailCollapsed(blocked)).toBe(false);
+    expect(writePref(store, PREF_KEYS.railCollapsed, 'true')).toBe(true);
+    expect(initialRailCollapsed(store)).toBe(true);
+    store.data.set(PREF_KEYS.railCollapsed, 'false');
+    expect(initialRailCollapsed(store)).toBe(false);
   });
 });

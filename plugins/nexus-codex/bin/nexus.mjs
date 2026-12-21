@@ -99,7 +99,7 @@ var require_code = __commonJS({
     }
     exports._ = _;
     var plus = new _Code("+");
-    function str2(strs, ...args) {
+    function str3(strs, ...args) {
       const expr = [safeStringify(strs[0])];
       let i = 0;
       while (i < args.length) {
@@ -110,7 +110,7 @@ var require_code = __commonJS({
       optimize(expr);
       return new _Code(expr);
     }
-    exports.str = str2;
+    exports.str = str3;
     function addCodeArg(code, arg) {
       if (arg instanceof _Code)
         code.push(...arg._items);
@@ -153,7 +153,7 @@ var require_code = __commonJS({
       return;
     }
     function strConcat(c1, c2) {
-      return c2.emptyStr() ? c1 : c1.emptyStr() ? c2 : str2`${c1}${c2}`;
+      return c2.emptyStr() ? c1 : c1.emptyStr() ? c2 : str3`${c1}${c2}`;
     }
     exports.strConcat = strConcat;
     function interpolate(x) {
@@ -1115,22 +1115,22 @@ var require_util = __commonJS({
       return (0, codegen_1._)`${topSchemaRef}${schemaPath}${(0, codegen_1.getProperty)(keyword)}`;
     }
     exports.schemaRefOrVal = schemaRefOrVal;
-    function unescapeFragment(str2) {
-      return unescapeJsonPointer(decodeURIComponent(str2));
+    function unescapeFragment(str3) {
+      return unescapeJsonPointer(decodeURIComponent(str3));
     }
     exports.unescapeFragment = unescapeFragment;
-    function escapeFragment(str2) {
-      return encodeURIComponent(escapeJsonPointer(str2));
+    function escapeFragment(str3) {
+      return encodeURIComponent(escapeJsonPointer(str3));
     }
     exports.escapeFragment = escapeFragment;
-    function escapeJsonPointer(str2) {
-      if (typeof str2 == "number")
-        return `${str2}`;
-      return str2.replace(/~/g, "~0").replace(/\//g, "~1");
+    function escapeJsonPointer(str3) {
+      if (typeof str3 == "number")
+        return `${str3}`;
+      return str3.replace(/~/g, "~0").replace(/\//g, "~1");
     }
     exports.escapeJsonPointer = escapeJsonPointer;
-    function unescapeJsonPointer(str2) {
-      return str2.replace(/~1/g, "/").replace(/~0/g, "~");
+    function unescapeJsonPointer(str3) {
+      return str3.replace(/~1/g, "/").replace(/~0/g, "~");
     }
     exports.unescapeJsonPointer = unescapeJsonPointer;
     function eachItem(xs, f) {
@@ -2155,8 +2155,8 @@ var require_json_schema_traverse = __commonJS({
         post(schema, jsonPtr, rootSchema, parentJsonPtr, parentKeyword, parentSchema, keyIndex);
       }
     }
-    function escapeJsonPtr(str2) {
-      return str2.replace(/~/g, "~0").replace(/\//g, "~1");
+    function escapeJsonPtr(str3) {
+      return str3.replace(/~/g, "~0").replace(/\//g, "~1");
     }
   }
 });
@@ -2982,7 +2982,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve19.call(this, root, ref);
+      let _sch = resolve24.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3009,7 +3009,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve19(root, ref) {
+    function resolve24(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3253,10 +3253,10 @@ var require_utils = __commonJS({
         isIPV6: true
       };
     }
-    function findToken(str2, token) {
+    function findToken(str3, token) {
       let ind = 0;
-      for (let i = 0; i < str2.length; i++) {
-        if (str2[i] === token) ind++;
+      for (let i = 0; i < str3.length; i++) {
+        if (str3[i] === token) ind++;
       }
       return ind;
     }
@@ -3839,7 +3839,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve19(baseURI, relativeURI, options) {
+    function resolve24(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -3872,49 +3872,49 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative13, options, skipNormalization) {
+    function resolveComponent(base, relative15, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize(base, options), options);
-        relative13 = parse3(serialize(relative13, options), options);
+        relative15 = parse3(serialize(relative15, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative13.scheme) {
-        target.scheme = relative13.scheme;
-        target.userinfo = relative13.userinfo;
-        target.host = relative13.host;
-        target.port = relative13.port;
-        target.path = removeDotSegments(relative13.path || "");
-        target.query = relative13.query;
+      if (!options.tolerant && relative15.scheme) {
+        target.scheme = relative15.scheme;
+        target.userinfo = relative15.userinfo;
+        target.host = relative15.host;
+        target.port = relative15.port;
+        target.path = removeDotSegments(relative15.path || "");
+        target.query = relative15.query;
       } else {
-        if (relative13.userinfo !== void 0 || relative13.host !== void 0 || relative13.port !== void 0) {
-          target.userinfo = relative13.userinfo;
-          target.host = relative13.host;
-          target.port = relative13.port;
-          target.path = removeDotSegments(relative13.path || "");
-          target.query = relative13.query;
+        if (relative15.userinfo !== void 0 || relative15.host !== void 0 || relative15.port !== void 0) {
+          target.userinfo = relative15.userinfo;
+          target.host = relative15.host;
+          target.port = relative15.port;
+          target.path = removeDotSegments(relative15.path || "");
+          target.query = relative15.query;
         } else {
-          if (!relative13.path) {
+          if (!relative15.path) {
             target.path = base.path;
-            if (relative13.query !== void 0) {
-              target.query = relative13.query;
+            if (relative15.query !== void 0) {
+              target.query = relative15.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative13.path[0] === "/") {
-              target.path = removeDotSegments(relative13.path);
+            if (relative15.path[0] === "/") {
+              target.path = removeDotSegments(relative15.path);
             } else {
               if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) {
-                target.path = "/" + relative13.path;
+                target.path = "/" + relative15.path;
               } else if (!base.path) {
-                target.path = relative13.path;
+                target.path = relative15.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative13.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative15.path;
               }
               target.path = removeDotSegments(target.path);
             }
-            target.query = relative13.query;
+            target.query = relative15.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3922,7 +3922,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative13.fragment;
+      target.fragment = relative15.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -4208,7 +4208,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve19,
+      resolve: resolve24,
       resolveComponent,
       equal,
       serialize,
@@ -4270,7 +4270,7 @@ var require_core = __commonJS({
     var util_1 = require_util();
     var $dataRefSchema = require_data();
     var uri_1 = require_uri();
-    var defaultRegExp = (str2, flags) => new RegExp(str2, flags);
+    var defaultRegExp = (str3, flags) => new RegExp(str3, flags);
     defaultRegExp.code = "new RegExp";
     var META_IGNORE_OPTIONS = ["removeAdditional", "useDefaults", "coerceTypes"];
     var EXT_SCOPE_NAMES = /* @__PURE__ */ new Set([
@@ -5065,16 +5065,16 @@ var require_ucs2length = __commonJS({
   "node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/runtime/ucs2length.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    function ucs2length(str2) {
-      const len = str2.length;
+    function ucs2length(str3) {
+      const len = str3.length;
       let length = 0;
       let pos = 0;
       let value;
       while (pos < len) {
         length++;
-        value = str2.charCodeAt(pos++);
+        value = str3.charCodeAt(pos++);
         if (value >= 55296 && value <= 56319 && pos < len) {
-          value = str2.charCodeAt(pos);
+          value = str3.charCodeAt(pos);
           if ((value & 64512) === 56320)
             pos++;
         }
@@ -7827,13 +7827,13 @@ var require_Collection = __commonJS({
 var require_stringifyComment = __commonJS({
   "node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
     "use strict";
-    var stringifyComment = (str2) => str2.replace(/^(?!$)(?: $)?/gm, "#");
+    var stringifyComment = (str3) => str3.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent) {
       if (/^\n+$/.test(comment))
         return comment.substring(1);
       return indent ? comment.replace(/^(?! *$)/gm, indent) : comment;
     }
-    var lineComment = (str2, indent, comment) => str2.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str2.endsWith(" ") ? "" : " ") + comment;
+    var lineComment = (str3, indent, comment) => str3.endsWith("\n") ? indentComment(comment, indent) : comment.includes("\n") ? "\n" + indentComment(comment, indent) : (str3.endsWith(" ") ? "" : " ") + comment;
     exports.indentComment = indentComment;
     exports.lineComment = lineComment;
     exports.stringifyComment = stringifyComment;
@@ -7987,16 +7987,16 @@ var require_stringifyString = __commonJS({
       lineWidth: ctx.options.lineWidth,
       minContentWidth: ctx.options.minContentWidth
     });
-    var containsDocumentMarker = (str2) => /^(%|---|\.\.\.)/m.test(str2);
-    function lineLengthOverLimit(str2, lineWidth, indentLength) {
+    var containsDocumentMarker = (str3) => /^(%|---|\.\.\.)/m.test(str3);
+    function lineLengthOverLimit(str3, lineWidth, indentLength) {
       if (!lineWidth || lineWidth < 0)
         return false;
       const limit = lineWidth - indentLength;
-      const strLen = str2.length;
+      const strLen = str3.length;
       if (strLen <= limit)
         return false;
       for (let i = 0, start = 0; i < strLen; ++i) {
-        if (str2[i] === "\n") {
+        if (str3[i] === "\n") {
           if (i - start > limit)
             return true;
           start = i + 1;
@@ -8013,11 +8013,11 @@ var require_stringifyString = __commonJS({
       const { implicitKey } = ctx;
       const minMultiLineLength = ctx.options.doubleQuotedMinMultiLineLength;
       const indent = ctx.indent || (containsDocumentMarker(value) ? "  " : "");
-      let str2 = "";
+      let str3 = "";
       let start = 0;
       for (let i = 0, ch = json[i]; ch; ch = json[++i]) {
         if (ch === " " && json[i + 1] === "\\" && json[i + 2] === "n") {
-          str2 += json.slice(start, i) + "\\ ";
+          str3 += json.slice(start, i) + "\\ ";
           i += 1;
           start = i;
           ch = "\\";
@@ -8026,38 +8026,38 @@ var require_stringifyString = __commonJS({
           switch (json[i + 1]) {
             case "u":
               {
-                str2 += json.slice(start, i);
+                str3 += json.slice(start, i);
                 const code = json.substr(i + 2, 4);
                 switch (code) {
                   case "0000":
-                    str2 += "\\0";
+                    str3 += "\\0";
                     break;
                   case "0007":
-                    str2 += "\\a";
+                    str3 += "\\a";
                     break;
                   case "000b":
-                    str2 += "\\v";
+                    str3 += "\\v";
                     break;
                   case "001b":
-                    str2 += "\\e";
+                    str3 += "\\e";
                     break;
                   case "0085":
-                    str2 += "\\N";
+                    str3 += "\\N";
                     break;
                   case "00a0":
-                    str2 += "\\_";
+                    str3 += "\\_";
                     break;
                   case "2028":
-                    str2 += "\\L";
+                    str3 += "\\L";
                     break;
                   case "2029":
-                    str2 += "\\P";
+                    str3 += "\\P";
                     break;
                   default:
                     if (code.substr(0, 2) === "00")
-                      str2 += "\\x" + code.substr(2);
+                      str3 += "\\x" + code.substr(2);
                     else
-                      str2 += json.substr(i, 6);
+                      str3 += json.substr(i, 6);
                 }
                 i += 5;
                 start = i + 1;
@@ -8067,14 +8067,14 @@ var require_stringifyString = __commonJS({
               if (implicitKey || json[i + 2] === '"' || json.length < minMultiLineLength) {
                 i += 1;
               } else {
-                str2 += json.slice(start, i) + "\n\n";
+                str3 += json.slice(start, i) + "\n\n";
                 while (json[i + 2] === "\\" && json[i + 3] === "n" && json[i + 4] !== '"') {
-                  str2 += "\n";
+                  str3 += "\n";
                   i += 2;
                 }
-                str2 += indent;
+                str3 += indent;
                 if (json[i + 2] === " ")
-                  str2 += "\\";
+                  str3 += "\\";
                 i += 1;
                 start = i + 1;
               }
@@ -8083,8 +8083,8 @@ var require_stringifyString = __commonJS({
               i += 1;
           }
       }
-      str2 = start ? str2 + json.slice(start) : json;
-      return implicitKey ? str2 : foldFlowLines.foldFlowLines(str2, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
+      str3 = start ? str3 + json.slice(start) : json;
+      return implicitKey ? str3 : foldFlowLines.foldFlowLines(str3, indent, foldFlowLines.FOLD_QUOTED, getFoldOptions(ctx, false));
     }
     function singleQuotedString(value, ctx) {
       if (ctx.options.singleQuote === false || ctx.implicitKey && value.includes("\n") || /[ \t]\n|\n[ \t]/.test(value))
@@ -8212,15 +8212,15 @@ ${indent}${start}${value}${end}`;
           return quotedString(value, ctx);
         }
       }
-      const str2 = value.replace(/\n+/g, `$&
+      const str3 = value.replace(/\n+/g, `$&
 ${indent}`);
       if (actualString) {
-        const test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str2);
+        const test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str3);
         const { compat, tags } = ctx.doc.schema;
         if (tags.some(test) || compat?.some(test))
           return quotedString(value, ctx);
       }
-      return implicitKey ? str2 : foldFlowLines.foldFlowLines(str2, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
+      return implicitKey ? str3 : foldFlowLines.foldFlowLines(str3, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
     }
     function stringifyString(item, ctx, onComment, onChompKeep) {
       const { implicitKey, inFlow } = ctx;
@@ -8372,11 +8372,11 @@ var require_stringify = __commonJS({
       const props = stringifyProps(node, tagObj, ctx);
       if (props.length > 0)
         ctx.indentAtStart = (ctx.indentAtStart ?? 0) + props.length + 1;
-      const str2 = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : identity2.isScalar(node) ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
+      const str3 = typeof tagObj.stringify === "function" ? tagObj.stringify(node, ctx, onComment, onChompKeep) : identity2.isScalar(node) ? stringifyString.stringifyString(node, ctx, onComment, onChompKeep) : node.toString(ctx, onComment, onChompKeep);
       if (!props)
-        return str2;
-      return identity2.isScalar(node) || str2[0] === "{" || str2[0] === "[" ? `${props} ${str2}` : `${props}
-${ctx.indent}${str2}`;
+        return str3;
+      return identity2.isScalar(node) || str3[0] === "{" || str3[0] === "[" ? `${props} ${str3}` : `${props}
+${ctx.indent}${str3}`;
     }
     exports.createStringifyContext = createStringifyContext;
     exports.stringify = stringify4;
@@ -8411,8 +8411,8 @@ var require_stringifyPair = __commonJS({
       });
       let keyCommentDone = false;
       let chompKeep = false;
-      let str2 = stringify4.stringify(key, ctx, () => keyCommentDone = true, () => chompKeep = true);
-      if (!explicitKey && !ctx.inFlow && str2.length > 1024) {
+      let str3 = stringify4.stringify(key, ctx, () => keyCommentDone = true, () => chompKeep = true);
+      if (!explicitKey && !ctx.inFlow && str3.length > 1024) {
         if (simpleKeys)
           throw new Error("With simple keys, single line scalar must not span more than 1024 characters");
         explicitKey = true;
@@ -8421,27 +8421,27 @@ var require_stringifyPair = __commonJS({
         if (allNullValues || value == null) {
           if (keyCommentDone && onComment)
             onComment();
-          return str2 === "" ? "?" : explicitKey ? `? ${str2}` : str2;
+          return str3 === "" ? "?" : explicitKey ? `? ${str3}` : str3;
         }
       } else if (allNullValues && !simpleKeys || value == null && explicitKey) {
-        str2 = `? ${str2}`;
+        str3 = `? ${str3}`;
         if (keyComment && !keyCommentDone) {
-          str2 += stringifyComment.lineComment(str2, ctx.indent, commentString(keyComment));
+          str3 += stringifyComment.lineComment(str3, ctx.indent, commentString(keyComment));
         } else if (chompKeep && onChompKeep)
           onChompKeep();
-        return str2;
+        return str3;
       }
       if (keyCommentDone)
         keyComment = null;
       if (explicitKey) {
         if (keyComment)
-          str2 += stringifyComment.lineComment(str2, ctx.indent, commentString(keyComment));
-        str2 = `? ${str2}
+          str3 += stringifyComment.lineComment(str3, ctx.indent, commentString(keyComment));
+        str3 = `? ${str3}
 ${indent}:`;
       } else {
-        str2 = `${str2}:`;
+        str3 = `${str3}:`;
         if (keyComment)
-          str2 += stringifyComment.lineComment(str2, ctx.indent, commentString(keyComment));
+          str3 += stringifyComment.lineComment(str3, ctx.indent, commentString(keyComment));
       }
       let vsb, vcb, valueComment;
       if (identity2.isNode(value)) {
@@ -8457,7 +8457,7 @@ ${indent}:`;
       }
       ctx.implicitKey = false;
       if (!explicitKey && !keyComment && identity2.isScalar(value))
-        ctx.indentAtStart = str2.length + 1;
+        ctx.indentAtStart = str3.length + 1;
       chompKeep = false;
       if (!indentSeq && indentStep.length >= 2 && !ctx.inFlow && !explicitKey && identity2.isSeq(value) && !value.flow && !value.tag && !value.anchor) {
         ctx.indent = ctx.indent.substring(2);
@@ -8501,16 +8501,16 @@ ${ctx.indent}`;
       } else if (valueStr === "" || valueStr[0] === "\n") {
         ws = "";
       }
-      str2 += ws + valueStr;
+      str3 += ws + valueStr;
       if (ctx.inFlow) {
         if (valueCommentDone && onComment)
           onComment();
       } else if (valueComment && !valueCommentDone) {
-        str2 += stringifyComment.lineComment(str2, ctx.indent, commentString(valueComment));
+        str3 += stringifyComment.lineComment(str3, ctx.indent, commentString(valueComment));
       } else if (chompKeep && onChompKeep) {
         onChompKeep();
       }
-      return str2;
+      return str3;
     }
     exports.stringifyPair = stringifyPair;
   }
@@ -8737,31 +8737,31 @@ var require_stringifyCollection = __commonJS({
           }
         }
         chompKeep = false;
-        let str3 = stringify4.stringify(item, itemCtx, () => comment2 = null, () => chompKeep = true);
+        let str4 = stringify4.stringify(item, itemCtx, () => comment2 = null, () => chompKeep = true);
         if (comment2)
-          str3 += stringifyComment.lineComment(str3, itemIndent, commentString(comment2));
+          str4 += stringifyComment.lineComment(str4, itemIndent, commentString(comment2));
         if (chompKeep && comment2)
           chompKeep = false;
-        lines2.push(blockItemPrefix + str3);
+        lines2.push(blockItemPrefix + str4);
       }
-      let str2;
+      let str3;
       if (lines2.length === 0) {
-        str2 = flowChars.start + flowChars.end;
+        str3 = flowChars.start + flowChars.end;
       } else {
-        str2 = lines2[0];
+        str3 = lines2[0];
         for (let i = 1; i < lines2.length; ++i) {
           const line3 = lines2[i];
-          str2 += line3 ? `
+          str3 += line3 ? `
 ${indent}${line3}` : "\n";
         }
       }
       if (comment) {
-        str2 += "\n" + stringifyComment.indentComment(commentString(comment), indent);
+        str3 += "\n" + stringifyComment.indentComment(commentString(comment), indent);
         if (onComment)
           onComment();
       } else if (chompKeep && onChompKeep)
         onChompKeep();
-      return str2;
+      return str3;
     }
     function stringifyFlowCollection({ items }, ctx, { flowChars, itemIndent }) {
       const { indent, indentStep, flowCollectionPadding: fcPadding, options: { commentString } } = ctx;
@@ -8804,21 +8804,21 @@ ${indent}${line3}` : "\n";
         }
         if (comment)
           reqNewline = true;
-        let str2 = stringify4.stringify(item, itemCtx, () => comment = null);
-        reqNewline || (reqNewline = lines2.length > linesAtValue || str2.includes("\n"));
+        let str3 = stringify4.stringify(item, itemCtx, () => comment = null);
+        reqNewline || (reqNewline = lines2.length > linesAtValue || str3.includes("\n"));
         if (i < items.length - 1) {
-          str2 += ",";
+          str3 += ",";
         } else if (ctx.options.trailingComma) {
           if (ctx.options.lineWidth > 0) {
-            reqNewline || (reqNewline = lines2.reduce((sum, line3) => sum + line3.length + 2, 2) + (str2.length + 2) > ctx.options.lineWidth);
+            reqNewline || (reqNewline = lines2.reduce((sum, line3) => sum + line3.length + 2, 2) + (str3.length + 2) > ctx.options.lineWidth);
           }
           if (reqNewline) {
-            str2 += ",";
+            str3 += ",";
           }
         }
         if (comment)
-          str2 += stringifyComment.lineComment(str2, itemIndent, commentString(comment));
-        lines2.push(str2);
+          str3 += stringifyComment.lineComment(str3, itemIndent, commentString(comment));
+        lines2.push(str3);
         linesAtValue = lines2.length;
       }
       const { start, end } = flowChars;
@@ -8830,11 +8830,11 @@ ${indent}${line3}` : "\n";
           reqNewline = ctx.options.lineWidth > 0 && len > ctx.options.lineWidth;
         }
         if (reqNewline) {
-          let str2 = start;
+          let str3 = start;
           for (const line3 of lines2)
-            str2 += line3 ? `
+            str3 += line3 ? `
 ${indentStep}${indent}${line3}` : "\n";
-          return `${str2}
+          return `${str3}
 ${indent}${end}`;
         } else {
           return `${start}${fcPadding}${lines2.join(" ")}${fcPadding}${end}`;
@@ -9166,7 +9166,7 @@ var require_string = __commonJS({
       identify: (value) => typeof value === "string",
       default: true,
       tag: "tag:yaml.org,2002:str",
-      resolve: (str2) => str2,
+      resolve: (str3) => str3,
       stringify(item, ctx, onComment, onChompKeep) {
         ctx = Object.assign({ actualString: true }, ctx);
         return stringifyString.stringifyString(item, ctx, onComment, onChompKeep);
@@ -9204,7 +9204,7 @@ var require_bool = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:bool",
       test: /^(?:[Tt]rue|TRUE|[Ff]alse|FALSE)$/,
-      resolve: (str2) => new Scalar.Scalar(str2[0] === "t" || str2[0] === "T"),
+      resolve: (str3) => new Scalar.Scalar(str3[0] === "t" || str3[0] === "T"),
       stringify({ source, value }, ctx) {
         if (source && boolTag.test.test(source)) {
           const sv = source[0] === "t" || source[0] === "T";
@@ -9256,7 +9256,7 @@ var require_float = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
-      resolve: (str2) => str2.slice(-3).toLowerCase() === "nan" ? NaN : str2[0] === "-" ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
+      resolve: (str3) => str3.slice(-3).toLowerCase() === "nan" ? NaN : str3[0] === "-" ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
       stringify: stringifyNumber.stringifyNumber
     };
     var floatExp = {
@@ -9265,7 +9265,7 @@ var require_float = __commonJS({
       tag: "tag:yaml.org,2002:float",
       format: "EXP",
       test: /^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)[eE][-+]?[0-9]+$/,
-      resolve: (str2) => parseFloat(str2),
+      resolve: (str3) => parseFloat(str3),
       stringify(node) {
         const num = Number(node.value);
         return isFinite(num) ? num.toExponential() : stringifyNumber.stringifyNumber(node);
@@ -9276,11 +9276,11 @@ var require_float = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^[-+]?(?:\.[0-9]+|[0-9]+\.[0-9]*)$/,
-      resolve(str2) {
-        const node = new Scalar.Scalar(parseFloat(str2));
-        const dot = str2.indexOf(".");
-        if (dot !== -1 && str2[str2.length - 1] === "0")
-          node.minFractionDigits = str2.length - dot - 1;
+      resolve(str3) {
+        const node = new Scalar.Scalar(parseFloat(str3));
+        const dot = str3.indexOf(".");
+        if (dot !== -1 && str3[str3.length - 1] === "0")
+          node.minFractionDigits = str3.length - dot - 1;
         return node;
       },
       stringify: stringifyNumber.stringifyNumber
@@ -9297,7 +9297,7 @@ var require_int = __commonJS({
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
-    var intResolve = (str2, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str2) : parseInt(str2.substring(offset), radix);
+    var intResolve = (str3, offset, radix, { intAsBigInt }) => intAsBigInt ? BigInt(str3) : parseInt(str3.substring(offset), radix);
     function intStringify(node, radix, prefix) {
       const { value } = node;
       if (intIdentify(value) && value >= 0)
@@ -9310,7 +9310,7 @@ var require_int = __commonJS({
       tag: "tag:yaml.org,2002:int",
       format: "OCT",
       test: /^0o[0-7]+$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 2, 8, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 2, 8, opt),
       stringify: (node) => intStringify(node, 8, "0o")
     };
     var int = {
@@ -9318,7 +9318,7 @@ var require_int = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:int",
       test: /^[-+]?[0-9]+$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 0, 10, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 0, 10, opt),
       stringify: stringifyNumber.stringifyNumber
     };
     var intHex = {
@@ -9327,7 +9327,7 @@ var require_int = __commonJS({
       tag: "tag:yaml.org,2002:int",
       format: "HEX",
       test: /^0x[0-9a-fA-F]+$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 2, 16, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 2, 16, opt),
       stringify: (node) => intStringify(node, 16, "0x")
     };
     exports.int = int;
@@ -9380,7 +9380,7 @@ var require_schema2 = __commonJS({
         identify: (value) => typeof value === "string",
         default: true,
         tag: "tag:yaml.org,2002:str",
-        resolve: (str2) => str2,
+        resolve: (str3) => str3,
         stringify: stringifyJSON
       },
       {
@@ -9397,7 +9397,7 @@ var require_schema2 = __commonJS({
         default: true,
         tag: "tag:yaml.org,2002:bool",
         test: /^true$|^false$/,
-        resolve: (str2) => str2 === "true",
+        resolve: (str3) => str3 === "true",
         stringify: stringifyJSON
       },
       {
@@ -9405,7 +9405,7 @@ var require_schema2 = __commonJS({
         default: true,
         tag: "tag:yaml.org,2002:int",
         test: /^-?(?:0|[1-9][0-9]*)$/,
-        resolve: (str2, _onError, { intAsBigInt }) => intAsBigInt ? BigInt(str2) : parseInt(str2, 10),
+        resolve: (str3, _onError, { intAsBigInt }) => intAsBigInt ? BigInt(str3) : parseInt(str3, 10),
         stringify: ({ value }) => intIdentify(value) ? value.toString() : JSON.stringify(value)
       },
       {
@@ -9413,7 +9413,7 @@ var require_schema2 = __commonJS({
         default: true,
         tag: "tag:yaml.org,2002:float",
         test: /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]*)?(?:[eE][-+]?[0-9]+)?$/,
-        resolve: (str2) => parseFloat(str2),
+        resolve: (str3) => parseFloat(str3),
         stringify: stringifyJSON
       }
     ];
@@ -9421,9 +9421,9 @@ var require_schema2 = __commonJS({
       default: true,
       tag: "",
       test: /^/,
-      resolve(str2, onError) {
-        onError(`Unresolved plain scalar ${JSON.stringify(str2)}`);
-        return str2;
+      resolve(str3, onError) {
+        onError(`Unresolved plain scalar ${JSON.stringify(str3)}`);
+        return str3;
       }
     };
     var schema = [map.map, seq.seq].concat(jsonScalars, jsonError);
@@ -9455,10 +9455,10 @@ var require_binary = __commonJS({
         if (typeof node_buffer.Buffer === "function") {
           return node_buffer.Buffer.from(src, "base64");
         } else if (typeof atob === "function") {
-          const str2 = atob(src.replace(/[\n\r]/g, ""));
-          const buffer = new Uint8Array(str2.length);
-          for (let i = 0; i < str2.length; ++i)
-            buffer[i] = str2.charCodeAt(i);
+          const str3 = atob(src.replace(/[\n\r]/g, ""));
+          const buffer = new Uint8Array(str3.length);
+          for (let i = 0; i < str3.length; ++i)
+            buffer[i] = str3.charCodeAt(i);
           return buffer;
         } else {
           onError("This environment does not support reading binary tags; either Buffer or atob is required");
@@ -9469,28 +9469,28 @@ var require_binary = __commonJS({
         if (!value)
           return "";
         const buf = value;
-        let str2;
+        let str3;
         if (typeof node_buffer.Buffer === "function") {
-          str2 = buf instanceof node_buffer.Buffer ? buf.toString("base64") : node_buffer.Buffer.from(buf.buffer).toString("base64");
+          str3 = buf instanceof node_buffer.Buffer ? buf.toString("base64") : node_buffer.Buffer.from(buf.buffer).toString("base64");
         } else if (typeof btoa === "function") {
           let s = "";
           for (let i = 0; i < buf.length; ++i)
             s += String.fromCharCode(buf[i]);
-          str2 = btoa(s);
+          str3 = btoa(s);
         } else {
           throw new Error("This environment does not support writing binary tags; either Buffer or btoa is required");
         }
         type ?? (type = Scalar.Scalar.BLOCK_LITERAL);
         if (type !== Scalar.Scalar.QUOTE_DOUBLE) {
           const lineWidth = Math.max(ctx.options.lineWidth - ctx.indent.length, ctx.options.minContentWidth);
-          const n = Math.ceil(str2.length / lineWidth);
+          const n = Math.ceil(str3.length / lineWidth);
           const lines2 = new Array(n);
           for (let i = 0, o = 0; i < n; ++i, o += lineWidth) {
-            lines2[i] = str2.substr(o, lineWidth);
+            lines2[i] = str3.substr(o, lineWidth);
           }
-          str2 = lines2.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
+          str3 = lines2.join(type === Scalar.Scalar.BLOCK_LITERAL ? "\n" : " ");
         }
-        return stringifyString.stringifyString({ comment, type, value: str2 }, ctx, onComment, onChompKeep);
+        return stringifyString.stringifyString({ comment, type, value: str3 }, ctx, onComment, onChompKeep);
       }
     };
     exports.binary = binary;
@@ -9696,7 +9696,7 @@ var require_float2 = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^(?:[-+]?\.(?:inf|Inf|INF)|\.nan|\.NaN|\.NAN)$/,
-      resolve: (str2) => str2.slice(-3).toLowerCase() === "nan" ? NaN : str2[0] === "-" ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
+      resolve: (str3) => str3.slice(-3).toLowerCase() === "nan" ? NaN : str3[0] === "-" ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY,
       stringify: stringifyNumber.stringifyNumber
     };
     var floatExp = {
@@ -9705,7 +9705,7 @@ var require_float2 = __commonJS({
       tag: "tag:yaml.org,2002:float",
       format: "EXP",
       test: /^[-+]?(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?[eE][-+]?[0-9]+$/,
-      resolve: (str2) => parseFloat(str2.replace(/_/g, "")),
+      resolve: (str3) => parseFloat(str3.replace(/_/g, "")),
       stringify(node) {
         const num = Number(node.value);
         return isFinite(num) ? num.toExponential() : stringifyNumber.stringifyNumber(node);
@@ -9716,11 +9716,11 @@ var require_float2 = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:float",
       test: /^[-+]?(?:[0-9][0-9_]*)?\.[0-9_]*$/,
-      resolve(str2) {
-        const node = new Scalar.Scalar(parseFloat(str2.replace(/_/g, "")));
-        const dot = str2.indexOf(".");
+      resolve(str3) {
+        const node = new Scalar.Scalar(parseFloat(str3.replace(/_/g, "")));
+        const dot = str3.indexOf(".");
         if (dot !== -1) {
-          const f = str2.substring(dot + 1).replace(/_/g, "");
+          const f = str3.substring(dot + 1).replace(/_/g, "");
           if (f[f.length - 1] === "0")
             node.minFractionDigits = f.length;
         }
@@ -9740,34 +9740,34 @@ var require_int2 = __commonJS({
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
-    function intResolve(str2, offset, radix, { intAsBigInt }) {
-      const sign = str2[0];
+    function intResolve(str3, offset, radix, { intAsBigInt }) {
+      const sign = str3[0];
       if (sign === "-" || sign === "+")
         offset += 1;
-      str2 = str2.substring(offset).replace(/_/g, "");
+      str3 = str3.substring(offset).replace(/_/g, "");
       if (intAsBigInt) {
         switch (radix) {
           case 2:
-            str2 = `0b${str2}`;
+            str3 = `0b${str3}`;
             break;
           case 8:
-            str2 = `0o${str2}`;
+            str3 = `0o${str3}`;
             break;
           case 16:
-            str2 = `0x${str2}`;
+            str3 = `0x${str3}`;
             break;
         }
-        const n2 = BigInt(str2);
+        const n2 = BigInt(str3);
         return sign === "-" ? BigInt(-1) * n2 : n2;
       }
-      const n = parseInt(str2, radix);
+      const n = parseInt(str3, radix);
       return sign === "-" ? -1 * n : n;
     }
     function intStringify(node, radix, prefix) {
       const { value } = node;
       if (intIdentify(value)) {
-        const str2 = value.toString(radix);
-        return value < 0 ? "-" + prefix + str2.substr(1) : prefix + str2;
+        const str3 = value.toString(radix);
+        return value < 0 ? "-" + prefix + str3.substr(1) : prefix + str3;
       }
       return stringifyNumber.stringifyNumber(node);
     }
@@ -9777,7 +9777,7 @@ var require_int2 = __commonJS({
       tag: "tag:yaml.org,2002:int",
       format: "BIN",
       test: /^[-+]?0b[0-1_]+$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 2, 2, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 2, 2, opt),
       stringify: (node) => intStringify(node, 2, "0b")
     };
     var intOct = {
@@ -9786,7 +9786,7 @@ var require_int2 = __commonJS({
       tag: "tag:yaml.org,2002:int",
       format: "OCT",
       test: /^[-+]?0[0-7_]+$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 1, 8, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 1, 8, opt),
       stringify: (node) => intStringify(node, 8, "0")
     };
     var int = {
@@ -9794,7 +9794,7 @@ var require_int2 = __commonJS({
       default: true,
       tag: "tag:yaml.org,2002:int",
       test: /^[-+]?[0-9][0-9_]*$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 0, 10, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 0, 10, opt),
       stringify: stringifyNumber.stringifyNumber
     };
     var intHex = {
@@ -9803,7 +9803,7 @@ var require_int2 = __commonJS({
       tag: "tag:yaml.org,2002:int",
       format: "HEX",
       test: /^[-+]?0x[0-9a-fA-F_]+$/,
-      resolve: (str2, _onError, opt) => intResolve(str2, 2, 16, opt),
+      resolve: (str3, _onError, opt) => intResolve(str3, 2, 16, opt),
       stringify: (node) => intStringify(node, 16, "0x")
     };
     exports.int = int;
@@ -9907,9 +9907,9 @@ var require_timestamp = __commonJS({
   "node_modules/.pnpm/yaml@2.9.1/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
-    function parseSexagesimal(str2, asBigInt) {
-      const sign = str2[0];
-      const parts = sign === "-" || sign === "+" ? str2.substring(1) : str2;
+    function parseSexagesimal(str3, asBigInt) {
+      const sign = str3[0];
+      const parts = sign === "-" || sign === "+" ? str3.substring(1) : str3;
       const num = (n) => asBigInt ? BigInt(n) : Number(n);
       const res = parts.replace(/_/g, "").split(":").reduce((res2, p) => res2 * num(60) + num(p), num(0));
       return sign === "-" ? num(-1) * res : res;
@@ -9946,7 +9946,7 @@ var require_timestamp = __commonJS({
       tag: "tag:yaml.org,2002:int",
       format: "TIME",
       test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+$/,
-      resolve: (str2, _onError, { intAsBigInt }) => parseSexagesimal(str2, intAsBigInt),
+      resolve: (str3, _onError, { intAsBigInt }) => parseSexagesimal(str3, intAsBigInt),
       stringify: stringifySexagesimal
     };
     var floatTime = {
@@ -9955,7 +9955,7 @@ var require_timestamp = __commonJS({
       tag: "tag:yaml.org,2002:float",
       format: "TIME",
       test: /^[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*$/,
-      resolve: (str2) => parseSexagesimal(str2, false),
+      resolve: (str3) => parseSexagesimal(str3, false),
       stringify: stringifySexagesimal
     };
     var timestamp = {
@@ -9966,8 +9966,8 @@ var require_timestamp = __commonJS({
       // may be omitted altogether, resulting in a date format. In such a case, the time part is
       // assumed to be 00:00:00Z (start of day, UTC).
       test: RegExp("^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})(?:(?:t|T|[ \\t]+)([0-9]{1,2}):([0-9]{1,2}):([0-9]{1,2}(\\.[0-9]+)?)(?:[ \\t]*(Z|[-+][012]?[0-9](?::[0-9]{2})?))?)?$"),
-      resolve(str2) {
-        const match = str2.match(timestamp.test);
+      resolve(str3) {
+        const match = str3.match(timestamp.test);
         if (!match)
           throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
         const [, year, month, day2, hour, minute, second] = match.map(Number);
@@ -10843,10 +10843,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep10, value } = collItem;
+        const { start, key, sep: sep12, value } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep10?.[0],
+          next: key ?? sep12?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -10860,7 +10860,7 @@ var require_resolve_block_map = __commonJS({
             else if ("indent" in key && key.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
-          if (!keyProps.anchor && !keyProps.tag && !sep10) {
+          if (!keyProps.anchor && !keyProps.tag && !sep12) {
             commentEnd = keyProps.end;
             if (keyProps.comment) {
               if (map.comment)
@@ -10884,7 +10884,7 @@ var require_resolve_block_map = __commonJS({
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-        const valueProps = resolveProps.resolveProps(sep10 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep12 ?? [], {
           indicator: "map-value-ind",
           next: value,
           offset: keyNode.range[2],
@@ -10900,7 +10900,7 @@ var require_resolve_block_map = __commonJS({
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep10, null, valueProps, onError);
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep12, null, valueProps, onError);
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
@@ -10991,7 +10991,7 @@ var require_resolve_end = __commonJS({
       let comment = "";
       if (end) {
         let hasSpace = false;
-        let sep10 = "";
+        let sep12 = "";
         for (const token of end) {
           const { source, type } = token;
           switch (type) {
@@ -11005,13 +11005,13 @@ var require_resolve_end = __commonJS({
               if (!comment)
                 comment = cb;
               else
-                comment += sep10 + cb;
-              sep10 = "";
+                comment += sep12 + cb;
+              sep12 = "";
               break;
             }
             case "newline":
               if (comment)
-                sep10 += source;
+                sep12 += source;
               hasSpace = true;
               break;
             default:
@@ -11054,18 +11054,18 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep10, value } = collItem;
+        const { start, key, sep: sep12, value } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep10?.[0],
+          next: key ?? sep12?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep10 && !value) {
+          if (!props.anchor && !props.tag && !sep12 && !value) {
             if (i === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i < fc.items.length - 1)
@@ -11119,8 +11119,8 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap && !sep10 && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep10, null, props, onError);
+        if (!isMap && !sep12 && !props.found) {
+          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep12, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
           if (isBlock(value))
@@ -11132,7 +11132,7 @@ var require_resolve_flow_collection = __commonJS({
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
-          const valueProps = resolveProps.resolveProps(sep10 ?? [], {
+          const valueProps = resolveProps.resolveProps(sep12 ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
             next: value,
@@ -11143,8 +11143,8 @@ var require_resolve_flow_collection = __commonJS({
           });
           if (valueProps.found) {
             if (!isMap && !props.found && ctx.options.strict) {
-              if (sep10)
-                for (const st of sep10) {
+              if (sep12)
+                for (const st of sep12) {
                   if (st === valueProps.found)
                     break;
                   if (st.type === "newline") {
@@ -11161,7 +11161,7 @@ var require_resolve_flow_collection = __commonJS({
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep10, null, valueProps, onError) : null;
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep12, null, valueProps, onError) : null;
           if (valueNode) {
             if (isBlock(value))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -11341,7 +11341,7 @@ var require_resolve_block_scalar = __commonJS({
           chompStart = i + 1;
       }
       let value = "";
-      let sep10 = "";
+      let sep12 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
         value += lines2[i][0].slice(trimIndent) + "\n";
@@ -11358,24 +11358,24 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep10 + indent.slice(trimIndent) + content;
-          sep10 = "\n";
+          value += sep12 + indent.slice(trimIndent) + content;
+          sep12 = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
-          if (sep10 === " ")
-            sep10 = "\n";
-          else if (!prevMoreIndented && sep10 === "\n")
-            sep10 = "\n\n";
-          value += sep10 + indent.slice(trimIndent) + content;
-          sep10 = "\n";
+          if (sep12 === " ")
+            sep12 = "\n";
+          else if (!prevMoreIndented && sep12 === "\n")
+            sep12 = "\n\n";
+          value += sep12 + indent.slice(trimIndent) + content;
+          sep12 = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
-          if (sep10 === "\n")
+          if (sep12 === "\n")
             value += "\n";
           else
-            sep10 = "\n";
+            sep12 = "\n";
         } else {
-          value += sep10 + content;
-          sep10 = " ";
+          value += sep12 + content;
+          sep12 = " ";
           prevMoreIndented = false;
         }
       }
@@ -11558,25 +11558,25 @@ var require_resolve_flow_scalar = __commonJS({
         trimBoth = /^[ \t]+|[ \t]+$/g;
       }
       let res = match[1].replace(trimEnd, "");
-      let sep10 = " ";
+      let sep12 = " ";
       let pos = line3.lastIndex;
       while (match = line3.exec(source)) {
         const lm = match[1].replace(trimBoth, "");
         if (lm === "") {
-          if (sep10 === "\n")
-            res += sep10;
+          if (sep12 === "\n")
+            res += sep12;
           else
-            sep10 = "\n";
+            sep12 = "\n";
         } else {
-          res += sep10 + lm;
-          sep10 = " ";
+          res += sep12 + lm;
+          sep12 = " ";
         }
         pos = line3.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
       match = last.exec(source);
-      return res + sep10 + (match?.[1] ?? "");
+      return res + sep12 + (match?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
       let res = "";
@@ -12386,14 +12386,14 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep10, value }) {
+    function stringifyItem({ start, key, sep: sep12, value }) {
       let res = "";
       for (const st of start)
         res += st.source;
       if (key)
         res += stringifyToken(key);
-      if (sep10)
-        for (const st of sep10)
+      if (sep12)
+        for (const st of sep12)
           res += st.source;
       if (value)
         res += stringifyToken(value);
@@ -13560,18 +13560,18 @@ var require_parser = __commonJS({
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
           const start = getFirstKeyStartProps(prev);
-          let sep10;
+          let sep12;
           if (scalar.end) {
-            sep10 = scalar.end;
-            sep10.push(this.sourceToken);
+            sep12 = scalar.end;
+            sep12.push(this.sourceToken);
             delete scalar.end;
           } else
-            sep10 = [this.sourceToken];
+            sep12 = [this.sourceToken];
           const map = {
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep10 }]
+            items: [{ start, key: scalar, sep: sep12 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -13724,15 +13724,15 @@ var require_parser = __commonJS({
                 } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it.start);
                   const key = it.key;
-                  const sep10 = it.sep;
-                  sep10.push(this.sourceToken);
+                  const sep12 = it.sep;
+                  sep12.push(this.sourceToken);
                   delete it.key;
                   delete it.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep10 }]
+                    items: [{ start: start2, key, sep: sep12 }]
                   });
                 } else if (start.length > 0) {
                   it.sep = it.sep.concat(start, this.sourceToken);
@@ -13926,13 +13926,13 @@ var require_parser = __commonJS({
             const prev = getPrevProps(parent);
             const start = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
-            const sep10 = fc.end.splice(1, fc.end.length);
-            sep10.push(this.sourceToken);
+            const sep12 = fc.end.splice(1, fc.end.length);
+            sep12.push(this.sourceToken);
             const map = {
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep10 }]
+              items: [{ start, key: fc, sep: sep12 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -14212,15 +14212,15 @@ var require_dist = __commonJS({
 
 // scripts/cli.ts
 import { parseArgs as parseArgs2 } from "node:util";
-import { execFile, spawnSync as spawnSync2 } from "node:child_process";
-import { existsSync as existsSync41, readFileSync as readFileSync26 } from "node:fs";
+import { execFile, spawnSync as spawnSync4 } from "node:child_process";
+import { existsSync as existsSync50, readFileSync as readFileSync35, rmSync as rmSync10 } from "node:fs";
 import { homedir as homedir2 } from "node:os";
-import { relative as relative12, resolve as resolve18 } from "node:path";
-import { fileURLToPath } from "node:url";
+import { relative as relative14, resolve as resolve23 } from "node:path";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // core/concept-pages.ts
-import { existsSync as existsSync2, readdirSync as readdirSync2, readFileSync } from "node:fs";
-import { join as join3 } from "node:path";
+import { existsSync as existsSync10, readdirSync as readdirSync8, readFileSync as readFileSync6 } from "node:fs";
+import { join as join9 } from "node:path";
 
 // core/concept-text.ts
 function topicOf(request) {
@@ -14236,6 +14236,203 @@ var NexusError = class extends Error {
     this.status = status;
   }
 };
+
+// core/gates.ts
+import { existsSync as existsSync9, readdirSync as readdirSync7 } from "node:fs";
+import { join as join8 } from "node:path";
+
+// core/answers.ts
+function checkAnswers(request, answers) {
+  const out = [];
+  if (answers.gate !== request.name) out.push(`answers are for gate "${answers.gate}", not "${request.name}"`);
+  const isMarked = request.type === "mark-list" || request.type === "review" || request.type === "maintain";
+  if (answers.notes && Object.keys(answers.notes).length) {
+    if (!isMarked) out.push("row notes are only for mark-list, review and maintain gates");
+    else {
+      const rows = (request.items ?? []).map((i) => i.name);
+      const unknown = Object.keys(answers.notes).filter((n) => !rows.includes(n));
+      if (unknown.length) out.push(`notes for rows that are not in the gate: ${unknown.join(", ")}`);
+    }
+  }
+  if (request.type !== "concept-pick" && (answers.choices !== void 0 || answers.none !== void 0)) {
+    out.push("choices and none are only for concept-pick gates");
+  }
+  if (isMarked) {
+    const marks = answers.marks;
+    if (!marks) return [...out, `a ${request.type} gate needs marks`];
+    const names = (request.items ?? []).map((i) => i.name);
+    const missing = names.filter((n) => !Object.hasOwn(marks, n));
+    const unknown = Object.keys(marks).filter((n) => !names.includes(n));
+    if (missing.length) out.push(`every row must be marked; missing: ${missing.join(", ")}`);
+    if (unknown.length) out.push(`marks for items that are not in the gate: ${unknown.join(", ")}`);
+  } else if (request.type === "concept-pick") {
+    const names = (request.options ?? []).map((o) => o.name);
+    const given = [answers.choice !== void 0, answers.choices !== void 0, answers.none === true].filter(Boolean).length;
+    if (given !== 1) out.push("a concept-pick gate needs exactly one of a choice, choices to combine, or none");
+    else if (answers.choice !== void 0 && !names.includes(answers.choice)) out.push(`"${answers.choice}" is not one of the options`);
+    else if (answers.choices) {
+      const unknown = answers.choices.filter((c) => !names.includes(c));
+      if (unknown.length) out.push(`not options in this gate: ${unknown.join(", ")}`);
+    } else if (answers.none && !answers.note?.trim()) out.push('"none of these" needs a note saying what was missing');
+  } else if (!answers.decision) {
+    out.push("an approve gate needs a decision");
+  }
+  return out;
+}
+
+// core/build.ts
+import { existsSync as existsSync3, mkdirSync as mkdirSync2, readdirSync as readdirSync3, readFileSync as readFileSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { join as join4 } from "node:path";
+
+// core/decommission/paths.ts
+var DECISIONS_LOG = "docs/governance/decisions.json";
+var ISSUES_LOG = "docs/governance/issues.json";
+var RULE_NOTES = "docs/governance/rules";
+var BUILD_ATTRIBUTES = ".build/.gitattributes";
+function decommissionGateName(build) {
+  return `decommission-${build}`;
+}
+var roundOf = (name, build) => {
+  const m = new RegExp(`^decommission-${build.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:-([2-9]|[1-9][0-9]+))?$`).exec(name);
+  return m ? Number(m[1] ?? 1) : 0;
+};
+function isDecommissionGate(name, build) {
+  return roundOf(name, build) > 0;
+}
+function currentDecommissionGate(gates, build) {
+  return gates.reduce((best, g) => roundOf(g, build) > roundOf(best, build) ? g : best, decommissionGateName(build));
+}
+function archiveDir(build) {
+  return `docs/superpowers/archive/${build}`;
+}
+function reportDraft(build) {
+  return `documents/reports/${build} final report.md`;
+}
+function buildRecordPath(build) {
+  return `docs/governance/builds/${build}.md`;
+}
+
+// core/git.ts
+import { execFileSync } from "node:child_process";
+function childEnv(extra) {
+  const env = { ...process.env };
+  for (const [k, v] of Object.entries(extra ?? {})) {
+    if (v === void 0) delete env[k];
+    else env[k] = v;
+  }
+  return env;
+}
+function raw(cwd, args, opts = {}) {
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    ...opts.maxBuffer !== void 0 ? { maxBuffer: opts.maxBuffer } : {},
+    env: childEnv(opts.env)
+  });
+}
+function message(e) {
+  const stderr = e.stderr;
+  const text = typeof stderr === "string" ? stderr.trim() : "";
+  return text || e.message;
+}
+function run(cwd, args, opts) {
+  try {
+    return raw(cwd, args, opts);
+  } catch (e) {
+    throw new NexusError(`git ${args[0] ?? ""} failed: ${message(e)}`);
+  }
+}
+function git(cwd, args, opts = {}) {
+  return run(cwd, args, opts).trim();
+}
+function gitTry(cwd, args, opts = {}) {
+  try {
+    const out = raw(cwd, args, opts);
+    return { ok: true, out: opts.raw ? out : out.trim() };
+  } catch (e) {
+    return { ok: false, err: message(e) };
+  }
+}
+function insideGit(cwd) {
+  const r = gitTry(cwd, ["rev-parse", "--is-inside-work-tree"]);
+  return r.ok && r.out === "true";
+}
+function currentBranch(cwd) {
+  const r = gitTry(cwd, ["branch", "--show-current"]);
+  return r.ok && r.out ? r.out : null;
+}
+function revParse(cwd, ref) {
+  const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  return r.ok && r.out ? r.out : null;
+}
+function fileAddedCommit(cwd, path) {
+  const r = gitTry(cwd, ["log", "--diff-filter=A", "--format=%H", "--reverse", "--", path]);
+  return r.ok ? r.out.split("\n")[0] || null : null;
+}
+var under = (path, prefix) => {
+  const p = prefix.replace(/\/+$/, "");
+  return path === p || path.startsWith(`${p}/`);
+};
+function dirtyPaths(cwd, except) {
+  const parts = run(cwd, ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {}).split("\0");
+  const paths = /* @__PURE__ */ new Set();
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i] ?? "";
+    if (entry.length < 4) continue;
+    paths.add(entry.slice(3));
+    if (entry[0] === "R" || entry[0] === "C") {
+      i++;
+      if (parts[i]) paths.add(parts[i] ?? "");
+    }
+  }
+  return [...paths].filter((p) => !except.some((e) => under(p, e))).sort();
+}
+
+// core/names.ts
+var NAME_PATTERN = "^(?=.*[a-z]{3})[a-z][a-z0-9]*(?:-[a-z0-9]+)*$";
+var NAME_RE = new RegExp(NAME_PATTERN, "u");
+var NAME_RULE = 'use lowercase letters and numbers, starting with a letter, in words joined by hyphens, with at least three letters in a row somewhere (for example "scope", "phase-2" or "relay-rebuild"); bare codes like "p1" or "d01" are not allowed';
+function isReadableName(value) {
+  return typeof value === "string" && value.length <= 64 && NAME_RE.test(value);
+}
+function assertReadableName(value, what = "name") {
+  if (!isReadableName(value)) {
+    throw new NexusError(`${what} "${String(value)}" is not a readable name: ${NAME_RULE}`);
+  }
+}
+function duplicateNames(items) {
+  const seen = /* @__PURE__ */ new Set();
+  const repeated = /* @__PURE__ */ new Set();
+  for (const item of items) (seen.has(item.name) ? repeated : seen).add(item.name);
+  return [...repeated];
+}
+var MAX_PHASE_NAME = 48;
+function finishGatePattern(phase, ending = "") {
+  const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^finish-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
+}
+function pauseGatePattern(phase, ending = "") {
+  const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^pause-${escaped}-([1-9][0-9]*)${ending}$`);
+}
+function abandonGatePattern(build, ending = "") {
+  const escaped = build.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^abandon-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
+}
+var MAX_BUILD_NAME = MAX_PHASE_NAME;
+function assertBuildName(value) {
+  assertReadableName(value, "build name");
+  if (value.length > MAX_BUILD_NAME) {
+    throw new NexusError(`Build names are at most ${MAX_BUILD_NAME} characters, so its decommission gate's name fits. Pick a shorter one.`);
+  }
+}
+function assertPhaseName(value) {
+  assertReadableName(value, "phase name");
+  if (value.length > MAX_PHASE_NAME) {
+    throw new NexusError(`Phase names are at most ${MAX_PHASE_NAME} characters, so the finish gate's name fits. Pass a shorter one with --phase.`);
+  }
+}
 
 // core/paths.ts
 import { existsSync, statSync, readdirSync } from "node:fs";
@@ -14340,106 +14537,6 @@ function resolveBuild(root, requested) {
   throw new NexusError(`This checkout has several builds (${builds.join(", ")}); pass --build <name>.`);
 }
 
-// core/concept-pages.ts
-function requests(root, build) {
-  const dir = join3(root, BUILD_DIR, build, "gates");
-  if (!existsSync2(dir)) return [];
-  const out = [];
-  let files;
-  try {
-    files = readdirSync2(dir);
-  } catch (e) {
-    throw new NexusError(`Can't read ${dir}: ${e.message}`);
-  }
-  for (const f of files) {
-    if (!f.endsWith(".json") || f.endsWith(".answers.json")) continue;
-    try {
-      const r = JSON.parse(readFileSync(join3(dir, f), "utf8"));
-      if (typeof r === "object" && r !== null && !Array.isArray(r)) out.push(r);
-    } catch {
-    }
-  }
-  return out;
-}
-function openedPages(root, build) {
-  return requests(root, build).flatMap(
-    (r) => (Array.isArray(r.options) ? r.options : []).filter((o) => typeof o?.page === "string").map((o) => ({ page: o.page, title: String(r.title ?? r.name ?? ""), gate: String(r.name ?? "") }))
-  );
-}
-function buildTopics(root, build) {
-  const topics = requests(root, build).filter((r) => r.type === "concept-pick" && typeof r.name === "string").map(topicOf);
-  return [...new Set(topics)].sort();
-}
-
-// core/build.ts
-import { existsSync as existsSync4, mkdirSync as mkdirSync2, readdirSync as readdirSync4, readFileSync as readFileSync3, writeFileSync as writeFileSync2 } from "node:fs";
-import { join as join5 } from "node:path";
-
-// core/decommission/paths.ts
-var DECISIONS_LOG = "docs/governance/decisions.json";
-var ISSUES_LOG = "docs/governance/issues.json";
-var RULE_NOTES = "docs/governance/rules";
-var BUILD_ATTRIBUTES = ".build/.gitattributes";
-function decommissionGateName(build) {
-  return `decommission-${build}`;
-}
-var roundOf = (name, build) => {
-  const m = new RegExp(`^decommission-${build.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:-([2-9]|[1-9][0-9]+))?$`).exec(name);
-  return m ? Number(m[1] ?? 1) : 0;
-};
-function isDecommissionGate(name, build) {
-  return roundOf(name, build) > 0;
-}
-function currentDecommissionGate(gates, build) {
-  return gates.reduce((best, g) => roundOf(g, build) > roundOf(best, build) ? g : best, decommissionGateName(build));
-}
-function archiveDir(build) {
-  return `docs/superpowers/archive/${build}`;
-}
-function reportDraft(build) {
-  return `documents/reports/${build} final report.md`;
-}
-function buildRecordPath(build) {
-  return `docs/governance/builds/${build}.md`;
-}
-
-// core/names.ts
-var NAME_PATTERN = "^(?=.*[a-z]{3})[a-z][a-z0-9]*(?:-[a-z0-9]+)*$";
-var NAME_RE = new RegExp(NAME_PATTERN, "u");
-var NAME_RULE = 'use lowercase letters and numbers, starting with a letter, in words joined by hyphens, with at least three letters in a row somewhere (for example "scope", "phase-2" or "relay-rebuild"); bare codes like "p1" or "d01" are not allowed';
-function isReadableName(value) {
-  return typeof value === "string" && value.length <= 64 && NAME_RE.test(value);
-}
-function assertReadableName(value, what = "name") {
-  if (!isReadableName(value)) {
-    throw new NexusError(`${what} "${String(value)}" is not a readable name: ${NAME_RULE}`);
-  }
-}
-function duplicateNames(items) {
-  const seen = /* @__PURE__ */ new Set();
-  const repeated = /* @__PURE__ */ new Set();
-  for (const item of items) (seen.has(item.name) ? repeated : seen).add(item.name);
-  return [...repeated];
-}
-var MAX_PHASE_NAME = 48;
-function finishGatePattern(phase, ending = "") {
-  const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`^finish-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
-}
-var MAX_BUILD_NAME = MAX_PHASE_NAME;
-function assertBuildName(value) {
-  assertReadableName(value, "build name");
-  if (value.length > MAX_BUILD_NAME) {
-    throw new NexusError(`Build names are at most ${MAX_BUILD_NAME} characters, so its decommission gate's name fits. Pick a shorter one.`);
-  }
-}
-function assertPhaseName(value) {
-  assertReadableName(value, "phase name");
-  if (value.length > MAX_PHASE_NAME) {
-    throw new NexusError(`Phase names are at most ${MAX_PHASE_NAME} characters, so the finish gate's name fits. Pass a shorter one with --phase.`);
-  }
-}
-
 // schemas/defs.schema.json
 var defs_schema_default = {
   $id: "urn:nexus:schema:defs",
@@ -14527,6 +14624,30 @@ var build_schema_default = {
           read: { anyOf: [{ $ref: "urn:nexus:schema:defs#/definitions/time" }, { type: "null" }] }
         }
       }
+    },
+    paused: {
+      type: "object",
+      required: ["gate", "at"],
+      additionalProperties: false,
+      description: "Present only while the build is paused via an approved pause-<phase>-<n> gate with no resumed marker.",
+      properties: {
+        gate: { $ref: "urn:nexus:schema:defs#/definitions/name" },
+        at: { $ref: "urn:nexus:schema:defs#/definitions/time" }
+      }
+    },
+    pauses: {
+      type: "array",
+      description: "Completed pause/resume history, in order.",
+      items: {
+        type: "object",
+        required: ["gate", "pausedAt", "resumedAt"],
+        additionalProperties: false,
+        properties: {
+          gate: { $ref: "urn:nexus:schema:defs#/definitions/name" },
+          pausedAt: { $ref: "urn:nexus:schema:defs#/definitions/time" },
+          resumedAt: { $ref: "urn:nexus:schema:defs#/definitions/time" }
+        }
+      }
     }
   }
 };
@@ -14598,7 +14719,7 @@ var changes_schema_default = {
 var questions_schema_default = {
   $id: "urn:nexus:schema:questions",
   title: "Open questions",
-  description: "logs/questions.json: items still exploring or under research. Planning items start here.",
+  description: "logs/questions.json: items still exploring or marked for revision. Planning items start here.",
   type: "object",
   required: ["entries"],
   additionalProperties: false,
@@ -14608,7 +14729,7 @@ var questions_schema_default = {
       items: {
         allOf: [
           { $ref: "urn:nexus:schema:log-entry" },
-          { properties: { status: { enum: ["exploring", "research", "answered"] } } }
+          { properties: { status: { enum: ["exploring", "revise", "answered"] } } }
         ]
       }
     }
@@ -14640,7 +14761,7 @@ var guardrails_schema_default = {
 var gate_request_schema_default = {
   $id: "urn:nexus:schema:gate-request",
   title: "Gate request",
-  description: "Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
+  description: "Written by the agent. mark-list, review and maintain need items, concept-pick needs options (2+), approve has neither.",
   type: "object",
   required: ["name", "type", "title", "why", "opened"],
   additionalProperties: false,
@@ -14651,7 +14772,7 @@ var gate_request_schema_default = {
       description: "Which standard step this gate is: one of a phase's five, or decommission, after a build's last phase. The cockpit files the gate under that tab; nexus checks the gate fits the step."
     },
     name: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "Same as the file name." },
-    type: { enum: ["mark-list", "concept-pick", "approve", "review"], description: "What the user does. A review lives in .nexus/reviews/ and opens with nexus review open." },
+    type: { enum: ["mark-list", "concept-pick", "approve", "review", "maintain"], description: "What the user does. review and maintain live in .nexus/reviews/ and open with nexus review open." },
     title: { type: "string", minLength: 1, description: "Shown as the gate's heading." },
     why: { type: "string", minLength: 1, description: "One line on what to do and why." },
     topic: {
@@ -14679,7 +14800,19 @@ var gate_request_schema_default = {
             description: "Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row."
           },
           item: { type: "string", pattern: "^[0-9a-f]{12}$", description: "review only: the inventory id of the item the row is about." },
-          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." },
+          target: { type: "string", minLength: 1, description: "review (required, exact inventory location) or maintain (optional repo path or anchored log id)." },
+          lens: { enum: ["issues", "decisions", "rules", "graph", "alignment", "queue"], description: "maintain only: which gardening lens produced this finding." },
+          action: {
+            enum: ["close-issue", "dedupe-issue", "retarget-issue", "supersede-decision", "dedupe-decision", "flag-conflict", "merge-rules", "retire-rule", "scope-rule", "resolve-conflict", "update-note", "retire-note", "add-note", "fix-links", "regenerate", "calibrate-doc", "apply-queue"],
+            description: "maintain only: the proposed maintenance action."
+          },
+          evidence: { type: "string", minLength: 1, description: "maintain only: concise file:line, commit hash, or quote backing the finding." },
+          group: {
+            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change"],
+            description: "decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety."
+          },
+          refBuild: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry." },
+          refName: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds." },
           retire: { const: true, description: "guardrails gates only: accepting the row retires the accepted guardrail it names." }
         }
       }
@@ -14695,11 +14828,23 @@ var gate_request_schema_default = {
         properties: {
           name: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "Unique within the gate." },
           label: { type: "string", minLength: 1, description: "The option's title." },
-          source: { enum: ["self", "impeccable", "superpowers"], description: "What produced the option." },
+          source: { enum: ["self", "design", "superpowers", "impeccable"], description: "What produced the option (design, superpowers, or self; impeccable kept for legacy gates)." },
           page: {
             type: "string",
             pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.html$",
             description: "The concept page, a path inside the build such as concepts/quiet-board.html."
+          },
+          meta: {
+            type: "object",
+            additionalProperties: false,
+            description: "Optional design or data-visualization study metadata (Track B idiom, task, sample size, data source).",
+            properties: {
+              track: { enum: ["ui", "viz"], description: "Which design studio track produced the option." },
+              idiom: { type: "string", minLength: 1, description: "Chart or layout idiom name (e.g. slope-chart, dot-plot)." },
+              task: { type: "string", minLength: 1, description: "Primary analytical or user task." },
+              n: { anyOf: [{ type: "string", minLength: 1 }, { type: "number" }], description: "Sample size or row count shown in the study." },
+              source: { type: "string", minLength: 1, description: "Dataset or sample source label." }
+            }
           }
         }
       }
@@ -14756,7 +14901,37 @@ var gate_request_schema_default = {
         properties: { items: { items: { required: ["item", "target"] } } },
         not: { anyOf: [{ required: ["options"] }, { required: ["step"] }, { required: ["log"] }, { required: ["permit"] }, { required: ["topic"] }, { required: ["document"] }] }
       },
-      else: { properties: { items: { items: { not: { anyOf: [{ required: ["item"] }, { required: ["target"] }] } } } } }
+      else: { properties: { items: { items: { not: { required: ["item"] } } } } }
+    },
+    {
+      if: { required: ["type"], properties: { type: { const: "maintain" } } },
+      then: {
+        required: ["items"],
+        properties: { items: { items: { required: ["lens", "action"], not: { required: ["retire"] } } } },
+        not: { anyOf: [{ required: ["options"] }, { required: ["step"] }, { required: ["log"] }, { required: ["permit"] }, { required: ["topic"] }, { required: ["document"] }] }
+      },
+      else: { properties: { items: { items: { not: { anyOf: [{ required: ["lens"] }, { required: ["action"] }, { required: ["evidence"] }] } } } } }
+    },
+    {
+      if: { not: { properties: { type: { enum: ["review", "maintain"] } } } },
+      then: { properties: { items: { items: { not: { required: ["target"] } } } } }
+    },
+    {
+      if: { not: { allOf: [{ required: ["step", "type"] }, { properties: { step: { const: "decommission" }, type: { const: "mark-list" } } }] } },
+      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
+    },
+    {
+      if: { required: ["items"] },
+      then: {
+        properties: {
+          items: {
+            items: {
+              if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
+              then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+            }
+          }
+        }
+      }
     }
   ]
 };
@@ -14776,7 +14951,7 @@ var gate_answers_schema_default = {
       type: "object",
       description: "mark-list: one mark per item name.",
       propertyNames: { $ref: "urn:nexus:schema:defs#/definitions/name" },
-      additionalProperties: { enum: ["accepted", "research", "declined"] }
+      additionalProperties: { enum: ["accepted", "revise", "declined"] }
     },
     choice: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "concept-pick: the option name." },
     choices: {
@@ -14955,12 +15130,28 @@ var config_schema_default = {
     staticRules: {
       type: "array",
       items: { type: "string", pattern: "^[^*?]+\\.[mM][dD]$" },
-      description: "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only; nexus never writes them."
+      description: "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only, and repo-local entries are protected by the wall during active builds."
     },
     protect: {
       type: "array",
       items: { type: "string", minLength: 1 },
       description: "Extra files to protect during a build: globs relative to the repo root, starting with ~/, or absolute. Added to the defaults; a repo can't remove a default."
+    },
+    harnesses: {
+      type: "array",
+      uniqueItems: true,
+      items: { type: "string", enum: ["claude-code", "codex", "antigravity"] },
+      description: "Agent harnesses configured in this repository. Used by docs generate and decommission to update every harness's generated rules."
+    },
+    auditIgnore: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Extra path globs ignored from uncovered-file coverage in nexus docs maintain (added to built-in lockfile and minified bundle ignores)."
+    },
+    designReferences: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
     }
   }
 };
@@ -15079,7 +15270,7 @@ var init_answers_schema_default = {
   description: "What nexus init was told when it set the repo up, kept as the record of setup.",
   type: "object",
   additionalProperties: false,
-  required: ["answers", "components", "tags", "seeding"],
+  required: ["answers", "components", "tags"],
   properties: {
     answers: { const: 1, description: "The answers file's format version." },
     components: { type: "array", uniqueItems: true, items: { type: "string", pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", not: { const: "shared" } }, description: "The repo's components, written to docs/_meta/components.md." },
@@ -15087,7 +15278,39 @@ var init_answers_schema_default = {
     seeding: {
       type: "array",
       items: { type: "object", additionalProperties: false, required: ["what", "where"], properties: { what: { type: "string", minLength: 1 }, where: { type: "string", minLength: 1 } } },
-      description: "What already exists that the vault should describe: each a what and a where. init never acts on it; /nexus:plan offers it to the repo's first build."
+      description: "What already exists that the vault should describe: each a what and a where. Optional; defaults to empty."
+    },
+    harnesses: {
+      type: "array",
+      minItems: 1,
+      uniqueItems: true,
+      items: { type: "string", enum: ["claude-code", "codex", "antigravity"] },
+      description: "Agent harnesses configured for this repository."
+    },
+    modules: {
+      type: "object",
+      additionalProperties: false,
+      description: "Optional repository foundation modules scaffolded during init.",
+      properties: {
+        obsidianPack: { type: "boolean" },
+        pythonUv: { type: "boolean" },
+        nodePnpm: { type: "boolean" },
+        githubCi: { type: "boolean" },
+        license: { type: "string", enum: ["FSL-1.1-ALv2", "MIT", "Apache-2.0", "proprietary"] },
+        hygiene: {
+          oneOf: [
+            { type: "boolean" },
+            {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                editorconfig: { type: "boolean" },
+                preCommit: { type: "boolean" }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 };
@@ -15141,6 +15364,48 @@ var obsidian_pins_schema_default = {
   }
 };
 
+// schemas/change-queue.schema.json
+var change_queue_schema_default = {
+  $id: "urn:nexus:schema:change-queue",
+  title: "Repo change queue",
+  description: "User-staged directions on Repo view items: stored in .build/<build>/change-queue.json during a build (walled) or gitignored .nexus/change-queue.json when idle. Never grants wall permits.",
+  type: "object",
+  required: ["version", "updated", "items"],
+  additionalProperties: false,
+  properties: {
+    version: { const: 1, description: "Queue schema version." },
+    updated: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the queue was last saved." },
+    items: {
+      type: "array",
+      description: "Queued user directions for the agent.",
+      items: { $ref: "#/definitions/queueItem" }
+    }
+  },
+  definitions: {
+    queueItem: {
+      type: "object",
+      required: ["id", "action", "section", "title", "note", "created"],
+      additionalProperties: false,
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Stable item identifier inside the queue." },
+        action: { enum: ["revise", "remove", "suggest"], description: "User direction on the item." },
+        section: { enum: ["decisions", "issues", "rules", "memory"], description: "Repo section this direction belongs to." },
+        targetId: { type: "string", pattern: "^[0-9a-f]{12}$", description: "Inventory id of an existing item (revise or remove)." },
+        location: { type: "string", minLength: 1, description: "Display location of an existing item (revise or remove)." },
+        title: { type: "string", minLength: 1, maxLength: 300, description: "Item title or suggested heading." },
+        note: { type: "string", maxLength: 2e3, description: "User direction (required for revise and suggest; optional for remove)." },
+        created: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the item was staged." }
+      },
+      allOf: [
+        {
+          if: { properties: { action: { enum: ["revise", "suggest"] } }, required: ["action"] },
+          then: { properties: { note: { type: "string", minLength: 1, maxLength: 2e3, pattern: "\\S" } } }
+        }
+      ]
+    }
+  }
+};
+
 // core/schema-files.ts
 var SCHEMA_FILES = {
   defs: defs_schema_default,
@@ -15162,7 +15427,8 @@ var SCHEMA_FILES = {
   contract: contract_schema_default,
   view: view_schema_default,
   "init-answers": init_answers_schema_default,
-  "obsidian-pins": obsidian_pins_schema_default
+  "obsidian-pins": obsidian_pins_schema_default,
+  "change-queue": change_queue_schema_default
 };
 var LOG_NAMES = ["decisions", "issues", "changes", "questions", "guardrails"];
 function statusesOf(schema) {
@@ -15206,7 +15472,8 @@ function validators() {
     contract: ajv.compile(SCHEMA_FILES.contract),
     view: ajv.compile(SCHEMA_FILES.view),
     "init-answers": ajv.compile(SCHEMA_FILES["init-answers"]),
-    "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"])
+    "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"]),
+    "change-queue": ajv.compile(SCHEMA_FILES["change-queue"])
   };
   return compiled;
 }
@@ -15225,8 +15492,8 @@ function describeErrors(errors) {
 }
 
 // core/store.ts
-import { readFileSync as readFileSync2, writeFileSync, mkdirSync, renameSync, existsSync as existsSync3, readdirSync as readdirSync3, statSync as statSync2, rmSync } from "node:fs";
-import { basename as basename2, dirname as dirname3, join as join4, relative as relative2, sep as sep2 } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync, renameSync, existsSync as existsSync2, readdirSync as readdirSync2, statSync as statSync2, rmSync } from "node:fs";
+import { basename as basename2, dirname as dirname3, join as join3, relative as relative2, sep as sep2 } from "node:path";
 
 // core/time.ts
 function isoNow(date = /* @__PURE__ */ new Date()) {
@@ -15234,15 +15501,18 @@ function isoNow(date = /* @__PURE__ */ new Date()) {
 }
 
 // core/store.ts
+function stripBom(text) {
+  return text.replace(/^\uFEFF/, "");
+}
 function readJson(file) {
   let text;
   try {
-    text = readFileSync2(file, "utf8");
+    text = readFileSync(file, "utf8");
   } catch (e) {
     throw new NexusError(`${basename2(file)} cannot be read: ${e.message}`, 404);
   }
   try {
-    return JSON.parse(text);
+    return JSON.parse(stripBom(text));
   } catch (e) {
     throw new NexusError(`${basename2(file)} is not valid JSON: ${e.message}`);
   }
@@ -15272,12 +15542,12 @@ function writeJson(file, data) {
   }
 }
 function listFiles(buildDir, area) {
-  const base = join4(buildDir, area);
-  if (!existsSync3(base)) return [];
+  const base = join3(buildDir, area);
+  if (!existsSync2(base)) return [];
   const out = [];
   const walk = (dir) => {
-    for (const d of readdirSync3(dir, { withFileTypes: true })) {
-      const p = join4(dir, d.name);
+    for (const d of readdirSync2(dir, { withFileTypes: true })) {
+      const p = join3(dir, d.name);
       if (d.isDirectory()) walk(p);
       else if (d.name !== ".gitkeep" && !d.name.endsWith(".tmp")) {
         const st = statSync2(p);
@@ -15294,6 +15564,7 @@ var BUILD_FOLDERS = [
   "logs",
   "gates",
   "concepts",
+  "documents/briefs",
   "documents/plans",
   "documents/specs",
   "documents/audits",
@@ -15306,18 +15577,21 @@ function checkNewBuild(root, opts) {
   assertBuildName(opts.name);
   const phase = opts.phase ?? opts.name;
   assertPhaseName(phase);
-  if (existsSync4(buildPath(root, opts.name))) throw new NexusError(`A build named "${opts.name}" already exists`, 409);
+  if (existsSync3(buildPath(root, opts.name))) throw new NexusError(`A build named "${opts.name}" already exists`, 409);
+  if (insideGit(root) && revParse(root, "HEAD") === null) {
+    throw new NexusError("This git repository has no commits yet (unborn HEAD). Make an initial commit first so decommission can diff the build cleanly.", 409);
+  }
   const where = recordOf(root, opts.name);
   if (where) throw new NexusError(`A build named ${opts.name} was decommissioned here, and a new one would replace its record in ${where}: pick another name`, 409);
   return { name: opts.name, phase };
 }
 function recordOf(root, name) {
-  if (existsSync4(join5(root, buildRecordPath(name)))) return buildRecordPath(name);
+  if (existsSync3(join4(root, buildRecordPath(name)))) return buildRecordPath(name);
   for (const log of [DECISIONS_LOG, ISSUES_LOG]) {
-    if (!existsSync4(join5(root, log))) continue;
+    if (!existsSync3(join4(root, log))) continue;
     let entries;
     try {
-      entries = readJson(join5(root, log))?.entries;
+      entries = readJson(join4(root, log))?.entries;
     } catch (e) {
       throw new NexusError(`${log} can't be read, so nexus can't tell whether "${name}" was decommissioned here: ${e.message}`);
     }
@@ -15328,13 +15602,13 @@ function recordOf(root, name) {
 var BUILD_ATTRIBUTES2 = "* text=auto eol=lf\n";
 var OLD_BUILD_ATTRIBUTES = "* text eol=lf\n";
 function ensureBuildAttributes(root) {
-  const attributes = join5(root, BUILD_DIR, ".gitattributes");
-  if (!existsSync4(attributes) || readFileSync3(attributes, "utf8") === OLD_BUILD_ATTRIBUTES) writeFileSync2(attributes, BUILD_ATTRIBUTES2);
+  const attributes = join4(root, BUILD_DIR, ".gitattributes");
+  if (!existsSync3(attributes) || readFileSync2(attributes, "utf8") === OLD_BUILD_ATTRIBUTES) writeFileSync2(attributes, BUILD_ATTRIBUTES2);
 }
 function createBuild(root, opts) {
   const { phase } = checkNewBuild(root, opts);
   const dir = buildPath(root, opts.name);
-  for (const f of BUILD_FOLDERS) mkdirSync2(join5(dir, f), { recursive: true });
+  for (const f of BUILD_FOLDERS) mkdirSync2(join4(dir, f), { recursive: true });
   ensureBuildAttributes(root);
   writeBuild(root, {
     name: opts.name,
@@ -15346,16 +15620,16 @@ function createBuild(root, opts) {
     phase,
     phases: [{ name: phase, branch: opts.branch, started: opts.now, finished: null }]
   });
-  for (const log of LOG_NAMES) writeJson(join5(dir, "logs", `${log}.json`), { entries: [] });
-  writeJson(join5(dir, "plan.json"), {});
+  for (const log of LOG_NAMES) writeJson(join4(dir, "logs", `${log}.json`), { entries: [] });
+  writeJson(join4(dir, "plan.json"), {});
   for (const f of BUILD_FOLDERS) {
-    if (readdirSync4(join5(dir, f)).length === 0) writeFileSync2(join5(dir, f, ".gitkeep"), "");
+    if (readdirSync3(join4(dir, f)).length === 0) writeFileSync2(join4(dir, f, ".gitkeep"), "");
   }
   return dir;
 }
 function readBuild(root, name) {
   const file = buildPath(root, name, "build.json");
-  if (!existsSync4(file)) throw new NexusError(`No build named "${name}"`, 404);
+  if (!existsSync3(file)) throw new NexusError(`No build named "${name}"`, 404);
   const data = readJson(file);
   const errors = validate("build", data);
   if (errors.length) throw new NexusError(`build.json is invalid: ${errors.join("; ")}`);
@@ -15376,60 +15650,14 @@ function setStage(root, name, stage) {
   return build;
 }
 
-// core/decommission/apply.ts
-import { existsSync as existsSync21, readdirSync as readdirSync16, rmSync as rmSync5 } from "node:fs";
-import { join as join22, resolve as resolve7 } from "node:path";
-
-// core/gates.ts
-import { existsSync as existsSync10, readdirSync as readdirSync8 } from "node:fs";
-import { join as join9 } from "node:path";
-
-// core/answers.ts
-function checkAnswers(request, answers) {
-  const out = [];
-  if (answers.gate !== request.name) out.push(`answers are for gate "${answers.gate}", not "${request.name}"`);
-  if (answers.notes && Object.keys(answers.notes).length) {
-    if (request.type !== "mark-list" && request.type !== "review") out.push("row notes are only for mark-list and review gates");
-    else {
-      const rows = (request.items ?? []).map((i) => i.name);
-      const unknown = Object.keys(answers.notes).filter((n) => !rows.includes(n));
-      if (unknown.length) out.push(`notes for rows that are not in the gate: ${unknown.join(", ")}`);
-    }
-  }
-  if (request.type !== "concept-pick" && (answers.choices !== void 0 || answers.none !== void 0)) {
-    out.push("choices and none are only for concept-pick gates");
-  }
-  if (request.type === "mark-list" || request.type === "review") {
-    const marks = answers.marks;
-    if (!marks) return [...out, `a ${request.type} gate needs marks`];
-    const names = (request.items ?? []).map((i) => i.name);
-    const missing = names.filter((n) => !Object.hasOwn(marks, n));
-    const unknown = Object.keys(marks).filter((n) => !names.includes(n));
-    if (missing.length) out.push(`every row must be marked; missing: ${missing.join(", ")}`);
-    if (unknown.length) out.push(`marks for items that are not in the gate: ${unknown.join(", ")}`);
-  } else if (request.type === "concept-pick") {
-    const names = (request.options ?? []).map((o) => o.name);
-    const given = [answers.choice !== void 0, answers.choices !== void 0, answers.none === true].filter(Boolean).length;
-    if (given !== 1) out.push("a concept-pick gate needs exactly one of a choice, choices to combine, or none");
-    else if (answers.choice !== void 0 && !names.includes(answers.choice)) out.push(`"${answers.choice}" is not one of the options`);
-    else if (answers.choices) {
-      const unknown = answers.choices.filter((c) => !names.includes(c));
-      if (unknown.length) out.push(`not options in this gate: ${unknown.join(", ")}`);
-    } else if (answers.none && !answers.note?.trim()) out.push('"none of these" needs a note saying what was missing');
-  } else if (!answers.decision) {
-    out.push("an approve gate needs a decision");
-  }
-  return out;
-}
-
 // core/logs.ts
-import { existsSync as existsSync5 } from "node:fs";
+import { existsSync as existsSync4 } from "node:fs";
 function assertLogName(value) {
   if (!LOG_NAMES.includes(value)) throw new NexusError(`Log must be one of: ${LOG_NAMES.join(", ")}`);
 }
 function readLog(root, build, log) {
   const file = buildPath(root, build, "logs", `${log}.json`);
-  if (log === "guardrails" && !existsSync5(file)) return { entries: [] };
+  if (log === "guardrails" && !existsSync4(file)) return { entries: [] };
   const data = readJson(file);
   const errors = validate(log, data);
   if (errors.length) throw new NexusError(`logs/${log}.json is invalid: ${errors.join("; ")}`);
@@ -15480,7 +15708,7 @@ function setStatus(root, build, log, name, status) {
 }
 
 // core/phases.ts
-import { existsSync as existsSync6, readdirSync as readdirSync5 } from "node:fs";
+import { existsSync as existsSync5, readdirSync as readdirSync4 } from "node:fs";
 function currentPhase(build) {
   return build.phase ?? build.name;
 }
@@ -15496,11 +15724,18 @@ function checkPhaseStart(root, name, phase) {
   }
   if (phasesOf(build).some((p) => p.name === phase)) throw new NexusError(`This build already has a phase named "${phase}"`, 409);
   const gates = buildPath(root, name, "gates");
-  const pattern = finishGatePattern(phase, "(?:\\.answers)?\\.json");
-  const taken = existsSync6(gates) ? readdirSync5(gates).find((file) => pattern.test(file)) : void 0;
-  if (taken) {
-    const gate = taken.replace(/(?:\.answers)?\.json$/, "");
+  const finishPat = finishGatePattern(phase, "(?:\\.answers)?\\.json");
+  const pausePat = pauseGatePattern(phase, "(?:\\.answers|\\.resumed)?\\.json");
+  const files = existsSync5(gates) ? readdirSync4(gates) : [];
+  const takenFinish = files.find((file) => finishPat.test(file));
+  if (takenFinish) {
+    const gate = takenFinish.replace(/(?:\.answers)?\.json$/, "");
     throw new NexusError(`Phase "${phase}" would take "${gate}" as its finish gate, but this build already has a gate by that name. Pick another phase name.`, 409);
+  }
+  const takenPause = files.find((file) => pausePat.test(file));
+  if (takenPause) {
+    const gate = takenPause.replace(/(?:\.(?:answers|resumed))?\.json$/, "");
+    throw new NexusError(`Phase "${phase}" would take "${gate}" as a pause gate, but this build already has a gate by that name. Pick another phase name.`, 409);
   }
   return build;
 }
@@ -15518,7 +15753,7 @@ function startPhase(root, name, phase, opts) {
 
 // core/plan.ts
 import { randomBytes } from "node:crypto";
-import { existsSync as existsSync7, readFileSync as readFileSync4 } from "node:fs";
+import { existsSync as existsSync6, readFileSync as readFileSync3 } from "node:fs";
 
 // core/fences.ts
 var FENCE_OPEN = /^( {0,3}(?:[-*+]|\d{1,9}[.)]) +| {0,3})(?:(`{3,})[^`]*|(~{3,}).*)$/;
@@ -15585,7 +15820,7 @@ function newId(prefix, taken) {
 }
 function readPlanFile(root, build) {
   const file = buildPath(root, build, "plan.json");
-  if (!existsSync7(file)) return {};
+  if (!existsSync6(file)) return {};
   const data = readJson(file);
   const errors = validate("plan", data);
   if (errors.length) throw new NexusError(`plan.json is invalid: ${errors.join("; ")}`);
@@ -15606,8 +15841,8 @@ function indexPlan(root, build, request, now) {
   const list2 = plans.plans ?? [];
   if (list2.some((p) => p.gate === request.name)) throw new NexusError(`Gate "${request.name}" is already indexed`, 409);
   const path = buildPath(root, build, request.document);
-  if (!existsSync7(path)) return { file, tasks: null };
-  const parsed = parsePlanTasks(readFileSync4(path, "utf8"));
+  if (!existsSync6(path)) return { file, tasks: null };
+  const parsed = parsePlanTasks(readFileSync3(path, "utf8"));
   const taken = takenIds(plans);
   const entry = {
     id: newId("p", taken),
@@ -15633,8 +15868,8 @@ function indexLine(r, gate) {
 }
 
 // core/snapshot.ts
-import { existsSync as existsSync9, readdirSync as readdirSync7 } from "node:fs";
-import { join as join8 } from "node:path";
+import { existsSync as existsSync8, readdirSync as readdirSync6 } from "node:fs";
+import { join as join7 } from "node:path";
 
 // core/guardrails.ts
 var RAISED_BY = ["user", "claude", "agent"];
@@ -15653,7 +15888,7 @@ function deriveGuardrails(entries, gates) {
         if (mark === "accepted") view = { entry, state: "retired", gate: a.gate, decided: a.submitted };
         continue;
       }
-      view = { entry, state: mark === "research" ? "proposed" : mark, gate: a.gate, decided: a.submitted };
+      view = { entry, state: mark === "revise" ? "proposed" : mark, gate: a.gate, decided: a.submitted };
     }
     if (entry.status === "withdrawn" && view.state !== "accepted") return { entry, state: "withdrawn", gate: null, decided: null };
     return view;
@@ -15691,26 +15926,83 @@ function withdrawGuardrail(root, build, name, gates) {
 }
 
 // core/rules.ts
-import { readFileSync as readFileSync5, statSync as statSync3 } from "node:fs";
-import { isAbsolute, resolve as resolve2 } from "node:path";
+import { readFileSync as readFileSync4, statSync as statSync3 } from "node:fs";
+import { isAbsolute as isAbsolute2, resolve as resolve2 } from "node:path";
 
 // core/config.ts
-import { existsSync as existsSync8 } from "node:fs";
-import { join as join6 } from "node:path";
+import { existsSync as existsSync7 } from "node:fs";
+import { isAbsolute, join as join5 } from "node:path";
 var CONFIG_FILE = ".nexus/config.json";
+var KNOWN_KEYS = /* @__PURE__ */ new Set(["staticRules", "protect", "harnesses", "auditIgnore", "designReferences"]);
+function isUnsafeRepoRelPath(p) {
+  return /(^|[\\/])\.\.([\\/]|$)/.test(p) || isAbsolute(p) || /^[a-zA-Z]:/.test(p) || /^[/\\]/.test(p) || /^~[/\\]/.test(p);
+}
 function readConfig(root) {
   const empty = { staticRules: [], protect: [] };
-  const file = join6(root, CONFIG_FILE);
-  if (!existsSync8(file)) return { config: empty, problem: null };
+  const file = join5(root, CONFIG_FILE);
+  if (!existsSync7(file)) return { config: empty, problem: null };
   try {
     const data = readJson(file);
-    const errors = validate("config", data);
-    if (errors.length) return { config: empty, problem: errors.join("; ") };
-    const c = data;
-    const dotted = (c.protect ?? []).filter((p) => /(^|[\\/])\.\.([\\/]|$)/.test(p));
-    const protect = (c.protect ?? []).filter((p) => !dotted.includes(p));
-    const problem = dotted.length ? dotted.map((p) => `protect entries can't contain .. (${p}); it is ignored`).join("; ") : null;
-    return { config: { staticRules: c.staticRules ?? [], protect }, problem };
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+      return { config: empty, problem: "config must be a JSON object" };
+    }
+    const raw2 = data;
+    const problems = [];
+    const unknown = Object.keys(raw2).filter((k) => !KNOWN_KEYS.has(k));
+    if (unknown.length) problems.push(`unknown config key(s): ${unknown.join(", ")} (ignored)`);
+    let staticRules = [];
+    if ("staticRules" in raw2) {
+      const errs = validate("config", { staticRules: raw2["staticRules"] });
+      if (errs.length) problems.push(...errs);
+      else staticRules = raw2["staticRules"];
+    }
+    let protect = [];
+    if ("protect" in raw2) {
+      const errs = validate("config", { protect: raw2["protect"] });
+      if (errs.length) problems.push(...errs);
+      else {
+        const list2 = raw2["protect"];
+        const dotted = list2.filter((p) => /(^|[\\/])\.\.([\\/]|$)/.test(p));
+        protect = list2.filter((p) => !dotted.includes(p));
+        for (const p of dotted) problems.push(`protect entries can't contain .. (${p}); it is ignored`);
+      }
+    }
+    let harnesses;
+    if ("harnesses" in raw2) {
+      const errs = validate("config", { harnesses: raw2["harnesses"] });
+      if (errs.length) problems.push(...errs);
+      else harnesses = raw2["harnesses"];
+    }
+    let auditIgnore;
+    if ("auditIgnore" in raw2) {
+      const errs = validate("config", { auditIgnore: raw2["auditIgnore"] });
+      if (errs.length) problems.push(...errs);
+      else {
+        const list2 = raw2["auditIgnore"];
+        const dotted = list2.filter((p) => /(^|[\\/])\.\.([\\/]|$)/.test(p));
+        auditIgnore = list2.filter((p) => !dotted.includes(p));
+        for (const p of dotted) problems.push(`auditIgnore entries can't contain .. (${p}); it is ignored`);
+      }
+    }
+    let designReferences;
+    if ("designReferences" in raw2) {
+      const errs = validate("config", { designReferences: raw2["designReferences"] });
+      if (errs.length) problems.push(...errs);
+      else {
+        const list2 = raw2["designReferences"];
+        const unsafe = list2.filter((p) => isUnsafeRepoRelPath(p));
+        designReferences = list2.filter((p) => !unsafe.includes(p));
+        for (const p of unsafe) problems.push(`designReferences entries must stay inside the repo (${p}); it is ignored`);
+      }
+    }
+    const config = {
+      staticRules,
+      protect,
+      ...harnesses !== void 0 ? { harnesses } : {},
+      ...auditIgnore !== void 0 ? { auditIgnore } : {},
+      ...designReferences !== void 0 ? { designReferences } : {}
+    };
+    return { config, problem: problems.length ? problems.join("; ") : null };
   } catch (e) {
     return { config: empty, problem: e.message };
   }
@@ -15718,7 +16010,7 @@ function readConfig(root) {
 
 // core/rules.ts
 var isMarkdownPath = (p) => /\.md$/i.test(p);
-var resolveRule = (root, p) => isAbsolute(p) ? p : resolve2(root, p);
+var resolveRule = (root, p) => isAbsolute2(p) ? p : resolve2(root, p);
 function isFile(file) {
   try {
     return statSync3(file, { throwIfNoEntry: false })?.isFile() ?? false;
@@ -15748,12 +16040,12 @@ function ruleText(root, index) {
   if (path === void 0 || !isMarkdownPath(path)) throw new NexusError("No static rules file at that position", 404);
   const file = resolveRule(root, path);
   if (!isFile(file)) throw new NexusError(`${path} is missing`, 404);
-  return readFileSync5(file, "utf8");
+  return readFileSync4(file, "utf8");
 }
 
 // core/progress.ts
-import { mkdirSync as mkdirSync3, readdirSync as readdirSync6, readFileSync as readFileSync6, statSync as statSync4, writeFileSync as writeFileSync3 } from "node:fs";
-import { dirname as dirname4, isAbsolute as isAbsolute2, join as join7, relative as relative3, resolve as resolve3, sep as sep3 } from "node:path";
+import { mkdirSync as mkdirSync3, readdirSync as readdirSync5, readFileSync as readFileSync5, statSync as statSync4, writeFileSync as writeFileSync3 } from "node:fs";
+import { dirname as dirname4, isAbsolute as isAbsolute3, join as join6, relative as relative3, resolve as resolve3, sep as sep3 } from "node:path";
 
 // core/ledger.ts
 function itemOf(line3) {
@@ -15911,22 +16203,22 @@ function planDocPath(build, plan) {
   return `${BUILD_DIR}/${build}/${plan.document}`.toLowerCase();
 }
 function findLedgers(root) {
-  const base = join7(root, ...LEDGER_DIR);
+  const base = join6(root, ...LEDGER_DIR);
   let names;
   if (linkRefusal(root, base) !== null) return [];
   try {
-    names = readdirSync6(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join7(base, d.name)) === null).map((d) => d.name);
+    names = readdirSync5(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join6(base, d.name)) === null).map((d) => d.name);
   } catch {
     return [];
   }
   const out = [];
   for (const name of names) {
-    const file = join7(base, name, "progress.md");
+    const file = join6(base, name, "progress.md");
     try {
-      const text = readFileSync6(file, "utf8");
+      const text = readFileSync5(file, "utf8");
       let marker = null;
       try {
-        marker = readFileSync6(join7(base, name, "plan-path"), "utf8");
+        marker = readFileSync5(join6(base, name, "plan-path"), "utf8");
       } catch {
       }
       out.push({ path: `${LEDGER_DIR.join("/")}/${name}/progress.md`, text, modified: statSync4(file).mtimeMs, plans: ledgerPlanPaths(text, marker, root), named: firstLinePlan(text, root) });
@@ -16042,15 +16334,15 @@ function planProgress(root, name, build, file, logs) {
 function keepAsBuilt(root, build, ledgerFile, phase) {
   let text;
   try {
-    text = readFileSync6(join7(dirname4(ledgerFile), "as-built.md"), "utf8");
+    text = readFileSync5(join6(dirname4(ledgerFile), "as-built.md"), "utf8");
   } catch (e) {
     return e.code === "ENOENT" ? {} : { noNotes: e.message };
   }
   const rel = `${BUILD_DIR}/${build}/notes/${phase}-as-built.md`;
-  const target = join7(root, rel);
+  const target = join6(root, rel);
   let current;
   try {
-    current = readFileSync6(target, "utf8");
+    current = readFileSync5(target, "utf8");
   } catch (e) {
     if (e.code !== "ENOENT") return { noNotes: e.message };
     current = null;
@@ -16064,7 +16356,7 @@ function keepAsBuilt(root, build, ledgerFile, phase) {
 function importRun(root, build, text, ledgerFile, now) {
   let marker;
   try {
-    marker = readFileSync6(join7(dirname4(ledgerFile), "plan-path"), "utf8");
+    marker = readFileSync5(join6(dirname4(ledgerFile), "plan-path"), "utf8");
   } catch {
     marker = null;
   }
@@ -16092,7 +16384,7 @@ function importRun(root, build, text, ledgerFile, now) {
     tasks[t.id] = { state: p?.state === "done" ? "done" : "incomplete", commits: p?.commits ?? null, note: p?.note ?? null, parked: p?.parked ?? 0, fixRounds: p?.fixRounds ?? [] };
   }
   const rel = relative3(root, ledgerFile);
-  const ledgerPath = rel === ".." || rel.startsWith(`..${sep3}`) || isAbsolute2(rel) ? resolve3(ledgerFile).split(sep3).join("/") : rel.split(sep3).join("/");
+  const ledgerPath = rel === ".." || rel.startsWith(`..${sep3}`) || isAbsolute3(rel) ? resolve3(ledgerFile).split(sep3).join("/") : rel.split(sep3).join("/");
   const record3 = { imported: now, ledger: ledgerPath, tasks, final: { rulings: live.final.rulings.length, minors: live.final.minors.length } };
   writePlanFile(root, build, { ...file, plans: plans.map((p) => p.id === plan.id ? { ...p, record: record3 } : p) });
   return { ...logged, plan: plan.title, done: Object.values(tasks).filter((r) => r.state === "done").length, total: plan.tasks.length, ...kept };
@@ -16102,11 +16394,11 @@ function importRun(root, build, text, ledgerFile, now) {
 var FILE_AREAS = ["documents", "notes", "files", "concepts"];
 function readSnapshot(root, name, opts = {}) {
   const dir = buildPath(root, name);
-  if (!existsSync9(dir)) throw new NexusError(`No build named "${name}"`, 404);
+  if (!existsSync8(dir)) throw new NexusError(`No build named "${name}"`, 404);
   const problems = [];
   const load = (rel, kind) => {
-    const file = join8(dir, rel);
-    if (!existsSync9(file)) {
+    const file = join7(dir, rel);
+    if (!existsSync8(file)) {
       problems.push({ file: rel, message: "missing" });
       return null;
     }
@@ -16127,7 +16419,7 @@ function readSnapshot(root, name, opts = {}) {
   const build = load("build.json", "build");
   const logs = {};
   for (const log of LOG_NAMES) {
-    if (log === "guardrails" && !existsSync9(join8(dir, "logs", "guardrails.json"))) {
+    if (log === "guardrails" && !existsSync8(join7(dir, "logs", "guardrails.json"))) {
       logs[log] = [];
       continue;
     }
@@ -16135,19 +16427,19 @@ function readSnapshot(root, name, opts = {}) {
     for (const dup of duplicateNames(entries)) problems.push({ file: `logs/${log}.json`, message: `duplicate name "${dup}"` });
     logs[log] = entries;
   }
-  const plan = existsSync9(join8(dir, "plan.json")) ? load("plan.json", "plan") : null;
-  const phases = existsSync9(join8(dir, "phases.json")) ? load("phases.json", "phases")?.phases ?? null : null;
+  const plan = existsSync8(join7(dir, "plan.json")) ? load("plan.json", "plan") : null;
+  const phases = existsSync8(join7(dir, "phases.json")) ? load("phases.json", "phases")?.phases ?? null : null;
   for (const dup of duplicateNames(phases ?? [])) problems.push({ file: "phases.json", message: `duplicate name "${dup}"` });
   const gates = [];
-  const gatesDir = join8(dir, "gates");
-  const requestFiles = existsSync9(gatesDir) ? readdirSync7(gatesDir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json")).sort() : [];
+  const gatesDir = join7(dir, "gates");
+  const requestFiles = existsSync8(gatesDir) ? readdirSync6(gatesDir).filter(isGateRequestFile).sort() : [];
   for (const f of requestFiles) {
     const gate = f.slice(0, -".json".length);
     const request = load(`gates/${f}`, "gate-request");
     if (!request) continue;
     if (request.name !== gate) problems.push({ file: `gates/${f}`, message: `name "${request.name}" does not match the file name` });
     const answersRel = `gates/${gate}.answers.json`;
-    const answers = existsSync9(join8(dir, answersRel)) ? load(answersRel, "gate-answers") : null;
+    const answers = existsSync8(join7(dir, answersRel)) ? load(answersRel, "gate-answers") : null;
     if (answers) for (const message2 of checkAnswers(request, answers)) problems.push({ file: answersRel, message: message2 });
     gates.push({ name: gate, request, answers, read: build?.gates[gate]?.read ?? null });
   }
@@ -16183,6 +16475,9 @@ function approvedPermit(a) {
 function gatePath(root, build, gate, answers = false) {
   return buildPath(root, build, "gates", `${gate}${answers ? ".answers" : ""}.json`);
 }
+function isGateRequestFile(file) {
+  return file.endsWith(".json") && !file.endsWith(".answers.json") && !file.endsWith(".resumed.json");
+}
 function stepProblem(request) {
   switch (request.step) {
     case "finish": {
@@ -16208,7 +16503,7 @@ function stepProblem(request) {
   }
 }
 function openGate(root, build, input, now) {
-  if (input.type === "review") throw new NexusError(`Gate "${input.name}" is a review: reviews open in .nexus/reviews/ with \`nexus review open\`, not in a build.`);
+  if (input.type === "review" || input.type === "maintain") throw new NexusError(`Gate "${input.name}" is a ${input.type} gate: repo reviews open in .nexus/reviews/ with \`nexus review open\`, not in a build.`);
   const request = { ...input, opened: input.opened ?? now };
   const errors = validate("gate-request", request);
   if (errors.length) throw new NexusError(`Gate request is invalid: ${errors.join("; ")}`);
@@ -16216,6 +16511,29 @@ function openGate(root, build, input, now) {
   if (step) throw new NexusError(`Gate "${request.name}": ${step}`);
   const b = readBuild(root, build);
   const phase = currentPhase(b);
+  const isPauseName = pauseGatePattern(phase).test(request.name);
+  const isAbandonName = abandonGatePattern(build).test(request.name);
+  if (/^pause-[a-z][a-z0-9-]*-[1-9]\d*$/.test(request.name) && !isPauseName) {
+    throw new NexusError(`Gate "${request.name}": pause-<phase>-<n> gate names are reserved for the current phase (pause-${phase}-<n>).`);
+  }
+  if (isPauseName || isAbandonName) {
+    if (request.type !== "approve") {
+      throw new NexusError(`Gate "${request.name}": pause and abandon gates must be approve gates.`);
+    }
+    if (request.step !== void 0) {
+      throw new NexusError(`Gate "${request.name}": pause and abandon gates cannot carry a step.`);
+    }
+    if (request.permit) {
+      throw new NexusError(`Gate "${request.name}": pause and abandon gates cannot carry a file permit.`);
+    }
+  }
+  if (isPauseName) {
+    if (b.stage === "close-out") throw new NexusError(`Build "${build}" is in close-out; a closed phase cannot be paused.`, 409);
+    if (b.paused) throw new NexusError(`Build "${build}" is already paused (${b.paused.gate}).`, 409);
+  }
+  if (b.paused && !isAbandonName) {
+    throw new NexusError(`Build "${build}" is paused (${b.paused.gate}). Resume with \`nexus resume\` first, or open an approve gate "abandon-${build}" to abandon it.`, 409);
+  }
   if (request.step !== "finish" && finishGatePattern(phase).test(request.name)) {
     throw new NexusError(`Gate "${request.name}": a finish-${phase} name is only for the finish gate; set "step": "finish".`);
   }
@@ -16238,19 +16556,19 @@ function openGate(root, build, input, now) {
     }
   }
   for (const o of request.options ?? []) {
-    if (!existsSync10(buildPath(root, build, o.page))) throw new NexusError(`Concept page ${o.page} does not exist in the build`);
+    if (!existsSync9(buildPath(root, build, o.page))) throw new NexusError(`Concept page ${o.page} does not exist in the build`);
   }
-  if (request.document && !existsSync10(buildPath(root, build, request.document))) {
+  if (request.document && !existsSync9(buildPath(root, build, request.document))) {
     throw new NexusError(`Document ${request.document} does not exist in the build`);
   }
-  if (existsSync10(gatePath(root, build, request.name, true))) {
+  if (existsSync9(gatePath(root, build, request.name, true))) {
     throw new NexusError(`Gate "${request.name}" was already answered. Open a new gate with a new name.`, 409);
   }
-  if (existsSync10(gatePath(root, build, request.name))) throw new NexusError(`A gate named "${request.name}" is already open in this build`, 409);
+  if (existsSync9(gatePath(root, build, request.name))) throw new NexusError(`A gate named "${request.name}" is already open in this build`, 409);
   if (request.type === "concept-pick") {
     const topic = topicOf(request);
     for (const name of Object.keys(b.gates)) {
-      if (existsSync10(gatePath(root, build, name, true)) || !existsSync10(gatePath(root, build, name))) continue;
+      if (existsSync9(gatePath(root, build, name, true)) || !existsSync9(gatePath(root, build, name))) continue;
       const earlier = readJson(gatePath(root, build, name));
       if (earlier.type === "concept-pick" && topicOf(earlier) === topic) {
         throw new NexusError(`Round "${name}" on topic "${topic}" is still waiting for the user: ask them to answer it in the cockpit first ("None of these" with a note steers the next round). Every round stays in the record, and decommission needs each one applied.`, 409);
@@ -16265,7 +16583,7 @@ function openGate(root, build, input, now) {
 function readGate(root, build, gate) {
   assertReadableName(gate, "gate name");
   const file = gatePath(root, build, gate);
-  if (!existsSync10(file)) throw new NexusError(`No gate "${gate}" in this build`, 404);
+  if (!existsSync9(file)) throw new NexusError(`No gate "${gate}" in this build`, 404);
   const data = readJson(file);
   const errors = validate("gate-request", data);
   if (errors.length) throw new NexusError(`gates/${gate}.json is invalid: ${errors.join("; ")}`);
@@ -16280,7 +16598,13 @@ function submitAnswers(root, build, gate, body, now) {
       409
     );
   }
-  if (existsSync10(gatePath(root, build, gate, true))) throw new NexusError(`Gate "${gate}" has already been answered`, 409);
+  if (/^pause-[a-z][a-z0-9-]*-[1-9]\d*$/.test(gate) && !pauseGatePattern(phase).test(gate)) {
+    throw new NexusError(`Gate "${gate}" uses a reserved pause-<phase>-<n> name that does not match the current phase (${phase}), so it can't be answered.`, 409);
+  }
+  if ((pauseGatePattern(phase).test(gate) || abandonGatePattern(build).test(gate)) && (request.type !== "approve" || request.step !== void 0 || request.permit)) {
+    throw new NexusError(`Gate "${gate}" is a pause or abandon gate and must be a plain approve gate without a step or permit.`, 409);
+  }
+  if (existsSync9(gatePath(root, build, gate, true))) throw new NexusError(`Gate "${gate}" has already been answered`, 409);
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new NexusError("Answers must be a JSON object");
   const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body;
   const answers = { ...supplied, gate, submitted: now };
@@ -16298,7 +16622,7 @@ function submitAnswers(root, build, gate, body, now) {
 }
 function readAnswers(root, build, gate) {
   const file = gatePath(root, build, gate, true);
-  if (!existsSync10(file)) throw new NexusError(`Gate "${gate}" has no answers yet`, 404);
+  if (!existsSync9(file)) throw new NexusError(`Gate "${gate}" has no answers yet`, 404);
   const data = readJson(file);
   const errors = validate("gate-answers", data);
   if (errors.length) throw new NexusError(`gates/${gate}.answers.json is invalid: ${errors.join("; ")}`);
@@ -16312,7 +16636,7 @@ function applyAnswers(root, build, gate, now) {
   const rowNoteOf = (name) => answers.notes && Object.hasOwn(answers.notes, name) ? answers.notes[name] : void 0;
   let decisions = readLog(root, build, "decisions");
   let questions = readLog(root, build, "questions");
-  const summary = { gate, type: request.type, accepted: [], research: [], declined: [], closed: [], reopened: [] };
+  const summary = { gate, type: request.type, accepted: [], revise: [], declined: [], closed: [], reopened: [] };
   if (answers.note) summary.note = answers.note;
   if (answers.notes && Object.keys(answers.notes).length) {
     const inRowOrder = (request.items ?? []).flatMap((item) => {
@@ -16340,7 +16664,7 @@ function applyAnswers(root, build, gate, now) {
       if (guardrailGate || decommissionGate) continue;
       const rowNote = rowNoteOf(item.name);
       const entry = { name: item.name, text: item.text, status: mark, source, time: answers.submitted, ...item.quote ? { quote: item.quote } : {}, ...rowNote ? { note: rowNote } : {}, ...phaseTag };
-      if (mark === "research") {
+      if (mark === "revise") {
         if (decisions.entries.some((e) => e.name === item.name)) summary.reopened.push(item.name);
         questions = upsertEntry(questions, entry);
         decisions = removeEntry(decisions, item.name);
@@ -16351,7 +16675,7 @@ function applyAnswers(root, build, gate, now) {
       }
     }
     if (decommissionGate) {
-      const marked = ["accepted", "declined", "research"].filter((m) => summary[m].length).map((m) => `${m}: ${summary[m].join(", ")}`);
+      const marked = ["accepted", "declined", "revise"].filter((m) => summary[m].length).map((m) => `${m}: ${summary[m].join(", ")}`);
       decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${marked.join("; ") || "nothing marked"}`, status: "accepted", source, time: answers.submitted, ...withNote, ...phaseTag });
     }
   } else if (request.type === "concept-pick") {
@@ -16406,9 +16730,9 @@ function indexPlanGate(root, build, gate, now) {
 function summarize2(request, a) {
   let text;
   if (a.marks) {
-    const c = { accepted: 0, research: 0, declined: 0 };
+    const c = { accepted: 0, revise: 0, declined: 0 };
     for (const m of Object.values(a.marks)) c[m]++;
-    text = `${c.accepted} accepted, ${c.research} research, ${c.declined} declined`;
+    text = `${c.accepted} accepted, ${c.revise} revise, ${c.declined} declined`;
   } else if (a.choice) {
     const label = request?.options?.find((o) => o.name === a.choice)?.label ?? a.choice;
     text = `picked "${label}"`;
@@ -16430,8 +16754,8 @@ function unreadAnswers(root) {
   const problems = [];
   for (const name of listBuilds(root)) {
     const gatesDir = buildPath(root, name, "gates");
-    if (!existsSync10(gatesDir)) continue;
-    const answerFiles = readdirSync8(gatesDir).filter((f) => f.endsWith(".answers.json")).sort();
+    if (!existsSync9(gatesDir)) continue;
+    const answerFiles = readdirSync7(gatesDir).filter((f) => f.endsWith(".answers.json")).sort();
     if (!answerFiles.length) continue;
     let build = null;
     try {
@@ -16443,7 +16767,7 @@ function unreadAnswers(root) {
       const gate = f.slice(0, -".answers.json".length);
       let answers;
       try {
-        const data = readJson(join9(gatesDir, f));
+        const data = readJson(join8(gatesDir, f));
         const errors = validate("gate-answers", data);
         if (errors.length) throw new Error(errors.join("; "));
         answers = data;
@@ -16460,103 +16784,58 @@ function unreadAnswers(root) {
         request = null;
       }
       const permit = approvedPermit(answers);
-      waiting.push({ build: name, gate, submitted: answers.submitted, summary: summarize2(request, answers), ...permit ? { permit } : {} });
+      const phase = build ? currentPhase(build) : void 0;
+      waiting.push({
+        build: name,
+        gate,
+        submitted: answers.submitted,
+        summary: summarize2(request, answers),
+        ...permit ? { permit } : {},
+        ...answers.decision ? { decision: answers.decision } : {},
+        ...phase ? { phase } : {}
+      });
     }
   }
   return { waiting, problems };
 }
 
-// core/git.ts
-import { execFileSync } from "node:child_process";
-function childEnv(extra) {
-  const env = { ...process.env };
-  for (const [k, v] of Object.entries(extra ?? {})) {
-    if (v === void 0) delete env[k];
-    else env[k] = v;
-  }
-  return env;
-}
-function raw(cwd, args, opts = {}) {
-  return execFileSync("git", args, {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-    ...opts.maxBuffer !== void 0 ? { maxBuffer: opts.maxBuffer } : {},
-    env: childEnv(opts.env)
-  });
-}
-function message(e) {
-  const stderr = e.stderr;
-  const text = typeof stderr === "string" ? stderr.trim() : "";
-  return text || e.message;
-}
-function run(cwd, args, opts) {
+// core/concept-pages.ts
+function requests(root, build) {
+  const dir = join9(root, BUILD_DIR, build, "gates");
+  if (!existsSync10(dir)) return [];
+  const out = [];
+  let files;
   try {
-    return raw(cwd, args, opts);
+    files = readdirSync8(dir);
   } catch (e) {
-    throw new NexusError(`git ${args[0] ?? ""} failed: ${message(e)}`);
+    throw new NexusError(`Can't read ${dir}: ${e.message}`);
   }
-}
-function git(cwd, args, opts = {}) {
-  return run(cwd, args, opts).trim();
-}
-function gitTry(cwd, args, opts = {}) {
-  try {
-    const out = raw(cwd, args, opts);
-    return { ok: true, out: opts.raw ? out : out.trim() };
-  } catch (e) {
-    return { ok: false, err: message(e) };
-  }
-}
-function insideGit(cwd) {
-  const r = gitTry(cwd, ["rev-parse", "--is-inside-work-tree"]);
-  return r.ok && r.out === "true";
-}
-function currentBranch(cwd) {
-  const r = gitTry(cwd, ["branch", "--show-current"]);
-  return r.ok && r.out ? r.out : null;
-}
-function revParse(cwd, ref) {
-  const r = gitTry(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-  return r.ok && r.out ? r.out : null;
-}
-function fileAddedCommit(cwd, path) {
-  const r = gitTry(cwd, ["log", "--diff-filter=A", "--format=%H", "--reverse", "--", path]);
-  return r.ok ? r.out.split("\n")[0] || null : null;
-}
-var under = (path, prefix) => {
-  const p = prefix.replace(/\/+$/, "");
-  return path === p || path.startsWith(`${p}/`);
-};
-function dirtyPaths(cwd, except) {
-  const parts = run(cwd, ["status", "--porcelain=v1", "-z", "--untracked-files=all"], {}).split("\0");
-  const paths = /* @__PURE__ */ new Set();
-  for (let i = 0; i < parts.length; i++) {
-    const entry = parts[i] ?? "";
-    if (entry.length < 4) continue;
-    paths.add(entry.slice(3));
-    if (entry[0] === "R" || entry[0] === "C") {
-      i++;
-      if (parts[i]) paths.add(parts[i] ?? "");
+  for (const f of files) {
+    if (!isGateRequestFile(f)) continue;
+    try {
+      const r = JSON.parse(readFileSync6(join9(dir, f), "utf8"));
+      if (typeof r === "object" && r !== null && !Array.isArray(r)) out.push(r);
+    } catch {
     }
   }
-  return [...paths].filter((p) => !except.some((e) => under(p, e))).sort();
+  return out;
+}
+function openedPages(root, build) {
+  return requests(root, build).flatMap(
+    (r) => (Array.isArray(r.options) ? r.options : []).filter((o) => typeof o?.page === "string").map((o) => ({ page: o.page, title: String(r.title ?? r.name ?? ""), gate: String(r.name ?? "") }))
+  );
+}
+function buildTopics(root, build) {
+  const topics = requests(root, build).filter((r) => r.type === "concept-pick" && typeof r.name === "string").map(topicOf);
+  return [...new Set(topics)].sort();
 }
 
-// core/harness.ts
-var HARNESSES = ["claude-code", "codex", "antigravity"];
-var HARNESS_NAMES = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" };
-function skillCommand(skill, harness = currentHarness()) {
-  return `${harness === "codex" ? "$" : "/"}nexus:${skill}`;
-}
-function currentHarness() {
-  const built = true ? "codex" : void 0;
-  return HARNESSES.includes(built ?? "") ? built : "claude-code";
-}
+// core/convert/sanitize.ts
+import { copyFileSync, existsSync as existsSync11, lstatSync as lstatSync2, mkdirSync as mkdirSync4, readdirSync as readdirSync9, readFileSync as readFileSync7, realpathSync as realpathSync2, statSync as statSync6, writeFileSync as writeFileSync4 } from "node:fs";
+import { dirname as dirname5, join as join11, relative as relative4, resolve as resolve4, sep as sep4 } from "node:path";
 
-// core/vault/check.ts
-import { readdirSync as readdirSync10, readFileSync as readFileSync8 } from "node:fs";
-import { join as join13, relative as relative4, resolve as resolve5 } from "node:path";
+// core/vault/sanitize.ts
+var import_yaml2 = __toESM(require_dist(), 1);
 
 // core/vault/frontmatter.ts
 var import_yaml = __toESM(require_dist(), 1);
@@ -16616,7 +16895,7 @@ function readMarker(text) {
 }
 
 // core/vault/links.ts
-import { existsSync as existsSync11 } from "node:fs";
+import { statSync as statSync5 } from "node:fs";
 import { join as join10 } from "node:path";
 var TYPED_LINKS = ["uses", "feeds", "supersedes", "relates"];
 var WIKILINK = /!?\[\[([^\]\n]+)\]\]/g;
@@ -16652,34 +16931,179 @@ function typedLinkValues(value) {
 function linkPath(inner) {
   return ((inner.split("|")[0] ?? "").split("#")[0] ?? "").trim();
 }
+function isRegularFile(path) {
+  try {
+    return statSync5(path).isFile();
+  } catch {
+    return false;
+  }
+}
 function linkFiles(inner) {
   const target = linkPath(inner);
   if (target.toLowerCase().endsWith(".md")) return [target];
-  return /\.[A-Za-z0-9]+$/.test(target) ? [`${target}.md`, target] : [`${target}.md`];
+  return [`${target}.md`, target];
 }
 function linkState(docs, inner) {
   const target = linkPath(inner);
   if (target === "") return "ok";
   if (!target.includes("/")) return "short";
-  return linkFiles(inner).some((f) => existsSync11(join10(docs, f))) ? "ok" : "unresolved";
+  return linkFiles(inner).some((f) => isRegularFile(join10(docs, f))) ? "ok" : "unresolved";
 }
 
+// core/vault/sanitize.ts
+var OWN_FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+var LEADING_HR = /^---(?=[ \t]*(?:\r?\n|$))/;
+function safeFence(body) {
+  let max = 2;
+  for (const m of body.matchAll(/`+/g)) {
+    if (m[0].length > max) max = m[0].length;
+  }
+  return "`".repeat(max + 1);
+}
+function sanitizeArchivedMarkdown(text, opts) {
+  const clean = text.replace(/^\uFEFF/, "");
+  const own4 = OWN_FRONTMATTER.exec(clean);
+  const fm = own4 ? readFrontmatter(clean) : null;
+  const hasYaml = own4 !== null && fm !== null && fm.error === null && fm.data !== null && Object.keys(fm.data).length > 0;
+  const rest = hasYaml ? clean.slice(own4[0].length) : LEADING_HR.test(clean) ? clean.replace(LEADING_HR, "***") : clean;
+  const ownBody = hasYaml ? own4[1] ?? "" : "";
+  const fence = hasYaml ? safeFence(ownBody) : "";
+  const yaml = hasYaml ? `${fence}yaml
+${ownBody}
+${fence}
+` : "";
+  const body = `${yaml}${rest}`;
+  const blocked = scanBody(body.replace(/\r\n/g, "\n").split("\n"), 1).jsBlocks.length > 0 || opts.dest.split("/").includes("assets") || readMarker(clean) !== null;
+  if (blocked) return { dest: `${opts.dest}.txt`, text };
+  return { dest: opts.dest, text: `---
+${(0, import_yaml2.stringify)({ class: opts.cls ?? "report", component: "shared", build: opts.build })}---
+${body}` };
+}
+
+// core/convert/sanitize.ts
+var posix = (p) => p.split(sep4).join("/");
+function nearestExisting(abs) {
+  let cur = abs;
+  while (!existsSync11(cur)) {
+    const parent = dirname5(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return cur;
+}
+function refuseDestSymlinks(rootAbs, full, rawPath) {
+  let cur = rootAbs;
+  for (const seg of relative4(rootAbs, full).split(sep4).filter(Boolean)) {
+    cur = join11(cur, seg);
+    try {
+      if (lstatSync2(cur).isSymbolicLink()) {
+        throw new NexusError(`destination "${rawPath}" crosses a symbolic link; refused`);
+      }
+    } catch (e) {
+      if (e instanceof NexusError) throw e;
+      if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") return;
+      throw new NexusError(`destination "${rawPath}" can't be checked (${fsCode(e) ?? "unreadable"}); refused`);
+    }
+  }
+}
+function assertContained(rootAbs, rootReal, rawPath, label) {
+  const full = resolve4(rootAbs, rawPath);
+  if (!isInside(rootAbs, full)) {
+    throw new NexusError(`${label} "${rawPath}" leads outside the repo; refused`);
+  }
+  if (label === "destination") {
+    const first = relative4(rootAbs, full).split(sep4).filter(Boolean)[0];
+    if (first !== void 0 && fold(first) === ".git") {
+      throw new NexusError(`destination "${rawPath}" reaches .git; refused`);
+    }
+    refuseDestSymlinks(rootAbs, full, rawPath);
+  }
+  const refused = linkRefusal(rootAbs, full);
+  if (refused !== null) {
+    throw new NexusError(`${label} "${rawPath}": ${refusalText(refused)}`);
+  }
+  const existing = nearestExisting(full);
+  const real = realpathSync2.native(existing);
+  if (!isInside(rootReal, real)) {
+    throw new NexusError(`${label} "${rawPath}" resolves outside the repo; refused`);
+  }
+  return full;
+}
+function sanitizeForConvert(rootDir, src, dest, build) {
+  const rootAbs = resolve4(rootDir);
+  const rootReal = realpathSync2.native(rootAbs);
+  const srcAbs = assertContained(rootAbs, rootReal, src, "source");
+  const destAbs = assertContained(rootAbs, rootReal, dest, "destination");
+  if (!existsSync11(srcAbs)) throw new NexusError(`source "${src}" does not exist`);
+  const written2 = [];
+  const fallbackTxt = [];
+  const handleFile = (fileAbs, outAbs) => {
+    if (fold(fileAbs) === fold(outAbs)) {
+      throw new NexusError(`destination "${dest}" cannot overwrite source "${src}" in place`);
+    }
+    if (existsSync11(outAbs) && statSync6(outAbs).isDirectory()) {
+      throw new NexusError(`destination "${dest}" is an existing directory; name a file path`);
+    }
+    const relOut = posix(relative4(rootAbs, outAbs));
+    if (fileAbs.toLowerCase().endsWith(".md")) {
+      const sanitized = sanitizeArchivedMarkdown(readFileSync7(fileAbs, "utf8"), { cls: "report", build, dest: relOut });
+      const targetAbs = assertContained(rootAbs, rootReal, sanitized.dest, "destination");
+      mkdirSync4(dirname5(targetAbs), { recursive: true });
+      writeFileSync4(targetAbs, sanitized.text);
+      written2.push(sanitized.dest);
+      if (sanitized.dest !== relOut) fallbackTxt.push(sanitized.dest);
+    } else {
+      mkdirSync4(dirname5(outAbs), { recursive: true });
+      copyFileSync(fileAbs, outAbs);
+      written2.push(relOut);
+    }
+  };
+  const st = statSync6(srcAbs);
+  if (st.isFile()) {
+    handleFile(srcAbs, destAbs);
+  } else if (st.isDirectory()) {
+    if (isInside(srcAbs, destAbs)) {
+      throw new NexusError(`destination "${dest}" cannot sit inside source directory "${src}"`);
+    }
+    const walk = (dir, relPrefix) => {
+      for (const e of readdirSync9(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        if (e.name.startsWith(".")) continue;
+        const childAbs = assertContained(rootAbs, rootReal, join11(dir, e.name), "source");
+        const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+        if (e.isDirectory()) walk(childAbs, rel);
+        else if (e.isFile()) handleFile(childAbs, assertContained(rootAbs, rootReal, join11(destAbs, rel), "destination"));
+      }
+    };
+    walk(srcAbs, "");
+  } else {
+    throw new NexusError(`source "${src}" must be a file or directory`);
+  }
+  written2.sort();
+  fallbackTxt.sort();
+  return { written: written2, fallbackTxt };
+}
+
+// core/convert/scan.ts
+import { spawnSync } from "node:child_process";
+import { existsSync as existsSync13, lstatSync as lstatSync3, readdirSync as readdirSync11, readFileSync as readFileSync9, statSync as statSync8 } from "node:fs";
+import { extname, join as join13, resolve as resolve6 } from "node:path";
+
 // core/vault/registry.ts
-import { existsSync as existsSync12, readdirSync as readdirSync9 } from "node:fs";
-import { join as join11 } from "node:path";
+import { existsSync as existsSync12, readdirSync as readdirSync10 } from "node:fs";
+import { join as join12 } from "node:path";
 
 // core/text-cache.ts
-import { readFileSync as readFileSync7, statSync as statSync5 } from "node:fs";
-import { resolve as resolve4 } from "node:path";
+import { readFileSync as readFileSync8, statSync as statSync7 } from "node:fs";
+import { resolve as resolve5 } from "node:path";
 var cache = /* @__PURE__ */ new Map();
 var MAX = 4096;
 function cachedText(file) {
-  const st = statSync5(file);
+  const st = statSync7(file);
   const stamp = `${st.size}:${st.mtimeMs}:${st.ctimeMs}:${st.ino}`;
-  const key = resolve4(file);
+  const key = resolve5(file);
   const hit = cache.get(key);
   if (hit !== void 0 && hit.stamp === stamp) return hit.text;
-  const text = readFileSync7(file, "utf8");
+  const text = readFileSync8(file, "utf8");
   if (cache.size >= MAX) cache.clear();
   cache.set(key, { stamp, text });
   return text;
@@ -16688,7 +17112,7 @@ var cachedRead = ((file) => cachedText(file));
 
 // core/vault/types.ts
 var DIVISIONS = ["dev", "data", "governance", "documentation", "design", "superpowers"];
-var CONTRACT_VERSION = 3;
+var CONTRACT_VERSION = 4;
 function finding(rule, level, file, message2, line3) {
   return line3 === void 0 ? { rule, level, file, message: message2 } : { rule, level, file, line: line3, message: message2 };
 }
@@ -16697,7 +17121,7 @@ function finding(rule, level, file, message2, line3) {
 var META = "_meta";
 var VIEWS_DIR = "views";
 function isVault(docs) {
-  return existsSync12(join11(docs, META, "classes"));
+  return existsSync12(join12(docs, META, "classes"));
 }
 function archiveFolder(c) {
   const tail = c.folder === c.division ? "" : c.folder.slice(c.division.length + 1);
@@ -16717,7 +17141,7 @@ function classProblem(c, known) {
   return null;
 }
 function readMetaFile(docs, name, kind, findings) {
-  const path = join11(docs, META, name);
+  const path = join12(docs, META, name);
   const file = `docs/${META}/${name}`;
   const refused = linkRefusal(docs, path);
   if (refused !== null) {
@@ -16752,14 +17176,14 @@ function viewProblem(d, components) {
 }
 function readViews(docs, components, findings, read2) {
   const views = /* @__PURE__ */ new Map();
-  const dir = join11(docs, META, VIEWS_DIR);
+  const dir = join12(docs, META, VIEWS_DIR);
   const refused = linkRefusal(docs, dir);
   if (refused !== null) {
     findings.push(finding("view-invalid", "block", `docs/${META}/${VIEWS_DIR}`, refusalText(refused), 1));
     return views;
   }
   if (!existsSync12(dir)) return views;
-  const names = readdirSync9(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => d.name);
+  const names = readdirSync10(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => d.name);
   for (const name of names.sort()) {
     const file = `docs/${META}/${VIEWS_DIR}/${name}`;
     const bad = (why2) => {
@@ -16767,7 +17191,7 @@ function readViews(docs, components, findings, read2) {
     };
     let text;
     try {
-      text = read2(join11(dir, name), "utf8");
+      text = read2(join12(dir, name), "utf8");
     } catch (e) {
       bad(`can't be read: ${e.code ?? "unknown"}`);
       continue;
@@ -16799,23 +17223,23 @@ function readViews(docs, components, findings, read2) {
     }
     views.set(def.name, def);
     if (name !== `${def.name}.md`) findings.push(finding("view-file-name", "block", file, `the view is named "${def.name}", so its note is ${def.name}.md; rename the file`, 1));
-    const refused2 = linkRefusal(join11(docs, ".."), join11(docs, "..", def.data));
+    const refused2 = linkRefusal(join12(docs, ".."), join12(docs, "..", def.data));
     if (refused2 !== null) findings.push(finding("view-data-missing", "warn", file, `${def.data} ${refusalText(refused2)}; the view refuses it`, fm.keyLines.get("data")));
-    else if (!existsSync12(join11(docs, "..", def.data))) findings.push(finding("view-data-missing", "warn", file, `${def.data} doesn't exist yet; the view shows an empty state until it does`, fm.keyLines.get("data")));
+    else if (!existsSync12(join12(docs, "..", def.data))) findings.push(finding("view-data-missing", "warn", file, `${def.data} doesn't exist yet; the view shows an empty state until it does`, fm.keyLines.get("data")));
   }
   return views;
 }
 function readRegistry(docs, read2 = cachedRead) {
   const findings = [];
   const classes = /* @__PURE__ */ new Map();
-  const dir = join11(docs, META, "classes");
-  const names = readdirSync9(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => d.name);
+  const dir = join12(docs, META, "classes");
+  const names = readdirSync10(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => d.name);
   for (const name of names.sort()) {
     const file = `docs/${META}/classes/${name}`;
     const bad = (why2) => {
       findings.push(finding("registry-invalid", "block", file, why2, 1));
     };
-    const fm = readFrontmatter(cachedText(join11(dir, name)));
+    const fm = readFrontmatter(cachedText(join12(dir, name)));
     if (fm.error || !fm.data) {
       bad(`the class note's frontmatter can't be read: ${fm.error ?? "it has none"}`);
       continue;
@@ -16853,7 +17277,7 @@ function readRegistry(docs, read2 = cachedRead) {
   const componentSet = new Set(components?.["components"] ?? []);
   const views = readViews(docs, componentSet, findings, read2);
   let contract = null;
-  if (linkRefusal(docs, join11(docs, META, "contract.md")) === null && !existsSync12(join11(docs, META, "contract.md"))) {
+  if (linkRefusal(docs, join12(docs, META, "contract.md")) === null && !existsSync12(join12(docs, META, "contract.md"))) {
     findings.push(finding("registry-invalid", "block", `docs/${META}/contract.md`, "docs/_meta/contract.md is missing; it names the contract version the vault follows"));
   } else {
     const c = readMetaFile(docs, "contract.md", "contract", findings);
@@ -16870,6 +17294,269 @@ function readRegistry(docs, read2 = cachedRead) {
     findings
   };
 }
+
+// core/convert/scan.ts
+var IGNORE_PROBES = [
+  ".build/probe/logs/x.json",
+  ".build/probe/documents/reports/x.md",
+  "docs/superpowers/archive/probe/x.md"
+];
+var STATIC_SITE_MARKERS = [
+  "mkdocs.yml",
+  "mkdocs.yaml",
+  "docusaurus.config.js",
+  "docusaurus.config.ts",
+  "docusaurus.config.mjs",
+  "docusaurus.config.cjs",
+  "docs/.vitepress",
+  ".vitepress",
+  "quartz.config.ts",
+  "quartz.config.js",
+  "_config.yml",
+  "docs/_config.yml"
+];
+var CHARTER_FILES = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "GEMINI.md", ".cursorrules", "README.md"];
+var CHARTER_DIRS = [".claude/rules", ".agents/rules"];
+var ALIGNMENT_FILES = ["PRODUCT.md", "DESIGN.md", "SECURITY.md"];
+var CODE_EXTS = /* @__PURE__ */ new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".py", ".sh", ".ps1", ".yml", ".yaml", ".toml", ".json"]);
+var SKIP_SCAN_DIRS = /* @__PURE__ */ new Set([".git", "node_modules", "dist", "build", ".build", ".scratch", ".superpowers", ".venv", "venv", "__pycache__", ".next", "target", "coverage"]);
+var SKIP_COMPONENT_DIRS = /* @__PURE__ */ new Set([
+  ...SKIP_SCAN_DIRS,
+  "docs",
+  "devdocs",
+  "legacy-docs",
+  "tests",
+  "test",
+  "__tests__",
+  "examples",
+  "example",
+  "fixtures",
+  ".github",
+  ".claude",
+  ".agents",
+  ".nexus",
+  ".vscode",
+  ".idea",
+  "public",
+  "static",
+  "assets",
+  "standard",
+  "schemas",
+  "reference",
+  "plugins"
+]);
+var LOCKFILES = /* @__PURE__ */ new Set(["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "uv.lock", "poetry.lock", "cargo.lock"]);
+var MAX_COUPLED_REFS = 50;
+var MAX_CODE_FILE_BYTES = 512 * 1024;
+var SLUG_RE = /^[a-z][a-z0-9-]*$/;
+function countMarkdown(dir) {
+  if (!existsSync13(dir)) return 0;
+  let count2 = 0;
+  for (const e of readdirSync11(dir, { withFileTypes: true })) {
+    if (e.name.startsWith(".") || e.name === "node_modules") continue;
+    const full = join13(dir, e.name);
+    if (e.isDirectory()) count2 += countMarkdown(full);
+    else if (e.isFile() && e.name.toLowerCase().endsWith(".md")) count2 += 1;
+  }
+  return count2;
+}
+function findDocDirs(root) {
+  const dirs = /* @__PURE__ */ new Set();
+  for (const top of ["docs", "devdocs", "legacy-docs"]) {
+    if (existsSync13(join13(root, top)) && statSync8(join13(root, top)).isDirectory()) dirs.add(top);
+  }
+  for (const parent of ["services", "packages", "apps"]) {
+    const absParent = join13(root, parent);
+    if (!existsSync13(absParent) || !statSync8(absParent).isDirectory()) continue;
+    for (const e of readdirSync11(absParent, { withFileTypes: true })) {
+      if (!e.isDirectory() || e.name.startsWith(".")) continue;
+      const sub = `${parent}/${e.name}/docs`;
+      if (existsSync13(join13(root, sub)) && statSync8(join13(root, sub)).isDirectory()) dirs.add(sub);
+    }
+  }
+  return [...dirs].sort().map((p) => ({ path: p, mdCount: countMarkdown(join13(root, p)) }));
+}
+function detectGitignoreTraps(root, isGit) {
+  if (!isGit) return [];
+  const res = spawnSync("git", ["check-ignore", "-v", "--no-index", ...IGNORE_PROBES], { cwd: root, encoding: "utf8" });
+  if (res.status !== 0 || !res.stdout) return [];
+  const traps = [];
+  for (const line3 of res.stdout.split(/\r?\n/)) {
+    if (!line3.trim()) continue;
+    const tab = line3.indexOf("	");
+    if (tab === -1) continue;
+    const meta = line3.slice(0, tab);
+    const path = line3.slice(tab + 1).trim();
+    const match = /^.*:\d+:(.*)$/.exec(meta);
+    const pattern = (match?.[1] ?? meta).trim();
+    if (pattern.startsWith("!")) continue;
+    const suggestion = pattern.startsWith("/") ? `review ${pattern} so Nexus paths are not ignored` : `anchor \`${pattern}\` as \`/${pattern.replace(/\/+$/, "")}/\``;
+    traps.push({ path, rule: meta, suggestion });
+  }
+  return traps;
+}
+function scanCoupledRefs(root, docDirs) {
+  if (!docDirs.length) return { refs: [], total: 0 };
+  const docSet = new Set(docDirs.map((d) => d.path.toLowerCase()));
+  const patterns = docDirs.map((d) => {
+    const escaped = d.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(?:^|[\\s'"\`(=\\[])(?:\\./)?${escaped}/`);
+  });
+  const refs = [];
+  let total = 0;
+  const walk = (dir, relPrefix) => {
+    for (const e of readdirSync11(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = relPrefix ? `${relPrefix}/${e.name}` : e.name;
+      if (e.isDirectory()) {
+        if (SKIP_SCAN_DIRS.has(e.name) || docSet.has(rel.toLowerCase())) continue;
+        walk(join13(dir, e.name), rel);
+        continue;
+      }
+      if (!e.isFile()) continue;
+      if (LOCKFILES.has(e.name.toLowerCase()) || !CODE_EXTS.has(extname(e.name).toLowerCase())) continue;
+      const abs = join13(dir, e.name);
+      try {
+        if (statSync8(abs).size > MAX_CODE_FILE_BYTES) continue;
+        const lines2 = readFileSync9(abs, "utf8").split(/\r?\n/);
+        for (let i = 0; i < lines2.length; i++) {
+          const line3 = lines2[i] ?? "";
+          const hit = patterns.find((re) => re.test(line3));
+          if (!hit) continue;
+          total += 1;
+          if (refs.length < MAX_COUPLED_REFS) {
+            refs.push({ file: rel, line: i + 1, match: line3.trim().slice(0, 120) });
+          }
+        }
+      } catch {
+      }
+    }
+  };
+  walk(root, "");
+  return { refs, total };
+}
+function detectStacks(root) {
+  const stacks = [];
+  if (existsSync13(join13(root, "package.json"))) stacks.push(existsSync13(join13(root, "pnpm-workspace.yaml")) ? "node-pnpm" : "node");
+  if (existsSync13(join13(root, "pyproject.toml")) || existsSync13(join13(root, "requirements.txt"))) stacks.push("python");
+  if (existsSync13(join13(root, "Cargo.toml"))) stacks.push("rust");
+  if (existsSync13(join13(root, "go.mod"))) stacks.push("go");
+  if (existsSync13(join13(root, ".github", "workflows"))) stacks.push("github-actions");
+  return stacks;
+}
+function suggestComponents(root) {
+  const found = /* @__PURE__ */ new Set();
+  const addIfSlug = (name) => {
+    const slug2 = name.toLowerCase().replace(/_/g, "-");
+    if (SLUG_RE.test(slug2) && !SKIP_COMPONENT_DIRS.has(slug2)) found.add(slug2);
+  };
+  for (const parent of ["packages", "services", "apps"]) {
+    const abs = join13(root, parent);
+    if (!existsSync13(abs) || !statSync8(abs).isDirectory()) continue;
+    for (const e of readdirSync11(abs, { withFileTypes: true })) {
+      if (e.isDirectory() && !e.name.startsWith(".")) addIfSlug(e.name);
+    }
+  }
+  if (found.size === 0) {
+    for (const e of readdirSync11(root, { withFileTypes: true })) {
+      if (e.isDirectory() && !e.name.startsWith(".") && !SKIP_COMPONENT_DIRS.has(e.name.toLowerCase())) addIfSlug(e.name);
+    }
+  }
+  return [...found].sort();
+}
+function scanRepo(rootDir) {
+  const root = resolve6(rootDir);
+  const isGit = insideGit(root);
+  const gitPath = join13(root, ".git");
+  let isWorktree = false;
+  if (isGit && existsSync13(gitPath)) {
+    try {
+      isWorktree = lstatSync3(gitPath).isFile();
+    } catch {
+      isWorktree = false;
+    }
+  }
+  const dirty = isGit ? dirtyPaths(root, []) : [];
+  const branch = isGit ? currentBranch(root) : null;
+  const headExists = isGit ? revParse(root, "HEAD") !== null : false;
+  const hasVault = isVault(join13(root, "docs"));
+  const harnessesConfigured = readConfig(root).config.harnesses ?? [];
+  const charters = [];
+  for (const f of CHARTER_FILES) if (existsSync13(join13(root, f))) charters.push(f);
+  for (const d of CHARTER_DIRS) if (existsSync13(join13(root, d))) charters.push(`${d}/`);
+  const alignmentDocs2 = ALIGNMENT_FILES.filter((f) => existsSync13(join13(root, f)));
+  const docDirs = findDocDirs(root);
+  const legacyMdCount = docDirs.reduce((sum, d) => sum + d.mdCount, 0);
+  const staticSiteGenerators = STATIC_SITE_MARKERS.filter((m) => existsSync13(join13(root, m)));
+  const gitignoreTraps = detectGitignoreTraps(root, isGit);
+  const { refs: coupledRefs, total: coupledRefTotal } = scanCoupledRefs(root, docDirs);
+  const stacks = detectStacks(root);
+  const suggestedComponents = suggestComponents(root);
+  const tier = legacyMdCount >= 250 || coupledRefTotal > 0 ? 2 : 1;
+  return {
+    root,
+    git: { insideGit: isGit, branch, clean: dirty.length === 0, dirtyCount: dirty.length, isWorktree, headExists },
+    hasVault,
+    harnessesConfigured,
+    charters,
+    alignmentDocs: alignmentDocs2,
+    docDirs,
+    legacyMdCount,
+    staticSiteGenerators,
+    gitignoreTraps,
+    coupledRefs,
+    coupledRefTotal,
+    stacks,
+    suggestedComponents,
+    tier
+  };
+}
+function formatScan(r) {
+  const lines2 = [];
+  lines2.push(`nexus convert scan: ${r.root}`);
+  lines2.push(
+    `  git          ${r.git.insideGit ? `${r.git.branch ?? "detached"} (${r.git.clean ? "clean" : `${r.git.dirtyCount} dirty`}${r.git.isWorktree ? ", worktree" : ""}${r.git.headExists ? "" : ", unborn HEAD"})` : "not a git repository"}`
+  );
+  lines2.push(`  vault        ${r.hasVault ? "initialized (docs/_meta/classes/ present)" : "not initialized"}`);
+  lines2.push(`  tier         Tier ${r.tier} (${r.tier === 1 ? "standard single-phase" : "heavy multi-phase"}: ${r.legacyMdCount} legacy .md files, ${r.coupledRefTotal} code-coupled refs)`);
+  if (r.stacks.length) lines2.push(`  stacks       ${r.stacks.join(", ")}`);
+  if (r.suggestedComponents.length) lines2.push(`  components   ${r.suggestedComponents.join(", ")}`);
+  if (r.charters.length) lines2.push(`  charters     ${r.charters.join(", ")}`);
+  if (r.alignmentDocs.length) lines2.push(`  alignment    ${r.alignmentDocs.join(", ")}`);
+  if (r.docDirs.length) lines2.push(`  doc folders  ${r.docDirs.map((d) => `${d.path}/ (${d.mdCount} .md)`).join(", ")}`);
+  if (r.staticSiteGenerators.length) {
+    lines2.push(`  static site  ${r.staticSiteGenerators.join(", ")} (co-existence required: do not clobber published site; docs/ stays canonical for nexus v2.0)`);
+  }
+  if (r.gitignoreTraps.length) {
+    lines2.push(`  .gitignore   ${r.gitignoreTraps.length} trap(s):`);
+    for (const t of r.gitignoreTraps) lines2.push(`    - ${t.path} ignored by ${t.rule} -> ${t.suggestion}`);
+  } else {
+    lines2.push("  .gitignore   0 traps");
+  }
+  if (r.coupledRefTotal > 0) {
+    lines2.push(`  coupled refs ${r.coupledRefTotal} reference(s) to existing doc paths in code/tests/CI (showing ${Math.min(5, r.coupledRefs.length)}):`);
+    for (const ref of r.coupledRefs.slice(0, 5)) lines2.push(`    - ${ref.file}:${ref.line}: ${ref.match}`);
+  }
+  return lines2;
+}
+
+// core/decommission/apply.ts
+import { existsSync as existsSync22, readdirSync as readdirSync18, readFileSync as readFileSync17, rmSync as rmSync6, writeFileSync as writeFileSync10 } from "node:fs";
+import { join as join24, resolve as resolve9 } from "node:path";
+
+// core/harness.ts
+var HARNESSES = ["claude-code", "codex", "antigravity"];
+var HARNESS_NAMES = { "claude-code": "Claude Code", codex: "Codex", antigravity: "Antigravity" };
+function skillCommand(skill, harness = currentHarness()) {
+  return `${harness === "codex" ? "$" : "/"}nexus:${skill}`;
+}
+function currentHarness() {
+  const built = true ? "codex" : void 0;
+  return HARNESSES.includes(built ?? "") ? built : "claude-code";
+}
+
+// core/vault/check.ts
+import { readdirSync as readdirSync12, readFileSync as readFileSync10 } from "node:fs";
+import { join as join15, relative as relative5, resolve as resolve7 } from "node:path";
 
 // core/vault/rules.ts
 var UNIVERSAL = ["class", "component", "source", "status", "build", "tags", ...TYPED_LINKS, "aliases", "cssclasses"];
@@ -16982,8 +17669,8 @@ function checkNote(n, reg, docs) {
 }
 
 // core/vault/stale.ts
-import { existsSync as existsSync13 } from "node:fs";
-import { join as join12 } from "node:path";
+import { existsSync as existsSync14 } from "node:fs";
+import { join as join14 } from "node:path";
 var gitCommitTime = (root, path) => {
   const r = gitTry(root, ["log", "-1", "--format=%ct", "--", path]);
   return r.ok && r.out ? Number(r.out) : null;
@@ -16993,7 +17680,7 @@ function staleFindings(root, notes, reg, time2 = gitCommitTime) {
   const out = [];
   for (const n of notes) {
     const source = n.fm.data?.["source"];
-    if (!noteClass(n, reg)?.thing || typeof source !== "string" || !existsSync13(join12(root, source))) continue;
+    if (!noteClass(n, reg)?.thing || typeof source !== "string" || !existsSync14(join14(root, source))) continue;
     const code = time2(root, source);
     const written2 = time2(root, n.file);
     if (code !== null && written2 !== null && code > written2) {
@@ -17006,10 +17693,10 @@ function staleFindings(root, notes, reg, time2 = gitCommitTime) {
 // core/vault/check.ts
 var toPosix = (p) => p.replace(/\\/g, "/");
 function collect(dir, rel, notes, findings) {
-  for (const e of readdirSync10(dir, { withFileTypes: true })) {
+  for (const e of readdirSync12(dir, { withFileTypes: true })) {
     if (e.name.startsWith(".")) continue;
     const r = `${rel}/${e.name}`;
-    if (e.isDirectory()) collect(join13(dir, e.name), r, notes, findings);
+    if (e.isDirectory()) collect(join15(dir, e.name), r, notes, findings);
     else if (e.isFile() && e.name.endsWith(".md")) {
       if (r.split("/").includes("assets")) findings.push(finding("assets-note", "block", `docs/${r}`, "assets/ folders hold files, not notes; move the note to its class folder"));
       else notes.push(r);
@@ -17019,16 +17706,16 @@ function collect(dir, rel, notes, findings) {
 function walkVault(docs) {
   const notes = [];
   const findings = [];
-  for (const e of readdirSync10(docs, { withFileTypes: true })) {
+  for (const e of readdirSync12(docs, { withFileTypes: true })) {
     if (e.name.startsWith(".") || e.name === META) continue;
     if (e.isDirectory()) {
       if (!DIVISIONS.includes(e.name)) {
         findings.push(finding("top-level", "block", `docs/${e.name}/`, `docs/ holds only the six divisions (${DIVISIONS.join(", ")}) and _meta/`));
       } else if (e.name === "superpowers") {
-        const archive = readdirSync10(join13(docs, "superpowers"), { withFileTypes: true }).find((d) => d.name === "archive" && d.isDirectory());
-        if (archive) collect(join13(docs, "superpowers", "archive"), "superpowers/archive", notes, findings);
+        const archive = readdirSync12(join15(docs, "superpowers"), { withFileTypes: true }).find((d) => d.name === "archive" && d.isDirectory());
+        if (archive) collect(join15(docs, "superpowers", "archive"), "superpowers/archive", notes, findings);
       } else {
-        collect(join13(docs, e.name), e.name, notes, findings);
+        collect(join15(docs, e.name), e.name, notes, findings);
       }
     } else if (e.isFile() && e.name.endsWith(".md") && e.name !== "README.md") {
       findings.push(finding("top-level", "block", `docs/${e.name}`, "notes live inside a division, not at the top of docs/"));
@@ -17065,7 +17752,7 @@ function vaultRules(notes, reg) {
 }
 var order = (a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0) || a.rule.localeCompare(b.rule);
 function checkVault(root, opts = {}) {
-  const docs = join13(root, "docs");
+  const docs = join15(root, "docs");
   if (!isVault(docs)) return { vault: false, notes: 0, findings: [], notices: ["not a nexus vault: docs/_meta/classes/ not found"] };
   const { registry, findings } = readRegistry(docs);
   const notices = [];
@@ -17081,7 +17768,7 @@ function checkVault(root, opts = {}) {
   findings.push(...walk.findings);
   const texts = /* @__PURE__ */ new Map();
   const notes = walk.notes.map((rel) => {
-    const text = readFileSync8(join13(docs, rel), "utf8");
+    const text = readFileSync10(join15(docs, rel), "utf8");
     texts.set(rel, text);
     return { rel, file: `docs/${rel}`, fm: readFrontmatter(text) };
   });
@@ -17100,15 +17787,15 @@ function checkVault(root, opts = {}) {
   }
   let result = findings;
   if (opts.file !== void 0) {
-    const target = toPosix(relative4(root, resolve5(root, opts.file)));
+    const target = toPosix(relative5(root, resolve7(root, opts.file)));
     result = findings.filter((f) => f.file === target || f.rule === "registry-invalid" || f.rule === "class-file-name" || f.rule.startsWith("contract-"));
   }
   return { vault: true, notes: notes.length, findings: result.sort(order), notices };
 }
 
 // core/vault/generate.ts
-import { existsSync as existsSync14, mkdirSync as mkdirSync4, readdirSync as readdirSync11, readFileSync as readFileSync9, rmSync as rmSync2, writeFileSync as writeFileSync4 } from "node:fs";
-import { dirname as dirname5, join as join14 } from "node:path";
+import { existsSync as existsSync15, mkdirSync as mkdirSync5, readdirSync as readdirSync13, readFileSync as readFileSync11, rmSync as rmSync2, writeFileSync as writeFileSync5 } from "node:fs";
+import { dirname as dirname6, join as join16 } from "node:path";
 
 // core/init/shared.ts
 var BLOCK_START = "<!-- nexus:start -->";
@@ -17229,8 +17916,57 @@ function addBlock(current, block) {
   const end = current.indexOf(BLOCK_END, start);
   if (end === -1) return { status: "conflict", reason: `has ${BLOCK_START} with no ${BLOCK_END}` };
   const existing = withoutSection(current.slice(start, end + BLOCK_END.length).replace(/\r\n/g, "\n"));
-  const wanted = withoutSection(block.replace(/\r\n/g, "\n").trimEnd());
-  return existing === wanted ? { status: "present" } : { status: "conflict", reason: "already has a nexus block with other content; init leaves it alone" };
+  const wanted = withoutSection(block.replace(/\r?\n/g, "\n").trimEnd());
+  return existing === wanted ? { status: "present" } : { status: "conflict", reason: "already has a nexus block with other content (such as an older 1.4.x block); init leaves it alone \u2014 update the block by hand or run `nexus docs upgrade --sync-blocks` once available" };
+}
+function addConfig(current, want) {
+  const unique = (items) => [...new Set(items)];
+  if (current === null) {
+    const obj2 = {
+      staticRules: unique(want.staticRules),
+      harnesses: unique(want.harnesses)
+    };
+    return { status: "create", text: `${JSON.stringify(obj2, null, 2)}
+` };
+  }
+  const bom = current.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const raw2 = current.slice(bom.length);
+  let data;
+  try {
+    data = JSON.parse(raw2);
+  } catch {
+    return { status: "conflict", reason: "isn't valid JSON; fix .nexus/config.json before running init" };
+  }
+  if (typeof data !== "object" || data === null || Array.isArray(data)) return { status: "conflict", reason: "isn't a JSON object" };
+  const obj = { ...data };
+  const prevRules = obj["staticRules"];
+  if (prevRules !== void 0 && (!Array.isArray(prevRules) || !prevRules.every((x) => typeof x === "string"))) {
+    return { status: "conflict", reason: "staticRules isn't an array of strings" };
+  }
+  const prevHarnesses = obj["harnesses"];
+  if (prevHarnesses !== void 0 && (!Array.isArray(prevHarnesses) || !prevHarnesses.every((x) => typeof x === "string"))) {
+    return { status: "conflict", reason: "harnesses isn't an array of strings" };
+  }
+  const rulesList = prevRules ? [...prevRules] : [];
+  const harnessesList = prevHarnesses ? [...prevHarnesses] : [];
+  let changed = false;
+  for (const r of want.staticRules) {
+    if (!rulesList.includes(r)) {
+      rulesList.push(r);
+      changed = true;
+    }
+  }
+  for (const h of want.harnesses) {
+    if (!harnessesList.includes(h)) {
+      harnessesList.push(h);
+      changed = true;
+    }
+  }
+  if (!changed && prevRules !== void 0 && prevHarnesses !== void 0) return { status: "present" };
+  obj["staticRules"] = rulesList;
+  obj["harnesses"] = harnessesList;
+  return { status: "add", text: `${bom}${JSON.stringify(obj, null, 2)}
+` };
 }
 
 // core/vault/generate.ts
@@ -17289,7 +18025,7 @@ function ruleHead(harness, paths) {
   }
   return paths.length ? ["---", "paths:", ...paths.map((p) => `  - ${JSON.stringify(p)}`), "---"] : [];
 }
-function ruleFiles2(docs, g, harness) {
+function ruleFiles2(docs, g, harness, seenInvalid) {
   const target = ruleTarget(harness);
   const sources = /* @__PURE__ */ new Map();
   for (const n of docs) {
@@ -17300,8 +18036,11 @@ function ruleFiles2(docs, g, harness) {
     const file = target === null ? source : `${target.dir}/${target.prefix}${name}.md`;
     const paths = Array.isArray(d["paths"]) ? d["paths"].filter((p) => typeof p === "string" && p !== "") : [];
     if (d["tier"] === "scoped" && paths.length === 0) {
-      g.issues.push({ file: source, kind: "invalid" });
-      g.refusals.push(`${source} is a scoped rule with no paths, so it would load everywhere; give it paths: (nexus docs check names the problem)`);
+      if (!seenInvalid.has(source)) {
+        seenInvalid.add(source);
+        g.issues.push({ file: source, kind: "invalid" });
+        g.refusals.push(`${source} is a scoped rule with no paths, so it would load everywhere; give it paths: (nexus docs check names the problem)`);
+      }
       continue;
     }
     const earlier = sources.get(file);
@@ -17358,8 +18097,8 @@ function findSection(text) {
   return { start: at + RULES_START.length + nl.length, end };
 }
 function planSection(root, plan, section) {
-  const path = join14(root, AGENTS_FILE);
-  const current = existsSync14(path) ? readFileSync9(path, "utf8") : null;
+  const path = join16(root, AGENTS_FILE);
+  const current = existsSync15(path) ? readFileSync11(path, "utf8") : null;
   if (current !== null && MARKERS.some((m) => current.split(m).length > 2)) {
     plan.issues.push({ file: AGENTS_FILE, kind: "invalid" });
     plan.refusals.push(`${AGENTS_FILE}'s nexus rules section holds a nexus marker more than once, so its edges are unclear: put the block back to one ${BLOCK_START} \u2026 ${BLOCK_END} with one ${RULES_START} and ${RULES_END} inside, by hand`);
@@ -17387,8 +18126,8 @@ function planSection(root, plan, section) {
   plan.issues.push({ file: AGENTS_FILE, kind: marker.hash === marker.actual ? "stale" : "edited" });
 }
 function agentsMdCap(root, section, rules) {
-  const path = join14(root, AGENTS_FILE);
-  const current = existsSync14(path) ? readFileSync9(path, "utf8") : null;
+  const path = join16(root, AGENTS_FILE);
+  const current = existsSync15(path) ? readFileSync11(path, "utf8") : null;
   const at = current === null ? null : findSection(current);
   if (current === null || at === null) return null;
   const always = rules.filter((r) => r.paths.length === 0).map((r) => ({ source: r.source, bytes: Buffer.byteLength(demote(r.body).join("\n"), "utf8") }));
@@ -17398,10 +18137,15 @@ var REPO_LOGS = ["governance/decisions.json", "governance/issues.json"];
 function hubFiles(docs, components, out, docsDir) {
   const isRecord = (n) => n.fm.data?.["class"] === "build-record";
   const records = docs.filter((n) => !archived(n.rel) && isRecord(n));
-  const logs = REPO_LOGS.filter((l) => existsSync14(join14(docsDir, l)));
+  const logs = REPO_LOGS.filter((l) => existsSync15(join16(docsDir, l)));
   const live = docs.filter((n) => !archived(n.rel) && typeof n.fm.data?.["class"] === "string" && n.fm.data["class"] !== "hub");
   const componentOf = new Map(live.map((n) => [n.rel, n.fm.data?.["component"]]));
   const groups = components.length ? components.map((c) => ({ name: c, component: c, notes: live.filter((n) => n.fm.data?.["component"] === c) })) : DIVISIONS.map((d) => ({ name: d, component: "shared", notes: live.filter((n) => n.rel.startsWith(`${d}/`)) }));
+  if (components.length && !components.includes("shared")) {
+    const sharedNotes = live.filter((n) => n.fm.data?.["component"] === "shared");
+    const hasNonRuleShared = sharedNotes.some((n) => n.fm.data?.["class"] !== "rule" && !isRecord(n));
+    if (hasNonRuleShared) groups.push({ name: "shared", component: "shared", notes: sharedNotes });
+  }
   for (const g of groups) {
     const builds = components.length ? records.filter((r) => {
       const c = r.fm.data?.["components"];
@@ -17433,30 +18177,38 @@ function hubFiles(docs, components, out, docsDir) {
     out.set(`${HUBS_DIR}/${g.name}.md`, withMarker([...lines2, ""].join("\n"), "the vault"));
   }
 }
-function outputs(root, harness) {
+function configuredHarnesses(root, explicit) {
+  if (explicit !== void 0) return [explicit];
+  const configured = readConfig(root).config.harnesses;
+  return configured && configured.length ? [...configured] : [currentHarness()];
+}
+function outputsFor(root, harnesses) {
   const g = { out: /* @__PURE__ */ new Map(), issues: [], refusals: [], rules: [] };
-  const docsDir = join14(root, "docs");
+  const docsDir = join16(root, "docs");
   if (!isVault(docsDir)) return g;
   const { registry } = readRegistry(docsDir);
-  const docs = walkVault(docsDir).notes.map((rel) => ({ rel, fm: readFrontmatter(readFileSync9(join14(docsDir, rel), "utf8")) }));
-  ruleFiles2(docs, g, harness);
+  const docs = walkVault(docsDir).notes.map((rel) => ({ rel, fm: readFrontmatter(readFileSync11(join16(docsDir, rel), "utf8")) }));
+  const seenInvalid = /* @__PURE__ */ new Set();
+  for (const h of harnesses) ruleFiles2(docs, g, h, seenInvalid);
   hubFiles(docs, [...registry.components].sort(), g.out, docsDir);
   return g;
 }
-function planGenerate(root, harness = currentHarness()) {
-  const g = outputs(root, harness);
-  const vault = isVault(join14(root, "docs"));
-  const section = vault && harness === "codex" ? codexSection(g.rules) : null;
+function planGenerateAll(root, harnesses) {
+  const targets = harnesses && harnesses.length ? [...new Set(harnesses)] : configuredHarnesses(root);
+  const g = outputsFor(root, targets);
+  const vault = isVault(join16(root, "docs"));
+  const hasCodex = targets.includes("codex");
+  const section = vault && hasCodex ? codexSection(g.rules) : null;
   const plan = { expected: g.out, writes: [], removes: [], issues: [...g.issues], refusals: [...g.refusals], section, warnings: [] };
   if (!vault) return plan;
   for (const [file, text] of [...plan.expected].sort(([a], [b]) => a.localeCompare(b))) {
-    const path = join14(root, file);
-    if (!existsSync14(path)) {
+    const path = join16(root, file);
+    if (!existsSync15(path)) {
       plan.writes.push(file);
       plan.issues.push({ file, kind: "missing" });
       continue;
     }
-    const current = readFileSync9(path, "utf8");
+    const current = readFileSync11(path, "utf8");
     const marker = readMarker(current);
     if (!marker) {
       plan.issues.push({ file, kind: "unmarked" });
@@ -17471,15 +18223,20 @@ function planGenerate(root, harness = currentHarness()) {
     const warning = agentsMdCap(root, section, g.rules);
     if (warning) plan.warnings.push(warning);
   }
-  if (harness === "antigravity") plan.warnings.push(...agyCapWarnings(plan.expected));
-  const target = ruleTarget(harness);
-  for (const { dir, prefix } of [...target ? [target] : [], { dir: HUBS_DIR, prefix: "" }]) {
-    const abs = join14(root, dir);
-    if (!existsSync14(abs)) continue;
-    for (const e of readdirSync11(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+  if (targets.includes("antigravity")) plan.warnings.push(...agyCapWarnings(plan.expected));
+  const scanDirs = [];
+  for (const h of targets) {
+    const t = ruleTarget(h);
+    if (t && !scanDirs.some((d) => d.dir === t.dir && d.prefix === t.prefix)) scanDirs.push(t);
+  }
+  scanDirs.push({ dir: HUBS_DIR, prefix: "" });
+  for (const { dir, prefix } of scanDirs) {
+    const abs = join16(root, dir);
+    if (!existsSync15(abs)) continue;
+    for (const e of readdirSync13(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const file = `${dir}/${e.name}`;
       if (!e.isFile() || !e.name.endsWith(".md") || !e.name.startsWith(prefix) || plan.expected.has(file) || plan.issues.some((i) => i.file === file && i.kind === "duplicate")) continue;
-      if (readMarker(readFileSync9(join14(abs, e.name), "utf8"))) {
+      if (readMarker(readFileSync11(join16(abs, e.name), "utf8"))) {
         plan.removes.push(file);
         plan.issues.push({ file, kind: "orphaned" });
       } else {
@@ -17497,38 +18254,43 @@ function applyGenerate(root, plan) {
   }
   if (reasons.length) throw new NexusError(reasons.join("\n"));
   for (const file of plan.writes) {
-    const path = join14(root, file);
+    const path = join16(root, file);
     if (file === AGENTS_FILE && plan.section !== null) {
-      const current = readFileSync9(path, "utf8");
+      const current = readFileSync11(path, "utf8");
       const at = findSection(current);
       if (at === null) throw new NexusError(`${AGENTS_FILE} lost its nexus rules section while generate ran; run it again`);
       const eol = current.includes("\r\n") ? "\r\n" : "\n";
-      writeFileSync4(path, `${current.slice(0, at.start)}${plan.section.replace(/\n/g, eol)}${current.slice(at.end)}`);
+      writeFileSync5(path, `${current.slice(0, at.start)}${plan.section.replace(/\n/g, eol)}${current.slice(at.end)}`);
       continue;
     }
-    mkdirSync4(dirname5(path), { recursive: true });
-    writeFileSync4(path, plan.expected.get(file) ?? "");
+    mkdirSync5(dirname6(path), { recursive: true });
+    writeFileSync5(path, plan.expected.get(file) ?? "");
   }
-  for (const file of plan.removes) rmSync2(join14(root, file), { force: true });
+  for (const file of plan.removes) rmSync2(join16(root, file), { force: true });
 }
 
 // core/vault/upgrade.ts
-import { existsSync as existsSync16, mkdirSync as mkdirSync5, readdirSync as readdirSync13, readFileSync as readFileSync11, rmSync as rmSync3, writeFileSync as writeFileSync5 } from "node:fs";
-import { dirname as dirname6, join as join16, relative as relative5, sep as sep4 } from "node:path";
+import { existsSync as existsSync17, mkdirSync as mkdirSync7, readdirSync as readdirSync15, readFileSync as readFileSync13, rmSync as rmSync4, writeFileSync as writeFileSync6 } from "node:fs";
+import { dirname as dirname7, join as join18, relative as relative6, sep as sep5 } from "node:path";
 
 // core/lifecycle.ts
-import { existsSync as existsSync15, readdirSync as readdirSync12, readFileSync as readFileSync10 } from "node:fs";
-import { join as join15 } from "node:path";
+import { cpSync, existsSync as existsSync16, mkdirSync as mkdirSync6, readdirSync as readdirSync14, readFileSync as readFileSync12, renameSync as renameSync2, rmSync as rmSync3 } from "node:fs";
+import { join as join17 } from "node:path";
 var ANSWERS_FILE = ".answers.json";
 var ANSWERS_ENDING = "\\.answers\\.json";
+var RESUMED_FILE = ".resumed.json";
 function finishGateName(build) {
   return `finish-${currentPhase(build)}`;
 }
-function approvedFinishGate(root, name, gate) {
+function resumedMarkerPath(root, name, gate) {
+  return buildPath(root, name, "gates", `${gate}${RESUMED_FILE}`);
+}
+function approvedApproveGate(root, name, gate, disallowPermit = false) {
   try {
     const request = readGate(root, name, gate);
     const file = gatePath(root, name, gate, true);
-    if (request.type !== "approve" || !existsSync15(file)) return false;
+    if (request.type !== "approve" || !existsSync16(file)) return false;
+    if (disallowPermit && (request.permit || request.step !== void 0)) return false;
     const data = readJson(file);
     if (validate("gate-answers", data).length) return false;
     const answers = data;
@@ -17540,13 +18302,16 @@ function approvedFinishGate(root, name, gate) {
 function finishApproved(root, name) {
   try {
     const pattern = finishGatePattern(currentPhase(readBuild(root, name)), ANSWERS_ENDING);
-    return readdirSync12(buildPath(root, name, "gates")).filter((file) => pattern.test(file)).some((file) => approvedFinishGate(root, name, file.slice(0, -ANSWERS_FILE.length)));
+    return readdirSync14(buildPath(root, name, "gates")).filter((file) => pattern.test(file)).some((file) => approvedApproveGate(root, name, file.slice(0, -ANSWERS_FILE.length)));
   } catch {
     return false;
   }
 }
 function changeStage(root, name, stage, now) {
   const build = readBuild(root, name);
+  if (build.paused) {
+    throw new NexusError(`Build "${name}" is paused (${build.paused.gate}). Run \`nexus resume\` before changing stage, or \`nexus abandon ${name}\` to abandon it.`, 409);
+  }
   if (build.stage === "close-out" && stage !== "close-out") {
     throw new NexusError(`Phase "${currentPhase(build)}" is closed. Start the next phase with \`nexus phase start <name>\`.`, 409);
   }
@@ -17563,27 +18328,227 @@ function changeStage(root, name, stage, now) {
   return next;
 }
 function readRaw(file) {
-  const data = JSON.parse(readFileSync10(file, "utf8"));
+  const data = JSON.parse(stripBom(readFileSync12(file, "utf8")));
   return typeof data === "object" && data !== null && !Array.isArray(data) ? data : null;
 }
-function activeBuilds(root) {
+function rawPaused(root, name, build) {
+  if (!build || build["stage"] === "close-out") return false;
+  const paused = build["paused"];
+  if (typeof paused !== "object" || paused === null || Array.isArray(paused)) return false;
+  const gate = paused["gate"];
+  const at = paused["at"];
+  if (typeof gate !== "string" || typeof at !== "string") return false;
+  const phase = build["phase"] ?? name;
+  if (!isReadableName(phase) || !pauseGatePattern(phase).test(gate)) return false;
+  const gates = join17(root, BUILD_DIR, name, "gates");
+  if (existsSync16(join17(gates, `${gate}${RESUMED_FILE}`))) return false;
+  const request = readRaw(join17(gates, `${gate}.json`));
+  if (request?.["type"] !== "approve" || request["step"] !== void 0 || request["permit"] !== void 0) return false;
+  const answers = readRaw(join17(gates, `${gate}${ANSWERS_FILE}`));
+  return answers?.["gate"] === gate && answers["decision"] === "approve";
+}
+function rawFinished(root, name, build) {
+  if (build?.["stage"] !== "close-out") return false;
+  const phase = build["phase"] ?? name;
+  if (!isReadableName(phase)) return false;
+  const gates = join17(root, BUILD_DIR, name, "gates");
+  const pattern = finishGatePattern(phase, ANSWERS_ENDING);
+  return readdirSync14(gates).some((file) => {
+    if (!pattern.test(file)) return false;
+    const answers = readRaw(join17(gates, file));
+    return answers?.["gate"] === file.slice(0, -ANSWERS_FILE.length) && answers["decision"] === "approve";
+  });
+}
+function isPausedBuild(root, name) {
+  try {
+    const build = readRaw(join17(root, BUILD_DIR, name, "build.json"));
+    return rawPaused(root, name, build);
+  } catch {
+    return false;
+  }
+}
+function unfinishedBuilds(root) {
   return listBuilds(root).filter((name) => {
     try {
-      const build = readRaw(join15(root, BUILD_DIR, name, "build.json"));
-      if (build?.["stage"] !== "close-out") return true;
-      const phase = build["phase"] ?? name;
-      if (!isReadableName(phase)) return true;
-      const gates = join15(root, BUILD_DIR, name, "gates");
-      const pattern = finishGatePattern(phase, ANSWERS_ENDING);
-      return !readdirSync12(gates).some((file) => {
-        if (!pattern.test(file)) return false;
-        const answers = readRaw(join15(gates, file));
-        return answers?.["gate"] === file.slice(0, -ANSWERS_FILE.length) && answers["decision"] === "approve";
-      });
+      const build = readRaw(join17(root, BUILD_DIR, name, "build.json"));
+      return !rawFinished(root, name, build);
     } catch {
       return true;
     }
   });
+}
+function activeBuilds(root) {
+  return listBuilds(root).filter((name) => {
+    try {
+      const build = readRaw(join17(root, BUILD_DIR, name, "build.json"));
+      if (rawFinished(root, name, build)) return false;
+      if (rawPaused(root, name, build)) return false;
+      return true;
+    } catch {
+      return true;
+    }
+  });
+}
+function nextPauseNumber(root, name, phase) {
+  const dir = buildPath(root, name, "gates");
+  if (!existsSync16(dir)) return 1;
+  const pattern = pauseGatePattern(phase);
+  let max = 0;
+  for (const file of readdirSync14(dir)) {
+    const base = file.replace(/\.(?:answers|resumed)\.json$/, "").replace(/\.json$/, "");
+    const m = pattern.exec(base);
+    if (m?.[1]) max = Math.max(max, Number(m[1]));
+  }
+  return max + 1;
+}
+function pauseBuild(root, name, gate, now) {
+  const build = readBuild(root, name);
+  if (build.stage === "close-out") throw new NexusError(`Build "${name}" is in close-out and cannot be paused.`, 409);
+  if (build.paused) throw new NexusError(`Build "${name}" is already paused (${build.paused.gate}).`, 409);
+  const phase = currentPhase(build);
+  const pattern = pauseGatePattern(phase);
+  let chosen = gate;
+  if (!chosen) {
+    const dir = buildPath(root, name, "gates");
+    const candidates2 = existsSync16(dir) ? readdirSync14(dir).filter((f) => f.endsWith(ANSWERS_FILE)).map((f) => f.slice(0, -ANSWERS_FILE.length)).filter((g) => pattern.test(g) && !existsSync16(resumedMarkerPath(root, name, g)) && approvedApproveGate(root, name, g, true)).sort((a, b) => Number(pattern.exec(a)?.[1] ?? 0) - Number(pattern.exec(b)?.[1] ?? 0)) : [];
+    chosen = candidates2.at(-1);
+  }
+  if (!chosen) {
+    const next2 = `pause-${phase}-${nextPauseNumber(root, name, phase)}`;
+    throw new NexusError(`Pausing "${name}" requires an approved "${next2}" gate in the cockpit. Open an approve gate named "${next2}", wait for the user to approve it, then run \`nexus pause\`.`, 409);
+  }
+  if (!pattern.test(chosen)) {
+    throw new NexusError(`Pause gate "${chosen}" must match "pause-${phase}-<n>" (n starting at 1).`, 409);
+  }
+  if (existsSync16(resumedMarkerPath(root, name, chosen))) {
+    const next2 = `pause-${phase}-${nextPauseNumber(root, name, phase)}`;
+    throw new NexusError(`Pause gate "${chosen}" was already resumed and cannot be replayed. Open a new approve gate "${next2}" in the cockpit.`, 409);
+  }
+  if (!approvedApproveGate(root, name, chosen, true)) {
+    throw new NexusError(`Pause gate "${chosen}" is not approved in the cockpit.`, 409);
+  }
+  const gates = { ...build.gates };
+  const prev = gates[chosen];
+  gates[chosen] = { opened: prev?.opened ?? now, read: prev?.read ?? now };
+  const next = { ...build, gates, paused: { gate: chosen, at: now } };
+  writeBuild(root, next);
+  return { build: next, gate: chosen };
+}
+function resumeBuild(root, name, now) {
+  const build = readBuild(root, name);
+  if (!build.paused) throw new NexusError(`Build "${name}" is not paused.`, 409);
+  const { gate, at } = build.paused;
+  writeJson(resumedMarkerPath(root, name, gate), { gate, resumed: now });
+  const pauses = [...build.pauses ?? [], { gate, pausedAt: at, resumedAt: now }];
+  const { paused: _removed, ...rest } = build;
+  const next = { ...rest, pauses };
+  writeBuild(root, next);
+  return { build: next, gate };
+}
+function abandonRound(name, build) {
+  const m = new RegExp(`^abandon-${build.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:-([2-9]|[1-9][0-9]+))?$`).exec(name);
+  return m ? Number(m[1] ?? 1) : 0;
+}
+var LOCKED_MOVE = /* @__PURE__ */ new Set(["EPERM", "EBUSY", "EACCES"]);
+function waitMs(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function moveFolder(src, dest) {
+  for (let attempt2 = 0; ; attempt2++) {
+    try {
+      renameSync2(src, dest);
+      return;
+    } catch (e) {
+      const code = e.code ?? "";
+      if (LOCKED_MOVE.has(code) && attempt2 < 5) {
+        waitMs(50 * (attempt2 + 1));
+        continue;
+      }
+      if (code === "EXDEV") {
+        cpSync(src, dest, { recursive: true });
+        rmSync3(src, { recursive: true, force: true });
+        return;
+      }
+      throw e;
+    }
+  }
+}
+function freeArchiveDir(root, name, date) {
+  const base = join17(root, ".nexus", "abandoned");
+  mkdirSync6(base, { recursive: true });
+  for (let n = 1; ; n++) {
+    const slug2 = n === 1 ? `${name}-${date}` : `${name}-${date}-${n}`;
+    const abs = join17(base, slug2);
+    if (!existsSync16(abs)) return { rel: `.nexus/abandoned/${slug2}`, abs };
+  }
+}
+function renameAbandonedBranches(root, name, date, siblings) {
+  if (!insideGit(root)) return [];
+  const prefix = `build/${name}`;
+  const siblingPrefixes = siblings.map((s) => `build/${s}`);
+  const belongsToSibling = (branch) => siblingPrefixes.some((sp) => branch === sp || branch.startsWith(`${sp}-`));
+  const listed = gitTry(root, ["for-each-ref", "--format=%(refname:short)", `refs/heads/${prefix}`, `refs/heads/${prefix}-*`]);
+  if (!listed.ok || !listed.out) return [];
+  const matching = listed.out.split(/\r?\n/).map((s) => s.trim()).filter((b) => (b === prefix || b.startsWith(`${prefix}-`)) && !belongsToSibling(b)).sort();
+  if (!matching.length) return [];
+  const allRes = gitTry(root, ["for-each-ref", "--format=%(refname:short)", "refs/heads"]);
+  const allBranches = new Set(
+    (allRes.ok ? allRes.out : "").split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+  );
+  let targetBase = `abandoned/${name}-${date}`;
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? `abandoned/${name}-${date}` : `abandoned/${name}-${date}-${n}`;
+    const proposed = matching.map((b) => b === prefix ? candidate : `${candidate}${b.slice(prefix.length)}`);
+    if (proposed.every((p) => !allBranches.has(p))) {
+      targetBase = candidate;
+      break;
+    }
+  }
+  const renamed = [];
+  for (const from of matching) {
+    const to = from === prefix ? targetBase : `${targetBase}${from.slice(prefix.length)}`;
+    git(root, ["branch", "-m", from, to]);
+    renamed.push({ from, to });
+  }
+  return renamed;
+}
+function abandonBuild(root, name, opts) {
+  const build = readBuild(root, name);
+  const pattern = abandonGatePattern(name);
+  let chosen = opts.gate;
+  if (!chosen) {
+    const dir = buildPath(root, name, "gates");
+    const candidates2 = existsSync16(dir) ? readdirSync14(dir).filter((f) => f.endsWith(ANSWERS_FILE)).map((f) => f.slice(0, -ANSWERS_FILE.length)).filter((g) => pattern.test(g) && approvedApproveGate(root, name, g, true)).sort((a, b) => abandonRound(a, name) - abandonRound(b, name)) : [];
+    chosen = candidates2.at(-1);
+  }
+  if (!chosen) {
+    throw new NexusError(`Abandoning "${name}" requires an approved "abandon-${name}" gate in the cockpit. Open an approve gate named "abandon-${name}", wait for the user to approve it, then run \`nexus abandon ${name}\`.`, 409);
+  }
+  if (!pattern.test(chosen)) {
+    throw new NexusError(`Abandon gate "${chosen}" must be named "abandon-${name}" (or "abandon-${name}-2", \u2026).`, 409);
+  }
+  if (!approvedApproveGate(root, name, chosen, true)) {
+    throw new NexusError(`Abandon gate "${chosen}" is not approved in the cockpit.`, 409);
+  }
+  const gates = { ...build.gates };
+  const prev = gates[chosen];
+  gates[chosen] = { opened: prev?.opened ?? opts.now, read: prev?.read ?? opts.now };
+  writeBuild(root, { ...build, gates });
+  const date = opts.date ?? opts.now.slice(0, 10);
+  const siblings = listBuilds(root).filter((b) => b !== name);
+  const { rel, abs } = freeArchiveDir(root, name, date);
+  const buildRoot = join17(root, BUILD_DIR);
+  const lastBuild = readdirSync14(buildRoot).every((entry) => entry === name || entry === ".gitattributes");
+  moveFolder(buildPath(root, name), abs);
+  if (lastBuild) {
+    try {
+      rmSync3(join17(buildRoot, ".gitattributes"), { force: true });
+      if (readdirSync14(buildRoot).length === 0) rmSync3(buildRoot, { recursive: true, force: true });
+    } catch {
+    }
+  }
+  const renamedBranches = renameAbandonedBranches(root, name, date, siblings);
+  return { archive: rel, gate: chosen, renamedBranches };
 }
 
 // core/vault/upgrade.ts
@@ -17597,48 +18562,55 @@ function raiseContract(text, to) {
   return block.replace(line3, `$1${to}`) + text.slice(block.length);
 }
 function planUpgrade(root, standard) {
-  const docs = join16(root, "docs");
+  const docs = join18(root, "docs");
   if (!isVault(docs)) return nothing("docs/_meta/classes/ not found: run nexus init first");
   const { registry } = readRegistry(docs);
-  const contractFile = join16(docs, META, "contract.md");
-  const hasContract = existsSync16(contractFile);
+  const contractFile = join18(docs, META, "contract.md");
+  const hasContract = existsSync17(contractFile);
   if (hasContract && registry.contract === null) return nothing(`docs/${META}/contract.md can't be read; fix it before upgrading`);
   const from = hasContract ? registry.contract : null;
   if (from !== null && from > CONTRACT_VERSION) return nothing(`this vault follows contract ${from}; this nexus supports ${CONTRACT_VERSION}. Update nexus.`);
-  if (from !== null && from !== CONTRACT_VERSION && raiseContract(readFileSync11(contractFile, "utf8"), CONTRACT_VERSION) === null) return nothing(CONTRACT_LINE);
+  if (from !== null && from !== CONTRACT_VERSION && raiseContract(readFileSync13(contractFile, "utf8"), CONTRACT_VERSION) === null) return nothing(CONTRACT_LINE);
   const adds = [];
-  const classes = join16(standard, "classes");
-  for (const file of readdirSync13(classes).filter((f) => f.endsWith(".md")).sort()) {
+  const classes = join18(standard, "classes");
+  for (const file of readdirSync15(classes).filter((f) => f.endsWith(".md")).sort()) {
     const name = file.slice(0, -3);
-    if (registry.classes.has(name) || existsSync16(join16(docs, META, "classes", file))) continue;
-    adds.push({ path: `docs/${META}/classes/${file}`, data: readFileSync11(join16(classes, file), "utf8") });
+    if (registry.classes.has(name) || existsSync17(join18(docs, META, "classes", file))) continue;
+    adds.push({ path: `docs/${META}/classes/${file}`, data: readFileSync13(join18(classes, file), "utf8") });
   }
-  if (!hasContract) adds.push({ path: `docs/${META}/contract.md`, data: readFileSync11(join16(standard, "contract.md"), "utf8") });
+  const templates = join18(standard, "templates");
+  if (existsSync17(templates)) {
+    for (const file of readdirSync15(templates).filter((f) => f.endsWith(".md")).sort()) {
+      if (existsSync17(join18(docs, META, "templates", file))) continue;
+      adds.push({ path: `docs/${META}/templates/${file}`, data: readFileSync13(join18(templates, file), "utf8") });
+    }
+  }
+  if (!hasContract) adds.push({ path: `docs/${META}/contract.md`, data: readFileSync13(join18(standard, "contract.md"), "utf8") });
   return { adds, contract: from === CONTRACT_VERSION ? null : { from, to: CONTRACT_VERSION }, problems: [] };
 }
 function applyUpgrade(root, plan) {
   if (plan.problems.length) throw new NexusError(plan.problems.join("; "));
   const appeared = (path) => new NexusError(`${path} appeared since the plan was made; nothing was changed`);
-  for (const a of plan.adds) if (existsSync16(join16(root, a.path))) throw appeared(a.path);
-  const contractFile = join16(root, "docs", META, "contract.md");
+  for (const a of plan.adds) if (existsSync17(join18(root, a.path))) throw appeared(a.path);
+  const contractFile = join18(root, "docs", META, "contract.md");
   let raised = null;
   if (plan.contract && plan.contract.from !== null) {
-    raised = raiseContract(readFileSync11(contractFile, "utf8"), plan.contract.to);
+    raised = raiseContract(readFileSync13(contractFile, "utf8"), plan.contract.to);
     if (raised === null) throw new NexusError(CONTRACT_LINE);
   }
   const written2 = [];
   try {
     for (const a of plan.adds) {
-      const file = join16(root, a.path);
-      mkdirSync5(dirname6(file), { recursive: true });
-      writeFileSync5(file, a.data, { flag: "wx" });
+      const file = join18(root, a.path);
+      mkdirSync7(dirname7(file), { recursive: true });
+      writeFileSync6(file, a.data, { flag: "wx" });
       written2.push(file);
     }
-    if (raised !== null) writeFileSync5(contractFile, raised);
+    if (raised !== null) writeFileSync6(contractFile, raised);
   } catch (e) {
-    for (const f of written2) rmSync3(f, { force: true });
+    for (const f of written2) rmSync4(f, { force: true });
     const path = e.path;
-    if (e.code === "EEXIST" && path !== void 0) throw appeared(relative5(root, path).split(sep4).join("/"));
+    if (e.code === "EEXIST" && path !== void 0) throw appeared(relative6(root, path).split(sep5).join("/"));
     throw e;
   }
 }
@@ -17646,22 +18618,106 @@ function upgradeRefusal(root) {
   const [active] = activeBuilds(root);
   return active === void 0 ? null : `build "${active}" is active: docs/${META}/ is walled during a build, so upgrade once it closes (decommission upgrades the vault for you)`;
 }
+var SYNC_TARGETS = [
+  { file: "CLAUDE.md", template: "claude-block.md", preserveRules: false },
+  { file: "AGENTS.md", template: "agents-block.md", preserveRules: true }
+];
+function countOccurrences(text, needle) {
+  let count2 = 0;
+  for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + needle.length)) count2++;
+  return count2;
+}
+function syncBlocksRefusal(root) {
+  const builds = listBuilds(root);
+  if (!builds.length) return null;
+  return `build${builds.length === 1 ? "" : "s"} present (${builds.join(", ")}): --sync-blocks only runs when no build exists in .build/ (finish and decommission or abandon first)`;
+}
+function planSyncBlocks(root, standard) {
+  const actions = [];
+  const problems = [];
+  const refusal = syncBlocksRefusal(root);
+  if (refusal) problems.push(refusal);
+  for (const target of SYNC_TARGETS) {
+    const abs = join18(root, target.file);
+    if (!existsSync17(abs)) {
+      actions.push({ path: target.file, status: "skipped" });
+      continue;
+    }
+    const current = readFileSync13(abs, "utf8");
+    const bom = current.startsWith("\uFEFF") ? "\uFEFF" : "";
+    const body = current.slice(bom.length);
+    const eol = body.includes("\r\n") ? "\r\n" : "\n";
+    const starts = countOccurrences(body, BLOCK_START);
+    const ends = countOccurrences(body, BLOCK_END);
+    if (starts === 0 && ends === 0) {
+      actions.push({ path: target.file, status: "skipped" });
+      continue;
+    }
+    const startIdx = body.indexOf(BLOCK_START);
+    const endIdx = body.indexOf(BLOCK_END);
+    if (starts !== 1 || ends !== 1 || endIdx < startIdx) {
+      problems.push(`${target.file} has malformed nexus block markers (${starts} start, ${ends} end): fix markers before running --sync-blocks`);
+      continue;
+    }
+    const existingBlock = body.slice(startIdx, endIdx + BLOCK_END.length);
+    const tplRaw = readFileSync13(join18(standard, target.template), "utf8").replace(/\r\n/g, "\n").trimEnd();
+    let replacementLf = tplRaw;
+    if (target.preserveRules) {
+      const rStarts = countOccurrences(existingBlock, RULES_START);
+      const rEnds = countOccurrences(existingBlock, RULES_END);
+      const totalRStarts = countOccurrences(body, RULES_START);
+      const totalREnds = countOccurrences(body, RULES_END);
+      if (totalRStarts !== rStarts || totalREnds !== rEnds) {
+        problems.push(`${target.file} has stray Codex rules markers outside the nexus block (${totalRStarts} start, ${totalREnds} end total): fix markers before running --sync-blocks`);
+        continue;
+      }
+      if (rStarts !== 0 || rEnds !== 0) {
+        const rs = existingBlock.indexOf(RULES_START);
+        const re = existingBlock.indexOf(RULES_END);
+        if (rStarts !== 1 || rEnds !== 1 || re < rs) {
+          problems.push(`${target.file} has malformed Codex rules markers (${rStarts} start, ${rEnds} end): fix markers before running --sync-blocks`);
+          continue;
+        }
+        const existingRulesLf = existingBlock.slice(rs, re + RULES_END.length).replace(/\r\n/g, "\n");
+        const trs = replacementLf.indexOf(RULES_START);
+        const tre = replacementLf.indexOf(RULES_END);
+        if (trs !== -1 && tre > trs) {
+          replacementLf = `${replacementLf.slice(0, trs)}${existingRulesLf}${replacementLf.slice(tre + RULES_END.length)}`;
+        }
+      }
+    }
+    const replacement = replacementLf.replace(/\n/g, eol);
+    if (existingBlock === replacement) {
+      actions.push({ path: target.file, status: "current" });
+      continue;
+    }
+    const next = `${bom}${body.slice(0, startIdx)}${replacement}${body.slice(endIdx + BLOCK_END.length)}`;
+    actions.push({ path: target.file, status: "update", text: next });
+  }
+  return { actions, problems };
+}
+function applySyncBlocks(root, plan) {
+  if (plan.problems.length) throw new NexusError(plan.problems.join("; "));
+  for (const a of plan.actions) {
+    if (a.status === "update" && a.text !== void 0) writeFileSync6(join18(root, a.path), a.text);
+  }
+}
 
 // core/decommission/archive.ts
-var import_yaml2 = __toESM(require_dist(), 1);
-import { copyFileSync, existsSync as existsSync17, mkdirSync as mkdirSync6, readdirSync as readdirSync14, readFileSync as readFileSync12, writeFileSync as writeFileSync6 } from "node:fs";
-import { dirname as dirname7, join as join17 } from "node:path";
-var KINDS = [["specs", "spec"], ["plans", "plan"], ["reports", "report"], ["audits", "report"]];
+var import_yaml3 = __toESM(require_dist(), 1);
+import { copyFileSync as copyFileSync2, existsSync as existsSync18, mkdirSync as mkdirSync8, readdirSync as readdirSync16, readFileSync as readFileSync14, writeFileSync as writeFileSync7 } from "node:fs";
+import { dirname as dirname8, join as join19 } from "node:path";
+var KINDS = [["briefs", "brief"], ["specs", "spec"], ["plans", "plan"], ["reports", "report"], ["audits", "report"]];
 function filesBelow(dir, rel = "") {
-  if (!existsSync17(dir)) return [];
-  return readdirSync14(dir, { withFileTypes: true }).filter((e) => !e.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name)).flatMap((e) => e.isDirectory() ? filesBelow(join17(dir, e.name), `${rel}${e.name}/`) : e.isFile() ? [`${rel}${e.name}`] : []);
+  if (!existsSync18(dir)) return [];
+  return readdirSync16(dir, { withFileTypes: true }).filter((e) => !e.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name)).flatMap((e) => e.isDirectory() ? filesBelow(join19(dir, e.name), `${rel}${e.name}/`) : e.isFile() ? [`${rel}${e.name}`] : []);
 }
 function archivedNote(text, cls, build, from) {
   const fm = readFrontmatter(text);
   if (fm.error) throw new NexusError(`${from}: ${fm.error}`);
   const props = { component: "shared", ...fm.data ?? {}, class: cls, build };
   return `---
-${(0, import_yaml2.stringify)(props)}---
+${(0, import_yaml3.stringify)(props)}---
 ${fm.body.join("\n")}`;
 }
 function archiveDocuments(root, build) {
@@ -17679,23 +18735,36 @@ function archiveDocuments(root, build) {
   }
   return jobs.map(({ source, rel, cls }) => {
     const path = `${archiveDir(build)}/${rel}`;
-    const abs = join17(root, path);
     const file = buildPath(root, build, ...source.split("/"));
-    mkdirSync6(dirname7(abs), { recursive: true });
-    if (rel.toLowerCase().endsWith(".md")) writeFileSync6(abs, archivedNote(readFileSync12(file, "utf8"), cls, build, source));
-    else copyFileSync(file, abs);
+    if (rel.toLowerCase().endsWith(".md")) {
+      const raw2 = readFileSync14(file, "utf8");
+      if (cls === "brief") {
+        const sanitized = sanitizeArchivedMarkdown(raw2, { cls: "brief", build, dest: path });
+        const abs3 = join19(root, sanitized.dest);
+        mkdirSync8(dirname8(abs3), { recursive: true });
+        writeFileSync7(abs3, sanitized.text);
+        return sanitized.dest;
+      }
+      const abs2 = join19(root, path);
+      mkdirSync8(dirname8(abs2), { recursive: true });
+      writeFileSync7(abs2, archivedNote(raw2, cls, build, source));
+      return path;
+    }
+    const abs = join19(root, path);
+    mkdirSync8(dirname8(abs), { recursive: true });
+    copyFileSync2(file, abs);
     return path;
   });
 }
 
 // core/decommission/build-record.ts
-var import_yaml3 = __toESM(require_dist(), 1);
-import { existsSync as existsSync18, mkdirSync as mkdirSync7, readFileSync as readFileSync13, writeFileSync as writeFileSync7 } from "node:fs";
-import { dirname as dirname8, join as join18 } from "node:path";
+var import_yaml4 = __toESM(require_dist(), 1);
+import { existsSync as existsSync19, mkdirSync as mkdirSync9, readFileSync as readFileSync15, writeFileSync as writeFileSync8 } from "node:fs";
+import { dirname as dirname9, join as join20 } from "node:path";
 var list = (v) => v === void 0 || v === null ? null : Array.isArray(v) ? v : [v];
 function draft(root, build) {
   const file = buildPath(root, build, ...reportDraft(build).split("/"));
-  return existsSync18(file) ? readFrontmatter(readFileSync13(file, "utf8")) : null;
+  return existsSync19(file) ? readFrontmatter(readFileSync15(file, "utf8")) : null;
 }
 function approvals(root, build) {
   const gates = new Set(readSnapshot(root, build, { progress: false }).gates.filter((g) => g.request.type === "approve").map((g) => g.name));
@@ -17724,7 +18793,7 @@ function recordProblems(root, build) {
     const strangers = listed.map(String).filter((n) => !known.includes(n));
     if (strangers.length) out.push(`decisions names ${strangers.join(", ")}, which aren't accepted decisions of the build (approvals stay with it): use ${known.join(", ") || "none"}`);
   }
-  const docs = join18(root, "docs");
+  const docs = join20(root, "docs");
   const components = isVault(docs) ? [...readRegistry(docs).registry.components] : [];
   if (components.length) {
     const named = list(data["components"])?.map(String) ?? [];
@@ -17749,76 +18818,72 @@ function writeBuildRecord(root, build, archived2, carried = []) {
   if (archived2.length) parts.push("## Archive", archived2.map(linkTo).join("\n"));
   if (carried.length) parts.push("## Carried", carried.map(linkTo).join("\n"));
   const path = buildRecordPath(build);
-  mkdirSync7(dirname8(join18(root, path)), { recursive: true });
-  writeFileSync7(join18(root, path), `---
-${(0, import_yaml3.stringify)(props)}---
+  mkdirSync9(dirname9(join20(root, path)), { recursive: true });
+  writeFileSync8(join20(root, path), `---
+${(0, import_yaml4.stringify)(props)}---
 ${parts.join("\n\n")}
 `);
   return path;
 }
 
 // core/decommission/carry.ts
-var import_yaml4 = __toESM(require_dist(), 1);
-import { copyFileSync as copyFileSync2, existsSync as existsSync19, mkdirSync as mkdirSync8, readdirSync as readdirSync15, readFileSync as readFileSync14, rmSync as rmSync4, statSync as statSync6, writeFileSync as writeFileSync8 } from "node:fs";
-import { dirname as dirname9, join as join19 } from "node:path";
+import { copyFileSync as copyFileSync3, existsSync as existsSync20, mkdirSync as mkdirSync10, readdirSync as readdirSync17, readFileSync as readFileSync16, rmSync as rmSync5, statSync as statSync9, writeFileSync as writeFileSync9 } from "node:fs";
+import { dirname as dirname10, join as join21 } from "node:path";
 var CARRY_LIMIT = 5 * 1024 * 1024;
 var SCRATCH = ".scratch";
+var RESERVED_SCRATCH_DIRS = /* @__PURE__ */ new Set(["ideation", "design", "audits", "abandoned"]);
 var CARRIED = "_carried";
 var readOr = (file) => {
   try {
-    return readFileSync14(file, "utf8");
+    return readFileSync16(file, "utf8");
   } catch {
     return "";
   }
 };
 function buildWorkspaces(root, build) {
-  const base = join19(root, ...LEDGER_DIR);
-  if (!existsSync19(base)) return [];
+  const base = join21(root, ...LEDGER_DIR);
+  if (!existsSync20(base)) return [];
   const prefix = `.build/${build}/`.toLowerCase();
-  return readdirSync15(base, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).filter((name) => {
-    const marker = readOr(join19(base, name, "plan-path"));
-    const plans = ledgerPlanPaths(readOr(join19(base, name, "progress.md")), marker || null, root);
+  return readdirSync17(base, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).filter((name) => {
+    const marker = readOr(join21(base, name, "plan-path"));
+    const plans = ledgerPlanPaths(readOr(join21(base, name, "progress.md")), marker || null, root);
     return plans.some((p) => p.startsWith(prefix));
   }).sort();
 }
-var OWN_FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 function carriedNote(text, dest, build) {
-  const own4 = OWN_FRONTMATTER.exec(text);
-  const rest = own4 ? text.slice(own4[0].length) : text;
-  const blocked = scanBody(rest.split("\n"), 1).jsBlocks.length > 0 || dest.split("/").includes("assets") || readMarker(text) !== null;
-  if (blocked) return { dest: `${dest}.txt`, text };
-  const yaml = own4 ? `\`\`\`yaml
-${own4[1] ?? ""}
-\`\`\`
-` : "";
-  return { dest, text: `---
-${(0, import_yaml4.stringify)({ class: "report", component: "shared", build })}---
-${yaml}${rest}` };
+  return sanitizeArchivedMarkdown(text, { cls: "report", build, dest });
 }
 function carryScratch(root, build) {
   const base = `${archiveDir(build)}/${CARRIED}`;
   const jobs = [];
   const notes = `.build/${build}/notes`;
-  for (const rel of filesBelow(join19(root, notes))) jobs.push({ source: `${notes}/${rel}`, dest: `${base}/notes/${rel}`, kept: true });
-  for (const rel of filesBelow(join19(root, SCRATCH))) jobs.push({ source: `${SCRATCH}/${rel}`, dest: `${base}/scratch/${rel}` });
+  for (const rel of filesBelow(join21(root, notes))) jobs.push({ source: `${notes}/${rel}`, dest: `${base}/notes/${rel}`, kept: true });
+  for (const rel of filesBelow(join21(root, SCRATCH))) {
+    const top = rel.split("/")[0]?.toLowerCase() ?? "";
+    if (rel.includes("/") && RESERVED_SCRATCH_DIRS.has(top)) continue;
+    jobs.push({ source: `${SCRATCH}/${rel}`, dest: `${base}/scratch/${rel}` });
+  }
   for (const ws of buildWorkspaces(root, build)) {
     const from = [...LEDGER_DIR, ws].join("/");
-    for (const rel of filesBelow(join19(root, from))) jobs.push({ source: `${from}/${rel}`, dest: `${base}/superpowers/${ws}/${rel}` });
+    for (const rel of filesBelow(join21(root, from))) {
+      if (rel === "plan-path" || rel.endsWith("/plan-path")) continue;
+      jobs.push({ source: `${from}/${rel}`, dest: `${base}/superpowers/${ws}/${rel}` });
+    }
   }
   const skipped = [];
   const written2 = /* @__PURE__ */ new Map();
   const kept = new Set(jobs.filter((j) => j.kept).map((j) => j.source));
   for (const { source, dest } of jobs) {
-    const file = join19(root, source);
-    if (statSync6(file).size > CARRY_LIMIT) {
+    const file = join21(root, source);
+    if (statSync9(file).size > CARRY_LIMIT) {
       skipped.push({ path: source, why: `over ${CARRY_LIMIT / 1024 / 1024} MB` });
       continue;
     }
-    const note = dest.toLowerCase().endsWith(".md") ? carriedNote(readFileSync14(file, "utf8"), dest, build) : null;
+    const note = dest.toLowerCase().endsWith(".md") ? carriedNote(readFileSync16(file, "utf8"), dest, build) : null;
     const to = note?.dest ?? dest;
-    mkdirSync8(dirname9(join19(root, to)), { recursive: true });
-    if (note) writeFileSync8(join19(root, to), note.text);
-    else copyFileSync2(file, join19(root, to));
+    mkdirSync10(dirname10(join21(root, to)), { recursive: true });
+    if (note) writeFileSync9(join21(root, to), note.text);
+    else copyFileSync3(file, join21(root, to));
     written2.set(to, source);
   }
   if (written2.size) {
@@ -17828,7 +18893,7 @@ function carryScratch(root, build) {
     for (const path of ignored) {
       const source = written2.get(path);
       if (source === void 0) continue;
-      rmSync4(join19(root, path), { force: true });
+      rmSync5(join21(root, path), { force: true });
       written2.delete(path);
       skipped.push({ path: source, why: "git ignores it" });
     }
@@ -17837,32 +18902,36 @@ function carryScratch(root, build) {
   const sources = carried.map((p) => written2.get(p) ?? "").filter((s) => s !== "" && !kept.has(s));
   return { carried, skipped: skipped.sort((a, b) => a.path.localeCompare(b.path)), sources };
 }
-function pruneEmpty(dir, self) {
-  if (!existsSync19(dir)) return;
-  for (const e of readdirSync15(dir, { withFileTypes: true })) if (e.isDirectory()) pruneEmpty(join19(dir, e.name), true);
-  if (self && readdirSync15(dir).length === 0) rmSync4(dir, { recursive: true, force: true });
+function pruneEmpty(dir, self, skipTop) {
+  if (!existsSync20(dir)) return;
+  for (const e of readdirSync17(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    if (skipTop?.has(e.name.toLowerCase())) continue;
+    pruneEmpty(join21(dir, e.name), true);
+  }
+  if (self && readdirSync17(dir).length === 0) rmSync5(dir, { recursive: true, force: true });
 }
 function removeCarried(root, sources) {
   const left = [];
   for (const source of sources) {
     try {
-      rmSync4(join19(root, source), { force: true });
+      rmSync5(join21(root, source), { force: true });
     } catch {
       left.push(source);
     }
   }
   try {
-    pruneEmpty(join19(root, SCRATCH), false);
+    pruneEmpty(join21(root, SCRATCH), false, RESERVED_SCRATCH_DIRS);
     const workspaces = new Set(sources.filter((s) => !s.startsWith(`${SCRATCH}/`)).map((s) => s.split("/").slice(0, LEDGER_DIR.length + 1).join("/")));
-    for (const ws of workspaces) pruneEmpty(join19(root, ws), true);
+    for (const ws of workspaces) pruneEmpty(join21(root, ws), true);
   } catch {
   }
   return left;
 }
 
 // core/decommission/record.ts
-import { realpathSync as realpathSync2 } from "node:fs";
-import { join as join20, resolve as resolve6, sep as sep5 } from "node:path";
+import { realpathSync as realpathSync3 } from "node:fs";
+import { join as join22, resolve as resolve8, sep as sep6 } from "node:path";
 function buildCommits(root, build) {
   const added = fileAddedCommit(root, `.build/${build}/build.json`);
   if (!added) throw new NexusError(`.build/${build}/build.json was never committed, so the build's first commit can't be found`);
@@ -17877,12 +18946,12 @@ function commitLines(c) {
 }
 function samePath(a, b) {
   const norm = (p) => {
-    let r = resolve6(p);
+    let r = resolve8(p);
     try {
-      r = realpathSync2.native(r);
+      r = realpathSync3.native(r);
     } catch {
     }
-    r = r.split(sep5).join("/").replace(/[/]+$/, "");
+    r = r.split(sep6).join("/").replace(/[/]+$/, "");
     return process.platform === "win32" ? r.toLowerCase() : r;
   };
   return norm(a) === norm(b);
@@ -17894,7 +18963,7 @@ function gateState(root, build, b, gate) {
   const round = /^-(\d+)$/.exec(gate.slice(`decommission-${build}`.length))?.[1];
   return [`${gate} was sent back: revise the final report as its note says, then open decommission-${build}-${round ? Number(round) + 1 : 2}`];
 }
-function decommissionProblems(root, build, stage, harness = currentHarness()) {
+function decommissionProblems(root, build, stage, harness) {
   let b;
   try {
     b = readBuild(root, build);
@@ -17902,16 +18971,19 @@ function decommissionProblems(root, build, stage, harness = currentHarness()) {
     return [e.message];
   }
   const problems = [];
+  if (b.paused) {
+    problems.push(`build "${build}" is paused (${b.paused.gate}): resume and finish it before decommissioning, or abandon it with \`nexus abandon ${build}\``);
+  }
   if (b.stage !== "close-out" || !finishApproved(root, build)) {
     problems.push(`build "${build}" isn't finished: its last phase (${currentPhase(b)}) must be in close-out, with its finish gate approved`);
   }
-  const others = activeBuilds(root).filter((n) => n !== build);
-  if (others.length) problems.push(`another build is still active here (${others.join(", ")}): decommission a build once no other is running`);
+  const others = unfinishedBuilds(root).filter((n) => n !== build);
+  if (others.length) problems.push(`another build is still active or paused here (${others.join(", ")}): decommission a build once no other is running`);
   const gate = currentDecommissionGate(Object.keys(b.gates), build);
   const unapplied = Object.entries(b.gates).filter(([n, g]) => !isDecommissionGate(n, build) && g.read === null).map(([n]) => n);
   if (unapplied.length) problems.push(`gates not applied yet: ${unapplied.join(", ")} (run \`nexus gate apply\` once the user answers each)`);
   if (stage === "apply") problems.push(...gateState(root, build, b, gate));
-  const docs = join20(root, "docs");
+  const docs = join22(root, "docs");
   if (!isVault(docs)) problems.push("this repo has no docs/ vault (docs/_meta/classes/): set one up with `nexus init`");
   else {
     const { contract } = readRegistry(docs).registry;
@@ -17921,20 +18993,26 @@ function decommissionProblems(root, build, stage, harness = currentHarness()) {
   if (!insideGit(root)) return [...problems, "this folder isn't a git repository; decommission lands its changes as one commit"];
   const top = gitTry(root, ["rev-parse", "--show-toplevel"]);
   if (top.ok && !samePath(top.out, root)) return [...problems, `this folder isn't the repository root; decommission runs from ${top.out}`];
-  const target = ruleTarget(harness);
-  const rules = target === null ? null : target.prefix ? `${target.dir}/${target.prefix}*.md` : `${target.dir}/`;
+  const harnesses = configuredHarnesses(root, harness);
+  const targets = harnesses.map((h) => ruleTarget(h)).filter((t) => t !== null);
+  const rulesLabel = targets.length ? targets.map((t) => t.prefix ? `${t.dir}/${t.prefix}*.md` : `${t.dir}/`).join(", ") : null;
   const mine = [`.build/${build}/`, BUILD_ATTRIBUTES, ...stage === "apply" ? ["docs/"] : []];
-  const dirty = dirtyPaths(root, mine).filter((p) => !(stage === "apply" && isGeneratedRule(harness, p))).sort();
+  const dirty = dirtyPaths(root, mine).filter((p) => !(stage === "apply" && harnesses.some((h) => isGeneratedRule(h, p)))).sort();
   if (dirty.length) {
-    problems.push(stage === "check" ? `uncommitted changes outside .build/${build}/: ${dirty.join(", ")} (commit or move them first)` : rules === null ? `uncommitted changes outside docs/ and .build/${build}/: ${dirty.join(", ")} (commit or move them first: the decommission commit takes only those, and ${AGENTS_FILE}'s nexus rules section)` : `uncommitted changes outside docs/, ${rules} and .build/${build}/: ${dirty.join(", ")} (commit or move them first: the decommission commit takes only those three)`);
+    problems.push(stage === "check" ? `uncommitted changes outside .build/${build}/: ${dirty.join(", ")} (commit or move them first)` : rulesLabel === null ? `uncommitted changes outside docs/ and .build/${build}/: ${dirty.join(", ")} (commit or move them first: the decommission commit takes only those, and ${AGENTS_FILE}'s nexus rules section)` : `uncommitted changes outside docs/, ${rulesLabel} and .build/${build}/: ${dirty.join(", ")} (commit or move them first: the decommission commit takes only those three)`);
   }
   const ignored = git(root, ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", `.build/${build}`], { env: { GIT_LITERAL_PATHSPECS: "1" } }).split("\0").filter(Boolean).sort();
   if (ignored.length) {
     problems.push(`git ignores these files in the build folder, so decommission would delete them for good: ${ignored.join(", ")}; move them out of the build folder, or stop ignoring them`);
   }
-  const written2 = target === null ? AGENTS_FILE : `${target.dir}/`;
-  if (gitTry(root, ["check-ignore", "-q", "--", written2]).ok) {
-    problems.push(`git ignores ${written2}, where decommission writes the generated rule files; stop ignoring it first`);
+  const writtenTargets = new Set(harnesses.map((h) => {
+    const t = ruleTarget(h);
+    return t === null ? AGENTS_FILE : `${t.dir}/`;
+  }));
+  for (const written2 of writtenTargets) {
+    if (gitTry(root, ["check-ignore", "-q", "--", written2]).ok) {
+      problems.push(`git ignores ${written2}, where decommission writes the generated rule files; stop ignoring it first`);
+    }
   }
   try {
     buildCommits(root, build);
@@ -17945,22 +19023,82 @@ function decommissionProblems(root, build, stage, harness = currentHarness()) {
 }
 
 // core/decommission/records.ts
-import { existsSync as existsSync20, mkdirSync as mkdirSync9 } from "node:fs";
-import { dirname as dirname10, join as join21 } from "node:path";
-function readEntries(root, path) {
-  const file = join21(root, path);
-  if (!existsSync20(file)) return [];
+import { existsSync as existsSync21, mkdirSync as mkdirSync11 } from "node:fs";
+import { dirname as dirname11, join as join23 } from "node:path";
+function readGovLogEntries(root, path) {
+  const file = join23(root, path);
+  if (!existsSync21(file)) return [];
   const data = readJson(file);
   const entries = typeof data === "object" && data !== null ? data.entries : void 0;
   if (!Array.isArray(entries)) throw new NexusError(`${path} isn't a log: it must be { "entries": [...] }`);
   return entries;
 }
 function merge(root, path, build, entries) {
-  const others = readEntries(root, path).filter((e) => e["build"] !== build);
-  if (!entries.length && !existsSync20(join21(root, path))) return 0;
-  mkdirSync9(dirname10(join21(root, path)), { recursive: true });
-  writeJson(join21(root, path), { entries: [...others, ...entries.map((e) => ({ build, ...e }))] });
+  const others = readGovLogEntries(root, path).filter((e) => e["build"] !== build);
+  if (!entries.length && !existsSync21(join23(root, path))) return 0;
+  mkdirSync11(dirname11(join23(root, path)), { recursive: true });
+  writeJson(join23(root, path), { entries: [...others, ...entries.map((e) => ({ build, ...e }))] });
   return entries.length;
+}
+function applyResolutions(root, build, request, answers) {
+  const marks = answers.marks ?? {};
+  const closeRows = (request.items ?? []).filter((i) => i.group === "close-issue" && Object.hasOwn(marks, i.name) && marks[i.name] === "accepted");
+  const superRows = (request.items ?? []).filter((i) => i.group === "supersede-decision" && Object.hasOwn(marks, i.name) && marks[i.name] === "accepted");
+  let closedIssues = 0;
+  let supersededDecisions = 0;
+  const legacyNotesToDelete = [];
+  if (closeRows.length) {
+    const entries = readGovLogEntries(root, ISSUES_LOG);
+    let logChanged = false;
+    for (const row of closeRows) {
+      const slug2 = row.refName ?? row.name;
+      let matched = false;
+      for (const e of entries) {
+        if (e["name"] !== slug2) continue;
+        if (e["build"] === build) continue;
+        if (row.refBuild && e["build"] !== row.refBuild) continue;
+        if (e["status"] !== "open" && e["status"] !== "deferred") continue;
+        e["status"] = "closed";
+        e["closedBy"] = build;
+        logChanged = true;
+        matched = true;
+      }
+      const legacyNote = join23(root, "docs", "governance", "issues", `${slug2}.md`);
+      if (existsSync21(legacyNote)) {
+        legacyNotesToDelete.push(legacyNote);
+        matched = true;
+      }
+      if (matched) closedIssues++;
+    }
+    if (logChanged) {
+      mkdirSync11(dirname11(join23(root, ISSUES_LOG)), { recursive: true });
+      writeJson(join23(root, ISSUES_LOG), { entries });
+    }
+  }
+  if (superRows.length) {
+    const entries = readGovLogEntries(root, DECISIONS_LOG);
+    let logChanged = false;
+    for (const row of superRows) {
+      const slug2 = row.refName ?? row.name;
+      let matched = false;
+      for (const e of entries) {
+        if (e["name"] !== slug2) continue;
+        if (e["build"] === build) continue;
+        if (row.refBuild && e["build"] !== row.refBuild) continue;
+        if (e["status"] !== "accepted") continue;
+        e["status"] = "superseded";
+        e["supersededBy"] = build;
+        logChanged = true;
+        matched = true;
+      }
+      if (matched) supersededDecisions++;
+    }
+    if (logChanged) {
+      mkdirSync11(dirname11(join23(root, DECISIONS_LOG)), { recursive: true });
+      writeJson(join23(root, DECISIONS_LOG), { entries });
+    }
+  }
+  return { closedIssues, supersededDecisions, legacyNotesToDelete };
 }
 function writeRecords(root, build, decisions) {
   const issues = readLog(root, build, "issues").entries.filter((e) => e.status === "open");
@@ -17968,25 +19106,67 @@ function writeRecords(root, build, decisions) {
 }
 
 // core/decommission/apply.ts
+var ARCHIVED_RULE_NOTES = "docs/governance/archive/rules";
 function gateProblems(root, build) {
   const out = [];
   const snap = readSnapshot(root, build, { progress: false });
   const gate = currentDecommissionGate(snap.gates.map((g) => g.name), build);
   const request = readGate(root, build, gate);
-  const rows = (request.items ?? []).map((i) => i.name).sort();
+  const items = request.items ?? [];
+  const guardrailRows = items.filter((i) => (i.group ?? "guardrail") === "guardrail").map((i) => i.name).sort();
+  const retireRows = items.filter((i) => i.group === "retire-guardrail");
+  const closeRows = items.filter((i) => i.group === "close-issue");
+  const superRows = items.filter((i) => i.group === "supersede-decision");
   const accepted = snap.guardrails.filter((g) => g.state === "accepted").map((g) => g.entry.name).sort();
   if (request.type === "approve" && accepted.length) {
     out.push(`the build has accepted guardrails (${accepted.join(", ")}): its decommission gate is a mark-list with a row for each`);
-  } else if (request.type !== "approve" && rows.join("\n") !== accepted.join("\n")) {
-    out.push(`${gate}'s rows (${rows.join(", ") || "none"}) aren't the build's accepted guardrails (${accepted.join(", ") || "none"}): the user decides on every one`);
+  } else if (request.type !== "approve" && guardrailRows.join("\n") !== accepted.join("\n")) {
+    out.push(`${gate}'s rows (${guardrailRows.join(", ") || "none"}) aren't the build's accepted guardrails (${accepted.join(", ") || "none"}): the user decides on every one`);
   }
   const marks = readAnswers(root, build, gate).marks ?? {};
-  for (const row of rows) {
-    if (Object.hasOwn(marks, row) && marks[row] === "accepted" && !existsSync21(join22(root, RULE_NOTES, `${row}.md`))) {
-      out.push(`${row} was accepted, but ${RULE_NOTES}/${row}.md doesn't exist: write its rule note`);
+  for (const row of guardrailRows) {
+    if (Object.hasOwn(marks, row) && marks[row] === "accepted") {
+      const activeRule = join24(root, RULE_NOTES, `${row}.md`);
+      const archivedRule = join24(root, ARCHIVED_RULE_NOTES, `${row}.md`);
+      if (!existsSync22(activeRule) && !existsSync22(archivedRule)) {
+        out.push(`${row} was accepted, but ${RULE_NOTES}/${row}.md (or ${ARCHIVED_RULE_NOTES}/${row}.md) doesn't exist: write its rule note`);
+      }
     }
   }
-  if (!existsSync21(buildPath(root, build, ...reportDraft(build).split("/")))) {
+  for (const item of retireRows) {
+    const slug2 = item.refName ?? item.name;
+    const mark = Object.hasOwn(marks, item.name) ? marks[item.name] : void 0;
+    const activeRule = join24(root, RULE_NOTES, `${slug2}.md`);
+    const archivedRule = join24(root, ARCHIVED_RULE_NOTES, `${slug2}.md`);
+    if (mark === "accepted") {
+      if (!existsSync22(archivedRule)) out.push(`${item.name} was marked Retire, but ${ARCHIVED_RULE_NOTES}/${slug2}.md doesn't exist: archive the rule note`);
+      if (existsSync22(activeRule)) out.push(`${item.name} was marked Retire, but ${RULE_NOTES}/${slug2}.md still exists: remove the active rule note`);
+    } else if (mark === "declined" && !existsSync22(activeRule)) {
+      out.push(`${item.name} was marked Keep, but ${RULE_NOTES}/${slug2}.md is missing: keep the active rule note in place`);
+    }
+  }
+  if (closeRows.length) {
+    const issueEntries = readGovLogEntries(root, ISSUES_LOG);
+    for (const item of closeRows) {
+      const slug2 = item.refName ?? item.name;
+      const inLog = issueEntries.some((e) => e["name"] === slug2 && (!item.refBuild || e["build"] === item.refBuild));
+      const inNote = existsSync22(join24(root, "docs", "governance", "issues", `${slug2}.md`));
+      if (!inLog && !inNote) {
+        out.push(`${item.name} targets issue "${slug2}"${item.refBuild ? ` (build ${item.refBuild})` : ""}, which was not found in ${ISSUES_LOG} or docs/governance/issues/`);
+      }
+    }
+  }
+  if (superRows.length) {
+    const decEntries = readGovLogEntries(root, DECISIONS_LOG);
+    for (const item of superRows) {
+      const slug2 = item.refName ?? item.name;
+      const inLog = decEntries.some((e) => e["name"] === slug2 && (!item.refBuild || e["build"] === item.refBuild));
+      if (!inLog) {
+        out.push(`${item.name} targets decision "${slug2}"${item.refBuild ? ` (build ${item.refBuild})` : ""}, which was not found in ${DECISIONS_LOG}`);
+      }
+    }
+  }
+  if (!existsSync22(buildPath(root, build, ...reportDraft(build).split("/")))) {
     out.push(`the build has no final report: write .build/${build}/${reportDraft(build)}`);
   }
   out.push(...recordProblems(root, build));
@@ -17994,9 +19174,9 @@ function gateProblems(root, build) {
 }
 var stopped = (lines2) => new NexusError(["decommission apply stopped before changing anything:", ...lines2.map((l) => `- ${l}`)].join("\n"));
 function applyDecommission(root, build, opts) {
-  const at = resolve7(root);
-  const harness = opts.harness ?? currentHarness();
-  const problems = decommissionProblems(at, build, "apply", harness);
+  const at = resolve9(root);
+  const harnesses = configuredHarnesses(at, opts.harness);
+  const problems = decommissionProblems(at, build, "apply", opts.harness);
   if (!problems.length) problems.push(...gateProblems(at, build));
   if (problems.length) throw stopped(problems);
   const env = { ...opts.env ?? {}, GIT_LITERAL_PATHSPECS: "1" };
@@ -18006,7 +19186,8 @@ function applyDecommission(root, build, opts) {
   let done;
   let record3 = null;
   let carry = { carried: [], skipped: [], sources: [] };
-  const lastBuild = readdirSync16(join22(at, ".build")).every((name) => name === build || name === ".gitattributes");
+  const deletedLegacyNotes = [];
+  const lastBuild = readdirSync18(join24(at, ".build")).every((name) => name === build || name === ".gitattributes");
   const dirty = dirtyPaths(at, []);
   if (dirty.some((p) => p.startsWith(`${buildDir}/`) || p === BUILD_ATTRIBUTES)) {
     const paths = [buildDir, ...dirty.includes(BUILD_ATTRIBUTES) ? [BUILD_ATTRIBUTES] : []];
@@ -18021,49 +19202,982 @@ function applyDecommission(root, build, opts) {
     doing = "writing the build's record";
     const buildRecord = writeBuildRecord(at, build, archived2, carry.carried);
     doing = "writing the decision and issue logs";
+    const gateName = currentDecommissionGate(readSnapshot(at, build, { progress: false }).gates.map((g) => g.name), build);
+    const resolutions = applyResolutions(at, build, readGate(at, build, gateName), readAnswers(at, build, gateName));
+    for (const legacyNote of resolutions.legacyNotesToDelete) {
+      if (existsSync22(legacyNote)) {
+        deletedLegacyNotes.push({ path: legacyNote, bytes: readFileSync17(legacyNote) });
+        rmSync6(legacyNote, { force: true });
+      }
+    }
     const records = writeRecords(at, build, chosenDecisions(at, build));
     doing = "upgrading the vault";
     const up = planUpgrade(at, opts.standard);
     if (up.problems.length) throw new NexusError(up.problems.join("; "));
     applyUpgrade(at, up);
     doing = "generating rule files and hubs";
-    const gen = planGenerate(at, harness);
+    const gen = planGenerateAll(at, harnesses);
     applyGenerate(at, gen);
     doing = "checking the vault";
     const blocks = checkVault(at).findings.filter((f) => f.level === "block");
     if (blocks.length) throw new NexusError(blocks.map((f) => `${f.file}${f.line === void 0 ? "" : `:${f.line}`}: ${f.message} (${f.rule})`).join("; "));
     doing = "committing";
     staged = true;
-    const rules = harness === "claude-code" ? existsSync21(join22(at, RULES_DIR)) ? [RULES_DIR] : [] : [...gen.writes, ...gen.removes].filter((p) => !p.startsWith("docs/"));
+    const ruleSet = /* @__PURE__ */ new Set();
+    if (harnesses.includes("claude-code") && existsSync22(join24(at, RULES_DIR))) ruleSet.add(RULES_DIR);
+    for (const p of [...gen.writes, ...gen.removes]) {
+      if (p.startsWith("docs/")) continue;
+      if (ruleSet.has(RULES_DIR) && p.startsWith(`${RULES_DIR}/`)) continue;
+      ruleSet.add(p);
+    }
+    const rules = [...ruleSet];
     git(at, ["add", "-A", "--", "docs", ...rules], { env });
     git(at, ["rm", "-r", "-q", "-f", "--cached", "--", buildDir], { env });
     if (lastBuild) git(at, ["rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", BUILD_ATTRIBUTES], { env });
     git(at, ["commit", "-q", "-m", `Decommission ${build}`], { env });
-    done = { commit: revParse(at, "HEAD") ?? "", record: record3, buildRecord, archived: archived2, carried: carry.carried, skipped: carry.skipped, ...records, generated: [...gen.writes, ...gen.removes], upgraded: [...up.adds.map((a) => a.path), ...up.contract ? ["docs/_meta/contract.md"] : []] };
+    done = { commit: revParse(at, "HEAD") ?? "", record: record3, buildRecord, archived: archived2, carried: carry.carried, skipped: carry.skipped, ...records, closedIssues: resolutions.closedIssues, supersededDecisions: resolutions.supersededDecisions, generated: [...gen.writes, ...gen.removes], upgraded: [...up.adds.map((a) => a.path), ...up.contract ? ["docs/_meta/contract.md"] : []] };
   } catch (e) {
     if (staged) gitTry(at, ["reset", "-q"], { env });
+    for (const { path, bytes } of deletedLegacyNotes) {
+      try {
+        writeFileSync10(path, bytes);
+      } catch {
+      }
+    }
     throw new NexusError(`decommission apply stopped while ${doing} (${e.message}). The decommission wasn't committed and ${buildDir}/ is in place: fix it and run apply again, or discard the changes under docs/ with git.`);
   }
   const held = removeCarried(at, carry.sources);
   if (held.length) done = { ...done, held };
+  const convertState = join24(at, ".nexus", "convert-state.json");
+  if (existsSync22(convertState)) {
+    try {
+      const rawState = readFileSync17(convertState, "utf8").replace(/^\uFEFF/, "");
+      const parsed = JSON.parse(rawState);
+      if (parsed.build === build || parsed.build === null || parsed.build === void 0) {
+        rmSync6(convertState, { force: true });
+      }
+    } catch {
+    }
+  }
   try {
-    rmSync5(join22(at, buildDir), { recursive: true, force: true, maxRetries: 2, retryDelay: 50 });
+    rmSync6(join24(at, buildDir), { recursive: true, force: true, maxRetries: 2, retryDelay: 50 });
   } catch {
     return { ...done, left: buildDir };
   }
   if (lastBuild) {
     try {
-      rmSync5(join22(at, BUILD_ATTRIBUTES), { force: true });
-      if (readdirSync16(join22(at, ".build")).length === 0) rmSync5(join22(at, ".build"), { recursive: true, force: true });
+      rmSync6(join24(at, BUILD_ATTRIBUTES), { force: true });
+      if (readdirSync18(join24(at, ".build")).length === 0) rmSync6(join24(at, ".build"), { recursive: true, force: true });
     } catch {
     }
   }
   return done;
 }
 
+// core/decommission/sweep.ts
+import { existsSync as existsSync25, readdirSync as readdirSync19, readFileSync as readFileSync20 } from "node:fs";
+import { basename as basename4, dirname as dirname13, join as join28 } from "node:path";
+
+// core/vault/maintain.ts
+import { existsSync as existsSync24, readFileSync as readFileSync19 } from "node:fs";
+import { basename as basename3, join as join27 } from "node:path";
+
+// core/protect.ts
+import { posix as posix2 } from "node:path";
+var DEFAULT_TARGETS = [
+  { pattern: "CLAUDE.md", kind: "rules", base: "anywhere" },
+  { pattern: "CLAUDE.local.md", kind: "rules", base: "anywhere" },
+  { pattern: "AGENTS.md", kind: "rules", base: "anywhere" },
+  // Codex loads a folder's AGENTS.override.md in place of its AGENTS.md.
+  { pattern: "AGENTS.override.md", kind: "rules", base: "anywhere" },
+  { pattern: ".claude/settings*.json", kind: "rules", base: "anywhere" },
+  { pattern: ".claude/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: ".claude/projects/*/memory/**", kind: "rules", base: "home" },
+  // The standing rules Codex and Antigravity load: a rule for one harness's sessions is a rule for any agent's.
+  { pattern: "GEMINI.md", kind: "rules", base: "anywhere" },
+  { pattern: ".agents/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: ".agents/hooks.json", kind: "rules", base: "anywhere" },
+  // rules.json pulls in rule files from anywhere; .agent/ is the legacy rules folder, _agents/ and _agent/ older still.
+  { pattern: ".agents/rules.json", kind: "rules", base: "anywhere" },
+  // Workspace plugins (and the file that points at more) bring their own hooks and skills.
+  { pattern: ".agents/plugins.json", kind: "rules", base: "anywhere" },
+  { pattern: ".agents/plugins/**", kind: "rules", base: "anywhere" },
+  { pattern: ".agent/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: "_agents/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: "_agent/rules/**", kind: "rules", base: "anywhere" },
+  { pattern: ".codex/config.toml", kind: "rules", base: "anywhere" },
+  { pattern: ".codex/AGENTS.override.md", kind: "rules", base: "home" },
+  { pattern: ".gemini/config/**", kind: "rules", base: "home" },
+  { pattern: ".nexus/config.json", kind: "rules", base: "root" },
+  { pattern: ".build/*/gates/*.answers.json", kind: "answers", base: "root" },
+  { pattern: ".build/*/gates/pause-*.resumed.json", kind: "answers", base: "root" },
+  { pattern: ".build/*/change-queue.json", kind: "answers", base: "root" },
+  { pattern: ".nexus/reviews/*.answers.json", kind: "answers", base: "root" },
+  { pattern: ".build/*/build.json", kind: "build", base: "root" },
+  { pattern: ".build/*/plan.json", kind: "build", base: "root" },
+  { pattern: "docs/superpowers/**", kind: "superpowers", base: "root" },
+  // After docs/superpowers/: deleting docs/ itself is refused as the build's record, which never takes a permit.
+  // The repo's permanent record that decommission writes; seeding, change entries and rule notes stay open.
+  { pattern: "docs/governance/decisions.json", kind: "record", base: "root" },
+  { pattern: "docs/governance/issues.json", kind: "record", base: "root" },
+  { pattern: "docs/governance/builds/**", kind: "record", base: "root" },
+  { pattern: "docs/_meta/**", kind: "rules", base: "root" }
+];
+var isAbsolute4 = (p) => /^[a-zA-Z]:\//.test(p) || p.startsWith("/");
+var HOME_PREFIX = {
+  posix: /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/,
+  win: /^(?:~|\$home|\$\{home\}|\$env:userprofile|%userprofile%|\$userprofile)(?=\/|$)/i
+};
+function ancestorPatterns(full) {
+  const segments = full.split("/");
+  const out = [];
+  for (let k = 1; k < segments.length; k++) {
+    const prefix = segments.slice(0, k).join("/");
+    if (prefix === "**") continue;
+    out.push(globToRegExp(prefix === "" ? "/" : prefix));
+  }
+  return out;
+}
+function stripQuotes(raw2) {
+  let p = raw2;
+  for (let prev = ""; prev !== p; ) {
+    prev = p;
+    p = p.trim().replace(/^(['"])(.*)\1$/s, "$2");
+  }
+  return p;
+}
+var ownHost = (host, ctx) => {
+  const h = host.toLowerCase();
+  return h === "localhost" || h === "127.0.0.1" || !!ctx.hostname && h === ctx.hostname.toLowerCase();
+};
+function cwdDrive(ctx) {
+  const cwd = ctx.cwd.replace(/\\/g, "/");
+  const drive = /^([a-zA-Z]):/.exec(cwd) ?? /^\/([a-zA-Z])\//.exec(cwd);
+  return drive?.[1]?.toLowerCase() ?? null;
+}
+function normalizePath(raw2, ctx) {
+  let p = stripQuotes(raw2).replace(/\\/g, "/");
+  const home = HOME_PREFIX[ctx.win ? "win" : "posix"].exec(p);
+  if (home) p = ctx.home.replace(/\\/g, "/") + p.slice(home[0].length);
+  if (ctx.win) {
+    const device = /^\/\/[?.]\/(UNC\/)?/i.exec(p);
+    if (device) p = (device[1] ? "//" : "") + p.slice(device[0].length);
+    const adminShare = /^\/\/([^/]+)\/([a-zA-Z])\$(?:\/|$)/.exec(p);
+    if (adminShare?.[1] && ownHost(adminShare[1], ctx)) p = `${adminShare[2]}:/${p.slice(adminShare[0].length)}`;
+    const mounted = /^\/(?:cygdrive|mnt)\/([a-zA-Z])(?:\/|$)/i.exec(p);
+    const msys = /^\/([a-zA-Z])(\/|$)/.exec(p);
+    if (mounted) p = `${mounted[1]}:/${p.slice(mounted[0].length)}`;
+    else if (msys) p = `${msys[1]}:/${p.slice(3)}`;
+    else if (p.startsWith("/") && !p.startsWith("//")) {
+      const drive = cwdDrive(ctx);
+      if (drive) p = `${drive}:${p}`;
+    }
+    const relative15 = /^([a-zA-Z]):(?!\/)/.exec(p);
+    if (relative15?.[1]) {
+      const drive = relative15[1].toLowerCase();
+      const rest = p.slice(2);
+      p = drive === cwdDrive(ctx) ? `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${rest}` : `${drive}:/${rest}`;
+    }
+  }
+  if (!isAbsolute4(p)) p = `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${p}`;
+  if (ctx.win) p = p.split("/").map((s) => s === "." || s === ".." ? s : s.replace(/[. ]+$/, "")).join("/");
+  p = posix2.normalize(p);
+  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+  return ctx.fold ?? ctx.win ? p.toLowerCase() : p;
+}
+function pathReadings(raw2, ctx) {
+  const first = normalizePath(raw2, ctx);
+  const bare = stripQuotes(raw2).replace(/\\/g, "/");
+  const drive = ctx.win ? cwdDrive(ctx) : null;
+  if (!drive || !/^\/[a-zA-Z]\//.test(bare)) return [first];
+  const second = normalizePath(`${drive}:${bare}`, ctx);
+  return second === first ? [first] : [first, second];
+}
+function unmappable(raw2) {
+  return /^\/\/[?.]\/(?:globalroot|volume\{)/i.test(stripQuotes(raw2).replace(/\\/g, "/"));
+}
+function escapeGlob(path) {
+  return path.replace(/[*?[\]\\]/g, "\\$&");
+}
+function bracketEnd(glob, open) {
+  let j = open + 1;
+  if (glob[j] === "!" || glob[j] === "^") j++;
+  if (glob[j] === "]") j++;
+  for (; j < glob.length; j++) {
+    if (glob[j] === "/") return -1;
+    if (glob[j] === "]") return j;
+  }
+  return -1;
+}
+function globToRegExp(glob) {
+  let out = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i] ?? "";
+    if (c === "\\" && i + 1 < glob.length) {
+      out += (glob[++i] ?? "").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+      continue;
+    }
+    if (c === "*") {
+      if (glob[i + 1] === "*") {
+        const slash = glob[i + 2] === "/";
+        out += slash ? "(?:.*/)?" : ".*";
+        i += slash ? 2 : 1;
+      } else out += "[^/]*";
+    } else if (c === "?") out += "[^/]";
+    else if (c === "[" && bracketEnd(glob, i) > 0) {
+      const end = bracketEnd(glob, i);
+      let body = glob.slice(i + 1, end);
+      const negated = body.startsWith("!") || body.startsWith("^");
+      if (negated) body = body.slice(1);
+      out += `[${negated ? "^/" : ""}${body.replace(/[\\\]^]/g, "\\$&")}]`;
+      i = end;
+    } else out += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${out}$`, "s");
+}
+function configTargets(protect) {
+  return protect.map((raw2) => {
+    const p = raw2.replace(/\\/g, "/");
+    if (p.startsWith("~/")) return { pattern: p.slice(2), kind: "rules", base: "home" };
+    if (isAbsolute4(p)) return { pattern: p, kind: "rules", base: "absolute" };
+    return { pattern: p.replace(/^\.\//, ""), kind: "rules", base: "root" };
+  });
+}
+var HAS_DOTDOT = /(^|\/)\.\.(\/|$)/;
+var DEFAULT_LITERALS = new Set(
+  DEFAULT_TARGETS.filter((t) => !/[*?[\]]/.test(t.pattern)).map((t) => t.pattern.replace(/^\.\//, "").toLowerCase())
+);
+function staticRuleTargets(staticRules) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const raw2 of staticRules) {
+    const p = raw2.trim().replace(/\\/g, "/");
+    if (!p || p.startsWith("~/") || isAbsolute4(p) || /^[a-zA-Z]:/.test(p) || HAS_DOTDOT.test(p)) continue;
+    const clean = posix2.normalize(p).replace(/^\.\//, "");
+    if (!clean || clean === "." || clean === ".." || HAS_DOTDOT.test(clean)) continue;
+    const key = clean.toLowerCase();
+    if (DEFAULT_LITERALS.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ pattern: escapeGlob(clean), kind: "rules", base: "root" });
+  }
+  return out;
+}
+function compileTargets(targets, ctx) {
+  const fold2 = ctx.fold ?? ctx.win;
+  const pc = { cwd: "/", home: ctx.home, win: ctx.win, fold: fold2 };
+  const root = normalizePath(ctx.root, pc);
+  const home = normalizePath(ctx.home, pc);
+  return targets.map((t) => {
+    const dir = t.pattern.endsWith("/");
+    const pattern = fold2 ? t.pattern.toLowerCase() : t.pattern;
+    let full;
+    if (t.base === "absolute") full = normalizePath(pattern, pc);
+    else {
+      const prefix = t.base === "anywhere" ? "**" : escapeGlob(t.base === "root" ? root : home);
+      full = posix2.normalize(`${prefix}/${pattern}`);
+    }
+    full = full.replace(/\/+$/, "");
+    if (dir) full += "/**";
+    return { kind: t.kind, pattern: t.pattern, full, re: globToRegExp(full), ancestors: ancestorPatterns(full) };
+  });
+}
+function matchTail(tail, compiled2) {
+  if (!tail) return null;
+  return compiled2.find((c) => {
+    const segments = c.full.split("/");
+    for (let j = 0; j < segments.length; j++) {
+      if (j > 0 && segments[j] === "**") continue;
+      if (globToRegExp(segments.slice(j).join("/")).test(tail)) return true;
+    }
+    return false;
+  }) ?? null;
+}
+function matchTarget(path, compiled2) {
+  return compiled2.find((c) => c.re.test(path)) ?? null;
+}
+function matchAncestor(path, compiled2) {
+  return compiled2.find((c) => c.ancestors.some((re) => re.test(path))) ?? null;
+}
+
+// core/queue.ts
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { existsSync as existsSync23, mkdirSync as mkdirSync12, rmSync as rmSync7, statSync as statSync10 } from "node:fs";
+import { dirname as dirname12, join as join25 } from "node:path";
+var IDLE_QUEUE_FILE = [".nexus", "change-queue.json"];
+var BUILD_QUEUE_FILE = "change-queue.json";
+function emptyQueue(updated = "1970-01-01T00:00:00Z") {
+  return { version: 1, updated, items: [] };
+}
+function idleQueuePath(root) {
+  return join25(root, ...IDLE_QUEUE_FILE);
+}
+function findIdleQueueRoot(start) {
+  for (let dir = start; ; ) {
+    try {
+      if (statSync10(idleQueuePath(dir)).isFile()) return dir;
+    } catch {
+    }
+    const parent = dirname12(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+function buildQueuePath(root, build) {
+  return buildPath(root, build, BUILD_QUEUE_FILE);
+}
+function resolveQueueTarget(root, requestedBuild, opts = {}) {
+  if (opts.idle) {
+    return { mode: "idle", build: null, file: idleQueuePath(root), displayFile: IDLE_QUEUE_FILE.join("/") };
+  }
+  const builds = existsSync23(join25(root, BUILD_DIR)) ? listBuilds(root) : [];
+  if (requestedBuild) {
+    assertReadableName(requestedBuild, "build name");
+    if (!builds.includes(requestedBuild)) {
+      throw new NexusError(`No build "${requestedBuild}" in this repo`, 404);
+    }
+    return {
+      mode: "build",
+      build: requestedBuild,
+      file: buildQueuePath(root, requestedBuild),
+      displayFile: `${BUILD_DIR}/${requestedBuild}/${BUILD_QUEUE_FILE}`
+    };
+  }
+  if (builds.length > 0) {
+    const active = activeBuilds(root);
+    const chosen = active[0] ?? builds[0];
+    return {
+      mode: "build",
+      build: chosen,
+      file: buildQueuePath(root, chosen),
+      displayFile: `${BUILD_DIR}/${chosen}/${BUILD_QUEUE_FILE}`
+    };
+  }
+  return { mode: "idle", build: null, file: idleQueuePath(root), displayFile: IDLE_QUEUE_FILE.join("/") };
+}
+function readQueueFile(root, file, displayFile) {
+  if (linkRefusal(root, file) !== null) throw new NexusError(`${displayFile} cannot be read through a link`, 403);
+  if (!existsSync23(file)) return emptyQueue();
+  const data = readJson(file);
+  const errors = validate("change-queue", data);
+  if (errors.length) throw new NexusError(`${displayFile} is invalid: ${errors.join("; ")}`);
+  return data;
+}
+function readQueue(root, opts = {}) {
+  const target = resolveQueueTarget(root, opts.build, { ...opts.idle !== void 0 ? { idle: opts.idle } : {} });
+  return {
+    mode: target.mode,
+    build: target.build,
+    file: target.displayFile,
+    queue: readQueueFile(root, target.file, target.displayFile)
+  };
+}
+function writeQueue(root, inputs, now, requestedBuild) {
+  if (!Array.isArray(inputs)) throw new NexusError("Queue items must be an array");
+  const target = resolveQueueTarget(root, requestedBuild);
+  if (linkRefusal(root, target.file) !== null) throw new NexusError(`${target.displayFile} cannot be written through a link`, 403);
+  const items = inputs.map((raw2, i) => {
+    if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new NexusError(`Queue item ${i + 1} must be an object`);
+    const r = raw2;
+    const item = {
+      id: typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim() : `q-${randomBytes2(4).toString("hex")}`,
+      action: r["action"],
+      section: r["section"],
+      title: typeof r["title"] === "string" ? r["title"].trim() : "",
+      note: typeof r["note"] === "string" ? r["note"].trim() : "",
+      created: typeof r["created"] === "string" && r["created"] ? r["created"] : now,
+      ...typeof r["targetId"] === "string" && r["targetId"] ? { targetId: r["targetId"] } : {},
+      ...typeof r["location"] === "string" && r["location"] ? { location: r["location"] } : {}
+    };
+    return item;
+  });
+  const queue = { version: 1, updated: now, items };
+  const errors = validate("change-queue", queue);
+  if (errors.length) throw new NexusError(`Queue is invalid: ${errors.join("; ")}`);
+  mkdirSync12(dirname12(target.file), { recursive: true });
+  writeJson(target.file, queue);
+  return { mode: target.mode, build: target.build, file: target.displayFile, queue };
+}
+function clearIdleQueue(root) {
+  const file = idleQueuePath(root);
+  if (linkRefusal(root, file) !== null) return false;
+  if (!existsSync23(file)) return false;
+  rmSync7(file, { force: true });
+  return true;
+}
+function queueSignature(root) {
+  const paths = [idleQueuePath(root)];
+  const buildDir = join25(root, BUILD_DIR);
+  if (linkRefusal(root, buildDir) === null && existsSync23(buildDir)) {
+    for (const b of listBuilds(root)) paths.push(buildQueuePath(root, b));
+  }
+  const parts = [];
+  for (const p of paths) {
+    if (linkRefusal(root, p) !== null) continue;
+    try {
+      const s = statSync10(p);
+      parts.push(`${p}:${s.size}-${s.mtimeMs}`);
+    } catch {
+    }
+  }
+  return parts.sort().join(",");
+}
+function formatQueueLines(items) {
+  return items.map((i) => {
+    const loc = i.location ? ` (${i.location})` : "";
+    const note = i.note ? ` \xB7 ${i.note}` : "";
+    return `  ${i.action.padEnd(7)} [${i.section}] ${i.title}${loc}${note}`;
+  });
+}
+
+// core/vault/touched.ts
+import { readFileSync as readFileSync18 } from "node:fs";
+import { join as join26 } from "node:path";
+var CHANGE_STREAM = "docs/governance/change";
+var LEFT_OUT = ["docs", ".build"];
+var under3 = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
+var cleanSource = (s) => s.trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
+function thingNotes(docs) {
+  const { registry } = readRegistry(docs);
+  const things = [];
+  for (const rel of walkVault(docs).notes) {
+    const n = { rel, file: `docs/${rel}`, fm: readFrontmatter(readFileSync18(join26(docs, rel), "utf8")) };
+    const source = n.fm.data?.["source"];
+    if (noteClass(n, registry)?.thing && typeof source === "string" && cleanSource(source) !== "") things.push({ note: n, source: cleanSource(source) });
+  }
+  return things;
+}
+function baseCommit(root, since) {
+  if (since !== void 0) {
+    const base = revParse(root, since);
+    if (!base) throw new NexusError(`"${since}" names no commit in this repository`);
+    return { base, from: "since" };
+  }
+  const last = gitTry(root, ["log", "-1", "--format=%H", "--", CHANGE_STREAM]);
+  if (last.ok && last.out) return { base: last.out, from: "change-stream" };
+  const setup = fileAddedCommit(root, `docs/${META}/contract.md`) ?? fileAddedCommit(root, `docs/${META}`);
+  if (setup) return { base: setup, from: "vault-setup" };
+  throw new NexusError("The vault has no commits yet: commit it, or pass --since <ref>");
+}
+function changedPaths(root, base) {
+  const byPath = /* @__PURE__ */ new Map();
+  const diff = gitTry(root, ["diff", "--name-status", "--no-renames", "-z", base, "--"], { raw: true });
+  if (!diff.ok) throw new NexusError(`git diff failed: ${diff.err}`);
+  const parts = diff.out.split("\0");
+  for (let i = 0; i + 1 < parts.length; i += 2) {
+    const status = (parts[i] ?? "").trim().slice(0, 1);
+    const path = parts[i + 1] ?? "";
+    if (status && path) byPath.set(path, status);
+  }
+  const untracked = gitTry(root, ["ls-files", "--others", "--exclude-standard", "-z"], { raw: true });
+  if (untracked.ok) {
+    for (const path of untracked.out.split("\0")) if (path) byPath.set(path, "A");
+  }
+  return [...byPath].filter(([path]) => !LEFT_OUT.some((p) => under3(path, p))).map(([path, status]) => ({ status, path })).sort((a, b) => a.path.localeCompare(b.path));
+}
+function touchedNotes(root, opts = {}) {
+  const docs = join26(root, "docs");
+  if (!isVault(docs)) throw new NexusError("not a nexus vault: docs/_meta/classes/ not found");
+  if (!insideGit(root)) throw new NexusError("docs touched needs a git repository");
+  const { base, from } = baseCommit(root, opts.since);
+  const changed = changedPaths(root, base);
+  const things = thingNotes(docs);
+  const covered = /* @__PURE__ */ new Set();
+  const notes = [];
+  for (const { note: n, source } of things) {
+    const paths = changed.filter((c) => under3(c.path, source));
+    if (!paths.length) continue;
+    for (const p of paths) covered.add(p.path);
+    const component = n.fm.data?.["component"];
+    notes.push({ note: n.file, component: typeof component === "string" ? component : null, source, paths });
+  }
+  notes.sort((a, b) => a.note.localeCompare(b.note));
+  return { base, from, notes, uncovered: changed.filter((c) => !covered.has(c.path)) };
+}
+function formatTouched(r) {
+  const count2 = (/* @__PURE__ */ new Set([...r.notes.flatMap((n) => n.paths.map((p) => p.path)), ...r.uncovered.map((p) => p.path)])).size;
+  const how = r.from === "since" ? "--since" : r.from === "change-stream" ? "the change stream's last commit" : "the commit that set the vault up";
+  const lines2 = [`nexus docs touched: since ${r.base.slice(0, 7)} (${how}), ${count2} changed path${count2 === 1 ? "" : "s"}`];
+  for (const n of r.notes) {
+    lines2.push(`  note       ${n.note} (${n.component ?? "no component"}, ${n.source})`);
+    for (const p of n.paths) lines2.push(`    ${p.status} ${p.path}`);
+  }
+  for (const p of r.uncovered) lines2.push(`  uncovered  ${p.status} ${p.path}`);
+  return lines2;
+}
+
+// core/vault/maintain.ts
+var LEFT_OUT2 = ["docs", ".build", ".nexus"];
+var SAMPLE = 3;
+var OPEN_ISSUE = /* @__PURE__ */ new Set(["open", "deferred"]);
+var ACTIVE_DECISION = /* @__PURE__ */ new Set(["accepted"]);
+var ALIGNMENT_FILES2 = ["PRODUCT.md", "DESIGN.md", "SECURITY.md"];
+var DEFAULT_IGNORED_BASENAMES = /* @__PURE__ */ new Set([
+  "pnpm-lock.yaml",
+  "package-lock.json",
+  "yarn.lock",
+  "bun.lock",
+  "bun.lockb",
+  "uv.lock",
+  "Cargo.lock",
+  "poetry.lock",
+  "composer.lock",
+  "Gemfile.lock",
+  "go.sum",
+  "flake.lock"
+]);
+var DEFAULT_IGNORED_SUFFIXES = [".min.js", ".min.css", ".map"];
+var STOPWORDS = /* @__PURE__ */ new Set(["the", "and", "for", "with", "from", "that", "this", "into", "over", "when", "only", "must", "not", "use", "run", "add", "fix"]);
+var PATH_TOKEN = /(?:^|[\s`'"(])((?:[\w.-]+\/)+[\w.-]+)(?=$|[\s`'"),;:])/g;
+var lines = (out) => out.split("\0").filter(Boolean);
+var str = (v) => typeof v === "string" ? v : null;
+function isGeneratedRuleOutput(p) {
+  if (under3(p, RULES_DIR)) return true;
+  return p.startsWith(`${AGENT_RULES_DIR}/${AGENT_RULES_PREFIX}`) && p.endsWith(".md") && !p.slice(AGENT_RULES_DIR.length + 1).includes("/");
+}
+function repoFiles(root) {
+  const r = gitTry(root, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { raw: true });
+  if (!r.ok) throw new NexusError(`git ls-files failed: ${r.err}`);
+  return [...new Set(lines(r.out))].filter((p) => existsSync24(join27(root, p)) && !LEFT_OUT2.some((x) => under3(p, x)) && !isGeneratedRuleOutput(p)).sort();
+}
+function isIgnoredForCoverage(path, custom) {
+  const base = basename3(path);
+  if (DEFAULT_IGNORED_BASENAMES.has(base)) return true;
+  if (DEFAULT_IGNORED_SUFFIXES.some((s) => path.endsWith(s))) return true;
+  return custom.some((re) => re.test(path));
+}
+function lastCommit(root, path) {
+  const r = gitTry(root, ["log", "-1", "--format=%H", "--", path]);
+  return r.ok && r.out ? r.out : null;
+}
+function count(root, args) {
+  const r = gitTry(root, ["rev-list", "--count", ...args]);
+  return r.ok && r.out ? Number(r.out) : 0;
+}
+function sourceState(root, source) {
+  if (existsSync24(join27(root, source))) return "present";
+  const r = gitTry(root, ["log", "-1", "--format=%H", "--all", "--", source]);
+  return r.ok && r.out !== "" ? "gone" : "not-a-path";
+}
+function rollUp(files, covered) {
+  const out = [];
+  const walk = (prefix, members) => {
+    const direct = [];
+    const groups = /* @__PURE__ */ new Map();
+    for (const f of members) {
+      const rest = prefix ? f.slice(prefix.length + 1) : f;
+      const slash = rest.indexOf("/");
+      if (slash < 0) direct.push(f);
+      else {
+        const dir = prefix ? `${prefix}/${rest.slice(0, slash)}` : rest.slice(0, slash);
+        groups.set(dir, [...groups.get(dir) ?? [], f]);
+      }
+    }
+    for (const f of direct) if (!covered(f)) out.push({ path: f, folder: false, files: 1, sample: [] });
+    for (const [dir, inside] of groups) {
+      const [only] = inside;
+      if (inside.length === 1 && only !== void 0) {
+        if (!covered(only)) out.push({ path: only, folder: false, files: 1, sample: [] });
+      } else if (inside.every((f) => !covered(f))) out.push({ path: dir, folder: true, files: inside.length, sample: inside.slice(0, SAMPLE) });
+      else if (inside.some((f) => !covered(f))) walk(dir, inside);
+    }
+  };
+  walk("", files);
+  return out.sort((a, b) => a.path.localeCompare(b.path));
+}
+function issuePaths(root, text) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const m of text.matchAll(PATH_TOKEN)) {
+    const path = cleanSource((m[1] ?? "").replace(/[.]+$/, ""));
+    if (!path || seen.has(path) || /^https?:/.test(path)) continue;
+    seen.add(path);
+    out.push({ path, exists: existsSync24(join27(root, path)) });
+  }
+  return out;
+}
+function loadCommitTimes(root) {
+  const r = gitTry(root, ["log", "--format=%cI", "HEAD"]);
+  if (!r.ok || !r.out) return [];
+  const out = [];
+  for (const line3 of r.out.split(/\r?\n/)) {
+    const ts = Date.parse(line3.trim());
+    if (!Number.isNaN(ts)) out.push(ts);
+  }
+  return out;
+}
+function sinceCount(commitTimes, since) {
+  if (!since) return 0;
+  const cutoff = Date.parse(since);
+  if (Number.isNaN(cutoff)) return 0;
+  let n = 0;
+  for (const ts of commitTimes) if (ts >= cutoff) n += 1;
+  return n;
+}
+function readGovLog(root, fileName, allowed, commitTimes) {
+  const file = join27(root, "docs", "governance", fileName);
+  if (!existsSync24(file)) return [];
+  let data;
+  try {
+    data = JSON.parse(stripBom(readFileSync19(file, "utf8")));
+  } catch {
+    throw new NexusError(`docs/governance/${fileName} is not valid JSON`);
+  }
+  const entries = data.entries;
+  if (!Array.isArray(entries)) return [];
+  const out = [];
+  for (const e of entries) {
+    const name = str(e["name"]);
+    const status = str(e["status"]) ?? "";
+    if (!name || !allowed.has(status)) continue;
+    const text = str(e["text"]) ?? "";
+    const since = str(e["time"]);
+    const build = str(e["build"]);
+    out.push({ name, build, status, text, since, commitsSince: sinceCount(commitTimes, since), paths: issuePaths(root, text) });
+  }
+  return out;
+}
+function slugTokens(slug2) {
+  return new Set(
+    slug2.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !STOPWORDS.has(t))
+  );
+}
+function titleTokens(title) {
+  return new Set(
+    title.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 4 && !STOPWORDS.has(t))
+  );
+}
+function jaccard(a, b) {
+  if (!a.size || !b.size) return { score: 0, shared: 0 };
+  let shared = 0;
+  for (const t of a) if (b.has(t)) shared++;
+  const union = a.size + b.size - shared;
+  return { score: union ? shared / union : 0, shared };
+}
+function detectDuplicates(kind, items) {
+  const out = [];
+  const byName = /* @__PURE__ */ new Map();
+  for (const item of items) byName.set(item.name, [...byName.get(item.name) ?? [], item.from]);
+  for (const [name, sources] of [...byName.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (sources.includes("log") && sources.includes("note")) {
+      out.push({ kind, names: [name], reason: "cross-source" });
+    } else if (sources.length > 1) {
+      out.push({ kind, names: [name], reason: "same-slug" });
+    }
+  }
+  const uniqueNames = [...byName.keys()].sort();
+  for (let i = 0; i < uniqueNames.length; i++) {
+    const a = uniqueNames[i];
+    const ta = slugTokens(a);
+    for (let j = i + 1; j < uniqueNames.length; j++) {
+      const b = uniqueNames[j];
+      const { score, shared } = jaccard(ta, slugTokens(b));
+      if (shared >= 2 && score >= 0.6) out.push({ kind, names: [a, b], reason: "similar-slug" });
+    }
+  }
+  return out;
+}
+function detectRuleOverlaps(rules) {
+  const out = [];
+  for (let i = 0; i < rules.length; i++) {
+    const a = rules[i];
+    const aPaths = new Set(a.paths.map((p) => cleanSource(p)));
+    const aTitle = titleTokens(a.title);
+    for (let j = i + 1; j < rules.length; j++) {
+      const b = rules[j];
+      const sharesPath = b.paths.some((p) => aPaths.has(cleanSource(p)));
+      if (sharesPath) {
+        out.push({ rules: [a.name, b.name], reason: "shared-path" });
+        continue;
+      }
+      const { score, shared } = jaccard(aTitle, titleTokens(b.title));
+      if (shared >= 3 && score >= 0.5) out.push({ rules: [a.name, b.name], reason: "similar-title" });
+    }
+  }
+  return out;
+}
+function alignmentDocs(root, staticRules) {
+  const normalized = new Set(staticRules.map((s) => cleanSource(s).toLowerCase()));
+  return ALIGNMENT_FILES2.map((file) => {
+    const present2 = existsSync24(join27(root, file));
+    const commit = present2 ? lastCommit(root, file) : null;
+    const commitsSince = present2 && commit ? count(root, [`${commit}..HEAD`]) : 0;
+    return {
+      file,
+      present: present2,
+      inStaticRules: normalized.has(file.toLowerCase()),
+      lastCommit: commit,
+      commitsSince
+    };
+  });
+}
+function idleQueueItems(root) {
+  if (listBuilds(root).length > 0) return [];
+  try {
+    return readQueue(root, { idle: true }).queue.items;
+  } catch {
+    return [];
+  }
+}
+function maintainVault(root) {
+  const docs = join27(root, "docs");
+  if (!insideGit(root)) throw new NexusError("docs maintain needs a git repository");
+  if (!isVault(docs)) throw new NexusError("not a nexus vault: docs/_meta/classes/ not found");
+  const { config } = readConfig(root);
+  const customIgnores = (config.auditIgnore ?? []).map((p) => {
+    const dir = /[\\/]$/.test(p.trim());
+    const norm = cleanSource(p);
+    return globToRegExp(dir && norm ? `${norm}/**` : norm);
+  });
+  const head = lastCommitOf(root);
+  const things = thingNotes(docs);
+  const notes = things.map(({ note: n, source }) => {
+    const noteCommit = lastCommit(root, n.file);
+    const state = sourceState(root, source);
+    const status = state === "present" ? gitTry(root, ["status", "--porcelain", "--", source]) : null;
+    return {
+      note: n.file,
+      class: str(n.fm.data?.["class"]) ?? "",
+      component: str(n.fm.data?.["component"]),
+      source,
+      state,
+      noteCommit,
+      sourceCommits: noteCommit && state !== "not-a-path" ? count(root, [`${noteCommit}..HEAD`, "--", source]) : 0,
+      uncommitted: status !== null && status.ok && status.out !== ""
+    };
+  }).sort((a, b) => a.note.localeCompare(b.note));
+  const allFiles = repoFiles(root);
+  const coverageFiles = allFiles.filter((f) => !isIgnoredForCoverage(f, customIgnores));
+  const ignoredCount = allFiles.length - coverageFiles.length;
+  const sources = things.map((t) => t.source);
+  const covered = (p) => sources.some((s) => under3(p, s));
+  const uncovered = {
+    files: coverageFiles.filter((f) => !covered(f)).length,
+    ignored: ignoredCount,
+    entries: rollUp(coverageFiles, covered)
+  };
+  const report = checkVault(root);
+  const links = report.findings.filter((f) => f.rule === "link-unresolved").map((f) => ({ file: f.file, line: f.line ?? null, message: f.message }));
+  const check = { blocks: report.findings.filter((f) => f.level === "block").length, warnings: report.findings.filter((f) => f.level === "warn").length };
+  let generated = [];
+  try {
+    generated = planGenerateAll(root).issues;
+  } catch {
+    generated = [];
+  }
+  const commitTimes = loadCommitTimes(root);
+  const issues = readGovLog(root, "issues.json", OPEN_ISSUE, commitTimes).map((e) => ({ ...e, from: "log" }));
+  const decisions = readGovLog(root, "decisions.json", ACTIVE_DECISION, commitTimes).map((e) => ({ ...e, from: "log" }));
+  const rules = [];
+  for (const rel of walkVault(docs).notes) {
+    const fm = readFrontmatter(readFileSync19(join27(docs, rel), "utf8"));
+    const cls = str(fm.data?.["class"]);
+    const status = str(fm.data?.["status"]) ?? "";
+    const file = `docs/${rel}`;
+    const name = basename3(rel, ".md");
+    if (cls === "issue" && OPEN_ISSUE.has(status)) {
+      const at = gitTry(root, ["log", "-1", "--format=%cI", "--", file]);
+      const since = at.ok && at.out ? at.out : null;
+      const text = fm.body.join("\n").trim();
+      issues.push({ name, build: str(fm.data?.["build"]), from: "note", status, text, file, since, commitsSince: sinceCount(commitTimes, since), paths: issuePaths(root, text) });
+    }
+    if (cls === "decision" && ACTIVE_DECISION.has(status)) {
+      const at = gitTry(root, ["log", "-1", "--format=%cI", "--", file]);
+      const since = at.ok && at.out ? at.out : null;
+      const text = fm.body.join("\n").trim();
+      decisions.push({ name, build: str(fm.data?.["build"]), from: "note", status, text, file, since, commitsSince: sinceCount(commitTimes, since), paths: issuePaths(root, text) });
+    }
+    if (cls === "rule" && status === "active") {
+      const raw2 = fm.data?.["paths"];
+      const paths = (Array.isArray(raw2) ? raw2 : raw2 === void 0 || raw2 === null ? [] : [raw2]).filter((p) => typeof p === "string");
+      const res = paths.map((p) => globToRegExp(cleanSource(p)));
+      rules.push({
+        name,
+        file,
+        title: (fm.body.find((l) => l.startsWith("# ")) ?? "").slice(2).trim(),
+        tier: str(fm.data?.["tier"]) ?? "",
+        paths,
+        matches: paths.length ? allFiles.filter((f) => res.some((re) => re.test(f))).length : null
+      });
+    }
+  }
+  issues.sort((a, b) => a.name.localeCompare(b.name) || (a.build ?? "").localeCompare(b.build ?? ""));
+  decisions.sort((a, b) => a.name.localeCompare(b.name) || (a.build ?? "").localeCompare(b.build ?? ""));
+  rules.sort((a, b) => a.name.localeCompare(b.name));
+  const duplicates = [...detectDuplicates("issue", issues), ...detectDuplicates("decision", decisions)];
+  const ruleOverlaps = detectRuleOverlaps(rules);
+  const alignment = alignmentDocs(root, config.staticRules);
+  const queue = idleQueueItems(root);
+  const components = [.../* @__PURE__ */ new Set([...notes.map((n) => n.component).filter((c) => c !== null)])].sort();
+  return { head, components, notes, uncovered, links, check, generated, issues, decisions, duplicates, rules, ruleOverlaps, alignment, queue };
+}
+function lastCommitOf(root) {
+  const r = gitTry(root, ["rev-parse", "--verify", "-q", "HEAD"]);
+  return r.ok && r.out ? r.out : null;
+}
+var plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function formatMaintain(r) {
+  const out = [
+    `nexus docs maintain: ${plural(r.notes.length, "thing note")}, ${plural(r.uncovered.files, "uncovered file")}, ${plural(r.issues.length, "open issue")}, ${plural(r.decisions.length, "active decision")}, ${plural(r.rules.length, "active rule")}`
+  ];
+  for (const n of r.notes) {
+    if (n.state === "present" && !n.sourceCommits && !n.uncommitted) continue;
+    const why = n.state === "gone" ? "source gone" : n.state === "not-a-path" ? "source is not a repo path" : [n.sourceCommits ? `${plural(n.sourceCommits, "commit")} since ${n.noteCommit?.slice(0, 7)}` : "", n.uncommitted ? "uncommitted changes" : ""].filter(Boolean).join(", ");
+    out.push(`  note       ${n.note} (${n.source}): ${why}`);
+  }
+  for (const e of r.uncovered.entries) out.push(`  uncovered  ${e.path}${e.folder ? `/ (${plural(e.files, "file")})` : ""}`);
+  for (const l of r.links) out.push(`  link       ${l.file}${l.line ? `:${l.line}` : ""}: ${l.message}`);
+  for (const g of r.generated) out.push(`  generated  ${g.kind} ${g.file}`);
+  for (const i of r.issues) {
+    const gone = i.paths.filter((p) => !p.exists).map((p) => p.path);
+    const since = i.since ? `${plural(i.commitsSince, "commit")} since ${i.since.slice(0, 10)}` : "no date";
+    out.push(`  issue      ${i.name} (${i.from}, ${i.status}): ${since}${gone.length ? `; names missing ${gone.join(", ")}` : ""}`);
+  }
+  for (const d of r.decisions) {
+    const gone = d.paths.filter((p) => !p.exists).map((p) => p.path);
+    const since = d.since ? `${plural(d.commitsSince, "commit")} since ${d.since.slice(0, 10)}` : "no date";
+    out.push(`  decision   ${d.name} (${d.from}, ${d.status}): ${since}${gone.length ? `; names missing ${gone.join(", ")}` : ""}`);
+  }
+  for (const dup of r.duplicates) out.push(`  duplicate  ${dup.kind} ${dup.names.join(" / ")} (${dup.reason})`);
+  const scoped = r.rules.filter((x) => x.matches !== null);
+  if (r.rules.length) out.push(`  rules      ${r.rules.length} active: ${r.rules.length - scoped.length} with no paths, ${scoped.length} scoped`);
+  for (const x of scoped) if (x.matches === 0) out.push(`  rule       ${x.name}: its paths match no file (${x.paths.join(", ")})`);
+  for (const ov of r.ruleOverlaps) out.push(`  overlap    rules ${ov.rules[0]} & ${ov.rules[1]} (${ov.reason})`);
+  for (const a of r.alignment) {
+    if (!a.present) continue;
+    out.push(`  alignment  ${a.file}: ${plural(a.commitsSince, "commit")} since last edit${a.inStaticRules ? "" : " (not in staticRules)"}`);
+  }
+  if (r.queue.length) out.push(`  queue      ${plural(r.queue.length, "pending idle change")} in .nexus/change-queue.json`);
+  if (r.check.blocks || r.check.warnings) out.push(`  check      ${plural(r.check.blocks, "block")}, ${plural(r.check.warnings, "warning")}: run nexus docs check`);
+  return out;
+}
+
+// core/decommission/sweep.ts
+var OPEN_ISSUE2 = /* @__PURE__ */ new Set(["open", "deferred"]);
+var ACTIVE_DECISION2 = /* @__PURE__ */ new Set(["accepted"]);
+var str2 = (v) => typeof v === "string" && v.trim() ? v.trim() : null;
+function buildComponents(docs) {
+  const out = /* @__PURE__ */ new Map();
+  const dir = join28(docs, "governance", "builds");
+  if (!existsSync25(dir)) return out;
+  for (const file of readdirSync19(dir).filter((f) => f.endsWith(".md"))) {
+    const slug2 = basename4(file, ".md");
+    try {
+      const fm = readFrontmatter(readFileSync20(join28(dir, file), "utf8")).data;
+      const comps = fm?.["components"];
+      if (Array.isArray(comps)) {
+        out.set(slug2, new Set(comps.filter((c) => typeof c === "string")));
+      }
+    } catch {
+    }
+  }
+  return out;
+}
+function matchedPaths(root, text, touchedFiles, touchedDirs) {
+  const hits = [];
+  for (const p of issuePaths(root, text)) {
+    const matchesFile = touchedFiles.some((tf) => tf === p.path || under3(tf, p.path) || under3(p.path, tf));
+    const matchesDir = touchedDirs.has(p.path);
+    if (matchesFile || matchesDir) hits.push(p.path);
+  }
+  return hits;
+}
+function readEntries(file) {
+  if (!existsSync25(file)) return [];
+  try {
+    const data = JSON.parse(stripBom(readFileSync20(file, "utf8")));
+    return Array.isArray(data.entries) ? data.entries : [];
+  } catch {
+    return [];
+  }
+}
+function sweepEarlierBuilds(root, build, commits) {
+  const diff = gitTry(root, ["diff", "--name-only", commits.base, commits.final]);
+  const touchedFiles = diff.ok && diff.out ? diff.out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [];
+  const touchedDirs = /* @__PURE__ */ new Set();
+  for (const f of touchedFiles) {
+    for (let d = dirname13(f); d && d !== "." && d !== "/"; d = dirname13(d)) touchedDirs.add(d);
+  }
+  const docs = join28(root, "docs");
+  const compSet = /* @__PURE__ */ new Set();
+  if (isVault(docs)) {
+    for (const { note, source } of thingNotes(docs)) {
+      const comp = str2(note.fm.data?.["component"]);
+      if (!comp) continue;
+      if (touchedFiles.some((f) => under3(f, source))) compSet.add(comp);
+    }
+  }
+  const touchedComponents = [...compSet].sort();
+  const earlierComps = buildComponents(docs);
+  const issues = [];
+  const decisions = [];
+  for (const e of readEntries(join28(root, ISSUES_LOG))) {
+    const name = str2(e["name"]);
+    const status = str2(e["status"]) ?? "";
+    const refBuild = str2(e["build"]);
+    if (!name || !OPEN_ISSUE2.has(status) || refBuild === build) continue;
+    const text = str2(e["text"]) ?? "";
+    const reasons = [];
+    const paths = matchedPaths(root, text, touchedFiles, touchedDirs);
+    if (paths.length) reasons.push(`touches ${paths.join(", ")}`);
+    const sharedComps = refBuild ? [...earlierComps.get(refBuild) ?? []].filter((c) => compSet.has(c)) : [];
+    if (sharedComps.length) reasons.push(`shared component ${sharedComps.join(", ")}`);
+    if (reasons.length) issues.push({ kind: "issue", from: "log", name, build: refBuild, text, reasons });
+  }
+  const issueNotesDir = join28(docs, "governance", "issues");
+  if (existsSync25(issueNotesDir)) {
+    for (const f of readdirSync19(issueNotesDir).filter((n) => n.endsWith(".md")).sort()) {
+      const rel = `docs/governance/issues/${f}`;
+      try {
+        const fm = readFrontmatter(readFileSync20(join28(issueNotesDir, f), "utf8"));
+        const status = str2(fm.data?.["status"]) ?? "";
+        const refBuild = str2(fm.data?.["build"]);
+        if (!OPEN_ISSUE2.has(status) || refBuild === build) continue;
+        const text = fm.body.join("\n").trim();
+        const comp = str2(fm.data?.["component"]);
+        const reasons = [];
+        const paths = matchedPaths(root, text, touchedFiles, touchedDirs);
+        if (paths.length) reasons.push(`touches ${paths.join(", ")}`);
+        if (comp && compSet.has(comp)) reasons.push(`component ${comp}`);
+        if (reasons.length) issues.push({ kind: "issue", from: "note", name: basename4(f, ".md"), build: refBuild, text, file: rel, reasons });
+      } catch {
+      }
+    }
+  }
+  for (const e of readEntries(join28(root, DECISIONS_LOG))) {
+    const name = str2(e["name"]);
+    const status = str2(e["status"]) ?? "";
+    const refBuild = str2(e["build"]);
+    if (!name || !ACTIVE_DECISION2.has(status) || refBuild === build) continue;
+    const text = str2(e["text"]) ?? "";
+    const reasons = [];
+    const paths = matchedPaths(root, text, touchedFiles, touchedDirs);
+    if (paths.length) reasons.push(`touches ${paths.join(", ")}`);
+    const sharedComps = refBuild ? [...earlierComps.get(refBuild) ?? []].filter((c) => compSet.has(c)) : [];
+    if (sharedComps.length) reasons.push(`shared component ${sharedComps.join(", ")}`);
+    if (reasons.length) decisions.push({ kind: "decision", from: "log", name, build: refBuild, text, reasons });
+  }
+  issues.sort((a, b) => a.name.localeCompare(b.name) || (a.build ?? "").localeCompare(b.build ?? ""));
+  decisions.sort((a, b) => a.name.localeCompare(b.name) || (a.build ?? "").localeCompare(b.build ?? ""));
+  return { touchedFiles: touchedFiles.length, touchedComponents, issues, decisions };
+}
+function sweepLines(s) {
+  const total = s.issues.length + s.decisions.length;
+  if (!total) return ["Candidate earlier-build resolutions: none"];
+  const out = [`Candidate earlier-build resolutions (${s.issues.length} ${s.issues.length === 1 ? "issue" : "issues"}, ${s.decisions.length} ${s.decisions.length === 1 ? "decision" : "decisions"}):`];
+  for (const i of s.issues) {
+    const owner = i.build ? `from ${i.build}` : i.file ?? "issue note";
+    out.push(`  close-issue         ${i.name} (${owner}; ${i.reasons.join("; ")})`);
+  }
+  for (const d of s.decisions) {
+    const owner = d.build ? `from ${d.build}` : "decision log";
+    out.push(`  supersede-decision  ${d.name} (${owner}; ${d.reasons.join("; ")})`);
+  }
+  return out;
+}
+
 // core/doctor.ts
-import { existsSync as existsSync22, readdirSync as readdirSync17, readFileSync as readFileSync15 } from "node:fs";
-import { join as join23 } from "node:path";
+import { existsSync as existsSync26, readdirSync as readdirSync20, readFileSync as readFileSync21 } from "node:fs";
+import { join as join29 } from "node:path";
 function anchorTexts(a) {
   return typeof a.text === "string" ? [{ version: "", text: a.text }] : a.text;
 }
@@ -18102,7 +20216,7 @@ function anchorsFrom(doc) {
 }
 function readAnchors(file) {
   try {
-    return anchorsFrom(readFileSync15(file, "utf8"));
+    return anchorsFrom(readFileSync21(file, "utf8"));
   } catch (e) {
     throw new NexusError(`Could not read the Superpowers anchors from ${file}: ${e.message}`, 404);
   }
@@ -18116,25 +20230,25 @@ function compareVersions(a, b) {
   }
   return 0;
 }
-function superpowersWhere(harness) {
+function superpowersWhere(harness, claudeConfigDir) {
   if (harness === "codex") return "$CODEX_HOME/plugins/cache/*/superpowers/ (~/.codex by default)";
   if (harness === "antigravity") return ".agents/plugins/superpowers/ in the workspace or ~/.gemini/config/plugins/superpowers/";
-  return "~/.claude/plugins/cache/*/superpowers/";
+  return claudeConfigDir ? `${claudeConfigDir}/plugins/cache/*/superpowers/` : "~/.claude/plugins/cache/*/superpowers/";
 }
 function findSuperpowers(home, harness = currentHarness(), env = {}) {
   if (harness === "antigravity") {
-    const dirs = [...env.root ? [join23(env.root, ".agents", "plugins", "superpowers")] : [], join23(home, ".gemini", "config", "plugins", "superpowers")];
-    return dirs.find((d) => existsSync22(d)) ?? null;
+    const dirs = [...env.root ? [join29(env.root, ".agents", "plugins", "superpowers")] : [], join29(home, ".gemini", "config", "plugins", "superpowers")];
+    return dirs.find((d) => existsSync26(d)) ?? null;
   }
-  const cache2 = harness === "codex" ? join23(env.codexHome ?? join23(home, ".codex"), "plugins", "cache") : join23(home, ".claude", "plugins", "cache");
-  if (!existsSync22(cache2)) return null;
+  const cache2 = harness === "codex" ? join29(env.codexHome ?? join29(home, ".codex"), "plugins", "cache") : join29(env.claudeConfigDir ?? join29(home, ".claude"), "plugins", "cache");
+  if (!existsSync26(cache2)) return null;
   const found = [];
-  for (const market of readdirSync17(cache2, { withFileTypes: true })) {
+  for (const market of readdirSync20(cache2, { withFileTypes: true })) {
     if (!market.isDirectory()) continue;
-    const base = join23(cache2, market.name, "superpowers");
-    if (!existsSync22(base)) continue;
-    for (const v of readdirSync17(base, { withFileTypes: true })) {
-      if (v.isDirectory() && /^\d+(\.\d+)*$/.test(v.name)) found.push({ dir: join23(base, v.name), version: v.name });
+    const base = join29(cache2, market.name, "superpowers");
+    if (!existsSync26(base)) continue;
+    for (const v of readdirSync20(base, { withFileTypes: true })) {
+      if (v.isDirectory() && /^\d+(\.\d+)*$/.test(v.name)) found.push({ dir: join29(base, v.name), version: v.name });
     }
   }
   found.sort((x, y) => compareVersions(y.version, x.version));
@@ -18143,8 +20257,8 @@ function findSuperpowers(home, harness = currentHarness(), env = {}) {
 function checkAnchors(dir, anchors) {
   const flat = (s) => s.replace(/\s+/g, " ");
   const read2 = (rel) => {
-    const file = join23(dir, rel);
-    return existsSync22(file) ? flat(readFileSync15(file, "utf8")) : null;
+    const file = join29(dir, rel);
+    return existsSync26(file) ? flat(readFileSync21(file, "utf8")) : null;
   };
   return anchors.map((anchor) => {
     const matched = anchorTexts(anchor).find((t) => read2(t.file ?? anchor.file)?.includes(flat(t.text))) ?? null;
@@ -18162,37 +20276,317 @@ function wallStrength(harness) {
   return `Harness: ${name}. The wall is a PreToolUse hook; while a build is in progress, a hook that can't run refuses the write.`;
 }
 
+// core/doctor-env.ts
+import { spawnSync as spawnSync3 } from "node:child_process";
+import { existsSync as existsSync29, readdirSync as readdirSync21, readFileSync as readFileSync24 } from "node:fs";
+import { join as join31, resolve as resolve10 } from "node:path";
+
+// core/vault/doctor.ts
+import { spawnSync as spawnSync2 } from "node:child_process";
+import { existsSync as existsSync27, readFileSync as readFileSync22 } from "node:fs";
+import { join as join30 } from "node:path";
+function doctorDocs(root, plugin) {
+  const results = [];
+  const run3 = spawnSync2(process.execPath, [plugin.bundle, root, "--json"], { encoding: "utf8" });
+  let ran = false;
+  try {
+    ran = typeof JSON.parse(run3.stdout).vault === "boolean";
+  } catch {
+    ran = false;
+  }
+  results.push(ran ? { ok: true, text: "the docs-check bundle runs" } : { ok: false, text: `the docs-check bundle didn't run: ${(run3.stderr || run3.error?.message || `exit ${String(run3.status)}`).split(/\r?\n/)[0] ?? ""}. Rebuild the plugin (pnpm build) or reinstall it.` });
+  if (plugin.hooks === null) {
+    const isHooklessPkg = plugin.hooklessReason === "hookless-package";
+    results.push({
+      ok: true,
+      ...isHooklessPkg ? {} : { warn: true },
+      text: isHooklessPkg ? "hookless by design (nexus-install has no docs hook): run nexus docs check after writing notes" : "this harness has no docs hook (nothing a hook says after a write reaches the agent): run nexus docs check after writing notes"
+    });
+  } else {
+    const runsCheck = (h) => {
+      const words = [...(h.command ?? "").split(/\s+/), ...h.args ?? []].map((w) => w.replace(/^"|"$/g, ""));
+      return words.some((w) => w.endsWith("docs-check.mjs")) && words.includes("--hook");
+    };
+    let wired = false;
+    try {
+      const config = JSON.parse(readFileSync22(plugin.hooks, "utf8"));
+      wired = (config.hooks?.PostToolUse ?? []).some((e) => (e.hooks ?? []).some(runsCheck));
+    } catch {
+      wired = false;
+    }
+    results.push(wired ? { ok: true, text: "the PostToolUse hook runs docs-check.mjs --hook" } : { ok: false, text: "no PostToolUse entry runs docs-check.mjs --hook in hooks/hooks.json. Reinstall the plugin." });
+  }
+  const docs = join30(root, "docs");
+  if (!existsSync27(docs) || !isVault(docs)) {
+    results.push({ ok: true, text: "no docs vault here (docs/_meta/classes/ not found)" });
+  } else {
+    const { registry, findings } = readRegistry(docs);
+    if (findings.length > 0) {
+      results.push({ ok: false, text: `the registry has problems: ${findings.map((f) => `${f.file}: ${f.message}`).join("; ")}` });
+    } else if (registry.contract !== null && registry.contract > CONTRACT_VERSION) {
+      results.push({ ok: false, text: `the vault follows contract ${registry.contract}; this nexus supports ${CONTRACT_VERSION}. Update nexus.` });
+    } else if (registry.contract !== null && registry.contract < CONTRACT_VERSION) {
+      results.push({
+        ok: true,
+        warn: true,
+        text: `the registry reads: ${registry.classes.size} classes, contract ${String(registry.contract)} (older than ${CONTRACT_VERSION}; run \`nexus docs upgrade\`)`
+      });
+    } else {
+      results.push({ ok: true, text: `the registry reads: ${registry.classes.size} classes, contract ${String(registry.contract)}` });
+    }
+  }
+  return results;
+}
+
+// core/version.ts
+import { existsSync as existsSync28, readFileSync as readFileSync23 } from "node:fs";
+import { fileURLToPath } from "node:url";
+function nexusVersion() {
+  if ("2.0.0") return "2.0.0";
+  try {
+    const file = fileURLToPath(new URL("../.claude-plugin/plugin.json", import.meta.url));
+    if (existsSync28(file)) {
+      const v = JSON.parse(readFileSync23(file, "utf8")).version;
+      if (typeof v === "string" && v) return v;
+    }
+  } catch {
+  }
+  return "0.0.0";
+}
+function packageTag() {
+  if ("codex") return "codex";
+  return currentHarness();
+}
+function isInstallPackage() {
+  return packageTag() === "nexus-install";
+}
+function versionLine() {
+  return `nexus ${nexusVersion()} (${packageTag()})`;
+}
+
+// core/doctor-env.ts
+function superpowersInstallHint(harness) {
+  if (harness === "codex") return "Install Superpowers in Codex via `codex plugin marketplace add obra/superpowers` then `codex plugin add superpowers@superpowers-dev`.";
+  if (harness === "antigravity") return "Install Superpowers via `agy plugin install https://github.com/obra/superpowers` (or workspace `.agents/plugins/superpowers/`).";
+  return "Install Superpowers in Claude Code via `/plugin install superpowers@claude-plugins-official`.";
+}
+function newestPluginVersion(cacheDir, pluginName) {
+  if (!existsSync29(cacheDir)) return null;
+  const found = [];
+  for (const market of readdirSync21(cacheDir, { withFileTypes: true })) {
+    if (!market.isDirectory()) continue;
+    const base = join31(cacheDir, market.name, pluginName);
+    if (!existsSync29(base)) continue;
+    for (const v of readdirSync21(base, { withFileTypes: true })) {
+      if (!v.isDirectory() || !/^\d+(\.\d+)*$/.test(v.name)) continue;
+      const manifest = join31(base, v.name, ".claude-plugin", "plugin.json");
+      if (existsSync29(manifest)) found.push({ version: v.name, manifest });
+    }
+  }
+  found.sort((a, b) => compareVersions(b.version, a.version));
+  const best = found[0];
+  if (!best) return null;
+  try {
+    const v = JSON.parse(stripBom(readFileSync24(best.manifest, "utf8"))).version;
+    return typeof v === "string" && v ? v : best.version;
+  } catch {
+    return best.version;
+  }
+}
+function checkObsidian(home, env) {
+  const probe = spawnSync3("obsidian", ["--version"], { encoding: "utf8", env: { ...process.env, ...env } });
+  if (probe.status === 0) return { group: "env", name: "obsidian", status: "ok", message: "Obsidian CLI found on PATH" };
+  const claudeCfg = env["CLAUDE_CONFIG_DIR"] ? resolve10(env["CLAUDE_CONFIG_DIR"]) : join31(home, ".claude");
+  const candidates2 = [
+    join31(claudeCfg, "plugins", "cache"),
+    join31(home, ".gemini", "config", "plugins", "obsidian")
+  ];
+  for (const dir of candidates2) {
+    if (!existsSync29(dir)) continue;
+    if (dir.endsWith("obsidian")) return { group: "env", name: "obsidian", status: "ok", message: `Obsidian plugin found at ${dir}` };
+    try {
+      for (const m of readdirSync21(dir, { withFileTypes: true })) {
+        if (m.isDirectory() && existsSync29(join31(dir, m.name, "obsidian"))) {
+          return { group: "env", name: "obsidian", status: "ok", message: `Obsidian plugin found under ${join31(dir, m.name, "obsidian")}` };
+        }
+      }
+    } catch {
+    }
+  }
+  return { group: "env", name: "obsidian", status: "warn", message: "Obsidian CLI or plugin not detected (optional advisory)" };
+}
+function doctorEnv(opts) {
+  const harness = opts.harness ?? currentHarness();
+  const env = opts.env ?? {};
+  const checks = [];
+  const major = Number(process.versions.node.split(".")[0] ?? 0);
+  checks.push(major >= 20 ? { group: "env", name: "node", status: "ok", message: `Node.js v${process.versions.node} (>= 20)` } : { group: "env", name: "node", status: "fail", message: `Node.js v${process.versions.node} is too old; nexus requires Node.js >= 20` });
+  const gitRes = spawnSync3("git", ["--version"], { encoding: "utf8", env: { ...process.env, ...env } });
+  checks.push(gitRes.status === 0 ? { group: "env", name: "git", status: "ok", message: (gitRes.stdout || "git available").trim() } : { group: "env", name: "git", status: "fail", message: "git was not found on PATH; install Git before running nexus" });
+  const codexHome = env["CODEX_HOME"] ? resolve10(env["CODEX_HOME"]) : void 0;
+  const claudeConfigDir = env["CLAUDE_CONFIG_DIR"] ? resolve10(env["CLAUDE_CONFIG_DIR"]) : void 0;
+  const spDir = opts.superpowersPath ?? findSuperpowers(opts.home, harness, {
+    root: opts.root,
+    ...codexHome ? { codexHome } : {},
+    ...claudeConfigDir ? { claudeConfigDir } : {}
+  });
+  if (!spDir) {
+    checks.push({
+      group: "superpowers",
+      name: "superpowers",
+      status: "warn",
+      message: `Superpowers not found under ${superpowersWhere(harness, claudeConfigDir)}. ${superpowersInstallHint(harness)}`
+    });
+  } else {
+    try {
+      const anchors = readAnchors(opts.anchorsFile);
+      const results = checkAnchors(spDir, anchors);
+      const missing = results.filter((r) => !r.ok);
+      checks.push(missing.length === 0 ? { group: "superpowers", name: "superpowers", status: "ok", message: `Superpowers at ${spDir}: all ${anchors.length} anchors found` } : { group: "superpowers", name: "superpowers", status: "fail", message: `Superpowers at ${spDir}: ${missing.length} of ${anchors.length} anchors missing (run \`nexus doctor superpowers\` for details)` });
+    } catch (e) {
+      checks.push({ group: "superpowers", name: "superpowers", status: "fail", message: e.message });
+    }
+  }
+  checks.push(checkObsidian(opts.home, env));
+  if (harness !== "claude-code") {
+    checks.push({
+      group: "env",
+      name: "version-parity",
+      status: "ok",
+      message: `plugin version parity: n/a (${harness} uses a single unified package)`
+    });
+  } else {
+    const claudeCache = join31(claudeConfigDir ?? join31(opts.home, ".claude"), "plugins", "cache");
+    const installVer = newestPluginVersion(claudeCache, "nexus-install");
+    const coreVer = newestPluginVersion(claudeCache, "nexus");
+    if (installVer && coreVer && installVer !== coreVer) {
+      checks.push({
+        group: "env",
+        name: "version-parity",
+        status: "warn",
+        message: `nexus-install (${installVer}) and nexus (${coreVer}) versions differ in ${claudeCache}; update both plugins`
+      });
+    } else if (installVer && coreVer) {
+      checks.push({
+        group: "env",
+        name: "version-parity",
+        status: "ok",
+        message: `nexus-install and nexus match (${coreVer})`
+      });
+    } else {
+      checks.push({
+        group: "env",
+        name: "version-parity",
+        status: "ok",
+        message: "plugin version parity: n/a (Claude Code plugin cache missing one or both packages)"
+      });
+    }
+  }
+  return {
+    ok: checks.every((c) => c.status !== "fail"),
+    version: nexusVersion(),
+    harness: packageTag(),
+    checks
+  };
+}
+async function doctorAll(opts) {
+  const harness = opts.harness ?? currentHarness();
+  const base = doctorEnv(opts);
+  const checks = [...base.checks];
+  const hookless = opts.hookless ?? isInstallPackage();
+  if (hookless) {
+    checks.push({ group: "guard", name: "wall", status: "ok", message: "hookless by design (nexus-install has no wall hooks)" });
+  } else {
+    let guardOk = true;
+    let guardMsg = wallStrength(harness);
+    try {
+      const coreUrl = opts.guardCoreUrl ?? new URL("../scripts/guard-core.mjs", import.meta.url).href;
+      const mod = await import(coreUrl);
+      if (typeof mod.runGuard !== "function") throw new Error("guard-core.mjs has no runGuard export");
+      const entryPath = opts.guardEntryPath;
+      if (entryPath) {
+        const entry = spawnSync3(process.execPath, [entryPath], { input: "{}", encoding: "utf8" });
+        if (entry.status !== 0) throw new Error(`guard.mjs exited ${String(entry.status)}`);
+      }
+      guardMsg = `${wallStrength(harness)} Guard bundle and hook entry ok.`;
+    } catch (e) {
+      guardOk = false;
+      guardMsg = `guard check failed: ${(e instanceof Error ? e.message : String(e)).split(/\r?\n/)[0] ?? ""}`;
+    }
+    checks.push({ group: "guard", name: "wall", status: guardOk ? "ok" : "fail", message: guardMsg });
+  }
+  if (isVault(join31(opts.root, "docs"))) {
+    const docsRes = doctorDocs(opts.root, {
+      bundle: opts.docsBundle,
+      hooks: hookless ? null : opts.docsHooks,
+      hooklessReason: hookless ? "hookless-package" : "no-docs-hook"
+    });
+    for (const [idx, r] of docsRes.entries()) {
+      checks.push({ group: "docs", name: `docs-${idx + 1}`, status: r.ok ? r.warn ? "warn" : "ok" : "fail", message: r.text });
+    }
+  } else {
+    checks.push({ group: "docs", name: "vault", status: "ok", message: "no docs vault here (docs/_meta/classes/ not found)" });
+  }
+  if (insideGit(opts.root)) {
+    const name = gitTry(opts.root, ["config", "user.name"]);
+    const email = gitTry(opts.root, ["config", "user.email"]);
+    checks.push(name.ok && name.out && email.ok && email.out ? { group: "repo", name: "git-identity", status: "ok", message: `git identity set (${name.out})` } : { group: "repo", name: "git-identity", status: "warn", message: "git user.name or user.email is not configured" });
+    const ignored = gitTry(opts.root, ["check-ignore", "-q", "--", ".scratch/"]);
+    checks.push(ignored.ok ? { group: "repo", name: "scratch-ignored", status: "ok", message: ".scratch/ is gitignored" } : { group: "repo", name: "scratch-ignored", status: "warn", message: ".scratch/ is not in .gitignore" });
+    if (existsSync29(join31(opts.root, ".githooks"))) {
+      const hooksPath = gitTry(opts.root, ["config", "core.hooksPath"]);
+      checks.push(hooksPath.ok && hooksPath.out.trim() !== "" ? { group: "repo", name: "githooks", status: "ok", message: `git core.hooksPath is ${hooksPath.out.trim()}` } : { group: "repo", name: "githooks", status: "warn", message: ".githooks/ exists but git core.hooksPath is not set \u2014 run `git config core.hooksPath .githooks`" });
+    }
+  } else {
+    checks.push({ group: "repo", name: "git", status: "warn", message: "not inside a git repository" });
+  }
+  return {
+    ok: checks.every((c) => c.status !== "fail"),
+    version: base.version,
+    harness: base.harness,
+    checks
+  };
+}
+function formatDoctor(report) {
+  const lines2 = [`nexus ${report.version} (${report.harness})`];
+  for (const c of report.checks) {
+    const tag = c.status === "ok" ? "ok   " : c.status === "warn" ? "warn " : "FAIL ";
+    lines2.push(`${tag} [${c.group}] ${c.message}`);
+  }
+  return lines2;
+}
+
 // core/status.ts
-import { existsSync as existsSync25, readdirSync as readdirSync19 } from "node:fs";
+import { existsSync as existsSync32, readdirSync as readdirSync23 } from "node:fs";
 
 // core/permits.ts
-import { existsSync as existsSync24, readdirSync as readdirSync18 } from "node:fs";
+import { existsSync as existsSync31, readdirSync as readdirSync22 } from "node:fs";
 
 // core/review-files.ts
-import { existsSync as existsSync23, statSync as statSync7 } from "node:fs";
-import { dirname as dirname11, join as join24 } from "node:path";
+import { existsSync as existsSync30, statSync as statSync11 } from "node:fs";
+import { dirname as dirname14, join as join32 } from "node:path";
 var REVIEWS_DIR = [".nexus", "reviews"];
 var REVIEW_INDEX = "index.json";
 function reviewsDir(root) {
-  return join24(root, ...REVIEWS_DIR);
+  return join32(root, ...REVIEWS_DIR);
 }
 function findReviewsRoot(start) {
   for (let dir = start; ; ) {
     try {
-      if (statSync7(reviewsDir(dir)).isDirectory()) return dir;
+      if (statSync11(reviewsDir(dir)).isDirectory()) return dir;
     } catch {
     }
-    const parent = dirname11(dir);
+    const parent = dirname14(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 function reviewPath(root, name, answers = false) {
-  return join24(reviewsDir(root), `${name}${answers ? ".answers" : ""}.json`);
+  return join32(reviewsDir(root), `${name}${answers ? ".answers" : ""}.json`);
 }
 function readReviewIndex(root) {
-  const file = join24(reviewsDir(root), REVIEW_INDEX);
-  if (!existsSync23(file)) return {};
+  const file = join32(reviewsDir(root), REVIEW_INDEX);
+  if (!existsSync30(file)) return {};
   const data = readJson(file);
   if (typeof data !== "object" || data === null || Array.isArray(data)) throw new NexusError(".nexus/reviews/index.json is invalid: not an object");
   const out = {};
@@ -18207,7 +20601,7 @@ function readReviewIndex(root) {
   return out;
 }
 function writeReviewIndex(root, index) {
-  writeJson(join24(reviewsDir(root), REVIEW_INDEX), index);
+  writeJson(join32(reviewsDir(root), REVIEW_INDEX), index);
 }
 
 // core/permits.ts
@@ -18224,7 +20618,7 @@ function openPermits(root, now) {
   const out = [];
   for (const build of listBuilds(root)) {
     const dir = buildPath(root, build, "gates");
-    if (!existsSync24(dir)) continue;
+    if (!existsSync31(dir)) continue;
     let reads;
     try {
       reads = Object.fromEntries(Object.entries(readBuild(root, build).gates).map(([k, v]) => [k, v.read]));
@@ -18233,7 +20627,7 @@ function openPermits(root, now) {
     }
     let files;
     try {
-      files = readdirSync18(dir);
+      files = readdirSync22(dir);
     } catch (e) {
       throw new NexusError(`Can't read ${dir}: ${e.message}`);
     }
@@ -18260,7 +20654,7 @@ function own(record3, key) {
 }
 function reviewPermits(root, now) {
   const dir = reviewsDir(root);
-  if (!existsSync24(dir)) return [];
+  if (!existsSync31(dir)) return [];
   let index;
   try {
     index = readReviewIndex(root);
@@ -18269,7 +20663,7 @@ function reviewPermits(root, now) {
   }
   let files;
   try {
-    files = readdirSync18(dir);
+    files = readdirSync22(dir);
   } catch {
     return [];
   }
@@ -18289,8 +20683,8 @@ function reviewPermits(root, now) {
     if (now.getTime() >= until) continue;
     for (const row of request.items ?? []) {
       const mark = own(answers.marks, row.name);
-      if (mark !== "research" && mark !== "declined") continue;
-      const change = mark === "declined" ? `Remove (review "${name}", row ${row.name})` : `Adjust: ${own(answers.notes, row.name) ?? "see the row"} (review "${name}", row ${row.name})`;
+      if (mark !== "revise" && mark !== "declined") continue;
+      const change = mark === "declined" ? `Remove (review "${name}", row ${row.name})` : `Revise: ${own(answers.notes, row.name) ?? "see the row"} (review "${name}", row ${row.name})`;
       for (const target of own(answers.targets, row.name) ?? []) out.push({ build: "", gate: `review:${name}`, target, change, until: new Date(until).toISOString() });
     }
   }
@@ -18304,15 +20698,15 @@ function phaseGates(root, build, b) {
   const phase = currentPhase(b);
   const started = phasesOf(b).find((p) => p.name === phase)?.started ?? b.created;
   const dir = buildPath(root, build, "gates");
-  if (!existsSync25(dir)) return [];
-  const names = readdirSync19(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json")).map((f) => f.slice(0, -".json".length)).sort();
+  if (!existsSync32(dir)) return [];
+  const names = readdirSync23(dir).filter(isGateRequestFile).map((f) => f.slice(0, -".json".length)).sort();
   const gates = [];
   for (const name of names) {
     const request = readGate(root, build, name);
     if (Number.isNaN(time(request.opened))) throw new NexusError(`gates/${name}.json has an opened time that isn't a real date: ${request.opened}`);
     const mine = request.phase !== void 0 ? request.phase === phase : time(request.opened) >= time(started);
     if (!mine) continue;
-    const answers = existsSync25(gatePath(root, build, name, true)) ? readAnswers(root, build, name) : null;
+    const answers = existsSync32(gatePath(root, build, name, true)) ? readAnswers(root, build, name) : null;
     const state = !answers ? "open" : b.gates[name]?.read ? "applied" : "answered";
     gates.push({ request, state, answers });
   }
@@ -18376,7 +20770,8 @@ function phaseStatus(root, build, now = /* @__PURE__ */ new Date()) {
   const branch = phasesOf(b).find((p) => p.name === phase)?.branch ?? b.branch;
   const gates = phaseGates(root, build, b);
   const rows = STEPS.map((step) => rowOf(gates, step, phase));
-  return { build, phase, stage: b.stage, branch, rows, next: nextStep(build, phase, b.stage, gates, rows, now) };
+  const next = b.paused ? `Build "${build}" is paused (${b.paused.gate}). Run \`nexus resume --build ${build}\` to continue, or open an approve gate "abandon-${build}" and run \`nexus abandon ${build}\` to abandon it.` : nextStep(build, phase, b.stage, gates, rows, now);
+  return { build, phase, stage: b.stage, branch, rows, next };
 }
 function describeStatus(s) {
   const width = Math.max(...s.rows.map((r) => (r.gate ?? "-").length));
@@ -18389,205 +20784,9 @@ function describeStatus(s) {
 }
 
 // hooks/guard.ts
-import { existsSync as existsSync26, readdirSync as readdirSync20, readFileSync as readFileSync16, statSync as statSync8 } from "node:fs";
+import { existsSync as existsSync33, readdirSync as readdirSync24, readFileSync as readFileSync25, statSync as statSync12 } from "node:fs";
 import { hostname } from "node:os";
-import { dirname as dirname12, join as join25, posix as posix2 } from "node:path";
-
-// core/protect.ts
-import { posix } from "node:path";
-var DEFAULT_TARGETS = [
-  { pattern: "CLAUDE.md", kind: "rules", base: "anywhere" },
-  { pattern: "CLAUDE.local.md", kind: "rules", base: "anywhere" },
-  { pattern: "AGENTS.md", kind: "rules", base: "anywhere" },
-  // Codex loads a folder's AGENTS.override.md in place of its AGENTS.md.
-  { pattern: "AGENTS.override.md", kind: "rules", base: "anywhere" },
-  { pattern: ".claude/settings*.json", kind: "rules", base: "anywhere" },
-  { pattern: ".claude/rules/**", kind: "rules", base: "anywhere" },
-  { pattern: ".claude/projects/*/memory/**", kind: "rules", base: "home" },
-  // The standing rules Codex and Antigravity load: a rule for one harness's sessions is a rule for any agent's.
-  { pattern: "GEMINI.md", kind: "rules", base: "anywhere" },
-  { pattern: ".agents/rules/**", kind: "rules", base: "anywhere" },
-  { pattern: ".agents/hooks.json", kind: "rules", base: "anywhere" },
-  // rules.json pulls in rule files from anywhere; .agent/ is the legacy rules folder, _agents/ and _agent/ older still.
-  { pattern: ".agents/rules.json", kind: "rules", base: "anywhere" },
-  // Workspace plugins (and the file that points at more) bring their own hooks and skills.
-  { pattern: ".agents/plugins.json", kind: "rules", base: "anywhere" },
-  { pattern: ".agents/plugins/**", kind: "rules", base: "anywhere" },
-  { pattern: ".agent/rules/**", kind: "rules", base: "anywhere" },
-  { pattern: "_agents/rules/**", kind: "rules", base: "anywhere" },
-  { pattern: "_agent/rules/**", kind: "rules", base: "anywhere" },
-  { pattern: ".codex/config.toml", kind: "rules", base: "anywhere" },
-  { pattern: ".codex/AGENTS.override.md", kind: "rules", base: "home" },
-  { pattern: ".gemini/config/**", kind: "rules", base: "home" },
-  { pattern: ".nexus/config.json", kind: "rules", base: "root" },
-  { pattern: ".build/*/gates/*.answers.json", kind: "answers", base: "root" },
-  { pattern: ".nexus/reviews/*.answers.json", kind: "answers", base: "root" },
-  { pattern: ".build/*/build.json", kind: "build", base: "root" },
-  { pattern: ".build/*/plan.json", kind: "build", base: "root" },
-  { pattern: "docs/superpowers/**", kind: "superpowers", base: "root" },
-  // After docs/superpowers/: deleting docs/ itself is refused as the build's record, which never takes a permit.
-  // The repo's permanent record that decommission writes; seeding, change entries and rule notes stay open.
-  { pattern: "docs/governance/decisions.json", kind: "record", base: "root" },
-  { pattern: "docs/governance/issues.json", kind: "record", base: "root" },
-  { pattern: "docs/governance/builds/**", kind: "record", base: "root" },
-  { pattern: "docs/_meta/**", kind: "rules", base: "root" }
-];
-var isAbsolute3 = (p) => /^[a-zA-Z]:\//.test(p) || p.startsWith("/");
-var HOME_PREFIX = {
-  posix: /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/,
-  win: /^(?:~|\$home|\$\{home\}|\$env:userprofile|%userprofile%|\$userprofile)(?=\/|$)/i
-};
-function ancestorPatterns(full) {
-  const segments = full.split("/");
-  const out = [];
-  for (let k = 1; k < segments.length; k++) {
-    const prefix = segments.slice(0, k).join("/");
-    if (prefix === "**") continue;
-    out.push(globToRegExp(prefix === "" ? "/" : prefix));
-  }
-  return out;
-}
-function stripQuotes(raw2) {
-  let p = raw2;
-  for (let prev = ""; prev !== p; ) {
-    prev = p;
-    p = p.trim().replace(/^(['"])(.*)\1$/s, "$2");
-  }
-  return p;
-}
-var ownHost = (host, ctx) => {
-  const h = host.toLowerCase();
-  return h === "localhost" || h === "127.0.0.1" || !!ctx.hostname && h === ctx.hostname.toLowerCase();
-};
-function cwdDrive(ctx) {
-  const cwd = ctx.cwd.replace(/\\/g, "/");
-  const drive = /^([a-zA-Z]):/.exec(cwd) ?? /^\/([a-zA-Z])\//.exec(cwd);
-  return drive?.[1]?.toLowerCase() ?? null;
-}
-function normalizePath(raw2, ctx) {
-  let p = stripQuotes(raw2).replace(/\\/g, "/");
-  const home = HOME_PREFIX[ctx.win ? "win" : "posix"].exec(p);
-  if (home) p = ctx.home.replace(/\\/g, "/") + p.slice(home[0].length);
-  if (ctx.win) {
-    const device = /^\/\/[?.]\/(UNC\/)?/i.exec(p);
-    if (device) p = (device[1] ? "//" : "") + p.slice(device[0].length);
-    const adminShare = /^\/\/([^/]+)\/([a-zA-Z])\$(?:\/|$)/.exec(p);
-    if (adminShare?.[1] && ownHost(adminShare[1], ctx)) p = `${adminShare[2]}:/${p.slice(adminShare[0].length)}`;
-    const mounted = /^\/(?:cygdrive|mnt)\/([a-zA-Z])(?:\/|$)/i.exec(p);
-    const msys = /^\/([a-zA-Z])(\/|$)/.exec(p);
-    if (mounted) p = `${mounted[1]}:/${p.slice(mounted[0].length)}`;
-    else if (msys) p = `${msys[1]}:/${p.slice(3)}`;
-    else if (p.startsWith("/") && !p.startsWith("//")) {
-      const drive = cwdDrive(ctx);
-      if (drive) p = `${drive}:${p}`;
-    }
-    const relative13 = /^([a-zA-Z]):(?!\/)/.exec(p);
-    if (relative13?.[1]) {
-      const drive = relative13[1].toLowerCase();
-      const rest = p.slice(2);
-      p = drive === cwdDrive(ctx) ? `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${rest}` : `${drive}:/${rest}`;
-    }
-  }
-  if (!isAbsolute3(p)) p = `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${p}`;
-  if (ctx.win) p = p.split("/").map((s) => s === "." || s === ".." ? s : s.replace(/[. ]+$/, "")).join("/");
-  p = posix.normalize(p);
-  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
-  return ctx.fold ?? ctx.win ? p.toLowerCase() : p;
-}
-function pathReadings(raw2, ctx) {
-  const first = normalizePath(raw2, ctx);
-  const bare = stripQuotes(raw2).replace(/\\/g, "/");
-  const drive = ctx.win ? cwdDrive(ctx) : null;
-  if (!drive || !/^\/[a-zA-Z]\//.test(bare)) return [first];
-  const second = normalizePath(`${drive}:${bare}`, ctx);
-  return second === first ? [first] : [first, second];
-}
-function unmappable(raw2) {
-  return /^\/\/[?.]\/(?:globalroot|volume\{)/i.test(stripQuotes(raw2).replace(/\\/g, "/"));
-}
-function escapeGlob(path) {
-  return path.replace(/[*?[\]\\]/g, "\\$&");
-}
-function bracketEnd(glob, open) {
-  let j = open + 1;
-  if (glob[j] === "!" || glob[j] === "^") j++;
-  if (glob[j] === "]") j++;
-  for (; j < glob.length; j++) {
-    if (glob[j] === "/") return -1;
-    if (glob[j] === "]") return j;
-  }
-  return -1;
-}
-function globToRegExp(glob) {
-  let out = "";
-  for (let i = 0; i < glob.length; i++) {
-    const c = glob[i] ?? "";
-    if (c === "\\" && i + 1 < glob.length) {
-      out += (glob[++i] ?? "").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-      continue;
-    }
-    if (c === "*") {
-      if (glob[i + 1] === "*") {
-        const slash = glob[i + 2] === "/";
-        out += slash ? "(?:.*/)?" : ".*";
-        i += slash ? 2 : 1;
-      } else out += "[^/]*";
-    } else if (c === "?") out += "[^/]";
-    else if (c === "[" && bracketEnd(glob, i) > 0) {
-      const end = bracketEnd(glob, i);
-      let body = glob.slice(i + 1, end);
-      const negated = body.startsWith("!") || body.startsWith("^");
-      if (negated) body = body.slice(1);
-      out += `[${negated ? "^/" : ""}${body.replace(/[\\\]^]/g, "\\$&")}]`;
-      i = end;
-    } else out += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
-  }
-  return new RegExp(`^${out}$`, "s");
-}
-function configTargets(protect) {
-  return protect.map((raw2) => {
-    const p = raw2.replace(/\\/g, "/");
-    if (p.startsWith("~/")) return { pattern: p.slice(2), kind: "rules", base: "home" };
-    if (isAbsolute3(p)) return { pattern: p, kind: "rules", base: "absolute" };
-    return { pattern: p.replace(/^\.\//, ""), kind: "rules", base: "root" };
-  });
-}
-function compileTargets(targets, ctx) {
-  const fold2 = ctx.fold ?? ctx.win;
-  const pc = { cwd: "/", home: ctx.home, win: ctx.win, fold: fold2 };
-  const root = normalizePath(ctx.root, pc);
-  const home = normalizePath(ctx.home, pc);
-  return targets.map((t) => {
-    const dir = t.pattern.endsWith("/");
-    const pattern = fold2 ? t.pattern.toLowerCase() : t.pattern;
-    let full;
-    if (t.base === "absolute") full = normalizePath(pattern, pc);
-    else {
-      const prefix = t.base === "anywhere" ? "**" : escapeGlob(t.base === "root" ? root : home);
-      full = posix.normalize(`${prefix}/${pattern}`);
-    }
-    full = full.replace(/\/+$/, "");
-    if (dir) full += "/**";
-    return { kind: t.kind, pattern: t.pattern, full, re: globToRegExp(full), ancestors: ancestorPatterns(full) };
-  });
-}
-function matchTail(tail, compiled2) {
-  if (!tail) return null;
-  return compiled2.find((c) => {
-    const segments = c.full.split("/");
-    for (let j = 0; j < segments.length; j++) {
-      if (j > 0 && segments[j] === "**") continue;
-      if (globToRegExp(segments.slice(j).join("/")).test(tail)) return true;
-    }
-    return false;
-  }) ?? null;
-}
-function matchTarget(path, compiled2) {
-  return compiled2.find((c) => c.re.test(path)) ?? null;
-}
-function matchAncestor(path, compiled2) {
-  return compiled2.find((c) => c.ancestors.some((re) => re.test(path))) ?? null;
-}
+import { dirname as dirname15, join as join33, posix as posix3 } from "node:path";
 
 // core/shell.ts
 var UNKNOWN = "\0";
@@ -18892,13 +21091,13 @@ var POPD = /* @__PURE__ */ new Set(["popd", "pop-location"]);
 function anchored(path) {
   return /^(?:[a-zA-Z]:|[\\/]|~|\$home\b|\$\{home\}|\$env:userprofile\b|%userprofile%)/i.test(path);
 }
-function under3(dir, path) {
+function under4(dir, path) {
   return dir === null || anchored(path) ? path : `${dir}/${path}`;
 }
 function rebase(p, dir) {
   if (dir === null) return p;
-  if ("copy" in p) return { copy: { ...p.copy, sources: p.copy.sources.map((s) => under3(dir, s)), dest: under3(dir, p.copy.dest) } };
-  return { path: under3(dir, p.path), removes: p.removes };
+  if ("copy" in p) return { copy: { ...p.copy, sources: p.copy.sources.map((s) => under4(dir, s)), dest: under4(dir, p.copy.dest) } };
+  return { path: under4(dir, p.path), removes: p.removes };
 }
 function writeTargets(line3, depth, start) {
   const targets = [];
@@ -18940,7 +21139,7 @@ function writeTargets(line3, depth, start) {
       const operands = positional(args.filter((a) => a.toLowerCase() !== "/d"), POWERSHELL_VALUE_PARAMS);
       const target = optionValue(args, ["-path", "-literalpath"]) ?? (operands.length === 1 ? operands[0] : void 0);
       if (PUSHD.has(cmd)) stack.push(dir);
-      dir = args.includes("-") || target === void 0 ? UNKNOWN : under3(dir, target);
+      dir = args.includes("-") || target === void 0 ? UNKNOWN : under4(dir, target);
       continue;
     }
     if (POPD.has(cmd)) {
@@ -18989,12 +21188,12 @@ function resolveVariables(path, opts, assigned) {
   });
 }
 var joined = (base, rel) => /[\\/]$/.test(base) ? base + rel : `${base}/${rel}`;
-function landings(copy, resolve19, opts) {
-  const dest = resolve19(copy.dest);
+function landings(copy, resolve24, opts) {
+  const dest = resolve24(copy.dest);
   const into = copy.folder || dest.includes(UNKNOWN) || (opts.isFolder?.(dest) ?? false);
   const paths = /* @__PURE__ */ new Set();
   for (const raw2 of copy.sources) {
-    const source = resolve19(raw2);
+    const source = resolve24(raw2);
     const glob = !source.includes(UNKNOWN) && /[*?[]/.test(source) && opts.expand;
     const items = glob ? opts.expand?.(source) ?? [UNKNOWN] : [source];
     for (const item of items) {
@@ -19019,11 +21218,11 @@ function landings(copy, resolve19, opts) {
 }
 function shellWrites(line3, opts = {}) {
   const assigned = assignedNames(line3);
-  const resolve19 = (p) => resolveVariables(p, opts, assigned);
+  const resolve24 = (p) => resolveVariables(p, opts, assigned);
   const out = [];
   for (const p of writeTargets(line3, 0, null)) {
-    if ("copy" in p) out.push(...landings(p.copy, resolve19, opts));
-    else out.push({ path: resolve19(p.path), removes: p.removes });
+    if ("copy" in p) out.push(...landings(p.copy, resolve24, opts));
+    else out.push({ path: resolve24(p.path), removes: p.removes });
   }
   return out;
 }
@@ -19038,10 +21237,12 @@ function postsGateAnswers(line3) {
 // hooks/guard.ts
 var FILE_FIELDS = { Write: "file_path", Edit: "file_path", MultiEdit: "file_path", NotebookEdit: "notebook_path" };
 var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell", "Monitor"]);
-var GATE_ANSWERS = DEFAULT_TARGETS.filter((t) => t.kind === "answers" && t.pattern.startsWith(`${BUILD_DIR}/`));
+var ALWAYS_WALLED_BUILD = DEFAULT_TARGETS.filter(
+  (t) => (t.kind === "answers" || t.pattern === `${BUILD_DIR}/*/build.json`) && t.pattern.startsWith(`${BUILD_DIR}/`)
+);
 function isFolder(path) {
   try {
-    return statSync8(path).isDirectory();
+    return statSync12(path).isDirectory();
   } catch {
     return false;
   }
@@ -19073,7 +21274,7 @@ function longestLiteral(pattern) {
 }
 var FALLBACK = [
   .../* @__PURE__ */ new Set([
-    ...["claude.md", "agents.md", ".claude/", "memory/", ".answers.json", "build.json", "plan.json", "docs/superpowers", ".nexus/"],
+    ...["claude.md", "agents.md", ".claude/", "memory/", ".answers.json", ".resumed.json", "change-queue.json", "build.json", "plan.json", "docs/superpowers", ".nexus/"],
     ...DEFAULT_TARGETS.map((t) => longestLiteral(t.pattern))
   ])
 ];
@@ -19082,12 +21283,19 @@ function fallbackTargets(cwd) {
   try {
     const root = typeof cwd === "string" && cwd ? findBuildRoot(cwd) : null;
     if (!root) return out;
-    const config = JSON.parse(readFileSync16(join25(root, CONFIG_FILE), "utf8"));
+    const config = JSON.parse(stripBom(readFileSync25(join33(root, CONFIG_FILE), "utf8")));
     const protect = typeof config === "object" && config !== null ? config["protect"] : null;
     if (Array.isArray(protect)) {
       for (const entry of protect) {
         const literal = typeof entry === "string" ? literalOf(entry) : "";
         if (literal) out.push(literal);
+      }
+    }
+    const staticRules = typeof config === "object" && config !== null ? config["staticRules"] : null;
+    if (Array.isArray(staticRules)) {
+      for (const target of staticRuleTargets(staticRules.filter((x) => typeof x === "string"))) {
+        const literal = target.pattern.replace(/\\([*?[\]\\])/g, "$1").toLowerCase();
+        if (/[a-z0-9]/.test(literal)) out.push(literal);
       }
     }
   } catch {
@@ -19107,16 +21315,16 @@ function unknownTail(raw2, fold2) {
   segments.forEach((s, i) => {
     if (s.includes(UNKNOWN)) last = i;
   });
-  const tail = posix2.normalize(segments.slice(last + 1).join("/") || ".");
+  const tail = posix3.normalize(segments.slice(last + 1).join("/") || ".");
   if (tail === "." || tail === ".." || tail.startsWith("../")) return "";
   return fold2 ? tail.toLowerCase() : tail;
 }
 function buildRootsInside(folder) {
   const out = [];
   try {
-    if (existsSync26(join25(folder, BUILD_DIR))) out.push(folder);
-    for (const e of readdirSync20(folder, { withFileTypes: true })) {
-      if (e.isDirectory() && existsSync26(join25(folder, e.name, BUILD_DIR))) out.push(join25(folder, e.name));
+    if (existsSync33(join33(folder, BUILD_DIR))) out.push(folder);
+    for (const e of readdirSync24(folder, { withFileTypes: true })) {
+      if (e.isDirectory() && existsSync33(join33(folder, e.name, BUILD_DIR))) out.push(join33(folder, e.name));
     }
   } catch {
   }
@@ -19129,7 +21337,7 @@ function holdsBuild(start) {
     } catch {
       return true;
     }
-    const up = dirname12(r);
+    const up = dirname15(r);
     r = up === r ? null : findBuildRoot(up);
   }
   return false;
@@ -19142,7 +21350,7 @@ function anyActive(root) {
   }
 }
 function conceptRefusal(root, path, removes, ctx, active, glob) {
-  const prefix = normalizePath(join25(root, BUILD_DIR), { ...ctx, cwd: "/" }) + "/";
+  const prefix = normalizePath(join33(root, BUILD_DIR), { ...ctx, cwd: "/" }) + "/";
   if (!path.startsWith(prefix)) return null;
   const [build, area] = path.slice(prefix.length).split("/");
   if (!build || area !== "concepts") return null;
@@ -19155,11 +21363,11 @@ function conceptRefusal(root, path, removes, ctx, active, glob) {
     return `nexus can't read the gates of build "${build}", so it refused a write to its concept pages. Check the build's gates/ folder.`;
   }
   const opened = pages.find((p) => {
-    const target = normalizePath(join25(root, BUILD_DIR, build, p.page), { ...ctx, cwd: "/" });
+    const target = normalizePath(join33(root, BUILD_DIR, build, p.page), { ...ctx, cwd: "/" });
     return target === path || removes && target.startsWith(path + "/") || (glob?.test(target) ?? false);
   });
   if (!opened) return null;
-  const page = posix2.normalize(opened.page.replace(/\\/g, "/"));
+  const page = posix3.normalize(opened.page.replace(/\\/g, "/"));
   return `${page} is in round "${opened.title}" already. Write the next round's pages as new files.`;
 }
 var GLOB_CHARS = /[*?[]/;
@@ -19169,7 +21377,7 @@ function listFiles2(folder, cap = GLOB_CAP) {
   const walk = (dir, rel) => {
     let entries;
     try {
-      entries = readdirSync20(dir, { withFileTypes: true });
+      entries = readdirSync24(dir, { withFileTypes: true });
     } catch {
       return false;
     }
@@ -19177,7 +21385,7 @@ function listFiles2(folder, cap = GLOB_CAP) {
       const path = rel ? `${rel}/${e.name}` : e.name;
       out.push(path);
       if (out.length > cap) return false;
-      if (e.isDirectory() && !walk(join25(dir, e.name), path)) return false;
+      if (e.isDirectory() && !walk(join33(dir, e.name), path)) return false;
     }
     return true;
   };
@@ -19204,7 +21412,7 @@ function expandGlob(glob, fold2, cap = GLOB_CAP, dots = true, literal = "") {
     for (const base of bases) {
       let names;
       try {
-        names = readdirSync20(base === "" ? "/" : /^[a-zA-Z]:$/.test(base) ? `${base}/` : base);
+        names = readdirSync24(base === "" ? "/" : /^[a-zA-Z]:$/.test(base) ? `${base}/` : base);
       } catch {
         continue;
       }
@@ -19290,7 +21498,7 @@ function reviewGuard(input, ctx) {
   const reviewsRoot = findReviewsRoot(ctx.cwd);
   const holding = reviewsRoot === null ? null : normalizePath(reviewsRoot, { ...ctx, cwd: "/" });
   const globs = globsFor(ctx, input.dots ?? true, [reviewsRoot]);
-  const holds = (path) => holding !== null && (holding === path || holding.startsWith(path === "/" ? "/" : path + "/")) || isFolder(join25(path, ...REVIEWS_DIR));
+  const holds = (path) => holding !== null && (holding === path || holding.startsWith(path === "/" ? "/" : path + "/")) || isFolder(join33(path, ...REVIEWS_DIR));
   const reaches = (path) => holds(path) || REVIEW_FOLDER.test(path.toLowerCase()) || REVIEW_INSIDE.test(path.toLowerCase());
   const queue = [...input.writes];
   for (let i = 0; i < queue.length; i++) {
@@ -19361,7 +21569,7 @@ function runGuard(input, opts) {
     let building = false;
     for (let r = cwdRoot; r && !building; ) {
       building = anyActive(r);
-      const up = dirname12(r);
+      const up = dirname15(r);
       r = up === r ? null : findBuildRoot(up);
     }
     const review = building ? reviewGuard({ writes, command: typeof command === "string" ? command : null, dots }, ctx) : "";
@@ -19370,7 +21578,10 @@ function runGuard(input, opts) {
       return deny("Only the user answers gates, in the cockpit. Never post answers or read the page token yourself: tell the user the gate is waiting.");
     }
     const cache2 = /* @__PURE__ */ new Map();
-    const protectedTargets = (root) => compileTargets([...DEFAULT_TARGETS, ...configTargets(readConfig(root).config.protect)], { root, home: opts.home, win: opts.win, fold: fold2 });
+    const protectedTargets = (root) => {
+      const cfg = readConfig(root).config;
+      return compileTargets([...DEFAULT_TARGETS, ...configTargets(cfg.protect), ...staticRuleTargets(cfg.staticRules)], { root, home: opts.home, win: opts.win, fold: fold2 });
+    };
     const rawInput = rawInputOf(input.tool_input);
     const stateOf = (root) => {
       const key = normalizePath(root, { ...ctx, cwd: "/" });
@@ -19397,7 +21608,7 @@ function runGuard(input, opts) {
     const deciding = (start) => {
       for (let r = start; r; ) {
         if (stateOf(r)) return r;
-        const up = dirname12(r);
+        const up = dirname15(r);
         r = up === r ? null : findBuildRoot(up);
       }
       return null;
@@ -19464,7 +21675,7 @@ function runGuard(input, opts) {
             if (active.length) return deny(removes ? `Deleting or moving ${raw2} would remove the active build "${active[0] ?? ""}". Finish the build first.` : `${doing} ${raw2} could change the active build "${active[0] ?? ""}". Copy named files instead.`);
           }
         }
-        const fileRoot = findBuildRoot(posix2.dirname(path));
+        const fileRoot = findBuildRoot(posix3.dirname(path));
         const within = (r) => {
           const n = normalizePath(r, { ...ctx, cwd: "/" });
           return path === n || path.startsWith(n === "/" ? "/" : n + "/");
@@ -19494,9 +21705,11 @@ function runGuard(input, opts) {
           }
         }
         if (fileRoot && within(fileRoot)) {
-          const answers = compileTargets(GATE_ANSWERS, { root: fileRoot, home: opts.home, win: opts.win, fold: fold2 });
-          if (matchTarget(path, answers)) return deny(reason("answers", "", raw2));
-          if (takes && matchAncestor(path, answers)) return deny(`${doing} ${raw2} would take the build's gate answers with it. ${reason("answers", "", raw2)}`);
+          const alwaysWalled = compileTargets(ALWAYS_WALLED_BUILD, { root: fileRoot, home: opts.home, win: opts.win, fold: fold2 });
+          const alwaysHit = matchTarget(path, alwaysWalled);
+          if (alwaysHit) return deny(reason(alwaysHit.kind, "", raw2));
+          const alwaysHolder = takes ? matchAncestor(path, alwaysWalled) : null;
+          if (alwaysHolder) return deny(`${doing} ${raw2} would take the build's gate answers or state with it. ${reason(alwaysHolder.kind, "", raw2)}`);
         }
       }
     }
@@ -19510,13 +21723,13 @@ function runGuard(input, opts) {
 }
 
 // core/reviews.ts
-import { existsSync as existsSync30, mkdirSync as mkdirSync10, readdirSync as readdirSync27, writeFileSync as writeFileSync9 } from "node:fs";
-import { join as join35, posix as posix3 } from "node:path";
+import { existsSync as existsSync38, mkdirSync as mkdirSync13, readdirSync as readdirSync31, writeFileSync as writeFileSync11 } from "node:fs";
+import { join as join43, posix as posix4 } from "node:path";
 
 // core/governance/env.ts
-import { realpathSync as realpathSync3, statSync as statSync9 } from "node:fs";
+import { realpathSync as realpathSync4, statSync as statSync13 } from "node:fs";
 import { homedir } from "node:os";
-import { dirname as dirname13, join as join26, resolve as resolve8 } from "node:path";
+import { dirname as dirname16, join as join34, resolve as resolve11 } from "node:path";
 function managedDirFor(platform) {
   if (platform === "win32") return "C:\\Program Files\\ClaudeCode";
   if (platform === "darwin") return "/Library/Application Support/ClaudeCode";
@@ -19530,12 +21743,12 @@ function inventoryEnv(env = process.env, platform = process.platform, home = hom
   const codex = env["CODEX_HOME"];
   return {
     home,
-    configDir: config ? resolve8(config) : join26(home, ".claude"),
-    managedDir: managed ? resolve8(managed) : managedDirFor(platform),
-    ceiling: ceiling ? resolve8(ceiling) : null,
+    configDir: config ? resolve11(config) : join34(home, ".claude"),
+    managedDir: managed ? resolve11(managed) : managedDirFor(platform),
+    ceiling: ceiling ? resolve11(ceiling) : null,
     platform,
     ...project ? { projectDirName: project } : {},
-    ...codex ? { codexHome: resolve8(codex) } : {}
+    ...codex ? { codexHome: resolve11(codex) } : {}
   };
 }
 function memoryKey(folder) {
@@ -19543,10 +21756,10 @@ function memoryKey(folder) {
 }
 function foldersAbove(root, ceiling, platform = process.platform) {
   const out = [];
-  const stop = ceiling === null ? null : resolve8(ceiling);
-  let dir = resolve8(root);
+  const stop = ceiling === null ? null : resolve11(ceiling);
+  let dir = resolve11(root);
   for (; ; ) {
-    const up = dirname13(dir);
+    const up = dirname16(dir);
     if (up === dir || stop !== null && samePath2(up, stop, platform)) break;
     out.push(up);
     dir = up;
@@ -19557,9 +21770,9 @@ var posixOf = (p) => p.replace(/\\/g, "/");
 var samePath2 = (a, b, platform) => fold(a, platform) === fold(b, platform);
 var below = (folder, file) => file.slice(folder.length).replace(/^[\\/]+/, "");
 function displayPath(file, root, home, platform = process.platform) {
-  const f = resolve8(file);
-  if (isInside(resolve8(root), f, platform)) return posixOf(below(resolve8(root), f)) || ".";
-  if (isInside(resolve8(home), f, platform)) return `~/${posixOf(below(resolve8(home), f))}`;
+  const f = resolve11(file);
+  if (isInside(resolve11(root), f, platform)) return posixOf(below(resolve11(root), f)) || ".";
+  if (isInside(resolve11(home), f, platform)) return `~/${posixOf(below(resolve11(home), f))}`;
   return posixOf(f);
 }
 function linkProblem(path, from) {
@@ -19572,11 +21785,11 @@ function fileFacts(file, within, guard = within) {
       const refused = linkProblem(file, guard);
       if (refused !== null) return refused;
     }
-    const s = statSync9(file, { throwIfNoEntry: false });
+    const s = statSync13(file, { throwIfNoEntry: false });
     if (!s?.isFile()) return null;
     if (within !== null) {
-      const real = realpathSync3(file);
-      const base = realpathSync3(within);
+      const real = realpathSync4(file);
+      const base = realpathSync4(within);
       if (!isInside(base, real)) return { problem: "a link leads out of its folder; not read" };
     }
     return { size: s.size, changed: s.mtime.toISOString() };
@@ -19602,12 +21815,12 @@ function attempt(location, problems, read2) {
 }
 
 // core/governance/inventory.ts
-import { readdirSync as readdirSync26, readFileSync as readFileSync17, statSync as statSync13 } from "node:fs";
-import { join as join34, resolve as resolve11 } from "node:path";
+import { readdirSync as readdirSync30, readFileSync as readFileSync26, statSync as statSync17 } from "node:fs";
+import { basename as basename8, join as join42, resolve as resolve14 } from "node:path";
 
 // core/governance/agents-md.ts
-import { existsSync as existsSync27, readdirSync as readdirSync21 } from "node:fs";
-import { basename as basename4, join as join29 } from "node:path";
+import { existsSync as existsSync34, readdirSync as readdirSync25 } from "node:fs";
+import { basename as basename6, join as join37 } from "node:path";
 
 // core/governance/globs.ts
 function splitGlobs(globs) {
@@ -19628,10 +21841,10 @@ function splitGlobs(globs) {
 }
 
 // core/governance/instructions.ts
-import { basename as basename3, dirname as dirname14, isAbsolute as isAbsolute4, join as join28, resolve as resolve9 } from "node:path";
+import { basename as basename5, dirname as dirname17, isAbsolute as isAbsolute5, join as join36, resolve as resolve12 } from "node:path";
 
 // core/governance/settings.ts
-import { join as join27 } from "node:path";
+import { join as join35 } from "node:path";
 var INSTRUCTION_FILES = ["claude-md-or-agents-md", "claude-md-and-agents-md", "claude-md", "managed-only"];
 var DEFAULT_INSTRUCTION_FILES = "claude-md-or-agents-md";
 var PLUGIN_IDS = ["cc-plugin-agents-md@builtin", "agents-md@builtin"];
@@ -19649,8 +21862,8 @@ var objectAt = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ?
 var own2 = (o, key) => o !== null && Object.hasOwn(o, key) ? o[key] : void 0;
 function instructionFilesSetting(env) {
   const files = [
-    [join27(env.managedDir, "managed-settings.json"), env.managedDir],
-    [join27(env.configDir, "settings.json"), env.configDir]
+    [join35(env.managedDir, "managed-settings.json"), env.managedDir],
+    [join35(env.configDir, "settings.json"), env.configDir]
   ];
   for (const [file, base] of files) {
     const configs = objectAt(own2(readSettingsObject(file, base), "pluginConfigs"));
@@ -19664,7 +21877,7 @@ function instructionFilesSetting(env) {
 
 // core/governance/instructions.ts
 var AGENTS_NOTE = "Claude Code doesn't load it here: this repo or a folder above has a CLAUDE.md";
-var CLAUDE_FILES = ["CLAUDE.md", "CLAUDE.local.md", join28(".claude", "CLAUDE.md")];
+var CLAUDE_FILES = ["CLAUDE.md", "CLAUDE.local.md", join36(".claude", "CLAUDE.md")];
 var MAX_HOPS = 4;
 var lf2 = (text) => text.replace(/\r\n?/g, "\n");
 function withoutFences(text) {
@@ -19684,7 +21897,7 @@ function withoutFences(text) {
 }
 function titleOf(text, file) {
   const body = withoutFences(lf2(text).replace(/^---\n[\s\S]*?\n---\n/, ""));
-  return /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(body)?.[1] ?? basename3(file);
+  return /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(body)?.[1] ?? basename5(file);
 }
 function importsOf(text) {
   const plain = withoutFences(lf2(text)).replace(/`[^`\n]*`/g, "");
@@ -19703,7 +21916,7 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
   const texts = /* @__PURE__ */ new Map();
   const agents = /* @__PURE__ */ new Set();
   const add2 = (file, within, extra = {}, guard = within) => {
-    const key = resolve9(file);
+    const key = resolve12(file);
     const folded = fold(key, env.platform);
     const existing = seen.get(folded);
     if (existing !== void 0) {
@@ -19728,15 +21941,15 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
   };
   const off = setting === "managed-only" ? notLoaded(setting) : null;
   const folders = [root, ...foldersAbove(root, env.ceiling, env.platform)];
-  for (const dir of folders) for (const name of CLAUDE_FILES) add2(join28(dir, name), dir, off ? { conditional: off } : {});
+  for (const dir of folders) for (const name of CLAUDE_FILES) add2(join36(dir, name), dir, off ? { conditional: off } : {});
   const inFolders = found.length;
-  add2(join28(env.configDir, "CLAUDE.md"), env.configDir, off ? { conditional: off } : {});
-  add2(join28(env.managedDir, "CLAUDE.md"), env.managedDir);
+  add2(join36(env.configDir, "CLAUDE.md"), env.configDir, off ? { conditional: off } : {});
+  add2(join36(env.managedDir, "CLAUDE.md"), env.managedDir);
   const claudeFiles = [...found];
   const agentsNote = setting === "claude-md" || setting === "managed-only" ? notLoaded(setting) : setting === "claude-md-and-agents-md" ? null : inFolders > 0 ? AGENTS_NOTE : null;
   for (const dir of folders) {
     const before = found.length;
-    add2(join28(dir, "AGENTS.md"), dir, agentsNote ? { conditional: agentsNote } : {});
+    add2(join36(dir, "AGENTS.md"), dir, agentsNote ? { conditional: agentsNote } : {});
     const item = found[before];
     if (found.length > before && item !== void 0) agents.add(item);
   }
@@ -19746,16 +21959,16 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
       const next = [];
       for (const from of frontier) {
         for (const p of importsOf(texts.get(fold(from, env.platform)) ?? "")) {
-          const [target, guard] = p.startsWith("~/") ? [join28(env.home, p.slice(2)), env.home] : isAbsolute4(p) ? [p, null] : [resolve9(dirname14(from), p), dirname14(from)];
+          const [target, guard] = p.startsWith("~/") ? [join36(env.home, p.slice(2)), env.home] : isAbsolute5(p) ? [p, null] : [resolve12(dirname17(from), p), dirname17(from)];
           const importer = seen.get(fold(from, env.platform));
           const inherited = off !== null && importer?.conditional === off ? { conditional: off } : {};
-          if (add2(target, null, { source: from, ...inherited }, guard)) next.push(resolve9(target));
+          if (add2(target, null, { source: from, ...inherited }, guard)) next.push(resolve12(target));
         }
       }
       frontier = next;
     }
   };
-  const managedKey = fold(resolve9(join28(env.managedDir, "CLAUDE.md")), env.platform);
+  const managedKey = fold(resolve12(join36(env.managedDir, "CLAUDE.md")), env.platform);
   const managed = off !== null ? claudeFiles.filter((f) => fold(f.file, env.platform) === managedKey) : [];
   walk(managed.map((f) => f.file));
   walk(claudeFiles.filter((f) => !managed.includes(f)).map((f) => f.file));
@@ -19769,17 +21982,17 @@ var AGENTS_MD_NOTES = {
   noTrigger: "Antigravity drops a rule without a trigger it knows"
 };
 function agentRuleItems(root, found, problems) {
-  const dir = join29(root, AGENT_RULES_DIR);
+  const dir = join37(root, AGENT_RULES_DIR);
   const refused = linkProblem(dir, root);
   if (refused !== null) {
     problems.push({ location: dir, message: refused.problem });
     return;
   }
-  if (!existsSync27(dir)) return;
-  const entries = attempt(dir, problems, () => readdirSync21(dir, { withFileTypes: true }));
+  if (!existsSync34(dir)) return;
+  const entries = attempt(dir, problems, () => readdirSync25(dir, { withFileTypes: true }));
   for (const e of [...entries ?? []].sort((a, b) => a.name.localeCompare(b.name))) {
     if (!e.name.toLowerCase().endsWith(".md") || e.isDirectory()) continue;
-    const file = join29(dir, e.name);
+    const file = join37(dir, e.name);
     const facts = fileFacts(file, dir, root);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -19821,16 +22034,21 @@ function add(file, within, scope, found, problems, extra = {}) {
 function agentsMdItems(root, env, harness, problems, subfolders = []) {
   const found = [];
   if (harness === "codex") {
-    const home = env.codexHome ?? join29(env.home, ".codex");
-    if (!add(join29(home, "AGENTS.override.md"), home, "always", found, problems)) add(join29(home, "AGENTS.md"), home, "always", found, problems);
+    const home = env.codexHome ?? join37(env.home, ".codex");
+    if (!add(join37(home, "AGENTS.override.md"), home, "always", found, problems)) add(join37(home, "AGENTS.md"), home, "always", found, problems);
   } else {
-    const gemini = join29(env.home, ".gemini");
-    add(join29(gemini, "AGENTS.md"), gemini, "always", found, problems);
+    const gemini = join37(env.home, ".gemini");
+    add(join37(gemini, "AGENTS.md"), gemini, "always", found, problems);
   }
-  add(join29(root, "AGENTS.md"), root, "always", found, problems);
-  if (harness === "antigravity") agentRuleItems(root, found, problems);
+  add(join37(root, "AGENTS.md"), root, "always", found, problems);
+  if (harness === "antigravity") {
+    add(join37(root, "GEMINI.md"), root, "always", found, problems);
+    agentRuleItems(root, found, problems);
+  }
   for (const f of subfolders) {
-    if (f.kind !== "instructions" || basename4(f.file) !== "AGENTS.md" || f.folder === void 0) continue;
+    const base = basename6(f.file);
+    const keep = base === "AGENTS.md" || harness === "antigravity" && base === "GEMINI.md";
+    if (f.kind !== "instructions" || !keep || f.folder === void 0) continue;
     const folder = f.folder.slice(root.length).replace(/^[\\/]+/, "").replace(/\\/g, "/");
     found.push({ ...f, conditional: harness === "codex" ? AGENTS_MD_NOTES.codex(folder) : AGENTS_MD_NOTES.antigravity(folder) });
   }
@@ -19838,20 +22056,20 @@ function agentsMdItems(root, env, harness, problems, subfolders = []) {
 }
 
 // core/governance/memory.ts
-import { existsSync as existsSync28, readdirSync as readdirSync22, statSync as statSync10 } from "node:fs";
-import { basename as basename5, dirname as dirname15, isAbsolute as isAbsolute5, join as join30, resolve as resolve10 } from "node:path";
+import { existsSync as existsSync35, readdirSync as readdirSync26, statSync as statSync14 } from "node:fs";
+import { basename as basename7, dirname as dirname18, isAbsolute as isAbsolute6, join as join38, resolve as resolve13 } from "node:path";
 function relocated(root, env) {
   const scopes = [
-    [join30(env.managedDir, "managed-settings.json"), env.managedDir],
-    [join30(root, ".claude", "settings.local.json"), root],
-    [join30(root, ".claude", "settings.json"), root],
-    [join30(env.configDir, "settings.json"), env.configDir]
+    [join38(env.managedDir, "managed-settings.json"), env.managedDir],
+    [join38(root, ".claude", "settings.local.json"), root],
+    [join38(root, ".claude", "settings.json"), root],
+    [join38(env.configDir, "settings.json"), env.configDir]
   ];
   for (const [file, base] of scopes) {
     const v = readSettingsObject(file, base)?.["autoMemoryDirectory"];
     if (typeof v !== "string" || v.trim() === "") continue;
-    if (v.startsWith("~/")) return join30(env.home, v.slice(2));
-    if (isAbsolute5(v)) return resolve10(v);
+    if (v.startsWith("~/")) return join38(env.home, v.slice(2));
+    if (isAbsolute6(v)) return resolve13(v);
   }
   return null;
 }
@@ -19861,13 +22079,13 @@ function collect2(dir, base, extra, found, problems) {
     problems.push({ location: dir, message: refused.problem });
     return;
   }
-  if (!existsSync28(dir)) return;
-  const entries = attempt(dir, problems, () => readdirSync22(dir, { withFileTypes: true }));
+  if (!existsSync35(dir)) return;
+  const entries = attempt(dir, problems, () => readdirSync26(dir, { withFileTypes: true }));
   if (entries === null) return;
   const files = entries.filter((e) => !e.isDirectory() && e.name.toLowerCase().endsWith(".md")).map((e) => e.name);
   files.sort((a, b) => a === "MEMORY.md" ? -1 : b === "MEMORY.md" ? 1 : a.localeCompare(b));
   for (const name of files) {
-    const file = join30(dir, name);
+    const file = join38(dir, name);
     const facts = fileFacts(file, dir);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -19896,12 +22114,12 @@ function gitText(file, base) {
   }
 }
 function memoryProject(root, env) {
-  for (const dir of [resolve10(root), ...foldersAbove(root, env.ceiling, env.platform)]) {
-    const dotGit = join30(dir, ".git");
-    if (linkProblem(dotGit, dir) !== null) return resolve10(root);
+  for (const dir of [resolve13(root), ...foldersAbove(root, env.ceiling, env.platform)]) {
+    const dotGit = join38(dir, ".git");
+    if (linkProblem(dotGit, dir) !== null) return resolve13(root);
     let isFile2;
     try {
-      const st = statSync10(dotGit, { throwIfNoEntry: false });
+      const st = statSync14(dotGit, { throwIfNoEntry: false });
       if (st === void 0) continue;
       if (st.isDirectory()) return dir;
       isFile2 = st.isFile();
@@ -19911,40 +22129,40 @@ function memoryProject(root, env) {
     if (!isFile2) continue;
     const named = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(gitText(dotGit, dir) ?? "")?.[1];
     if (named === void 0) return dir;
-    const gitdir = resolve10(dir, named);
-    const common = gitText(join30(gitdir, "commondir"), isAbsolute5(named) ? null : dir)?.trim();
+    const gitdir = resolve13(dir, named);
+    const common = gitText(join38(gitdir, "commondir"), isAbsolute6(named) ? null : dir)?.trim();
     if (!common) return dir;
-    const shared = resolve10(gitdir, common);
-    return basename5(shared).toLowerCase() === ".git" ? dirname15(shared) : dir;
+    const shared = resolve13(gitdir, common);
+    return basename7(shared).toLowerCase() === ".git" ? dirname18(shared) : dir;
   }
-  return resolve10(root);
+  return resolve13(root);
 }
 function memoryItems(root, env, problems) {
   const found = [];
   const moved = relocated(root, env);
   if (moved !== null) collect2(moved, null, {}, found, problems);
-  else collect2(join30(env.configDir, "projects", env.projectDirName ?? memoryKey(memoryProject(root, env)), "memory"), env.configDir, {}, found, problems);
-  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect2(join30(env.configDir, "projects", memoryKey(dir), "memory"), env.configDir, { launchedFrom: dir }, found, problems);
+  else collect2(join38(env.configDir, "projects", env.projectDirName ?? memoryKey(memoryProject(root, env)), "memory"), env.configDir, {}, found, problems);
+  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect2(join38(env.configDir, "projects", memoryKey(dir), "memory"), env.configDir, { launchedFrom: dir }, found, problems);
   return found;
 }
 
 // core/governance/rule-files.ts
-import { existsSync as existsSync29, readdirSync as readdirSync23, realpathSync as realpathSync4, statSync as statSync11 } from "node:fs";
-import { join as join31, sep as sep6 } from "node:path";
+import { existsSync as existsSync36, readdirSync as readdirSync27, realpathSync as realpathSync5, statSync as statSync15 } from "node:fs";
+import { join as join39, sep as sep7 } from "node:path";
 function pathsOf(data) {
   const p = data?.["paths"];
   if (Array.isArray(p)) return p.filter((v) => typeof v === "string" && v.trim() !== "").map((v) => v.trim());
   if (typeof p === "string") return p.split(",").map((v) => v.trim()).filter((v) => v !== "");
   return [];
 }
-function mdFiles(dir, within, problems, list2 = readdirSync23, ancestors = /* @__PURE__ */ new Set(), guard = within) {
+function mdFiles(dir, within, problems, list2 = readdirSync27, ancestors = /* @__PURE__ */ new Set(), guard = within) {
   const refused = linkProblem(dir, guard);
   if (refused !== null) {
     problems.push({ location: dir, message: refused.problem });
     return [];
   }
-  if (!existsSync29(dir)) return [];
-  const real = attempt(dir, problems, () => realpathSync4(dir));
+  if (!existsSync36(dir)) return [];
+  const real = attempt(dir, problems, () => realpathSync5(dir));
   if (real === null || ancestors.has(fold(real))) return [];
   ancestors.add(fold(real));
   const entries = attempt(dir, problems, () => list2(dir, { withFileTypes: true }));
@@ -19954,7 +22172,7 @@ function mdFiles(dir, within, problems, list2 = readdirSync23, ancestors = /* @_
   }
   const out = [];
   for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
-    const p = join31(dir, e.name);
+    const p = join39(dir, e.name);
     let isDir3 = e.isDirectory();
     if (e.isSymbolicLink()) {
       const refusedLink = linkProblem(p, dir);
@@ -19963,11 +22181,11 @@ function mdFiles(dir, within, problems, list2 = readdirSync23, ancestors = /* @_
         continue;
       }
       const target = attempt(p, problems, () => {
-        const r = realpathSync4(p);
-        return statSync11(r).isDirectory() ? r : null;
+        const r = realpathSync5(p);
+        return statSync15(r).isDirectory() ? r : null;
       });
       if (target !== null) {
-        const base = attempt(within, problems, () => realpathSync4(within));
+        const base = attempt(within, problems, () => realpathSync5(within));
         if (base === null) continue;
         if (!isInside(base, target)) {
           problems.push({ location: p, message: "a link leads out of its folder; not read" });
@@ -19987,8 +22205,8 @@ function mdFiles(dir, within, problems, list2 = readdirSync23, ancestors = /* @_
   return out;
 }
 function collect3(rulesDir, base, extra, found, problems) {
-  const nexusDir = fold(join31(rulesDir, "nexus")) + sep6;
-  for (const file of mdFiles(rulesDir, rulesDir, problems, readdirSync23, /* @__PURE__ */ new Set(), base)) {
+  const nexusDir = fold(join39(rulesDir, "nexus")) + sep7;
+  for (const file of mdFiles(rulesDir, rulesDir, problems, readdirSync27, /* @__PURE__ */ new Set(), base)) {
     const facts = fileFacts(file, rulesDir);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -20013,19 +22231,19 @@ function collect3(rulesDir, base, extra, found, problems) {
 }
 function ruleFileItems(root, env, problems) {
   const found = [];
-  collect3(join31(root, ".claude", "rules"), root, {}, found, problems);
-  collect3(join31(env.configDir, "rules"), env.configDir, {}, found, problems);
-  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect3(join31(dir, ".claude", "rules"), dir, { launchedFrom: dir }, found, problems);
+  collect3(join39(root, ".claude", "rules"), root, {}, found, problems);
+  collect3(join39(env.configDir, "rules"), env.configDir, {}, found, problems);
+  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect3(join39(dir, ".claude", "rules"), dir, { launchedFrom: dir }, found, problems);
   return found;
 }
 
 // core/governance/subfolders.ts
-import { readdirSync as readdirSync24, realpathSync as realpathSync5, statSync as statSync12 } from "node:fs";
-import { join as join32, relative as relative6, sep as sep7 } from "node:path";
+import { readdirSync as readdirSync28, realpathSync as realpathSync6, statSync as statSync16 } from "node:fs";
+import { join as join40, relative as relative7, sep as sep8 } from "node:path";
 var SUBFOLDER_LIMIT = 2e4;
 var SKIP_NAMES = /* @__PURE__ */ new Set([".git", "node_modules", ".build", ".claude"]);
 var SKIP_PATHS = /* @__PURE__ */ new Set(["docs/governance/archive", "docs/superpowers/archive"]);
-var DOT_CLAUDE = join32(".claude", "CLAUDE.md");
+var DOT_CLAUDE = join40(".claude", "CLAUDE.md");
 var CLAUDE_FILES2 = ["CLAUDE.md", "CLAUDE.local.md", DOT_CLAUDE];
 var LEADS_OUT = "a link leads out of the repo; not walked";
 var SUBFOLDER_NOTES = {
@@ -20058,11 +22276,11 @@ function subfolderItems(root, env, problems, opts = {}) {
   const limit = opts.limit ?? SUBFOLDER_LIMIT;
   const setting = opts.setting ?? DEFAULT_INSTRUCTION_FILES;
   const found = [];
-  const base = attempt(root, problems, () => realpathSync5(root));
+  const base = attempt(root, problems, () => realpathSync6(root));
   if (base === null) return found;
   const ignored = ignoredPaths(root, opts.gitEnv, problems);
-  const list2 = opts.list ?? readdirSync24;
-  const relOf = (p) => relative6(root, p).split(sep7).join("/");
+  const list2 = opts.list ?? readdirSync28;
+  const relOf = (p) => relative7(root, p).split(sep8).join("/");
   const isIgnored = (r, folder = false) => {
     if (ignored.size === 0) return false;
     if (ignored.has(folder ? `${r}/` : r)) return true;
@@ -20090,22 +22308,26 @@ function subfolderItems(root, env, problems, opts = {}) {
     const dotClaude = names.has(".claude");
     const listed = (name) => name === DOT_CLAUDE ? dotClaude : names.has(name.toLowerCase());
     for (const name of CLAUDE_FILES2) {
-      const file = join32(dir, name);
+      const file = join40(dir, name);
       if (!listed(name) || name !== "CLAUDE.local.md" && isIgnored(relOf(file))) continue;
       addFile(file, dir, name === DOT_CLAUDE ? SUBFOLDER_NOTES.dotClaude : SUBFOLDER_NOTES.claude(r));
     }
-    const agents = join32(dir, "AGENTS.md");
+    const agents = join40(dir, "AGENTS.md");
     if (names.has("agents.md") && !isIgnored(relOf(agents))) {
-      const shadowed = () => CLAUDE_FILES2.some((n) => listed(n) && onDisk(join32(dir, n), dir));
+      const shadowed = () => CLAUDE_FILES2.some((n) => listed(n) && onDisk(join40(dir, n), dir));
       const note = setting === "claude-md" || setting === "managed-only" ? notLoaded(setting) : setting === "claude-md-and-agents-md" ? SUBFOLDER_NOTES.agentsBoth(r) : shadowed() ? SUBFOLDER_NOTES.agentsShadowed(r) : SUBFOLDER_NOTES.claude(r);
       addFile(agents, dir, note);
     }
-    const rulesDir = join32(dir, ".claude", "rules");
+    const gemini = join40(dir, "GEMINI.md");
+    if (names.has("gemini.md") && !isIgnored(relOf(gemini))) {
+      addFile(gemini, dir, `loads when Antigravity starts in ${r}/ or below`);
+    }
+    const rulesDir = join40(dir, ".claude", "rules");
     if (!dotClaude || isIgnored(relOf(rulesDir), true)) return;
     if (linkProblem(rulesDir, dir) === null) {
       let real = null;
       try {
-        real = realpathSync5(rulesDir);
+        real = realpathSync6(rulesDir);
       } catch {
         real = null;
       }
@@ -20140,7 +22362,7 @@ function subfolderItems(root, env, problems, opts = {}) {
     const out = [];
     for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
       if (SKIP_NAMES.has(e.name)) continue;
-      const p = join32(dir.path, e.name);
+      const p = join40(dir.path, e.name);
       const r = relOf(p);
       if (SKIP_PATHS.has(r) || isIgnored(r, true)) continue;
       let real;
@@ -20151,8 +22373,8 @@ function subfolderItems(root, env, problems, opts = {}) {
           continue;
         }
         try {
-          real = realpathSync5(p);
-          if (!statSync12(real).isDirectory()) continue;
+          real = realpathSync6(p);
+          if (!statSync16(real).isDirectory()) continue;
         } catch (err) {
           const failed = factsError(err);
           if (failed !== null) problems.push({ location: p, message: failed.problem });
@@ -20162,10 +22384,10 @@ function subfolderItems(root, env, problems, opts = {}) {
           problems.push({ location: p, message: LEADS_OUT });
           continue;
         }
-        const realRel = relative6(base, real).split(sep7).join("/");
+        const realRel = relative7(base, real).split(sep8).join("/");
         if (realRel.split("/").some((s) => SKIP_NAMES.has(s)) || [...SKIP_PATHS].some((s) => realRel === s || realRel.startsWith(`${s}/`)) || isIgnored(realRel, true)) continue;
       } else if (e.isDirectory()) {
-        real = join32(dir.real, e.name);
+        real = join40(dir.real, e.name);
       } else continue;
       if (walkedReal.has(fold(real, env.platform))) continue;
       walkedReal.add(fold(real, env.platform));
@@ -20206,25 +22428,53 @@ var SCOPE_ORDER = ["always", "path-scoped", "on-demand", "build"];
 var SCOPE_TITLES = { always: "Always loaded", "path-scoped": "Path-scoped", "on-demand": "On demand", build: "This build" };
 
 // core/governance/vault.ts
-import { readdirSync as readdirSync25 } from "node:fs";
-import { join as join33 } from "node:path";
+import { existsSync as existsSync37, readdirSync as readdirSync29 } from "node:fs";
+import { join as join41 } from "node:path";
 var KINDS2 = [
   { folder: "decisions", kind: "decision", statuses: ["accepted"] },
   { folder: "rules", kind: "rule", statuses: ["active"] },
   { folder: "issues", kind: "issue", statuses: ["open", "deferred"] }
 ];
+var JSON_LOGS = [
+  { filename: "decisions.json", kind: "decision", statuses: ["accepted"] },
+  { filename: "issues.json", kind: "issue", statuses: ["open", "deferred"] }
+];
+function yamlScalar(v) {
+  return /^[A-Za-z0-9._:/-]+$/.test(v) && !/^(?:true|false|null|~)$/i.test(v) ? v : JSON.stringify(v);
+}
+function formatJsonEntry(e, text) {
+  const fm = [];
+  for (const k of ["build", "name", "status", "phase", "source", "time"]) {
+    const val = e[k];
+    if (typeof val === "string" && val.trim() !== "") fm.push(`${k}: ${yamlScalar(val)}`);
+  }
+  const body = [text];
+  if (typeof e["quote"] === "string" && e["quote"].trim() !== "") {
+    body.push(e["quote"].trim().split("\n").map((l) => `> ${l}`).join("\n"));
+  }
+  if (typeof e["note"] === "string" && e["note"].trim() !== "") {
+    body.push(`Note: ${e["note"].trim()}`);
+  }
+  return `---
+${fm.join("\n")}
+---
+
+${body.join("\n\n")}
+`;
+}
 function vaultItems(root, problems = [], read2 = cachedRead) {
-  const docs = join33(root, "docs");
-  const refused = linkProblem(join33(docs, META, "classes"), root);
+  const docs = join41(root, "docs");
+  const refused = linkProblem(join41(docs, META, "classes"), root);
   if (refused !== null) {
     problems.push({ location: docs, message: refused.problem });
     return { vault: false, found: [] };
   }
   if (!isVault(docs)) return { vault: false, found: [] };
   const found = [];
+  const govDir = join41(docs, "governance");
   for (const k of KINDS2) {
-    const folder = join33(docs, "governance", k.folder);
-    for (const file of mdFiles(folder, folder, problems, readdirSync25, /* @__PURE__ */ new Set(), root)) {
+    const folder = join41(govDir, k.folder);
+    for (const file of mdFiles(folder, folder, problems, readdirSync29, /* @__PURE__ */ new Set(), root)) {
       const facts = fileFacts(file, folder);
       if (facts !== null && "problem" in facts) {
         problems.push({ location: file, message: facts.problem });
@@ -20238,6 +22488,48 @@ function vaultItems(root, problems = [], read2 = cachedRead) {
       const paths = k.kind === "rule" && fm?.["tier"] === "scoped" ? pathsOf(fm) : [];
       const scope = k.kind !== "rule" ? "on-demand" : paths.length > 0 ? "path-scoped" : "always";
       found.push({ kind: k.kind, title: titleOf(text, file), file, scope, ...paths.length > 0 ? { paths } : {} });
+    }
+  }
+  for (const log of JSON_LOGS) {
+    const file = join41(govDir, log.filename);
+    const link2 = linkProblem(file, root);
+    if (link2 !== null) {
+      problems.push({ location: file, message: link2.problem });
+      continue;
+    }
+    if (!existsSync37(file)) continue;
+    const facts = fileFacts(file, govDir);
+    if (facts === null) continue;
+    if ("problem" in facts) {
+      problems.push({ location: file, message: facts.problem });
+      continue;
+    }
+    const raw2 = attempt(file, problems, () => read2(file, "utf8"));
+    if (raw2 === null) continue;
+    let parsed;
+    try {
+      parsed = JSON.parse(stripBom(raw2));
+    } catch (e) {
+      problems.push({ location: file, message: `can't be read: ${e.message}` });
+      continue;
+    }
+    const entries = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed["entries"] : null;
+    if (!Array.isArray(entries)) {
+      problems.push({ location: file, message: "can't be read: expected an object with an entries array" });
+      continue;
+    }
+    for (const item of entries) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const e = item;
+      const status = e["status"];
+      if (typeof status !== "string" || !log.statuses.includes(status)) continue;
+      const name = typeof e["name"] === "string" ? e["name"].trim() : "";
+      const build = typeof e["build"] === "string" ? e["build"].trim() : "";
+      if (!name) continue;
+      const anchor = build ? `${build}:${name}` : name;
+      const text = typeof e["text"] === "string" && e["text"].trim() !== "" ? e["text"].trim() : name;
+      const time2 = typeof e["time"] === "string" ? e["time"] : facts.changed;
+      found.push({ kind: log.kind, title: text, file, scope: "on-demand", anchor, text: formatJsonEntry(e, text), time: time2 });
     }
   }
   return { vault: true, found };
@@ -20257,7 +22549,7 @@ var RECORD = {
 };
 function guardrailItems(root, problems = []) {
   const out = [];
-  for (const build of activeBuilds(root)) {
+  for (const build of unfinishedBuilds(root)) {
     const file = buildPath(root, build, "logs", "guardrails.json");
     const snapshot = attempt(file, problems, () => readSnapshot(root, build));
     if (snapshot === null) continue;
@@ -20307,12 +22599,13 @@ function collectItems(root, env, guardrails, opts = {}) {
   const problems = [...opts.subfolderProblems ?? []];
   const setting = harness === "claude-code" ? instructionFilesSetting(env) : null;
   const v = vaultItems(root, problems);
-  const own4 = harness === "claude-code" ? [...ruleFileItems(root, env, problems), ...instructionItems(root, env, problems, setting?.value), ...memoryItems(root, env, problems), ...opts.subfolders ?? []] : agentsMdItems(root, env, harness, problems, opts.subfolders);
+  const claudeSubfolders = (opts.subfolders ?? []).filter((f) => !(f.kind === "instructions" && basename8(f.file).toLowerCase() === "gemini.md"));
+  const own4 = harness === "claude-code" ? [...ruleFileItems(root, env, problems), ...instructionItems(root, env, problems, setting?.value), ...memoryItems(root, env, problems), ...claudeSubfolders] : agentsMdItems(root, env, harness, problems, opts.subfolders);
   const found = [...v.found, ...own4, ...guardrails ? guardrailItems(root, problems) : []];
   const seen = /* @__PURE__ */ new Set();
   const items = [];
   for (const f of found) {
-    const key = fold(resolve11(f.file), env.platform) + (f.anchor ? `#${f.anchor}` : "");
+    const key = fold(resolve14(f.file), env.platform) + (f.anchor ? `#${f.anchor}` : "");
     if (seen.has(key)) continue;
     seen.add(key);
     const item = toItem(f, root, env, problems);
@@ -20335,12 +22628,12 @@ function fullInventory(root, env, opts = {}) {
   return governanceInventory(root, env, { subfolders: w.found, subfolderProblems: w.problems, ...opts.harness ? { harness: opts.harness } : {} });
 }
 function buildStats(root) {
-  const dir = join34(root, BUILD_DIR);
+  const dir = join42(root, BUILD_DIR);
   if (linkRefusal(root, dir) !== null) return "-";
   const stat = (p) => {
     if (linkRefusal(root, p) !== null) return "-";
     try {
-      const s = statSync13(p);
+      const s = statSync17(p);
       return `${s.size}-${s.mtimeMs}`;
     } catch {
       return "-";
@@ -20349,12 +22642,12 @@ function buildStats(root) {
   const names = (d, real) => {
     if (linkRefusal(root, d) !== null) return [];
     try {
-      return readdirSync26(d, { withFileTypes: true }).filter(real).map((e) => e.name).sort();
+      return readdirSync30(d, { withFileTypes: true }).filter(real).map((e) => e.name).sort();
     } catch {
       return [];
     }
   };
-  return names(dir, (e) => e.isDirectory()).map((b) => `${b}|${stat(join34(dir, b, "build.json"))}|${stat(join34(dir, b, "logs", "guardrails.json"))}|${names(join34(dir, b, "gates"), (e) => e.isFile()).map((g) => `${g}:${stat(join34(dir, b, "gates", g))}`).join(",")}`).join("\n");
+  return names(dir, (e) => e.isDirectory()).map((b) => `${b}|${stat(join42(dir, b, "build.json"))}|${stat(join42(dir, b, "logs", "guardrails.json"))}|${names(join42(dir, b, "gates"), (e) => e.isFile()).map((g) => `${g}:${stat(join42(dir, b, "gates", g))}`).join(",")}`).join("\n");
 }
 function inventorySignature(root, env, harness) {
   const { items, problems, setting: s } = collectItems(root, env, false, harness ? { harness } : {});
@@ -20363,17 +22656,18 @@ function inventorySignature(root, env, harness) {
 function readInventoryItem(root, env, id, opts = {}) {
   const item = governanceInventory(root, env, opts).items.find((i) => i.id === id);
   if (!item) throw new NexusError("No standing instruction with that id", 404);
-  if (item.kind === "guardrail") {
+  if (item.location.includes("#")) {
     const at = item.location.indexOf("#");
     const location = item.location.slice(0, at);
     const name = item.location.slice(at + 1);
-    const g = guardrailItems(root).find((f) => f.anchor === name && displayPath(f.file, root, env.home, env.platform) === location);
-    if (!g?.text) throw new NexusError("No standing instruction with that id", 404);
-    return { item, text: g.text };
+    const pool = item.kind === "guardrail" ? guardrailItems(root) : vaultItems(root).found;
+    const found = pool.find((f) => f.anchor === name && f.kind === item.kind && displayPath(f.file, root, env.home, env.platform) === location);
+    if (!found?.text) throw new NexusError("No standing instruction with that id", 404);
+    return { item, text: found.text };
   }
-  const file = item.location.startsWith("~/") ? resolve11(env.home, item.location.slice(2)) : resolve11(root, item.location);
+  const file = item.location.startsWith("~/") ? resolve14(env.home, item.location.slice(2)) : resolve14(root, item.location);
   try {
-    return { item, text: readFileSync17(file, "utf8") };
+    return { item, text: readFileSync26(file, "utf8") };
   } catch {
     throw new NexusError(`${item.location} can't be read`, 404);
   }
@@ -20390,8 +22684,8 @@ function assertNotReserved(name) {
   if (name === RESERVED) throw new NexusError(`"${RESERVED}" is reserved for .nexus/reviews/${REVIEW_INDEX}; choose another name`);
 }
 function filesFor(item) {
-  if (item.kind !== "memory" || posix3.basename(item.location) === MEMORY_INDEX) return [item.location];
-  return [item.location, posix3.join(posix3.dirname(item.location), MEMORY_INDEX)];
+  if (item.kind !== "memory" || posix4.basename(item.location) === MEMORY_INDEX) return [item.location];
+  return [item.location, posix4.join(posix4.dirname(item.location), MEMORY_INDEX)];
 }
 function own3(record3, key) {
   return record3 && Object.hasOwn(record3, key) ? record3[key] : void 0;
@@ -20400,36 +22694,41 @@ function readRequest(root, name) {
   assertReadableName(name, "review name");
   assertNotReserved(name);
   const file = reviewPath(root, name);
-  if (!existsSync30(file)) throw new NexusError(`No review "${name}" in this repo`, 404);
+  if (!existsSync38(file)) throw new NexusError(`No review "${name}" in this repo`, 404);
   const data = readJson(file);
   const errors = validate("gate-request", data);
   if (errors.length) throw new NexusError(`.nexus/reviews/${name}.json is invalid: ${errors.join("; ")}`);
   const request = data;
-  if (request.type !== "review") throw new NexusError(`.nexus/reviews/${name}.json isn't a review`);
+  if (request.type !== "review" && request.type !== "maintain") throw new NexusError(`.nexus/reviews/${name}.json isn't a review or maintain gate`);
   return request;
 }
 function openReview(root, input, now, env) {
-  if (input.type !== "review") throw new NexusError(`A review is a gate of type "review"; a ${input.type} gate opens in a build with \`nexus gate open\`.`);
+  if (input.type !== "review" && input.type !== "maintain") throw new NexusError(`A review is a gate of type "review" or "maintain"; a ${input.type} gate opens in a build with \`nexus gate open\`.`);
   assertNotReserved(input.name);
   const request = { ...input, opened: input.opened ?? now };
   const errors = validate("gate-request", request);
   if (errors.length) throw new NexusError(`Review request is invalid: ${errors.join("; ")}`);
   const dups = duplicateNames(request.items ?? []);
   if (dups.length) throw new NexusError(`Review rows must have unique names; repeated: ${dups.join(", ")}`);
-  const items = new Map(fullInventory(root, env).items.map((i) => [i.id, i]));
-  for (const row of request.items ?? []) {
-    const item = items.get(row.item ?? "");
-    if (!item) throw new NexusError(`Row "${row.name}" names no listed item (${row.item ?? "no id"}). \`nexus governance list --json\` shows each item's id.`);
-    const refused = NOT_REVIEWABLE[item.kind];
-    if (refused) throw new NexusError(`Row "${row.name}" can't be reviewed: ${refused}.`);
-    if (row.target !== item.location) throw new NexusError(`Row "${row.name}": target must be the item's location, ${item.location}`);
+  if (request.type === "review") {
+    const items = new Map(fullInventory(root, env).items.map((i) => [i.id, i]));
+    for (const row of request.items ?? []) {
+      const item = items.get(row.item ?? "");
+      if (!item) throw new NexusError(`Row "${row.name}" names no listed item (${row.item ?? "no id"}). \`nexus governance list --json\` shows each item's id.`);
+      const refused = NOT_REVIEWABLE[item.kind];
+      if (refused) throw new NexusError(`Row "${row.name}" can't be reviewed: ${refused}.`);
+      if (item.location.includes("#")) {
+        throw new NexusError(`Row "${row.name}" can't be reviewed: anchored governance log entries (${item.location}) are steered via the Repo Change Queue, not permit-granting reviews.`);
+      }
+      if (row.target !== item.location) throw new NexusError(`Row "${row.name}": target must be the item's location, ${item.location}`);
+    }
   }
-  if (existsSync30(reviewPath(root, request.name, true))) throw new NexusError(`Review "${request.name}" was already answered. Open a new review with a new name.`, 409);
-  if (existsSync30(reviewPath(root, request.name))) throw new NexusError(`A review named "${request.name}" is already open in this repo`, 409);
+  if (existsSync38(reviewPath(root, request.name, true))) throw new NexusError(`Review "${request.name}" was already answered. Open a new review with a new name.`, 409);
+  if (existsSync38(reviewPath(root, request.name))) throw new NexusError(`A review named "${request.name}" is already open in this repo`, 409);
   const index = readReviewIndex(root);
   const dir = reviewsDir(root);
-  mkdirSync10(dir, { recursive: true });
-  if (!existsSync30(join35(dir, ".gitignore"))) writeFileSync9(join35(dir, ".gitignore"), "*\n");
+  mkdirSync13(dir, { recursive: true });
+  if (!existsSync38(join43(dir, ".gitignore"))) writeFileSync11(join43(dir, ".gitignore"), "*\n");
   writeJson(reviewPath(root, request.name), request);
   index[request.name] = { opened: request.opened, read: null };
   writeReviewIndex(root, index);
@@ -20437,24 +22736,26 @@ function openReview(root, input, now, env) {
 }
 function submitReviewAnswers(root, name, body, now, env = inventoryEnv(), walk) {
   const request = readRequest(root, name);
-  if (existsSync30(reviewPath(root, name, true))) throw new NexusError(`Review "${name}" has already been answered`, 409);
+  if (existsSync38(reviewPath(root, name, true))) throw new NexusError(`Review "${name}" has already been answered`, 409);
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new NexusError("Answers must be a JSON object");
   const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body;
   const answers = { ...supplied, gate: name, submitted: now };
   answers["texts"] = Object.fromEntries((request.items ?? []).map((i) => [i.name, i.text]));
-  const inventory = walk ? governanceInventory(root, env, { subfolders: walk.found, subfolderProblems: walk.problems }) : fullInventory(root, env);
-  const items = new Map(inventory.items.map((i) => [i.id, i]));
-  const targets = {};
-  for (const row of request.items ?? []) {
-    const item = items.get(row.item ?? "");
-    if (!item) continue;
-    if (item.location !== row.target) {
-      throw new NexusError(`Row "${row.name}"'s target no longer matches its item (${item.location}). Open the review again.`, 409);
+  if (request.type === "review") {
+    const inventory = walk ? governanceInventory(root, env, { subfolders: walk.found, subfolderProblems: walk.problems }) : fullInventory(root, env);
+    const items = new Map(inventory.items.map((i) => [i.id, i]));
+    const targets = {};
+    for (const row of request.items ?? []) {
+      const item = items.get(row.item ?? "");
+      if (!item) continue;
+      if (item.location !== row.target) {
+        throw new NexusError(`Row "${row.name}"'s target no longer matches its item (${item.location}). Open the review again.`, 409);
+      }
+      if (NOT_REVIEWABLE[item.kind] || item.location.includes("#")) continue;
+      targets[row.name] = filesFor(item);
     }
-    if (NOT_REVIEWABLE[item.kind]) continue;
-    targets[row.name] = filesFor(item);
+    if (Object.keys(targets).length) answers["targets"] = targets;
   }
-  if (Object.keys(targets).length) answers["targets"] = targets;
   const errors = validate("gate-answers", answers);
   if (errors.length) throw new NexusError(`Answers are invalid: ${errors.join("; ")}`);
   const problems = checkAnswers(request, answers);
@@ -20466,7 +22767,7 @@ function readReview(root, name) {
   const request = readRequest(root, name);
   let answers = null;
   const file = reviewPath(root, name, true);
-  if (existsSync30(file)) {
+  if (existsSync38(file)) {
     const data = readJson(file);
     const errors = validate("gate-answers", data);
     if (errors.length) throw new NexusError(`.nexus/reviews/${name}.answers.json is invalid: ${errors.join("; ")}`);
@@ -20477,8 +22778,8 @@ function readReview(root, name) {
 }
 function listReviews(root, problems = []) {
   const dir = reviewsDir(root);
-  if (!existsSync30(dir)) return [];
-  const names = readdirSync27(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json") && f !== "index.json").map((f) => f.slice(0, -".json".length)).sort();
+  if (!existsSync38(dir)) return [];
+  const names = readdirSync31(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json") && f !== "index.json").map((f) => f.slice(0, -".json".length)).sort();
   const out = [];
   for (const name of names) {
     try {
@@ -20500,17 +22801,25 @@ function applyReview(root, name, now) {
   index[name] = { opened: state.opened, read: now };
   writeReviewIndex(root, index);
   const targets = {};
-  for (const row of state.request.items ?? []) {
-    const file = own3(state.answers.targets, row.name)?.[0];
-    if (file) targets[row.name] = file;
+  if (state.request.type === "review") {
+    for (const row of state.request.items ?? []) {
+      const file = own3(state.answers.targets, row.name)?.[0];
+      if (file) targets[row.name] = file;
+    }
   }
-  return { marks: state.answers.marks, notes: state.answers.notes ?? {}, targets };
+  return {
+    type: state.request.type === "maintain" ? "maintain" : "review",
+    marks: state.answers.marks,
+    notes: state.answers.notes ?? {},
+    targets,
+    items: state.request.items ?? []
+  };
 }
 
 // hooks/hook.ts
 var IMPORTED = /^(?:ruling|review)(?: ·|$)/;
 function reminderLines(root) {
-  return activeBuilds(root).map((name) => {
+  const active = activeBuilds(root).map((name) => {
     let stage = "unknown";
     let phase = name;
     let accepted = 0;
@@ -20541,6 +22850,15 @@ function reminderLines(root) {
     }
     return parts.join(" \xB7 ");
   });
+  const paused = listBuilds(root).filter((name) => isPausedBuild(root, name)).map((name) => {
+    let gate = "paused";
+    try {
+      gate = readBuild(root, name).paused?.gate ?? "paused";
+    } catch {
+    }
+    return `nexus: build ${name} \xB7 paused (${gate}) \xB7 resume \u2192 nexus resume --build ${name}`;
+  });
+  return [...active, ...paused];
 }
 function permitStep(w, apply, now) {
   const until = Date.parse(w.submitted) + PERMIT_MINUTES * 6e4;
@@ -20559,8 +22877,30 @@ function reviewLines(cwd, cli) {
       ...waiting.map((s) => {
         const name = s.request.name;
         const file = [...REVIEWS_DIR, `${name}.answers.json`].join("/");
-        return `- review ${name} (submitted ${s.answers?.submitted ?? "at an unknown time"}): read ${file}, make the changes its Adjust and Remove rows ask for, then apply with: node "${cli}" review apply ${name}`;
+        if (s.request.type === "maintain") {
+          const vals = Object.values(s.answers?.marks ?? {});
+          const approved = vals.filter((m) => m === "accepted").length;
+          const revise = vals.filter((m) => m === "revise").length;
+          const skipped = vals.filter((m) => m === "declined").length;
+          return `- maintain ${name} (submitted ${s.answers?.submitted ?? "at an unknown time"}): ${approved} approved, ${revise} to revise, ${skipped} skipped. Apply with: node "${cli}" review apply ${name}, then carry out the approved actions`;
+        }
+        return `- review ${name} (submitted ${s.answers?.submitted ?? "at an unknown time"}): read ${file}, make the changes its Revise and Remove rows ask for, then apply with: node "${cli}" review apply ${name}`;
       })
+    ];
+  } catch {
+    return [];
+  }
+}
+function idleQueueLines(cwd, cli) {
+  try {
+    const root = findIdleQueueRoot(cwd);
+    if (!root) return [];
+    if (listBuilds(root).length > 0) return [];
+    const state = readQueue(root, { idle: true });
+    const count2 = state.queue.items.length;
+    if (count2 === 0) return [];
+    return [
+      `nexus: ${count2} pending Repo Change Queue ${count2 === 1 ? "item" : "items"} in .nexus/change-queue.json \u2014 read them, apply or discuss with the user, then clear with: node "${cli}" queue clear`
     ];
   } catch {
     return [];
@@ -20571,74 +22911,41 @@ function runHook(input, opts) {
   if (typeof input.cwd !== "string" || !input.cwd) return "";
   const root = findBuildRoot(input.cwd);
   const reviews = reviewLines(input.cwd, opts.cli);
-  if (!root) return reviews.length ? context(reviews) : "";
+  const idleQueue = idleQueueLines(input.cwd, opts.cli);
+  if (!root) {
+    const out = [...reviews, ...idleQueue];
+    return out.length ? context(out) : "";
+  }
   const { waiting, problems } = unreadAnswers(root);
   const lines2 = [];
   if (waiting.length || problems.length) {
     lines2.push("nexus: the user has submitted gate answers in the cockpit.");
     for (const w of waiting) {
       const apply = `node "${opts.cli}" gate apply ${w.gate} --build ${w.build}`;
-      const next = w.permit ? permitStep(w, apply, now) : `. Apply with: ${apply}`;
+      let next;
+      if (w.decision === "approve" && w.phase && pauseGatePattern(w.phase).test(w.gate)) {
+        next = `. Pause with: node "${opts.cli}" pause --build ${w.build} --gate ${w.gate}`;
+      } else if (w.decision === "approve" && abandonGatePattern(w.build).test(w.gate)) {
+        next = `. Abandon with: node "${opts.cli}" abandon ${w.build} --gate ${w.gate}`;
+      } else if (w.permit) {
+        next = permitStep(w, apply, now);
+      } else {
+        next = `. Apply with: ${apply}`;
+      }
       lines2.push(`- ${w.build} / ${w.gate} (submitted ${w.submitted}): ${w.summary}${next}`);
     }
     for (const p of problems) lines2.push(`- Could not read ${p.file}: ${p.message}`);
   }
-  lines2.push(...reviews, ...reminderLines(root));
+  lines2.push(...reviews, ...idleQueue, ...reminderLines(root));
   return lines2.length ? context(lines2) : "";
 }
 function context(lines2) {
   return JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: lines2.join("\n") } });
 }
 
-// core/vault/doctor.ts
-import { spawnSync } from "node:child_process";
-import { existsSync as existsSync31, readFileSync as readFileSync18 } from "node:fs";
-import { join as join36 } from "node:path";
-function doctorDocs(root, plugin) {
-  const results = [];
-  const run3 = spawnSync(process.execPath, [plugin.bundle, root, "--json"], { encoding: "utf8" });
-  let ran = false;
-  try {
-    ran = typeof JSON.parse(run3.stdout).vault === "boolean";
-  } catch {
-    ran = false;
-  }
-  results.push(ran ? { ok: true, text: "the docs-check bundle runs" } : { ok: false, text: `the docs-check bundle didn't run: ${(run3.stderr || run3.error?.message || `exit ${String(run3.status)}`).split(/\r?\n/)[0] ?? ""}. Rebuild the plugin (pnpm build) or reinstall it.` });
-  if (plugin.hooks === null) {
-    results.push({ ok: true, text: "this harness has no docs hook (nothing a hook says after a write reaches the agent): run nexus docs check after writing notes" });
-  } else {
-    const runsCheck = (h) => {
-      const words = [...(h.command ?? "").split(/\s+/), ...h.args ?? []].map((w) => w.replace(/^"|"$/g, ""));
-      return words.some((w) => w.endsWith("docs-check.mjs")) && words.includes("--hook");
-    };
-    let wired = false;
-    try {
-      const config = JSON.parse(readFileSync18(plugin.hooks, "utf8"));
-      wired = (config.hooks?.PostToolUse ?? []).some((e) => (e.hooks ?? []).some(runsCheck));
-    } catch {
-      wired = false;
-    }
-    results.push(wired ? { ok: true, text: "the PostToolUse hook runs docs-check.mjs --hook" } : { ok: false, text: "no PostToolUse entry runs docs-check.mjs --hook in hooks/hooks.json. Reinstall the plugin." });
-  }
-  const docs = join36(root, "docs");
-  if (!existsSync31(docs) || !isVault(docs)) {
-    results.push({ ok: true, text: "no docs vault here (docs/_meta/classes/ not found)" });
-  } else {
-    const { registry, findings } = readRegistry(docs);
-    if (findings.length > 0) {
-      results.push({ ok: false, text: `the registry has problems: ${findings.map((f) => `${f.file}: ${f.message}`).join("; ")}` });
-    } else if (registry.contract !== null && registry.contract > CONTRACT_VERSION) {
-      results.push({ ok: false, text: `the vault follows contract ${registry.contract}; this nexus supports ${CONTRACT_VERSION}. Update nexus.` });
-    } else {
-      results.push({ ok: true, text: `the registry reads: ${registry.classes.size} classes, contract ${String(registry.contract)}` });
-    }
-  }
-  return results;
-}
-
 // core/vault/paths.ts
-import { existsSync as existsSync32 } from "node:fs";
-import { basename as basename6, dirname as dirname16, join as join37 } from "node:path";
+import { existsSync as existsSync39 } from "node:fs";
+import { basename as basename9, dirname as dirname19, join as join44 } from "node:path";
 function driveSpelling(path, win) {
   if (!win) return path;
   const p = path.replace(/\\/g, "/");
@@ -20648,58 +22955,305 @@ function driveSpelling(path, win) {
 function findVaultRoot(start) {
   let dir = start;
   for (; ; ) {
-    if (existsSync32(join37(dir, "docs", "_meta", "classes"))) return dir;
-    const parent = dirname16(dir);
+    if (existsSync39(join44(dir, "docs", "_meta", "classes"))) return dir;
+    const parent = dirname19(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 function vaultRootOf(file) {
-  let dir = dirname16(file);
+  let dir = dirname19(file);
   for (; ; ) {
-    if (basename6(dir) === "docs" && existsSync32(join37(dir, "_meta", "classes"))) return dirname16(dir);
-    const parent = dirname16(dir);
+    if (basename9(dir) === "docs" && existsSync39(join44(dir, "_meta", "classes"))) return dirname19(dir);
+    const parent = dirname19(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 
 // core/init/answers.ts
-import { readFileSync as readFileSync19 } from "node:fs";
+import { readFileSync as readFileSync27 } from "node:fs";
 var EMPTY_ANSWERS = { answers: 1, components: [], tags: [], seeding: [] };
 function parseAnswers(data) {
   const problems = validate("init-answers", data);
   if (problems.length) throw new NexusError(`The answers file is invalid: ${problems.join("; ")}`);
-  return data;
+  const raw2 = data;
+  return {
+    answers: raw2.answers,
+    components: raw2.components,
+    tags: raw2.tags,
+    seeding: raw2.seeding ?? [],
+    ...raw2.harnesses !== void 0 ? { harnesses: raw2.harnesses } : {},
+    ...raw2.modules !== void 0 ? { modules: raw2.modules } : {}
+  };
 }
 function readAnswers2(file) {
   let data;
   try {
-    data = JSON.parse(readFileSync19(file, "utf8").replace(/^﻿/, ""));
+    data = JSON.parse(readFileSync27(file, "utf8").replace(/^﻿/, ""));
   } catch (e) {
     throw new NexusError(`Could not read the answers file ${file}: ${e.message}`);
   }
   return parseAnswers(data);
 }
 function answersText(a) {
-  return `${JSON.stringify({ answers: a.answers, components: a.components, tags: a.tags, seeding: a.seeding }, null, 2)}
+  const out = { answers: a.answers, components: a.components, tags: a.tags, seeding: a.seeding };
+  if (a.harnesses !== void 0) out["harnesses"] = a.harnesses;
+  if (a.modules !== void 0) out["modules"] = a.modules;
+  return `${JSON.stringify(out, null, 2)}
 `;
 }
 
 // core/init/init.ts
-import { existsSync as existsSync33, mkdirSync as mkdirSync11, readdirSync as readdirSync28, readFileSync as readFileSync20, rmdirSync, rmSync as rmSync6, statSync as statSync14, writeFileSync as writeFileSync10 } from "node:fs";
-import { dirname as dirname17, join as join38, relative as relative7 } from "node:path";
+import { chmodSync, existsSync as existsSync41, mkdirSync as mkdirSync14, readdirSync as readdirSync32, readFileSync as readFileSync29, rmdirSync, rmSync as rmSync8, statSync as statSync18, writeFileSync as writeFileSync12 } from "node:fs";
+import { dirname as dirname20, join as join46, relative as relative8 } from "node:path";
+
+// core/init/modules.ts
+import { existsSync as existsSync40, readFileSync as readFileSync28 } from "node:fs";
+import { join as join45 } from "node:path";
+function slug(name) {
+  const s = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return s || "app";
+}
+function pyPackage(name) {
+  const s = slug(name).replace(/-/g, "_");
+  return /^[a-z]/.test(s) ? s : `pkg_${s}`;
+}
+function pyprojectToml(repoName) {
+  const name = slug(repoName);
+  const pkg = pyPackage(repoName);
+  return `[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "${name}"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/${pkg}"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+`;
+}
+function packageJson(repoName) {
+  return `${JSON.stringify({
+    name: slug(repoName),
+    version: "0.1.0",
+    private: true,
+    type: "module",
+    engines: { node: ">=22" },
+    scripts: {
+      dev: 'echo "configure dev script"',
+      build: 'echo "configure build script"',
+      typecheck: "tsc --noEmit",
+      lint: "oxlint",
+      test: "vitest run"
+    },
+    devDependencies: {
+      oxlint: "^0.16.0",
+      typescript: "^5.8.0",
+      vitest: "^3.1.0"
+    }
+  }, null, 2)}
+`;
+}
+var VITEST_CONFIG = `import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    exclude: ['node_modules/**', 'dist/**', '.agents/**', '.build/**', '.scratch/**'],
+  },
+});
+`;
+var PNPM_WORKSPACE = `allowBuilds:
+  esbuild: true
+`;
+var TSCONFIG_JSON = `${JSON.stringify({
+  compilerOptions: {
+    target: "ES2023",
+    module: "NodeNext",
+    moduleResolution: "NodeNext",
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true
+  },
+  include: ["src", "tests"]
+}, null, 2)}
+`;
+function ciWorkflow(modules) {
+  const tag = `nexus--v${nexusVersion()}`;
+  const jobs = [
+    `  docs-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: northology/nexus/actions/docs-check@${tag}`
+  ];
+  if (modules.pythonUv) {
+    jobs.push(`  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --dev
+      - run: uv run ruff check .
+      - run: uv run pytest`);
+  }
+  if (modules.nodePnpm) {
+    jobs.push(`  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      # Switch to \`pnpm install --frozen-lockfile\` once pnpm-lock.yaml is committed.
+      - run: pnpm install
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test`);
+  }
+  return `name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+${jobs.join("\n\n")}
+`;
+}
+var EDITORCONFIG = `root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.py]
+indent_size = 4
+`;
+var PRE_COMMIT_HOOK = `#!/usr/bin/env sh
+set -eu
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+
+for f in $staged; do
+  case "$f" in
+    .env|.env.*)
+      [ "$f" = ".env.example" ] && continue
+      echo "pre-commit: refusing to commit env file $f" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if git diff --cached -U0 | grep -E '^\\+.*(BEGIN [A-Z ]*PRIVATE KEY|AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|sk-[0-9A-Za-z]{20,})' >/dev/null 2>&1; then
+  echo "pre-commit: staged diff looks like it contains a private key or API token" >&2
+  exit 1
+fi
+`;
+function moduleActions(standard, repoName, modules, opts = {}) {
+  const creates = /* @__PURE__ */ new Map();
+  const gitignoreLines = [];
+  if (!modules) return { creates, gitignoreLines };
+  if (modules.pythonUv) {
+    const pkg = pyPackage(repoName);
+    creates.set("pyproject.toml", pyprojectToml(repoName));
+    creates.set(`src/${pkg}/__init__.py`, "");
+    creates.set("tests/.gitkeep", "");
+    gitignoreLines.push("__pycache__/", ".venv/", ".pytest_cache/", ".ruff_cache/", "*.egg-info/", "dist/");
+  }
+  if (modules.nodePnpm) {
+    creates.set("package.json", packageJson(repoName));
+    creates.set("pnpm-workspace.yaml", PNPM_WORKSPACE);
+    creates.set("tsconfig.json", TSCONFIG_JSON);
+    creates.set("vitest.config.ts", VITEST_CONFIG);
+    creates.set("src/.gitkeep", "");
+    creates.set("tests/.gitkeep", "");
+    gitignoreLines.push("node_modules/", "dist/", "coverage/");
+  }
+  if (modules.githubCi) {
+    creates.set(".github/workflows/ci.yml", ciWorkflow(modules));
+  }
+  if (modules.license) {
+    const tpl = join45(standard, "licenses", `${modules.license}.txt`);
+    if (existsSync40(tpl)) {
+      const year = opts.year ?? String((/* @__PURE__ */ new Date()).getUTCFullYear());
+      const owner = opts.owner?.trim() || repoName;
+      creates.set(
+        "LICENSE",
+        readFileSync28(tpl, "utf8").replaceAll("<REPO>", repoName).replaceAll("<YEAR>", year).replaceAll("<OWNER>", owner)
+      );
+    }
+  }
+  const hygiene = modules.hygiene;
+  const wantEditorconfig = hygiene === true || typeof hygiene === "object" && Boolean(hygiene.editorconfig);
+  const wantPreCommit = hygiene === true || typeof hygiene === "object" && Boolean(hygiene.preCommit);
+  if (wantEditorconfig) creates.set(".editorconfig", EDITORCONFIG);
+  if (wantPreCommit) creates.set(".githooks/pre-commit", PRE_COMMIT_HOOK);
+  return { creates, gitignoreLines: [...new Set(gitignoreLines)] };
+}
 
 // core/init/standard.ts
-var REGISTRY_ENTRIES = ["classes", "tags.md", "components.md", "contract.md"];
+var REGISTRY_ENTRIES = ["classes", "templates", "tags.md", "components.md", "contract.md"];
 var REPO_NAME_TOKEN = "__REPO_NAME__";
 
 // core/init/init.ts
-var GITIGNORE_LINES = [".scratch/", "docs/.obsidian/workspace*.json"];
+var GITATTRIBUTES_LINES = [
+  "*.sh text eol=lf",
+  ".githooks/* text eol=lf",
+  "*.png binary",
+  "docs/.obsidian/plugins/** -text",
+  "docs/.obsidian/themes/** -text"
+];
+var GITIGNORE_LINES = [
+  ".env",
+  ".env.*",
+  "!.env.example",
+  "*.key",
+  "*.pem",
+  ".scratch/",
+  ".superpowers/",
+  ".claude/settings.local.json",
+  ".nexus/convert-state.json",
+  ".nexus/server.json",
+  ".nexus/change-queue.json",
+  ".nexus/abandoned/",
+  "docs/.obsidian/workspace*.json",
+  "/nul"
+];
 var IGNORE_LINES = ["docs/governance/archive/", "docs/superpowers/archive/"];
 var flow = (items) => `[${items.map((i) => JSON.stringify(i)).join(", ")}]`;
 function filesUnder(dir, rel = "") {
-  return readdirSync28(join38(dir, rel), { withFileTypes: true }).flatMap((e) => {
+  return readdirSync32(join46(dir, rel), { withFileTypes: true }).flatMap((e) => {
     const r = rel ? `${rel}/${e.name}` : e.name;
     return e.isDirectory() ? filesUnder(dir, r) : [r];
   });
@@ -20707,9 +23261,9 @@ function filesUnder(dir, rel = "") {
 function registryFiles(standard, a) {
   const out = /* @__PURE__ */ new Map();
   for (const entry of REGISTRY_ENTRIES) {
-    const src = join38(standard, entry);
-    const rels = statSync14(src).isDirectory() ? filesUnder(src).map((f) => `${entry}/${f}`) : [entry];
-    for (const rel of rels) out.set(`docs/_meta/${rel}`, readFileSync20(join38(standard, rel), "utf8"));
+    const src = join46(standard, entry);
+    const rels = entry === "templates" ? readdirSync32(src, { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => `${entry}/${e.name}`) : statSync18(src).isDirectory() ? filesUnder(src).map((f) => `${entry}/${f}`) : [entry];
+    for (const rel of rels) out.set(`docs/_meta/${rel}`, readFileSync29(join46(standard, rel), "utf8"));
   }
   const set = (rel, key, items) => {
     out.set(rel, (out.get(rel) ?? "").replace(new RegExp(`^${key}: \\[\\]$`, "m"), `${key}: ${flow(items)}`));
@@ -20726,12 +23280,42 @@ function folderKeeps(registry) {
   }
   return out;
 }
-function obsidianFiles(standard, repoName) {
-  const dir = join38(standard, "obsidian", "vault");
+function obsidianFiles(standard, repoName, includePack = false) {
   const name = JSON.stringify(repoName).slice(1, -1);
-  return new Map(filesUnder(dir).map((rel) => [`docs/.obsidian/${rel}`, readFileSync20(join38(dir, rel), "utf8").split(REPO_NAME_TOKEN).join(name)]));
+  const readDir = (dir) => existsSync41(dir) ? filesUnder(dir).map((rel) => [`docs/.obsidian/${rel}`, readFileSync29(join46(dir, rel), "utf8").split(REPO_NAME_TOKEN).join(name)]) : [];
+  const entries = readDir(join46(standard, "obsidian", "base"));
+  if (includePack) entries.push(...readDir(join46(standard, "obsidian", "pack")));
+  return new Map(entries);
 }
-var read = (path) => existsSync33(path) ? readFileSync20(path, "utf8") : null;
+var UPGRADEABLE_BASE_FILES = /* @__PURE__ */ new Set(["community-plugins.json", "appearance.json"]);
+function obsidianPackUpgradeActions(root, standard, repoName) {
+  const packDir = join46(standard, "obsidian", "pack");
+  const baseDir = join46(standard, "obsidian", "base");
+  if (!existsSync41(packDir)) return [];
+  const name = JSON.stringify(repoName).slice(1, -1);
+  const actions = [];
+  for (const rel of filesUnder(packDir).sort()) {
+    const targetRel = `docs/.obsidian/${rel}`;
+    const targetAbs = join46(root, targetRel);
+    const packText = readFileSync29(join46(packDir, rel), "utf8").split(REPO_NAME_TOKEN).join(name);
+    if (!existsSync41(targetAbs)) {
+      actions.push({ path: targetRel, kind: "create", data: packText });
+      continue;
+    }
+    if (UPGRADEABLE_BASE_FILES.has(rel)) {
+      const baseAbs = join46(baseDir, rel);
+      if (existsSync41(baseAbs)) {
+        const baseText = readFileSync29(baseAbs, "utf8").split(REPO_NAME_TOKEN).join(name);
+        const current = readFileSync29(targetAbs, "utf8");
+        if (current === baseText && current !== packText) {
+          actions.push({ path: targetRel, kind: "add", data: packText });
+        }
+      }
+    }
+  }
+  return actions;
+}
+var read = (path) => existsSync41(path) ? readFileSync29(path, "utf8") : null;
 function sameAnswers(text, answers) {
   try {
     return answersText(parseAnswers(JSON.parse(text.replace(/^﻿/, "")))) === answersText(answers);
@@ -20739,79 +23323,160 @@ function sameAnswers(text, answers) {
     return false;
   }
 }
-function existingContent(root, harness) {
+function existingContent(root, harnesses) {
   const problems = [];
-  const docs = join38(root, "docs");
-  if (existsSync33(docs)) {
-    const held = readdirSync28(docs, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "README.md").map((e) => e.isDirectory() ? `${e.name}/` : e.name).sort();
-    if (held.length) problems.push(`docs/ already holds ${held.join(", ")}: init sets up an empty vault, so move them out first and piece them in after (nothing was written)`);
+  const docs = join46(root, "docs");
+  if (existsSync41(docs)) {
+    const held = readdirSync32(docs, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "README.md").map((e) => e.isDirectory() ? `${e.name}/` : e.name).sort();
+    if (held.length) problems.push(`docs/ already holds ${held.join(", ")}: init sets up an empty vault; for an existing repo use /nexus-install:convert (or \`nexus convert scan\`), or move docs/ out first (nothing was written)`);
   }
-  return [...problems, ...unmarkedRules(root, harness)];
+  for (const h of harnesses) problems.push(...unmarkedRules(root, h));
+  return problems;
 }
 function unmarkedRules(root, harness) {
   const problems = [];
   const target = ruleTarget(harness);
-  const rules = target === null ? null : join38(root, target.dir);
-  if (target !== null && rules !== null && existsSync33(rules)) {
+  const rules = target === null ? null : join46(root, target.dir);
+  if (target !== null && rules !== null && existsSync41(rules)) {
     const ours = target.prefix ? `${target.dir}/${target.prefix}*.md files are ones nexus generates` : `${target.dir}/ holds only files nexus generates`;
-    for (const e of readdirSync28(rules, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (e.isFile() && e.name.endsWith(".md") && e.name.startsWith(target.prefix) && !readMarker(readFileSync20(join38(rules, e.name), "utf8"))) {
+    for (const e of readdirSync32(rules, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.isFile() && e.name.endsWith(".md") && e.name.startsWith(target.prefix) && !readMarker(readFileSync29(join46(rules, e.name), "utf8"))) {
         problems.push(`${target.dir}/${e.name} has no generated marker: ${ours}, so move it first`);
       }
     }
   }
   return problems;
 }
-function sharedFiles(standard, harness) {
-  const own4 = harness === "claude-code" ? [[".claude/settings.json", addSettings], ["CLAUDE.md", (t) => addBlock(t, readFileSync20(join38(standard, "claude-block.md"), "utf8"))]] : [["AGENTS.md", (t) => addBlock(t, readFileSync20(join38(standard, `${harness}-block.md`), "utf8"))]];
-  return [...own4, [".gitignore", (t) => addLines(t, GITIGNORE_LINES)], [".ignore", (t) => addLines(t, IGNORE_LINES)]];
+function chartersFor(harnesses) {
+  const rules = [];
+  if (harnesses.includes("claude-code")) rules.push("CLAUDE.md");
+  if (harnesses.includes("codex") || harnesses.includes("antigravity")) rules.push("AGENTS.md");
+  if (harnesses.includes("antigravity")) rules.push("GEMINI.md");
+  return rules;
 }
-function planShared(root, standard, harness, plan) {
-  for (const [path, add2] of sharedFiles(standard, harness)) {
-    const r = add2(read(join38(root, path)));
+function sharedFiles(standard, harnesses, extraGitignore = [], configHarnesses = harnesses) {
+  const files = [];
+  if (harnesses.includes("claude-code")) {
+    files.push(
+      [".claude/settings.json", addSettings],
+      ["CLAUDE.md", (t) => addBlock(t, readFileSync29(join46(standard, "claude-block.md"), "utf8"))]
+    );
+  }
+  if (harnesses.includes("codex") || harnesses.includes("antigravity")) {
+    files.push(["AGENTS.md", (t) => addBlock(t, readFileSync29(join46(standard, "agents-block.md"), "utf8"))]);
+  }
+  files.push(
+    [".nexus/config.json", (t) => addConfig(t, { staticRules: chartersFor(configHarnesses), harnesses: configHarnesses })],
+    [".gitattributes", (t) => addLines(t, GITATTRIBUTES_LINES)],
+    [".gitignore", (t) => addLines(t, [...GITIGNORE_LINES, ...extraGitignore])],
+    [".ignore", (t) => addLines(t, IGNORE_LINES)]
+  );
+  return files;
+}
+function planShared(root, standard, harnesses, plan, extraGitignore = [], configHarnesses = harnesses) {
+  for (const [path, add2] of sharedFiles(standard, harnesses, extraGitignore, configHarnesses)) {
+    const r = add2(read(join46(root, path)));
     if (r.status === "conflict") plan.problems.push(`${path}: ${r.reason ?? "conflict"}`);
     else plan.actions.push({ path, kind: r.status, data: r.text ?? "" });
   }
 }
+function detectExistingHarnesses(root) {
+  const cfg = read(join46(root, ".nexus", "config.json"));
+  if (cfg !== null) {
+    try {
+      const parsed = JSON.parse(cfg.replace(/^﻿/, ""));
+      if (Array.isArray(parsed["harnesses"]) && parsed["harnesses"].length > 0) return [];
+    } catch {
+    }
+  }
+  const found = [];
+  const claudeMd = read(join46(root, "CLAUDE.md"));
+  const claudeSettings = read(join46(root, ".claude", "settings.json"));
+  if (claudeMd !== null && claudeMd.includes(BLOCK_START) || existsSync41(join46(root, ".claude", "rules", "nexus")) || claudeSettings !== null && claudeSettings.includes("nexus@nexus")) {
+    found.push("claude-code");
+  }
+  const agentsMd = read(join46(root, "AGENTS.md"));
+  const agyRulesDir = join46(root, ".agents", "rules");
+  const hasAgyRules = existsSync41(agyRulesDir) && readdirSync32(agyRulesDir).some((f) => f.startsWith("nexus-") && f.endsWith(".md"));
+  if (existsSync41(join46(root, "GEMINI.md")) || hasAgyRules) found.push("antigravity");
+  if (agentsMd !== null && agentsMd.includes(RULES_START)) found.push("codex");
+  return found;
+}
+function planCreateOnly(root, path, data, plan) {
+  if (existsSync41(join46(root, path))) plan.actions.push({ path, kind: "present", data: "" });
+  else plan.actions.push({ path, kind: "create", data });
+}
+function geminiStub(standard, withClaude) {
+  const name = withClaude ? "gemini-stub-claude.md" : "gemini-stub-agents.md";
+  return readFileSync29(join46(standard, name), "utf8");
+}
 function planAddHarness(root, standard, harness) {
   const plan = { actions: [], problems: unmarkedRules(root, harness) };
-  planShared(root, standard, harness, plan);
+  const configHarnesses = [.../* @__PURE__ */ new Set([...detectExistingHarnesses(root), harness])];
+  planShared(root, standard, [harness], plan, [], configHarnesses);
+  if (harness === "antigravity") {
+    planCreateOnly(root, "GEMINI.md", geminiStub(standard, existsSync41(join46(root, "CLAUDE.md"))), plan);
+  }
   if (!plan.problems.length && plan.actions.every((a) => a.kind === "present")) {
-    return { actions: [], problems: [`this repo is already set up for ${harness} (docs/_meta/ and AGENTS.md's nexus block are there)`] };
+    const charter = harness === "claude-code" ? "CLAUDE.md's" : "AGENTS.md's";
+    return { actions: [], problems: [`this repo is already set up for ${harness} (docs/_meta/ and ${charter} nexus block are there)`] };
   }
   return plan;
 }
 function planInit(root, opts) {
   const harness = opts.harness ?? currentHarness();
-  if (existsSync33(join38(root, "docs", "_meta"))) {
+  const hasVault = existsSync41(join46(root, "docs", "_meta"));
+  if (opts.addHarness) {
+    if (!hasVault) return { actions: [], problems: ["docs/_meta/ not found: run `nexus init` first before using --add-harness"] };
+    return planAddHarness(root, opts.standard, opts.addHarness);
+  }
+  if (hasVault) {
     if (harness !== "claude-code") return planAddHarness(root, opts.standard, harness);
     return { actions: [], problems: ["docs/_meta/ already exists: this repo is already set up (init runs once per repo)"] };
   }
+  const harnesses = opts.answers.harnesses?.length ? [...new Set(opts.answers.harnesses)] : [harness];
   const actions = [];
   const problems = [];
   const registry = registryFiles(opts.standard, opts.answers);
-  const creates = new Map([...registry, ...folderKeeps(registry), ...obsidianFiles(opts.standard, opts.repoName), ...opts.downloads ?? []]);
+  const creates = new Map([
+    ...registry,
+    ...folderKeeps(registry),
+    ...obsidianFiles(opts.standard, opts.repoName, Boolean(opts.includeObsidianPack)),
+    ...opts.downloads ?? []
+  ]);
   for (const [path, data] of creates) {
-    if (existsSync33(join38(root, path))) problems.push(`${path} already exists`);
+    if (existsSync41(join46(root, path))) problems.push(`${path} already exists`);
     else actions.push({ path, kind: "create", data });
   }
-  problems.push(...existingContent(root, harness));
+  problems.push(...existingContent(root, harnesses));
   const answers = ".nexus/init-answers.json";
-  const current = read(join38(root, answers));
+  const current = read(join46(root, answers));
   if (current === null) actions.push({ path: answers, kind: "create", data: answersText(opts.answers) });
   else if (sameAnswers(current, opts.answers)) actions.push({ path: answers, kind: "present", data: current });
   else problems.push(`${answers} already exists with other answers`);
   const plan = { actions, problems };
-  planShared(root, opts.standard, harness, plan);
+  const ownerRes = gitTry(root, ["config", "user.name"]);
+  const owner = ownerRes.ok && ownerRes.out.trim() ? ownerRes.out.trim() : void 0;
+  const mod = moduleActions(opts.standard, opts.repoName, opts.answers.modules, owner ? { owner } : {});
+  planShared(root, opts.standard, harnesses, plan, mod.gitignoreLines);
+  planCreateOnly(root, "README.md", `# ${opts.repoName}
+
+Repository documentation lives in \`docs/\`.
+`, plan);
+  planCreateOnly(root, ".env.example", "# Copy to .env and fill in local values (never commit .env)\n", plan);
+  if (harnesses.includes("antigravity")) {
+    planCreateOnly(root, "GEMINI.md", geminiStub(opts.standard, harnesses.includes("claude-code")), plan);
+  }
+  for (const [path, data] of mod.creates) planCreateOnly(root, path, data, plan);
   return plan;
 }
 function ensureDir(dir, made) {
-  if (existsSync33(dir)) return;
-  ensureDir(dirname17(dir), made);
-  mkdirSync11(dir);
+  if (existsSync41(dir)) return;
+  ensureDir(dirname20(dir), made);
+  mkdirSync14(dir);
   made.push(dir);
 }
-function applyPlan(root, plan, writer = writeFileSync10) {
+function applyPlan(root, plan, writer = writeFileSync12) {
   if (plan.problems.length) throw new NexusError(`init stopped on ${plan.problems.length} problem(s); nothing was written`);
   const created = [];
   const dirs = [];
@@ -20819,11 +23484,17 @@ function applyPlan(root, plan, writer = writeFileSync10) {
   try {
     for (const a of plan.actions) {
       if (a.kind === "present") continue;
-      const abs = join38(root, a.path);
-      if (a.kind === "add") restore.push({ abs, text: readFileSync20(abs, "utf8") });
-      ensureDir(dirname17(abs), dirs);
+      const abs = join46(root, a.path);
+      if (a.kind === "add") restore.push({ abs, text: readFileSync29(abs, "utf8") });
+      ensureDir(dirname20(abs), dirs);
       if (a.kind === "create") created.push(abs);
       writer(abs, a.data);
+      if (a.path.startsWith(".githooks/") && writer === writeFileSync12) {
+        try {
+          chmodSync(abs, 493);
+        } catch {
+        }
+      }
     }
   } catch (e) {
     const stuck = [];
@@ -20831,11 +23502,11 @@ function applyPlan(root, plan, writer = writeFileSync10) {
       try {
         undo();
       } catch {
-        stuck.push(relative7(root, abs).replace(/\\/g, "/"));
+        stuck.push(relative8(root, abs).replace(/\\/g, "/"));
       }
     };
-    for (const f of created.reverse()) attempt2(f, () => rmSync6(f, { force: true }));
-    for (const r of restore) attempt2(r.abs, () => writeFileSync10(r.abs, r.text));
+    for (const f of created.reverse()) attempt2(f, () => rmSync8(f, { force: true }));
+    for (const r of restore) attempt2(r.abs, () => writeFileSync12(r.abs, r.text));
     for (const d of dirs.reverse()) {
       try {
         rmdirSync(d);
@@ -20858,14 +23529,14 @@ function describePlan(plan) {
 }
 
 // core/init/obsidian.ts
-import { existsSync as existsSync34, readFileSync as readFileSync21 } from "node:fs";
-import { isAbsolute as isAbsolute6, join as join39, relative as relative8, resolve as resolve12 } from "node:path";
+import { existsSync as existsSync42, readFileSync as readFileSync30 } from "node:fs";
+import { isAbsolute as isAbsolute7, join as join47, relative as relative9, resolve as resolve15 } from "node:path";
 var OBSIDIAN = "docs/.obsidian";
 function readPins(standard) {
-  const file = join39(standard, "obsidian", "plugins.json");
+  const file = join47(standard, "obsidian", "plugins.json");
   let data;
   try {
-    data = JSON.parse(readFileSync21(file, "utf8"));
+    data = JSON.parse(readFileSync30(file, "utf8"));
   } catch (e) {
     throw new NexusError(`Could not read the pinned plugin list ${file}: ${e.message}`);
   }
@@ -20924,52 +23595,86 @@ function httpFetcher(timeoutMs) {
 }
 var fetchBytes = httpFetcher(6e4);
 function mirrorFetcher(dir) {
-  const base = resolve12(dir);
+  const base = resolve15(dir);
   return async (url) => {
-    const path = resolve12(base, ...url.replace(/^https:\/\//, "").split("/"));
-    if (relative8(base, path).startsWith("..") || isAbsolute6(relative8(base, path))) throw new Error(`${url} points outside the mirror`);
-    if (!existsSync34(path)) throw new Error(`not in the mirror (${path})`);
-    return new Uint8Array(readFileSync21(path));
+    const path = resolve15(base, ...url.replace(/^https:\/\//, "").split("/"));
+    if (relative9(base, path).startsWith("..") || isAbsolute7(relative9(base, path))) throw new Error(`${url} points outside the mirror`);
+    if (!existsSync42(path)) throw new Error(`not in the mirror (${path})`);
+    return new Uint8Array(readFileSync30(path));
   };
 }
 
 // core/init/run.ts
-import { existsSync as existsSync35, readFileSync as readFileSync22 } from "node:fs";
-import { basename as basename7, join as join40, resolve as resolve13 } from "node:path";
+import { existsSync as existsSync43, readFileSync as readFileSync31 } from "node:fs";
+import { basename as basename10, join as join48, resolve as resolve16 } from "node:path";
+function configureGitHooks(root, plan) {
+  if (!plan.actions.some((a) => a.path.startsWith(".githooks/") && a.kind !== "present")) return;
+  if (!insideGit(root)) return;
+  const current = gitTry(root, ["config", "--local", "core.hooksPath"]);
+  if (current.ok && current.out.trim() !== "") return;
+  gitTry(root, ["config", "core.hooksPath", ".githooks"]);
+}
 async function runInit(root, opts) {
   const harness = opts.harness ?? currentHarness();
-  const base = { standard: opts.standard, answers: opts.answers, repoName: basename7(resolve13(root)), harness };
+  const addsHarness = Boolean(opts.addHarness) || harness !== "claude-code" && existsSync43(join48(root, "docs", "_meta"));
+  const includePack = !addsHarness && Boolean(opts.withObsidianPlugins || opts.answers.modules?.obsidianPack) && opts.fetcher !== null;
+  const base = {
+    standard: opts.standard,
+    answers: opts.answers,
+    repoName: basename10(resolve16(root)),
+    harness,
+    includeObsidianPack: includePack,
+    ...opts.addHarness ? { addHarness: opts.addHarness } : {}
+  };
   const pre = planInit(root, { ...base, downloads: null });
-  const addsHarness = harness !== "claude-code" && existsSync35(join40(root, "docs", "_meta"));
-  if (opts.fetcher === null || addsHarness) {
+  const needsGitInit = !addsHarness && !insideGit(root);
+  if (!includePack || opts.fetcher === null || addsHarness) {
     const write = !opts.check && !pre.problems.length;
-    if (write) applyPlan(root, pre);
-    return { plan: pre, downloads: null, written: write, unreachable: false };
+    if (write) {
+      if (needsGitInit) git(root, ["init", "-b", "main"]);
+      applyPlan(root, pre);
+      configureGitHooks(root, pre);
+    }
+    return { plan: pre, downloads: null, written: write, unreachable: false, gitInit: needsGitInit };
   }
   const list2 = pinnedDownloads(readPins(opts.standard));
-  if (opts.check || pre.problems.length) return { plan: pre, downloads: list2.length, written: false, unreachable: false };
+  if (opts.check || pre.problems.length) {
+    return { plan: pre, downloads: list2.length, written: false, unreachable: false, gitInit: needsGitInit };
+  }
   const got = await downloadAll(list2, opts.fetcher);
-  if (got.problems.length) return { plan: { actions: pre.actions, problems: got.problems }, downloads: list2.length, written: false, unreachable: got.unreachable };
+  if (got.problems.length) {
+    return { plan: { actions: pre.actions, problems: got.problems }, downloads: list2.length, written: false, unreachable: got.unreachable, gitInit: needsGitInit };
+  }
   const plan = planInit(root, { ...base, downloads: got.files });
-  if (!plan.problems.length) applyPlan(root, plan);
-  return { plan, downloads: list2.length, written: !plan.problems.length, unreachable: false };
+  if (!plan.problems.length) {
+    if (needsGitInit) git(root, ["init", "-b", "main"]);
+    applyPlan(root, plan);
+    configureGitHooks(root, plan);
+  }
+  return { plan, downloads: list2.length, written: !plan.problems.length, unreachable: false, gitInit: needsGitInit };
 }
 async function runObsidianInstall(root, opts) {
-  const result = { present: [], missing: [], problems: [], written: false, unreachable: false };
-  if (!isVault(join40(root, "docs"))) return { ...result, problems: ["docs/_meta/classes/ not found: run nexus init first"] };
+  const result = { present: [], missing: [], packUpgrades: [], problems: [], written: false, unreachable: false };
+  if (!isVault(join48(root, "docs"))) return { ...result, problems: ["docs/_meta/classes/ not found: run nexus init first"] };
   const todo = [];
   for (const d of pinnedDownloads(readPins(opts.standard))) {
-    const abs = join40(root, d.path);
-    if (!existsSync35(abs)) {
+    const abs = join48(root, d.path);
+    if (!existsSync43(abs)) {
       todo.push(d);
       result.missing.push(d.path);
-    } else if (sha256(readFileSync22(abs)) === d.sha256) result.present.push(d.path);
+    } else if (sha256(readFileSync31(abs)) === d.sha256) result.present.push(d.path);
     else result.problems.push(`${d.path} is there with other content; nexus won't replace it`);
   }
-  if (result.problems.length || opts.check || !todo.length) return result;
-  const got = await downloadAll(todo, opts.fetcher);
-  if (got.problems.length) return { ...result, problems: got.problems, unreachable: got.unreachable };
-  applyPlan(root, { actions: [...got.files].map(([path, data]) => ({ path, kind: "create", data })), problems: [] });
+  const packActions = obsidianPackUpgradeActions(root, opts.standard, basename10(resolve16(root)));
+  result.packUpgrades = packActions.map((a) => a.path);
+  if (result.problems.length || opts.check || !todo.length && !packActions.length) return result;
+  let downloaded = [];
+  if (todo.length) {
+    const got = await downloadAll(todo, opts.fetcher);
+    if (got.problems.length) return { ...result, problems: got.problems, unreachable: got.unreachable };
+    downloaded = [...got.files].map(([path, data]) => ({ path, kind: "create", data }));
+  }
+  applyPlan(root, { actions: [...packActions, ...downloaded], problems: [] });
   return { ...result, written: true };
 }
 
@@ -20991,265 +23696,6 @@ function formatReport(r) {
 }
 function exitCode(r) {
   return r.findings.some((f) => f.level === "block") ? 1 : 0;
-}
-
-// core/vault/touched.ts
-import { readFileSync as readFileSync23 } from "node:fs";
-import { join as join41 } from "node:path";
-var CHANGE_STREAM = "docs/governance/change";
-var LEFT_OUT = ["docs", ".build"];
-var under4 = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
-var cleanSource = (s) => s.trim().replace(/\\/g, "/").replace(/^\.\//, "").replace(/\/+$/, "");
-function thingNotes(docs) {
-  const { registry } = readRegistry(docs);
-  const things = [];
-  for (const rel of walkVault(docs).notes) {
-    const n = { rel, file: `docs/${rel}`, fm: readFrontmatter(readFileSync23(join41(docs, rel), "utf8")) };
-    const source = n.fm.data?.["source"];
-    if (noteClass(n, registry)?.thing && typeof source === "string" && cleanSource(source) !== "") things.push({ note: n, source: cleanSource(source) });
-  }
-  return things;
-}
-function baseCommit(root, since) {
-  if (since !== void 0) {
-    const base = revParse(root, since);
-    if (!base) throw new NexusError(`"${since}" names no commit in this repository`);
-    return { base, from: "since" };
-  }
-  const last = gitTry(root, ["log", "-1", "--format=%H", "--", CHANGE_STREAM]);
-  if (last.ok && last.out) return { base: last.out, from: "change-stream" };
-  const setup = fileAddedCommit(root, `docs/${META}/contract.md`) ?? fileAddedCommit(root, `docs/${META}`);
-  if (setup) return { base: setup, from: "vault-setup" };
-  throw new NexusError("The vault has no commits yet: commit it, or pass --since <ref>");
-}
-function changedPaths(root, base) {
-  const byPath = /* @__PURE__ */ new Map();
-  const diff = gitTry(root, ["diff", "--name-status", "--no-renames", "-z", base, "--"], { raw: true });
-  if (!diff.ok) throw new NexusError(`git diff failed: ${diff.err}`);
-  const parts = diff.out.split("\0");
-  for (let i = 0; i + 1 < parts.length; i += 2) {
-    const status = (parts[i] ?? "").trim().slice(0, 1);
-    const path = parts[i + 1] ?? "";
-    if (status && path) byPath.set(path, status);
-  }
-  const untracked = gitTry(root, ["ls-files", "--others", "--exclude-standard", "-z"], { raw: true });
-  if (untracked.ok) {
-    for (const path of untracked.out.split("\0")) if (path) byPath.set(path, "A");
-  }
-  return [...byPath].filter(([path]) => !LEFT_OUT.some((p) => under4(path, p))).map(([path, status]) => ({ status, path })).sort((a, b) => a.path.localeCompare(b.path));
-}
-function touchedNotes(root, opts = {}) {
-  const docs = join41(root, "docs");
-  if (!isVault(docs)) throw new NexusError("not a nexus vault: docs/_meta/classes/ not found");
-  if (!insideGit(root)) throw new NexusError("docs touched needs a git repository");
-  const { base, from } = baseCommit(root, opts.since);
-  const changed = changedPaths(root, base);
-  const things = thingNotes(docs);
-  const covered = /* @__PURE__ */ new Set();
-  const notes = [];
-  for (const { note: n, source } of things) {
-    const paths = changed.filter((c) => under4(c.path, source));
-    if (!paths.length) continue;
-    for (const p of paths) covered.add(p.path);
-    const component = n.fm.data?.["component"];
-    notes.push({ note: n.file, component: typeof component === "string" ? component : null, source, paths });
-  }
-  notes.sort((a, b) => a.note.localeCompare(b.note));
-  return { base, from, notes, uncovered: changed.filter((c) => !covered.has(c.path)) };
-}
-function formatTouched(r) {
-  const count2 = (/* @__PURE__ */ new Set([...r.notes.flatMap((n) => n.paths.map((p) => p.path)), ...r.uncovered.map((p) => p.path)])).size;
-  const how = r.from === "since" ? "--since" : r.from === "change-stream" ? "the change stream's last commit" : "the commit that set the vault up";
-  const lines2 = [`nexus docs touched: since ${r.base.slice(0, 7)} (${how}), ${count2} changed path${count2 === 1 ? "" : "s"}`];
-  for (const n of r.notes) {
-    lines2.push(`  note       ${n.note} (${n.component ?? "no component"}, ${n.source})`);
-    for (const p of n.paths) lines2.push(`    ${p.status} ${p.path}`);
-  }
-  for (const p of r.uncovered) lines2.push(`  uncovered  ${p.status} ${p.path}`);
-  return lines2;
-}
-
-// core/vault/audit.ts
-import { existsSync as existsSync36, readFileSync as readFileSync24 } from "node:fs";
-import { basename as basename8, join as join42 } from "node:path";
-var LEFT_OUT2 = ["docs", ".build"];
-var SAMPLE = 3;
-var OPEN = /* @__PURE__ */ new Set(["open", "deferred"]);
-var PATH_TOKEN = /(?:^|[\s`'"(])((?:[\w.-]+\/)+[\w.-]+|[\w-]+\.(?:ts|tsx|js|mjs|cjs|json|md|css|html|py|sql|yml|yaml|toml|ps1|sh))(?=$|[\s`'"),;:])/g;
-var lines = (out) => out.split("\0").filter(Boolean);
-var str = (v) => typeof v === "string" ? v : null;
-function repoFiles(root) {
-  const r = gitTry(root, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { raw: true });
-  if (!r.ok) throw new NexusError(`git ls-files failed: ${r.err}`);
-  return [...new Set(lines(r.out))].filter((p) => existsSync36(join42(root, p)) && !LEFT_OUT2.some((x) => under4(p, x))).sort();
-}
-function lastCommit(root, path) {
-  const r = gitTry(root, ["log", "-1", "--format=%H", "--", path]);
-  return r.ok && r.out ? r.out : null;
-}
-function count(root, args) {
-  const r = gitTry(root, ["rev-list", "--count", ...args]);
-  return r.ok && r.out ? Number(r.out) : 0;
-}
-function sourceState(root, source) {
-  if (existsSync36(join42(root, source))) return "present";
-  const r = gitTry(root, ["log", "-1", "--format=%H", "--all", "--", source]);
-  return r.ok && r.out !== "" ? "gone" : "not-a-path";
-}
-function rollUp(files, covered) {
-  const out = [];
-  const walk = (prefix, members) => {
-    const direct = [];
-    const groups = /* @__PURE__ */ new Map();
-    for (const f of members) {
-      const rest = prefix ? f.slice(prefix.length + 1) : f;
-      const slash = rest.indexOf("/");
-      if (slash < 0) direct.push(f);
-      else {
-        const dir = prefix ? `${prefix}/${rest.slice(0, slash)}` : rest.slice(0, slash);
-        groups.set(dir, [...groups.get(dir) ?? [], f]);
-      }
-    }
-    for (const f of direct) if (!covered(f)) out.push({ path: f, folder: false, files: 1, sample: [] });
-    for (const [dir, inside] of groups) {
-      const [only] = inside;
-      if (inside.length === 1 && only !== void 0) {
-        if (!covered(only)) out.push({ path: only, folder: false, files: 1, sample: [] });
-      } else if (inside.every((f) => !covered(f))) out.push({ path: dir, folder: true, files: inside.length, sample: inside.slice(0, SAMPLE) });
-      else if (inside.some((f) => !covered(f))) walk(dir, inside);
-    }
-  };
-  walk("", files);
-  return out.sort((a, b) => a.path.localeCompare(b.path));
-}
-function issuePaths(root, text) {
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  for (const m of text.matchAll(PATH_TOKEN)) {
-    const path = cleanSource((m[1] ?? "").replace(/[.]+$/, ""));
-    if (!path || seen.has(path) || /^https?:/.test(path)) continue;
-    seen.add(path);
-    out.push({ path, exists: existsSync36(join42(root, path)) });
-  }
-  return out;
-}
-function sinceCount(root, since) {
-  return since ? count(root, [`--since=${since}`, "HEAD"]) : 0;
-}
-function logIssues(root) {
-  const file = join42(root, "docs", "governance", "issues.json");
-  if (!existsSync36(file)) return [];
-  let data;
-  try {
-    data = JSON.parse(readFileSync24(file, "utf8"));
-  } catch {
-    throw new NexusError("docs/governance/issues.json is not valid JSON");
-  }
-  const entries = data.entries;
-  if (!Array.isArray(entries)) return [];
-  const out = [];
-  for (const e of entries) {
-    const name = str(e["name"]);
-    const status = str(e["status"]) ?? "";
-    if (!name || !OPEN.has(status)) continue;
-    const text = str(e["text"]) ?? "";
-    const since = str(e["time"]);
-    out.push({ name, from: "log", status, text, since, commitsSince: sinceCount(root, since), paths: issuePaths(root, text) });
-  }
-  return out;
-}
-function auditVault(root) {
-  const docs = join42(root, "docs");
-  if (!insideGit(root)) throw new NexusError("docs audit needs a git repository");
-  if (!isVault(docs)) throw new NexusError("not a nexus vault: docs/_meta/classes/ not found");
-  const head = lastCommitOf(root);
-  const things = thingNotes(docs);
-  const notes = things.map(({ note: n, source }) => {
-    const noteCommit = lastCommit(root, n.file);
-    const state = sourceState(root, source);
-    const status = state === "present" ? gitTry(root, ["status", "--porcelain", "--", source]) : null;
-    return {
-      note: n.file,
-      class: str(n.fm.data?.["class"]) ?? "",
-      component: str(n.fm.data?.["component"]),
-      source,
-      state,
-      noteCommit,
-      sourceCommits: noteCommit && state !== "not-a-path" ? count(root, [`${noteCommit}..HEAD`, "--", source]) : 0,
-      uncommitted: status !== null && status.ok && status.out !== ""
-    };
-  }).sort((a, b) => a.note.localeCompare(b.note));
-  const files = repoFiles(root);
-  const sources = things.map((t) => t.source);
-  const covered = (p) => sources.some((s) => under4(p, s));
-  const uncovered = { files: files.filter((f) => !covered(f)).length, entries: rollUp(files, covered) };
-  const report = checkVault(root);
-  const links = report.findings.filter((f) => f.rule === "link-unresolved").map((f) => ({ file: f.file, line: f.line ?? null, message: f.message }));
-  const check = { blocks: report.findings.filter((f) => f.level === "block").length, warnings: report.findings.filter((f) => f.level === "warn").length };
-  let generated = [];
-  try {
-    generated = planGenerate(root).issues;
-  } catch {
-    generated = [];
-  }
-  const issues = logIssues(root);
-  const rules = [];
-  for (const rel of walkVault(docs).notes) {
-    const fm = readFrontmatter(readFileSync24(join42(docs, rel), "utf8"));
-    const cls = str(fm.data?.["class"]);
-    const status = str(fm.data?.["status"]) ?? "";
-    const file = `docs/${rel}`;
-    const name = basename8(rel, ".md");
-    if (cls === "issue" && OPEN.has(status)) {
-      const at = gitTry(root, ["log", "-1", "--format=%cI", "--", file]);
-      const since = at.ok && at.out ? at.out : null;
-      const text = fm.body.join("\n").trim();
-      issues.push({ name, from: "note", status, text, file, since, commitsSince: sinceCount(root, since), paths: issuePaths(root, text) });
-    }
-    if (cls === "rule" && status === "active") {
-      const raw2 = fm.data?.["paths"];
-      const paths = (Array.isArray(raw2) ? raw2 : raw2 === void 0 || raw2 === null ? [] : [raw2]).filter((p) => typeof p === "string");
-      const res = paths.map((p) => globToRegExp(cleanSource(p)));
-      rules.push({
-        name,
-        file,
-        title: (fm.body.find((l) => l.startsWith("# ")) ?? "").slice(2).trim(),
-        tier: str(fm.data?.["tier"]) ?? "",
-        paths,
-        matches: paths.length ? files.filter((f) => res.some((re) => re.test(f))).length : null
-      });
-    }
-  }
-  issues.sort((a, b) => a.name.localeCompare(b.name));
-  rules.sort((a, b) => a.name.localeCompare(b.name));
-  const components = [.../* @__PURE__ */ new Set([...notes.map((n) => n.component).filter((c) => c !== null)])].sort();
-  return { head, components, notes, uncovered, links, check, generated, issues, rules };
-}
-function lastCommitOf(root) {
-  const r = gitTry(root, ["rev-parse", "--verify", "-q", "HEAD"]);
-  return r.ok && r.out ? r.out : null;
-}
-var plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-function formatAudit(r) {
-  const out = [`nexus docs audit: ${plural(r.notes.length, "thing note")}, ${plural(r.uncovered.files, "uncovered file")}, ${plural(r.issues.length, "open issue")}, ${plural(r.rules.length, "active rule")}`];
-  for (const n of r.notes) {
-    if (n.state === "present" && !n.sourceCommits && !n.uncommitted) continue;
-    const why = n.state === "gone" ? "source gone" : n.state === "not-a-path" ? "source is not a repo path" : [n.sourceCommits ? `${plural(n.sourceCommits, "commit")} since ${n.noteCommit?.slice(0, 7)}` : "", n.uncommitted ? "uncommitted changes" : ""].filter(Boolean).join(", ");
-    out.push(`  note       ${n.note} (${n.source}): ${why}`);
-  }
-  for (const e of r.uncovered.entries) out.push(`  uncovered  ${e.path}${e.folder ? `/ (${plural(e.files, "file")})` : ""}`);
-  for (const l of r.links) out.push(`  link       ${l.file}${l.line ? `:${l.line}` : ""}: ${l.message}`);
-  for (const g of r.generated) out.push(`  generated  ${g.kind} ${g.file}`);
-  for (const i of r.issues) {
-    const gone = i.paths.filter((p) => !p.exists).map((p) => p.path);
-    const since = i.since ? `${plural(i.commitsSince, "commit")} since ${i.since.slice(0, 10)}` : "no date";
-    out.push(`  issue      ${i.name} (${i.from}, ${i.status}): ${since}${gone.length ? `; names missing ${gone.join(", ")}` : ""}`);
-  }
-  const scoped = r.rules.filter((x) => x.matches !== null);
-  if (r.rules.length) out.push(`  rules      ${r.rules.length} active: ${r.rules.length - scoped.length} with no paths, ${scoped.length} scoped`);
-  for (const x of scoped) if (x.matches === 0) out.push(`  rule       ${x.name}: its paths match no file (${x.paths.join(", ")})`);
-  if (r.check.blocks || r.check.warnings) out.push(`  check      ${plural(r.check.blocks, "block")}, ${plural(r.check.warnings, "warning")}: run nexus docs check`);
-  return out;
 }
 
 // core/governance/size.ts
@@ -21294,11 +23740,11 @@ function formatInventory(inv, opts = {}) {
 
 // scripts/docs-check.ts
 import { parseArgs } from "node:util";
-import { existsSync as existsSync37 } from "node:fs";
-import { isAbsolute as isAbsolute8, join as join44, relative as relative10, resolve as resolve15 } from "node:path";
+import { existsSync as existsSync44 } from "node:fs";
+import { isAbsolute as isAbsolute9, join as join50, relative as relative11, resolve as resolve18 } from "node:path";
 
 // core/vault/hook.ts
-import { relative as relative9, resolve as resolve14 } from "node:path";
+import { relative as relative10, resolve as resolve17 } from "node:path";
 var line2 = (f, target) => `- ${f.file === target ? "" : `${f.file}: `}${f.rule}${f.line === void 0 ? "" : ` (line ${f.line})`}: ${f.message}`;
 function runDocsHook(raw2, win = process.platform === "win32") {
   let input;
@@ -21310,14 +23756,14 @@ function runDocsHook(raw2, win = process.platform === "win32") {
   const given = input.tool_input?.file_path;
   if (typeof given !== "string" || !given.toLowerCase().endsWith(".md")) return "";
   const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
-  const path = resolve14(driveSpelling(cwd, win), driveSpelling(given, win));
+  const path = resolve17(driveSpelling(cwd, win), driveSpelling(given, win));
   const root = vaultRootOf(path);
   if (!root) return "";
   const report = checkVault(root, { file: path });
   const blocks = report.findings.filter((f) => f.level === "block");
   const warns = report.findings.filter((f) => f.level === "warn");
   if (blocks.length === 0 && warns.length === 0) return "";
-  const file = relative9(root, path).replace(/\\/g, "/");
+  const file = relative10(root, path).replace(/\\/g, "/");
   const reply = {};
   if (blocks.length > 0) {
     reply["decision"] = "block";
@@ -21361,8 +23807,8 @@ var antigravityAdapter = {
     if (typeof name !== "string") return [];
     const write = WRITE_TOOLS[name];
     if (write) {
-      const path = args["Path"];
-      return typeof path === "string" && path ? [{ cwd, tool_name: write, tool_input: { file_path: path } }] : [];
+      const paths = [...new Set([args["Path"], args["TargetFile"]].filter((p) => typeof p === "string" && p.length > 0))];
+      return paths.map((p) => ({ cwd, tool_name: write, tool_input: { file_path: p } }));
     }
     if (name === "run_command") {
       const command = args["CommandLine"];
@@ -21434,7 +23880,7 @@ var claudeCodeAdapter = {
 };
 
 // hooks/adapters/codex.ts
-import { isAbsolute as isAbsolute7, join as join43 } from "node:path";
+import { isAbsolute as isAbsolute8, join as join49 } from "node:path";
 var record2 = (v) => typeof v === "object" && v !== null ? v : {};
 var HEADER = /^\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*$/;
 function patchFiles(patch) {
@@ -21460,7 +23906,14 @@ function guardInputs(raw2) {
   if (name === "apply_patch") {
     const patch = input["command"] ?? input["patch"] ?? input["input"];
     if (typeof patch !== "string") return [];
-    return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute7(f.path) ? join43(cwd, f.path) : f.path } }));
+    return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute8(f.path) ? join49(cwd, f.path) : f.path } }));
+  }
+  if (name === "Edit" || name === "Write") {
+    const rawPaths = [...new Set([input["file_path"], input["path"]].filter((p) => typeof p === "string" && p.length > 0))];
+    return rawPaths.map((rawPath) => {
+      const filePath = cwd && !isAbsolute8(rawPath) ? join49(cwd, rawPath) : rawPath;
+      return { cwd, tool_name: name, tool_input: { file_path: filePath } };
+    });
   }
   if (typeof name === "string" && SHELL_TOOLS2.has(name)) {
     const command = commandOf(input);
@@ -21524,14 +23977,14 @@ ${DOCS_CHECK_USAGE}`);
     return 0;
   }
   const given = positionals[0];
-  const root = given ? resolve15(io.cwd, given) : findVaultRoot(io.cwd) ?? io.cwd;
+  const root = given ? resolve18(io.cwd, given) : findVaultRoot(io.cwd) ?? io.cwd;
   const opts = {};
   if (values.file !== void 0) {
-    const fromCwd = resolve15(io.cwd, values.file);
-    const file = given && !existsSync37(fromCwd) ? resolve15(root, values.file) : fromCwd;
-    const inDocs = relative10(join44(root, "docs"), file);
-    if (!existsSync37(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute8(inDocs)) {
-      io.err(`nexus docs check: --file ${values.file} isn't a note in ${join44(root, "docs")}`);
+    const fromCwd = resolve18(io.cwd, values.file);
+    const file = given && !existsSync44(fromCwd) ? resolve18(root, values.file) : fromCwd;
+    const inDocs = relative11(join50(root, "docs"), file);
+    if (!existsSync44(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute9(inDocs)) {
+      io.err(`nexus docs check: --file ${values.file} isn't a note in ${join50(root, "docs")}`);
       return 2;
     }
     opts.file = file;
@@ -21586,6 +24039,30 @@ var COMMANDS = [
     example: "nexus stage build"
   },
   {
+    usage: "pause [--build <b>] [--gate <name>]",
+    summary: "pause an active build after an approved pause-<phase>-<n> gate",
+    group: "Builds and phases",
+    detail: "Pauses an active build once the user approves a numbered pause-<phase>-<n> approve gate in the cockpit. Lowering the wall relaxes ordinary repo/docs edits while keeping gate answers, resumed markers and change-queue files walled. Without --gate, picks the highest-numbered approved un-resumed pause gate for the current phase.",
+    when: "You need to step out of an active build temporarily to work on unrelated changes without abandoning it.",
+    example: "nexus pause --build landing-card"
+  },
+  {
+    usage: "resume [--build <b>]",
+    summary: "resume a paused build and seal its pause gate against replay",
+    group: "Builds and phases",
+    detail: "Resumes a paused build: writes the walled .build/<build>/gates/<gate>.resumed.json marker so the old pause approval can never be replayed, appends the cycle to build.pauses, and restores the build wall immediately.",
+    when: "Returning to work on a paused build.",
+    example: "nexus resume --build landing-card"
+  },
+  {
+    usage: "abandon <build> [--gate <name>]",
+    summary: "abandon a build after an approved abandon-<build> gate",
+    group: "Builds and phases",
+    detail: "Requires an approved abandon-<build> cockpit gate. Moves .build/<build>/ to gitignored .nexus/abandoned/<build>-<date>/, leaves docs/governance/ untouched, and renames local build/<build>* branches to abandoned/<build>-<date>[-<suffix>] so /nexus:plan cannot accidentally resume them.",
+    when: "Walking away from a mis-seeded or cancelled build without writing anything into the permanent record.",
+    example: "nexus abandon landing-card"
+  },
+  {
     usage: "decommission check <build>",
     summary: "check that a finished build can be decommissioned",
     group: "Builds and phases",
@@ -21597,23 +24074,39 @@ var COMMANDS = [
     usage: "decommission apply <build>",
     summary: "move a finished build into the repo's record, in one commit",
     group: "Builds and phases",
-    detail: "Needs the decommission gate applied: a mark-list with a row for every accepted guardrail or, for a build with none, an approve gate the user approved; a rule note for each row you accepted, and the final report drafted in the build, listing its decisions of note (and, where the repo lists components, the ones it touched). It first commits the build folder as it stands, so the gate's answers and the whole record stay in git history. Then, in one commit on the current branch: the build's specs, plans, reports and audits go to docs/superpowers/archive/<build>/, its notes/, .scratch/ and its Superpowers run workspaces are carried to the archive's _carried/ folder (the scratch sources are removed after the commit; a file git still ignores there, or one over 5 MB, stays and is named), its final report to docs/governance/builds/<build>.md as the build's record, its decisions of note to docs/governance/decisions.json and its open issues to docs/governance/issues.json, the vault is upgraded if it is older, rule files and hubs are generated, the vault is checked, and .build/<build>/ is removed. If a step fails, the decommission isn't committed and the build folder stays. If something holds the build folder open once the commit exists, apply says so and leaves the folder for git clean -fd. It never merges, pushes or deletes a branch. Commits use git's identity, or GIT_AUTHOR_* and GIT_COMMITTER_* when set.",
+    detail: "Needs the decommission gate applied: a mark-list with a row for every accepted guardrail or, for a build with none, an approve gate the user approved; a rule note for each row you accepted, and the final report drafted in the build, listing its decisions of note (and, where the repo lists components, the ones it touched). It first commits the build folder as it stands, so the gate's answers and the whole record stay in git history. Then, in one commit on the current branch: the build's briefs, specs, plans, reports and audits go to docs/superpowers/archive/<build>/, its notes/, .scratch/ and its Superpowers run workspaces are carried to the archive's _carried/ folder (the scratch sources are removed after the commit; a file git still ignores there, or one over 5 MB, stays and is named), its final report to docs/governance/builds/<build>.md as the build's record, its decisions of note to docs/governance/decisions.json and its open issues to docs/governance/issues.json, the vault is upgraded if it is older, rule files and hubs are generated, the vault is checked, and .build/<build>/ is removed. If a step fails, the decommission isn't committed and the build folder stays. If something holds the build folder open once the commit exists, apply says so and leaves the folder for git clean -fd. It never merges, pushes or deletes a branch. Commits use git's identity, or GIT_AUTHOR_* and GIT_COMMITTER_* when set.",
     when: "After the user answers the decommission gate and the agent has written the rule notes. /nexus:decommission runs it.",
     example: "nexus decommission apply relay-rebuild"
   },
   {
-    usage: "init [root] [--answers <file>] [--no-plugins] [--check]",
+    usage: "init [root] [--answers <file>] [--with-obsidian-plugins] [--no-plugins] [--add-harness <harness>] [--check]",
     summary: "set a repo up once: docs/ vault, Obsidian, nexus enabled",
     group: "Repo setup",
-    detail: "Sets a repo up with the docs vault standard, once: the registry in docs/_meta/ (with the components and tags from an answers file), the shared Obsidian settings and the pinned plugins and theme, downloaded and checked by hash, and nexus enabled in .claude/settings.json. It only adds to CLAUDE.md, .gitignore, .ignore and the settings file, never changing a line already there. Everything is checked before anything is written, so a conflict or a failed download leaves the repo unchanged. --check prints the plan; --no-plugins skips the downloads.",
-    when: "Once, on a new repo, before any other setup. /nexus:init asks the questions and runs it for you.",
+    detail: "Sets a repo up with the docs vault standard, base Obsidian settings, multi-harness charters (CLAUDE.md, AGENTS.md, GEMINI.md), .nexus/config.json, .gitattributes, hardened .gitignore, .ignore, README.md, .env.example, and optional stack/CI/licence/hygiene modules from an answers file. It only adds to shared files, never changing or removing an existing line or key, and stops with nothing written on any conflict. --check prints the plan; --with-obsidian-plugins opts in to downloading the pinned Obsidian plugin pack and Baseline theme (--no-plugins skips downloads even if obsidianPack is set in answers); --add-harness adds another harness to an initialized repo without touching docs/_meta/.",
+    when: "Once on a new repo, or with --add-harness to join another harness. /nexus-install:init (or /nexus:init / $nexus:init) runs the interview and executes it for you.",
     example: "nexus init --answers .nexus/init-answers.json"
+  },
+  {
+    usage: "convert scan [root] [--json]",
+    summary: "pre-flight scan of an existing repo before converting it to nexus",
+    group: "Repo setup",
+    detail: "Inspects an existing repository read-only before onboarding: git branch, cleanliness and worktree state, existing docs/ folders and static-site generators (MkDocs, VitePress, Docusaurus, Quartz), .gitignore trap probes against .build/ and archive paths, code-coupled docs/ references across source, tests and CI, existing charter and alignment files, stack signals, candidate components, and Tier 1 vs Tier 2 conversion sizing.",
+    when: "At the start of /nexus-install:convert (or /nexus:convert) on an established repository.",
+    example: "nexus convert scan --json"
+  },
+  {
+    usage: "convert sanitize <src> <dest> --build <name> [--json]",
+    summary: "sanitize legacy markdown files for vault archival during repo conversion",
+    group: "Repo setup",
+    detail: "Copies a legacy markdown file or directory tree into the vault archive, fencing any foreign YAML frontmatter into a yaml code block, rewriting bare leading horizontal rules to ***, and falling back to .txt when a note contains blocked JS query blocks, sits in assets/, or carries a generated marker. Both source and destination are checked to stay strictly inside the repo.",
+    when: "During /nexus-install:convert Step 2 when archiving explicitly retained legacy markdown files before retirement.",
+    example: "nexus convert sanitize legacy-docs/guide.md docs/superpowers/archive/repo-seed/guide.md --build repo-seed"
   },
   {
     usage: "obsidian install [root] [--check]",
     summary: "download the pinned Obsidian plugins and theme that are missing",
     group: "Repo setup",
-    detail: "Downloads the pinned plugin and theme files missing from an initialized vault's docs/.obsidian/, each checked against its pinned hash. A file already there with the pinned hash is left alone; one with other content stops it, and nothing is replaced. --check says what is missing.",
+    detail: "Downloads the pinned plugin and theme files missing from an initialized vault's docs/.obsidian/, each checked against its pinned hash, and applies missing Obsidian pack config upgrades without replacing user-edited settings. A pinned file already there with the pinned hash is left alone; one with other content stops it, and nothing is replaced. --check says what downloads and pack config updates are planned.",
     when: "After nexus init --no-plugins once you are online, or on a clone whose plugin files went missing.",
     example: "nexus obsidian install"
   },
@@ -21626,12 +24119,12 @@ var COMMANDS = [
     example: "nexus docs generate --check"
   },
   {
-    usage: "docs upgrade [root] [--check]",
-    summary: "add the standard classes a vault lacks and raise its contract",
+    usage: "docs upgrade [root] [--check] [--sync-blocks]",
+    summary: "add missing standard classes/templates, raise contract, optionally sync managed charter blocks",
     group: "Repo setup",
-    detail: "Brings a vault set up by an older nexus up to the contract this nexus supports: it copies in each standard class note the vault lacks and sets docs/_meta/contract.md to the supported number. It never changes or removes any other file, so a repo's own classes and edited standard classes stay as they are. It refuses a vault newer than this nexus and, since docs/_meta/ is walled during a build, a repo with an active build; decommission runs it for you inside its commit. --check lists what it would add and writes nothing.",
-    when: "docs check warns that the vault follows an older contract, and no build is active.",
-    example: "nexus docs upgrade --check"
+    detail: "Brings a vault set up by an older nexus up to the contract this nexus supports: it copies in each standard class note and standard template under docs/_meta/templates/ that the vault lacks, and sets docs/_meta/contract.md to the supported number. Pass --sync-blocks (when no build exists in .build/) to refresh existing <!-- nexus:start --> ... <!-- nexus:end --> blocks in CLAUDE.md and AGENTS.md while preserving Codex nested <!-- nexus:rules:start/end --> bodies, EOL, BOM and surrounding prose (failing closed on malformed markers and skipping files without markers such as GEMINI.md). --check previews without writing.",
+    when: "docs check warns that the vault follows an older contract, or after upgrading nexus to refresh managed charter blocks outside a build.",
+    example: "nexus docs upgrade --sync-blocks --check"
   },
   {
     usage: "governance list [root] [--json] [--outside]",
@@ -21698,10 +24191,26 @@ var COMMANDS = [
     example: "nexus gate apply scope-phase-1"
   },
   {
+    usage: "queue list [--build <name>] [--idle] [--json]",
+    summary: "list user-staged Repo Change Queue directions",
+    group: "Gates",
+    detail: "Reads the Repo Change Queue: .build/<build>/change-queue.json when a build exists (including close-out) or gitignored .nexus/change-queue.json when idle. Pass --build <name> to target a specific build or --idle to inspect .nexus/change-queue.json explicitly. --json prints the full queue state.",
+    when: "Reviewing user-staged directions from the cockpit Repo view before acting on them or decommissioning.",
+    example: "nexus queue list --json"
+  },
+  {
+    usage: "queue clear",
+    summary: "clear the idle Repo Change Queue (.nexus/change-queue.json)",
+    group: "Gates",
+    detail: "Removes the idle .nexus/change-queue.json file after the agent and user have handled its directions. Never touches a build-scoped .build/<build>/change-queue.json, which is walled until decommission.",
+    when: "After applying or discussing idle Repo Change Queue items.",
+    example: "nexus queue clear"
+  },
+  {
     usage: "review open <request.json>",
     summary: "open a review of listed instructions in the Repo view",
     group: "Gates",
-    detail: "Opens a review in .nexus/reviews/: each row names one item the Repo view lists (a memory, a rule file, a CLAUDE.md), by its id and location, and the cockpit shows Keep, Adjust and Remove on that item's card. It works with or without a build; the folder is ignored by git, since a review can name personal memory.",
+    detail: "Opens a review in .nexus/reviews/: each row names one item the Repo view lists (a memory, a rule file, a CLAUDE.md), by its id and location, and the cockpit shows Keep, Revise and Remove on that item's card. It works with or without a build; the folder is ignored by git, since a review can name personal memory.",
     when: "You want to tidy memory or rule files: the agent opens the review, you mark it in the Repo view, the agent makes each change.",
     example: "nexus review open tidy-memory.json"
   },
@@ -21709,7 +24218,7 @@ var COMMANDS = [
     usage: "review apply <name>",
     summary: "mark a review applied once its changes are made",
     group: "Gates",
-    detail: "Prints how many rows were kept, adjusted and removed, then each Adjust or Remove row with its file and note, and marks the review applied, which closes the permits it opened during a build. The agent runs it after making each change: Adjust follows its row note, Remove deletes the file.",
+    detail: "Prints how many rows were kept, revised and removed, then each Revise or Remove row with its file and note, and marks the review applied, which closes the permits it opened during a build. The agent runs it after making each change: Revise follows its row note, Remove deletes the file.",
     when: "The agent runs it after making the changes you marked.",
     example: "nexus review apply tidy-memory"
   },
@@ -21754,6 +24263,22 @@ var COMMANDS = [
     example: "nexus plan index plan-phase-1"
   },
   {
+    usage: "doctor [--json]",
+    summary: "run all environment, wall, vault and repo hygiene checks",
+    group: "Diagnostics",
+    detail: "Runs the umbrella diagnostic suite: Node 20+, git, Superpowers anchors, Obsidian advisory, Claude Code plugin version parity, the wall guard bundle (or hookless status in nexus-install), docs vault machinery and git repo hygiene. Warnings never fail the exit code; any failing check exits 1. --json prints a structured report.",
+    when: "After installing or updating nexus, or at the end of /nexus-install:init.",
+    example: "nexus doctor --json"
+  },
+  {
+    usage: "doctor env [--json] [--path <dir>]",
+    summary: "pre-flight check: Node 20+, git, Superpowers, Obsidian and plugin parity",
+    group: "Diagnostics",
+    detail: "Checks the machine environment before setting up a repo: Node.js >= 20, git on PATH, Superpowers install and anchors (honouring CLAUDE_CONFIG_DIR and CODEX_HOME), optional Obsidian CLI/plugin presence, and version parity between nexus-install and nexus in Claude Code's cache. --json prints a structured report.",
+    when: "At the start of /nexus-install:init, or on a new machine.",
+    example: "nexus doctor env"
+  },
+  {
     usage: "doctor guard",
     summary: "check that the wall's guard bundle loads",
     group: "Diagnostics",
@@ -21765,7 +24290,7 @@ var COMMANDS = [
     usage: "doctor superpowers [--path <dir>]",
     summary: "check the Superpowers anchors nexus relies on",
     group: "Diagnostics",
-    detail: "Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 6.4.1, 7.0.0, 7.0.1 and 7.0.2. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.",
+    detail: "Checks that the installed Superpowers skills still contain each line nexus depends on, and names any that moved and what that breaks. Supported: 7.0.0, 7.0.1 and 7.0.2. With several installed, only the newest is checked, since that is the one the harness loads. --path points at a Superpowers folder other than the installed one.",
     when: "After every Superpowers update.",
     example: "nexus doctor superpowers"
   },
@@ -21794,20 +24319,28 @@ var COMMANDS = [
     example: "nexus docs touched --since main~5"
   },
   {
-    usage: "docs audit [root] [--json]",
-    summary: "lay the vault against the repo: drift, coverage, open issues, rules",
+    usage: "docs maintain [root] [--json]",
+    summary: "gather five-lens repo hygiene: notes, issues, decisions, rules, alignment, queue",
     group: "Diagnostics",
-    detail: "Lists each thing note with its source (present, gone, or not a path in the repo), its last commit and the commits to its source since then, and whether the source has uncommitted changes; the files no note covers (tracked and untracked, leaving out docs/ and .build/), a folder none of whose files is covered as one entry; the open issues in docs/governance/issues.json and the issue notes, with the commits since each and the paths its text names; the active rules, and how many files a scoped rule's paths match; unresolved links and generated drift. It reads git and the vault and writes nothing: whether a note still says what its code does, an issue is fixed or the code follows a rule is for the reviewer that reads it.",
-    when: "As a routine review of the vault; /nexus:audit runs it, then reviews each component and reports.",
-    example: "nexus docs audit --json"
+    detail: "Gathers the five-lens repository maintenance report read-only: each thing note vs its source and git history, uncovered files (excluding built-in lockfiles/minified bundles and .nexus/config.json auditIgnore globs), open issues and active decisions across both JSON logs and legacy notes with duplicate hints, active rules with zero-match and overlap hints, root alignment docs (PRODUCT.md, DESIGN.md, SECURITY.md), unresolved links, generated drift, and any pending idle Repo Change Queue items. Replaces docs audit.",
+    when: "As a routine repository gardening pass; /nexus:maintain runs it, reviews each lens, and opens a permit-free Maintenance gate.",
+    example: "nexus docs maintain --json"
   },
   {
-    usage: "serve [--port <n>] [--open] [--cockpit <dir>]",
-    summary: "start the cockpit (127.0.0.1, default port 4410)",
+    usage: "serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]",
+    summary: "start or reuse the cockpit (127.0.0.1, default port 4410)",
     group: "Serving and hooks",
-    detail: "Starts the cockpit server on this machine only, at http://127.0.0.1:4410/ unless you pick a port, and prints its address and the concept-page address. --open opens it in your browser; --cockpit serves a cockpit build from another folder, for developing nexus. It keeps running until you stop it.",
-    when: "Whenever you want the cockpit open; /nexus:plan starts it for you.",
+    detail: "Starts the cockpit server on this machine only, at http://127.0.0.1:4410/ unless you pick a port, and records its coordinates in gitignored .nexus/server.json so a second `nexus serve` reuses the live instance for this checkout. Pass --asset-port <n> to pin the concept/design asset listener for single-port tunnels, --open to open your browser, or --cockpit to serve a cockpit build from another folder.",
+    when: "Opening the cockpit or pinning the asset port for an SSH tunnel or remote editor.",
     example: "nexus serve --open"
+  },
+  {
+    usage: "serve stop",
+    summary: "stop the running cockpit recorded for this checkout",
+    group: "Serving and hooks",
+    detail: "Reads .nexus/server.json, verifies the live server at that port belongs to this checkout, stops it cleanly, and removes .nexus/server.json (clearing stale records without touching servers from other checkouts).",
+    when: "Stopping the cockpit cleanly before decommissioning or freeing its port.",
+    example: "nexus serve stop"
   },
   {
     usage: "hook",
@@ -21837,14 +24370,288 @@ function usageLine(c) {
 }
 
 // server/server.ts
-import { randomBytes as randomBytes2 } from "node:crypto";
-import { closeSync as closeSync3, createReadStream as createReadStream2, existsSync as existsSync40, readFileSync as readFileSync25, realpathSync as realpathSync8, statSync as statSync17 } from "node:fs";
+import { randomBytes as randomBytes3 } from "node:crypto";
+import { closeSync as closeSync3, createReadStream as createReadStream2, existsSync as existsSync48, readFileSync as readFileSync33, realpathSync as realpathSync10, statSync as statSync22 } from "node:fs";
 import { createServer } from "node:http";
-import { extname as extname2, join as join47, posix as posix5, resolve as resolve17, sep as sep9 } from "node:path";
+import { extname as extname3, join as join54, posix as posix6, resolve as resolve21, sep as sep10 } from "node:path";
+
+// core/design.ts
+import { existsSync as existsSync45, readdirSync as readdirSync33, readFileSync as readFileSync32, realpathSync as realpathSync7, statSync as statSync19 } from "node:fs";
+import { join as join51, relative as relative12, resolve as resolve19 } from "node:path";
+var DESIGN_DIR = [".scratch", "design"];
+var MAX_CANON_BYTES = 512 * 1024;
+var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+function isReadableSlug(name) {
+  try {
+    assertReadableName(name, "design study name");
+    return true;
+  } catch {
+    return false;
+  }
+}
+function asNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : void 0;
+}
+function parseMeta(raw2) {
+  const track = raw2["track"] === "ui" || raw2["track"] === "viz" ? raw2["track"] : void 0;
+  const idiom = asNonEmptyString(raw2["idiom"]);
+  const task = asNonEmptyString(raw2["task"]);
+  const rawN = raw2["n"];
+  const n = typeof rawN === "number" && Number.isFinite(rawN) ? rawN : asNonEmptyString(rawN);
+  const source = asNonEmptyString(raw2["source"]);
+  if (!track && !idiom && !task && n === void 0 && !source) return void 0;
+  return {
+    ...track ? { track } : {},
+    ...idiom ? { idiom } : {},
+    ...task ? { task } : {},
+    ...n !== void 0 ? { n } : {},
+    ...source ? { source } : {}
+  };
+}
+function readStudyManifest(root, slug2, slugDir, realSlug, problems) {
+  const file = join51(slugDir, "study.json");
+  const refusal = linkRefusal(root, file);
+  if (refusal !== null) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${refusalText(refusal)}`);
+    return null;
+  }
+  if (!existsSync45(file)) return null;
+  let realFile;
+  let st;
+  try {
+    realFile = realpathSync7.native(file);
+    st = statSync19(realFile);
+  } catch (e) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${e.message}`);
+    return null;
+  }
+  if (!st.isFile()) return null;
+  if (!isInside(realSlug, realFile)) {
+    problems.push(`.scratch/design/${slug2}/study.json: leads outside .scratch/design/${slug2}`);
+    return null;
+  }
+  if (st.size > MAX_CANON_BYTES) {
+    problems.push(`.scratch/design/${slug2}/study.json: exceeds ${MAX_CANON_BYTES} byte read limit`);
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(stripBom(readFileSync32(realFile, "utf8")));
+  } catch (e) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${e.message}`);
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    problems.push(`.scratch/design/${slug2}/study.json: manifest must be a JSON object`);
+    return null;
+  }
+  const obj = parsed;
+  const title = asNonEmptyString(obj["title"]);
+  const track = obj["track"] === "ui" || obj["track"] === "viz" ? obj["track"] : void 0;
+  const meta = parseMeta(obj);
+  const pages = /* @__PURE__ */ new Map();
+  const rawPages = obj["pages"];
+  if (typeof rawPages === "object" && rawPages !== null && !Array.isArray(rawPages)) {
+    for (const [key, val] of Object.entries(rawPages)) {
+      if (typeof val !== "object" || val === null || Array.isArray(val)) continue;
+      const rec = val;
+      const normKey = key.replace(/\\/g, "/").replace(/^\.\//, "");
+      const label = asNonEmptyString(rec["label"]);
+      const pageMeta = parseMeta(rec);
+      pages.set(normKey, { ...label ? { label } : {}, ...pageMeta ? { meta: pageMeta } : {} });
+    }
+  }
+  return {
+    ...title ? { title } : {},
+    ...track ? { track } : {},
+    ...meta ? { meta } : {},
+    pages,
+    modified: st.mtime.toISOString()
+  };
+}
+function listDesignStudies(root) {
+  const designRoot = resolve19(root, ...DESIGN_DIR);
+  const problems = [];
+  const rootRefusal = linkRefusal(root, designRoot);
+  if (rootRefusal !== null) {
+    problems.push(`.scratch/design: ${refusalText(rootRefusal)}`);
+    return { studies: [], problems };
+  }
+  if (!existsSync45(designRoot)) return { studies: [], problems };
+  let realDesignRoot;
+  let realRoot;
+  try {
+    if (!statSync19(designRoot).isDirectory()) return { studies: [], problems };
+    realDesignRoot = realpathSync7.native(designRoot);
+    realRoot = realpathSync7.native(root);
+  } catch (e) {
+    problems.push(`.scratch/design: ${e.message}`);
+    return { studies: [], problems };
+  }
+  if (!isInside(realRoot, realDesignRoot)) {
+    problems.push(".scratch/design: leads outside the repository");
+    return { studies: [], problems };
+  }
+  let slugEntries;
+  try {
+    slugEntries = readdirSync33(designRoot, { withFileTypes: true });
+  } catch (e) {
+    problems.push(`.scratch/design: ${e.message}`);
+    return { studies: [], problems };
+  }
+  const studies = [];
+  for (const entry of slugEntries) {
+    if (entry.name.startsWith(".") || !isReadableSlug(entry.name)) continue;
+    const slugDir = join51(designRoot, entry.name);
+    const slugRefusal = linkRefusal(root, slugDir);
+    if (slugRefusal !== null) {
+      problems.push(`.scratch/design/${entry.name}: ${refusalText(slugRefusal)}`);
+      continue;
+    }
+    let realSlug;
+    try {
+      if (!statSync19(slugDir).isDirectory()) continue;
+      realSlug = realpathSync7.native(slugDir);
+    } catch {
+      continue;
+    }
+    if (!isInside(realDesignRoot, realSlug)) {
+      problems.push(`.scratch/design/${entry.name}: leads outside .scratch/design`);
+      continue;
+    }
+    const manifest = readStudyManifest(root, entry.name, slugDir, realSlug, problems);
+    const files = [];
+    const seen = /* @__PURE__ */ new Set();
+    const walk = (dir, rel) => {
+      const realDir = fold(realpathSync7.native(dir));
+      if (seen.has(realDir)) return;
+      seen.add(realDir);
+      for (const child of readdirSync33(dir, { withFileTypes: true })) {
+        if (child.name.startsWith(".")) continue;
+        const abs = join51(dir, child.name);
+        if (linkRefusal(root, abs) !== null) continue;
+        let realChild;
+        let st;
+        try {
+          realChild = realpathSync7.native(abs);
+          st = statSync19(realChild);
+        } catch {
+          continue;
+        }
+        if (!isInside(realSlug, realChild)) continue;
+        const nextRel = rel ? `${rel}/${child.name}` : child.name;
+        if (st.isDirectory()) walk(abs, nextRel);
+        else if (st.isFile() && child.name.toLowerCase().endsWith(".html")) {
+          const info = manifest?.pages.get(nextRel);
+          files.push({
+            path: nextRel,
+            modified: st.mtime.toISOString(),
+            ...info?.label ? { label: info.label } : {},
+            ...info?.meta ? { meta: info.meta } : {}
+          });
+        }
+      }
+    };
+    try {
+      walk(slugDir, "");
+    } catch (e) {
+      problems.push(`.scratch/design/${entry.name}: ${e.message}`);
+      continue;
+    }
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    let baseUpdated = "";
+    try {
+      baseUpdated = statSync19(realSlug).mtime.toISOString();
+    } catch {
+      continue;
+    }
+    let updated = manifest && manifest.modified > baseUpdated ? manifest.modified : baseUpdated;
+    for (const f of files) if (f.modified > updated) updated = f.modified;
+    studies.push({
+      slug: entry.name,
+      ...manifest?.title ? { title: manifest.title } : {},
+      ...manifest?.track ? { track: manifest.track } : {},
+      ...manifest?.meta ? { meta: manifest.meta } : {},
+      files,
+      updated
+    });
+  }
+  studies.sort((a, b) => b.updated.localeCompare(a.updated) || a.slug.localeCompare(b.slug));
+  return { studies, problems };
+}
+function parseDesignSwatches(colors) {
+  if (typeof colors !== "object" || colors === null || Array.isArray(colors)) return [];
+  const out = [];
+  for (const [name, value] of Object.entries(colors)) {
+    if (typeof value !== "string") continue;
+    const hex = value.trim();
+    if (HEX_COLOR.test(hex)) out.push({ name, hex });
+  }
+  return out;
+}
+function readCanonDoc(root, realRoot, name, problems) {
+  const file = resolve19(root, name);
+  const refusal = linkRefusal(root, file);
+  if (refusal !== null) {
+    problems.push(`${name}: ${refusalText(refusal)}`);
+    return null;
+  }
+  if (!existsSync45(file)) return null;
+  let realFile;
+  let st;
+  try {
+    realFile = realpathSync7.native(file);
+    st = statSync19(realFile);
+  } catch (e) {
+    problems.push(`${name}: ${e.message}`);
+    return null;
+  }
+  if (!st.isFile()) return null;
+  if (!isInside(realRoot, realFile)) {
+    problems.push(`${name}: leads outside the repository`);
+    return null;
+  }
+  if (st.size > MAX_CANON_BYTES) {
+    problems.push(`${name}: exceeds ${MAX_CANON_BYTES} byte read limit`);
+    return null;
+  }
+  let raw2;
+  try {
+    raw2 = readFileSync32(realFile, "utf8");
+  } catch (e) {
+    problems.push(`${name}: ${e.message}`);
+    return null;
+  }
+  const fm = readFrontmatter(raw2);
+  const text = fm.data !== null ? fm.body.join("\n").trimStart() : raw2;
+  const swatches = name === "DESIGN.md" && fm.data !== null ? parseDesignSwatches(fm.data["colors"]) : [];
+  return {
+    name,
+    text,
+    ...swatches.length > 0 ? { swatches } : {}
+  };
+}
+function readDesignCanon(root) {
+  const problems = [];
+  let realRoot;
+  try {
+    realRoot = realpathSync7.native(root);
+  } catch (e) {
+    return { canon: { product: null, design: null }, problems: [e.message] };
+  }
+  const product = readCanonDoc(root, realRoot, "PRODUCT.md", problems);
+  const design = readCanonDoc(root, realRoot, "DESIGN.md", problems);
+  return { canon: { product, design }, problems };
+}
+function readDesignPayload(root) {
+  const { studies, problems: studyProblems } = listDesignStudies(root);
+  const { canon, problems: canonProblems } = readDesignCanon(root);
+  return { studies, problems: [...studyProblems, ...canonProblems], canon };
+}
 
 // core/views/read.ts
-import { closeSync, existsSync as existsSync38, fstatSync, openSync, readdirSync as readdirSync29, readSync, realpathSync as realpathSync6, statSync as statSync15 } from "node:fs";
-import { dirname as dirname18, extname, join as join45, relative as relative11, resolve as resolve16, sep as sep8 } from "node:path";
+import { closeSync, existsSync as existsSync46, fstatSync, openSync, readdirSync as readdirSync34, readSync, realpathSync as realpathSync8, statSync as statSync20 } from "node:fs";
+import { dirname as dirname21, extname as extname2, join as join52, relative as relative13, resolve as resolve20, sep as sep9 } from "node:path";
 
 // core/views/data.ts
 var ParseError = class extends Error {
@@ -21972,12 +24779,12 @@ var IMAGE_TYPES = {
   ".avif": "image/avif",
   ".svg": "image/svg+xml"
 };
-var posix4 = (p) => p.replace(/\\/g, "/");
-var extOf = (f) => extname(f).toLowerCase();
+var posix5 = (p) => p.replace(/\\/g, "/");
+var extOf = (f) => extname2(f).toLowerCase();
 var isImage = (f) => Object.hasOwn(IMAGE_TYPES, extOf(f));
 var Refused = class extends Error {
 };
-var repoOf = (root) => ({ root, real: realpathSync6.native(root) });
+var repoOf = (root) => ({ root, real: realpathSync8.native(root) });
 var NO_TOP = [];
 var NO_TOP_DATA = ["docs"];
 function guardLinks(from, path, shown, view, drive) {
@@ -21988,22 +24795,22 @@ function guardLinks(from, path, shown, view, drive) {
   throw new Refused(`view "${view}": ${shown} leads outside the repo; not read`);
 }
 function inRepo(repo, abs, view, noTop = NO_TOP) {
-  const full = resolve16(abs);
-  const textInside = isInside(resolve16(repo.root), full);
-  const shown = posix4(textInside ? relative11(repo.root, full) : abs);
+  const full = resolve20(abs);
+  const textInside = isInside(resolve20(repo.root), full);
+  const shown = posix5(textInside ? relative13(repo.root, full) : abs);
   if (!textInside) throw new Refused(`view "${view}": ${shown} leads outside the repo; not read`);
-  guardLinks(resolve16(repo.root), full, shown, view, driveOf(resolve16(repo.root)));
-  if (!existsSync38(full)) return null;
-  const real = realpathSync6.native(full);
+  guardLinks(resolve20(repo.root), full, shown, view, driveOf(resolve20(repo.root)));
+  if (!existsSync46(full)) return null;
+  const real = realpathSync8.native(full);
   if (!isInside(repo.real, real)) throw new Refused(`view "${view}": ${shown} leads outside the repo; not read`);
-  const hit = relative11(repo.real, real).split(sep8).find((seg, i) => fold(seg) === ".git" || i === 0 && noTop.some((b) => fold(b) === fold(seg)));
+  const hit = relative13(repo.real, real).split(sep9).find((seg, i) => fold(seg) === ".git" || i === 0 && noTop.some((b) => fold(b) === fold(seg)));
   if (hit !== void 0) throw new Refused(`view "${view}": ${shown} reaches ${hit}, which views don't read; not read`);
   return real;
 }
 function targetIn(repo, abs, view) {
   try {
     const f = inRepo(repo, abs, view);
-    const st = f === null ? null : statSync15(f);
+    const st = f === null ? null : statSync20(f);
     return f !== null && st?.isFile() ? { file: f, stamp: `${st.size}-${st.mtimeMs}` } : { missing: true };
   } catch (e) {
     if (e instanceof Refused) return { refused: true };
@@ -22011,8 +24818,8 @@ function targetIn(repo, abs, view) {
   }
 }
 function registryViews(root) {
-  const docs = join45(root, "docs");
-  const refused = linkRefusal(root, join45(docs, META, "classes"));
+  const docs = join52(root, "docs");
+  const refused = linkRefusal(root, join52(docs, META, "classes"));
   if (refused !== null) return { views: /* @__PURE__ */ new Map(), problems: [`docs: ${refusalText(refused)}`] };
   if (!isVault(docs)) return { views: /* @__PURE__ */ new Map(), problems: [] };
   const { registry, findings } = readRegistry(docs);
@@ -22049,9 +24856,9 @@ function readCapped(file, rel, cap) {
   }
 }
 function dataPath(repo, def) {
-  const real = inRepo(repo, resolve16(repo.root, def.data), def.name, NO_TOP_DATA);
+  const real = inRepo(repo, resolve20(repo.root, def.data), def.name, NO_TOP_DATA);
   if (real === null) return null;
-  const st = statSync15(real);
+  const st = statSync20(real);
   if (st.isFile()) return real;
   if (st.isDirectory()) {
     if (def.type === "gallery") return real;
@@ -22063,8 +24870,8 @@ var numbered = /* @__PURE__ */ new Map();
 function listKey(repo, def) {
   const real = dataPath(repo, def);
   if (real === null) return null;
-  const st = statSync15(real);
-  return st.isDirectory() ? `${def.type}|${def.data}|${readdirSync29(real).sort().join("/")}` : `${def.type}|${def.data}|${st.size}-${st.mtimeMs}`;
+  const st = statSync20(real);
+  return st.isDirectory() ? `${def.type}|${def.data}|${readdirSync34(real).sort().join("/")}` : `${def.type}|${def.data}|${st.size}-${st.mtimeMs}`;
 }
 function remember(repo, def, key, images) {
   if (key === null) return;
@@ -22076,10 +24883,10 @@ function viewImages(repo, def) {
   const refused = [];
   const real = dataPath(repo, def);
   if (real === null) return { images: out, refused };
-  if (def.type === "gallery" && statSync15(real).isDirectory()) {
-    const names = readdirSync29(real, { withFileTypes: true }).filter((e) => (e.isFile() || e.isSymbolicLink()) && isImage(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b));
+  if (def.type === "gallery" && statSync20(real).isDirectory()) {
+    const names = readdirSync34(real, { withFileTypes: true }).filter((e) => (e.isFile() || e.isSymbolicLink()) && isImage(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b));
     for (const name of names) {
-      const t = targetIn(repo, join45(real, name), def.name);
+      const t = targetIn(repo, join52(real, name), def.name);
       if ("file" in t) out.push({ file: t.file, caption: "", stamp: t.stamp, name });
       else if ("refused" in t) refused.push(name);
     }
@@ -22095,7 +24902,7 @@ function viewImages(repo, def) {
     for (const item of list2) {
       const r = item !== null && typeof item === "object" ? item : {};
       if (typeof r["file"] !== "string" || !isImage(r["file"])) continue;
-      const t = targetIn(repo, resolve16(dirname18(real), r["file"]), def.name);
+      const t = targetIn(repo, resolve20(dirname21(real), r["file"]), def.name);
       if ("file" in t && isImage(t.file)) out.push({ file: t.file, caption: typeof r["caption"] === "string" ? r["caption"] : "", stamp: t.stamp });
       else if ("refused" in t && !refused.includes(r["file"])) refused.push(r["file"]);
     }
@@ -22176,16 +24983,16 @@ function viewSignature(root) {
   }
   const stat = (p) => {
     try {
-      const s = statSync15(p);
+      const s = statSync20(p);
       if (!s.isDirectory()) return `${s.size}-${s.mtimeMs}`;
-      return readdirSync29(p, { withFileTypes: true }).map((d) => {
+      return readdirSync34(p, { withFileTypes: true }).map((d) => {
         if (!isImage(d.name) || !(d.isFile() || d.isSymbolicLink())) return d.name;
         if (d.isSymbolicLink()) {
-          const t = repo === null ? null : targetIn(repo, join45(p, d.name), "signature");
+          const t = repo === null ? null : targetIn(repo, join52(p, d.name), "signature");
           return `${d.name}:${t !== null && "file" in t ? t.stamp : "-"}`;
         }
         try {
-          const f = statSync15(join45(p, d.name));
+          const f = statSync20(join52(p, d.name));
           return `${d.name}:${f.size}-${f.mtimeMs}`;
         } catch {
           return `${d.name}:-`;
@@ -22197,13 +25004,13 @@ function viewSignature(root) {
   };
   const dataSig = (v) => {
     try {
-      const real = repo === null ? null : inRepo(repo, resolve16(root, v.data), v.name, NO_TOP_DATA);
+      const real = repo === null ? null : inRepo(repo, resolve20(root, v.data), v.name, NO_TOP_DATA);
       return real === null ? "-" : stat(real);
     } catch {
       return "-";
     }
   };
-  return [...registryViews(root).views.values()].map((v) => `${v.file}|${stat(join45(root, v.file))}|${dataSig(v)}`).join("\n");
+  return [...registryViews(root).views.values()].map((v) => `${v.file}|${stat(join52(root, v.file))}|${dataSig(v)}`).join("\n");
 }
 
 // server/fd-stream.ts
@@ -22231,10 +25038,10 @@ function pipeFd(res, fd, size, headers) {
 }
 
 // server/events.ts
-import { existsSync as existsSync39, readdirSync as readdirSync30, realpathSync as realpathSync7, statSync as statSync16, watch } from "node:fs";
-import { join as join46 } from "node:path";
+import { existsSync as existsSync47, readdirSync as readdirSync35, realpathSync as realpathSync9, statSync as statSync21, watch } from "node:fs";
+import { join as join53 } from "node:path";
 function watchBuilds(root, onChange, opts = {}) {
-  const dir = join46(root, BUILD_DIR);
+  const dir = join53(root, BUILD_DIR);
   const debounceMs = opts.debounceMs ?? 120;
   const pending = /* @__PURE__ */ new Map();
   let stopped2 = false;
@@ -22271,7 +25078,7 @@ function watchBuilds(root, onChange, opts = {}) {
   const arm = () => {
     try {
       if (linkRefusal(root, dir) !== null) return;
-      if (opts.forcePolling || !existsSync39(dir)) throw new Error("polling");
+      if (opts.forcePolling || !existsSync47(dir)) throw new Error("polling");
       watcher = watch(dir, { recursive: true }, (_event, filename) => {
         const f = filename ? String(filename) : "";
         if (f.endsWith(".tmp")) return;
@@ -22318,7 +25125,7 @@ function watchBuilds(root, onChange, opts = {}) {
 }
 function rulesSignature(root) {
   try {
-    return [revisionOf(join46(root, CONFIG_FILE)) ?? "", ...ruleFiles(root).rules.map((r) => r.revision ?? "")].join("|");
+    return [revisionOf(join53(root, CONFIG_FILE)) ?? "", ...ruleFiles(root).rules.map((r) => r.revision ?? "")].join("|");
   } catch {
     return "";
   }
@@ -22326,7 +25133,7 @@ function rulesSignature(root) {
 function identity(root, dir) {
   if (linkRefusal(root, dir) !== null) return "";
   try {
-    const s = statSync16(dir);
+    const s = statSync21(dir);
     return `${s.ino}:${s.birthtimeMs}`;
   } catch {
     return "";
@@ -22334,24 +25141,24 @@ function identity(root, dir) {
 }
 function isDir2(p) {
   try {
-    return statSync16(p).isDirectory();
+    return statSync21(p).isDirectory();
   } catch {
     return false;
   }
 }
 function ledgerSignature(root) {
-  const base = join46(root, ...LEDGER_DIR);
+  const base = join53(root, ...LEDGER_DIR);
   let names;
   if (linkRefusal(root, base) !== null) return "";
   try {
-    names = readdirSync30(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join46(base, d.name)) === null).map((d) => d.name);
+    names = readdirSync35(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join53(base, d.name)) === null).map((d) => d.name);
   } catch {
     return "";
   }
   return names.map((name) => {
     try {
-      const s = statSync16(join46(base, name, "progress.md"));
-      return `${name}:${s.mtimeMs}:${s.size}${markerSignature(join46(base, name, "plan-path"))}`;
+      const s = statSync21(join53(base, name, "progress.md"));
+      return `${name}:${s.mtimeMs}:${s.size}${markerSignature(join53(base, name, "plan-path"))}`;
     } catch {
       return "";
     }
@@ -22359,25 +25166,25 @@ function ledgerSignature(root) {
 }
 function markerSignature(file) {
   try {
-    const s = statSync16(file);
+    const s = statSync21(file);
     return `:${s.mtimeMs}:${s.size}`;
   } catch {
     return "";
   }
 }
 function signature(root, dir) {
-  if (linkRefusal(root, dir) !== null || !existsSync39(dir)) return "";
+  if (linkRefusal(root, dir) !== null || !existsSync47(dir)) return "";
   const parts = [];
   const seen = /* @__PURE__ */ new Set();
   const walk = (d) => {
-    const real = fold(realpathSync7.native(d));
+    const real = fold(realpathSync9.native(d));
     if (seen.has(real)) return;
     seen.add(real);
-    for (const e of readdirSync30(d, { withFileTypes: true })) {
-      const p = join46(d, e.name);
+    for (const e of readdirSync35(d, { withFileTypes: true })) {
+      const p = join53(d, e.name);
       if (e.isSymbolicLink() && linkRefusal(root, p) !== null) continue;
       if (e.isDirectory() || e.isSymbolicLink() && isDir2(p)) walk(p);
-      else if (!e.name.endsWith(".tmp")) parts.push(`${p}:${statSync16(p).mtimeMs}:${statSync16(p).size}`);
+      else if (!e.name.endsWith(".tmp")) parts.push(`${p}:${statSync21(p).mtimeMs}:${statSync21(p).size}`);
     }
   };
   try {
@@ -22393,13 +25200,13 @@ function reviewSignature(root) {
   if (linkRefusal(root, dir) !== null) return "-";
   let names;
   try {
-    names = readdirSync30(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+    names = readdirSync35(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
   } catch {
     return "";
   }
   return names.map((n) => {
     try {
-      const s = statSync16(join46(dir, n));
+      const s = statSync21(join53(dir, n));
       return `${n}:${s.size}-${s.mtimeMs}`;
     } catch {
       return `${n}:-`;
@@ -22409,7 +25216,7 @@ function reviewSignature(root) {
 function subfolderSignature(found, problems) {
   const files = found.map((f) => {
     try {
-      const s = statSync16(f.file);
+      const s = statSync21(f.file);
       return `${f.file}|${s.size}-${s.mtimeMs}|${f.conditional ?? ""}`;
     } catch {
       return `${f.file}|-`;
@@ -22458,7 +25265,9 @@ function repoSignature(root, env) {
 --
 ${viewSignature(root)}
 --
-${reviewSignature(root)}`;
+${reviewSignature(root)}
+--
+${queueSignature(root)}`;
 }
 function watchRepo(root, env, onChange, opts = {}) {
   const pollMs = opts.pollMs ?? 2e3;
@@ -22503,8 +25312,8 @@ function watchRepo(root, env, onChange, opts = {}) {
   const poll = setInterval(check, pollMs);
   poll.unref();
   const watchers = [];
-  for (const dir of [join46(root, "docs"), join46(root, ".claude"), join46(root, ".nexus")]) {
-    if (!existsSync39(dir)) continue;
+  for (const dir of [join53(root, "docs"), join53(root, ".claude"), join53(root, ".nexus")]) {
+    if (!existsSync47(dir)) continue;
     try {
       const w = watch(dir, { recursive: true }, onFsEvent);
       w.on("error", () => {
@@ -22519,6 +25328,152 @@ function watchRepo(root, env, onChange, opts = {}) {
     if (timer) clearTimeout(timer);
     if (fsTimer) clearTimeout(fsTimer);
     for (const w of watchers) w.close();
+  };
+}
+function designSignature(root) {
+  const parts = [];
+  let realRoot;
+  try {
+    realRoot = realpathSync9.native(root);
+  } catch {
+    return "PRODUCT.md:-|DESIGN.md:-";
+  }
+  for (const name of ["PRODUCT.md", "DESIGN.md"]) {
+    const file = join53(root, name);
+    if (linkRefusal(root, file) !== null) {
+      parts.push(`${name}:refused`);
+      continue;
+    }
+    try {
+      const realFile = realpathSync9.native(file);
+      if (!isInside(realRoot, realFile)) {
+        parts.push(`${name}:outside`);
+        continue;
+      }
+      const s = statSync21(realFile);
+      parts.push(`${name}:${s.mtimeMs}:${s.size}`);
+    } catch {
+      parts.push(`${name}:-`);
+    }
+  }
+  const dir = join53(root, ...DESIGN_DIR);
+  if (linkRefusal(root, dir) !== null) {
+    parts.push("design:refused");
+    return parts.join("|");
+  }
+  if (!existsSync47(dir)) return parts.join("|");
+  try {
+    const realDir = realpathSync9.native(dir);
+    if (!isInside(realRoot, realDir) || !statSync21(realDir).isDirectory()) return parts.join("|");
+    const seen = /* @__PURE__ */ new Set();
+    const walk = (d, rel) => {
+      const real = fold(realpathSync9.native(d));
+      if (seen.has(real)) return;
+      seen.add(real);
+      for (const e of readdirSync35(d, { withFileTypes: true })) {
+        if (e.name.startsWith(".")) continue;
+        const p = join53(d, e.name);
+        if (linkRefusal(root, p) !== null) continue;
+        const nextRel = rel ? `${rel}/${e.name}` : e.name;
+        let realEntry;
+        try {
+          realEntry = realpathSync9.native(p);
+        } catch {
+          continue;
+        }
+        if (!isInside(realDir, realEntry)) continue;
+        const st = statSync21(realEntry);
+        if (st.isDirectory()) walk(p, nextRel);
+        else if (!e.name.endsWith(".tmp")) parts.push(`${nextRel}:${st.mtimeMs}:${st.size}`);
+      }
+    };
+    walk(dir, "");
+  } catch (e) {
+    if (fsCode(e) === null) throw e;
+    return `error:${Date.now()}`;
+  }
+  return parts.sort().join("|");
+}
+function watchDesign(root, onChange, opts = {}) {
+  const pollMs = opts.pollMs ?? 2e3;
+  const debounceMs = opts.debounceMs ?? 200;
+  const fsCoalesceMs = opts.fsCoalesceMs ?? 100;
+  const sig = opts.signature ?? designSignature;
+  const dir = join53(root, ...DESIGN_DIR);
+  let last;
+  try {
+    last = sig(root);
+  } catch {
+    last = null;
+  }
+  let dirId = identity(root, dir);
+  let watcher = null;
+  let timer = null;
+  let fsTimer = null;
+  let stopped2 = false;
+  const check = () => {
+    if (stopped2) return;
+    let next;
+    try {
+      next = sig(root);
+    } catch {
+      return;
+    }
+    if (last === null) {
+      last = next;
+      return;
+    }
+    if (next === last) return;
+    last = next;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!stopped2) onChange();
+    }, debounceMs);
+    timer.unref();
+  };
+  const onFsEvent = () => {
+    if (stopped2 || fsTimer) return;
+    fsTimer = setTimeout(() => {
+      fsTimer = null;
+      check();
+    }, fsCoalesceMs);
+    fsTimer.unref();
+  };
+  const arm = () => {
+    watcher?.close();
+    watcher = null;
+    if (linkRefusal(root, dir) !== null || !existsSync47(dir)) return;
+    try {
+      const realRoot = realpathSync9.native(root);
+      const realDir = realpathSync9.native(dir);
+      if (!isInside(realRoot, realDir)) return;
+      watcher = watch(dir, { recursive: true }, onFsEvent);
+      watcher.on("error", () => {
+        watcher?.close();
+        watcher = null;
+      });
+    } catch {
+      watcher = null;
+    }
+  };
+  arm();
+  const poll = setInterval(() => {
+    if (stopped2) return;
+    const nextId = identity(root, dir);
+    if (nextId !== dirId) {
+      dirId = nextId;
+      arm();
+    }
+    check();
+  }, pollMs);
+  poll.unref();
+  return () => {
+    stopped2 = true;
+    clearInterval(poll);
+    if (timer) clearTimeout(timer);
+    if (fsTimer) clearTimeout(fsTimer);
+    watcher?.close();
+    watcher = null;
   };
 }
 
@@ -22543,7 +25498,12 @@ var TYPES = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".ttf": "font/ttf",
-  ".otf": "font/otf"
+  ".otf": "font/otf",
+  ".csv": "text/csv; charset=utf-8",
+  ".tsv": "text/tab-separated-values; charset=utf-8",
+  ".geojson": "application/geo+json; charset=utf-8",
+  ".parquet": "application/vnd.apache.parquet",
+  ".wasm": "application/wasm"
 };
 var MAX_BODY = 256 * 1024;
 var LOCAL_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
@@ -22568,7 +25528,9 @@ function pathParts(pathname) {
   return pathname.split("/").filter(Boolean).map(decodePart);
 }
 function isInside2(parent, child) {
-  return child === parent || child.startsWith(parent.endsWith(sep9) ? parent : parent + sep9);
+  const p = fold(parent);
+  const c = fold(child);
+  return c === p || c.startsWith(p.endsWith(sep10) ? p : p + sep10);
 }
 function sendJson(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-cache" });
@@ -22610,7 +25572,7 @@ function readBody(req) {
 }
 var BUILD_FILE_HEADERS = { "content-security-policy": "sandbox allow-scripts allow-popups allow-forms", "x-content-type-options": "nosniff" };
 function sendFile(res, file, headers = {}) {
-  res.writeHead(200, { "content-type": TYPES[extname2(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-cache", ...headers });
+  res.writeHead(200, { "content-type": TYPES[extname3(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-cache", ...headers });
   const stream = createReadStream2(file);
   stream.on("error", () => res.destroy());
   res.on("close", () => {
@@ -22627,15 +25589,34 @@ function serveBuildFile(root, build, segments, res, {
     throw new NexusError(refusal, 403);
   };
   if (segments.some((p) => p === "." || p === ".." || p.includes("/") || p.includes("\\"))) refuse();
-  const rel = posix5.normalize(segments.join("/"));
+  const rel = posix6.normalize(segments.join("/"));
   const area = rel.split("/")[0] ?? "";
   if (rel.startsWith("..") || rel.includes("\\") || rel.includes("/../") || !areas.has(area)) refuse();
-  const areaDir = resolve17(buildPath(root, build), area);
-  const file = resolve17(buildPath(root, build), rel);
+  const areaDir = resolve21(buildPath(root, build), area);
+  const file = resolve21(buildPath(root, build), rel);
   if (!isInside2(areaDir, file)) refuse();
-  if (!existsSync40(file) || !statSync17(file).isFile()) throw new NexusError("File not found", 404);
-  const real = realpathSync8(file);
-  if (!isInside2(realpathSync8(areaDir), real) || !isInside2(realpathSync8(buildPath(root, build)), real)) refuse();
+  if (linkRefusal(root, areaDir) !== null || linkRefusal(root, file) !== null) refuse();
+  if (!existsSync48(file) || !statSync22(file).isFile()) throw new NexusError("File not found", 404);
+  const real = realpathSync10(file);
+  if (!isInside2(realpathSync10(areaDir), real) || !isInside2(realpathSync10(buildPath(root, build)), real)) refuse();
+  sendFile(res, real, headers);
+}
+function serveDesignFile(root, slug2, segments, res, headers) {
+  const refuse = () => {
+    throw new NexusError("That path is not a design study file", 403);
+  };
+  assertReadableName(slug2, "design study name");
+  if (segments.length === 0 || segments.some((p) => p === "." || p === ".." || p.includes("/") || p.includes("\\"))) refuse();
+  const rel = posix6.normalize(segments.join("/"));
+  if (rel.startsWith("..") || rel.includes("\\") || rel.includes("/../")) refuse();
+  const designRoot = resolve21(root, ...DESIGN_DIR);
+  const slugDir = resolve21(designRoot, slug2);
+  const file = resolve21(slugDir, rel);
+  if (!isInside2(slugDir, file)) refuse();
+  if (linkRefusal(root, designRoot) !== null || linkRefusal(root, slugDir) !== null || linkRefusal(root, file) !== null) refuse();
+  if (!existsSync48(file) || !statSync22(file).isFile()) throw new NexusError("File not found", 404);
+  const real = realpathSync10(file);
+  if (!isInside2(realpathSync10(slugDir), real) || !isInside2(realpathSync10(designRoot), real) || !isInside2(realpathSync10(root), real)) refuse();
   sendFile(res, real, headers);
 }
 var ASSET_HEADERS = { "content-security-policy": "sandbox allow-scripts allow-same-origin allow-forms allow-popups", "x-content-type-options": "nosniff" };
@@ -22646,7 +25627,24 @@ function createAssetServer(root) {
       if (req.headers["service-worker"] === "script") throw new NexusError("Concept pages cannot register service workers", 403);
       if (req.method !== "GET" && req.method !== "HEAD") throw new NexusError("Concept files are read-only", 405);
       const url = new URL(req.url ?? "/", "http://localhost");
-      const [build, area, ...rest] = pathParts(url.pathname);
+      const parts = pathParts(url.pathname);
+      if (parts.length === 1 && parts[0] === "_ping") {
+        res.writeHead(204, { "access-control-allow-origin": "*", "cache-control": "no-store" });
+        res.end();
+        return;
+      }
+      if (parts.length === 1 && parts[0] === "favicon.ico") {
+        res.writeHead(204, { "cache-control": "no-store" });
+        res.end();
+        return;
+      }
+      if (parts[0] === "_design") {
+        const [, slug2, ...rest2] = parts;
+        if (!slug2 || rest2.length === 0) throw new NexusError("Not found", 404);
+        serveDesignFile(root, slug2, rest2, res, ASSET_HEADERS);
+        return;
+      }
+      const [build, area, ...rest] = parts;
       if (!build || !area) throw new NexusError("Not found", 404);
       if (area !== "concepts") throw new NexusError("Only concept pages are served here", 403);
       if (rest.length === 0) throw new NexusError("Not found", 404);
@@ -22658,7 +25656,7 @@ function createAssetServer(root) {
   });
 }
 function sendPage(res, file, token) {
-  const html = readFileSync25(file, "utf8");
+  const html = readFileSync33(file, "utf8");
   const meta = `<meta name="nexus-token" content="${token}">`;
   const body = html.includes("</head>") ? html.replace("</head>", `${meta}
 </head>`) : `${meta}
@@ -22672,16 +25670,16 @@ ${html}`;
   res.end(body);
 }
 function serveStatic(cockpitDir, pathname, res, token) {
-  const base = resolve17(cockpitDir);
-  const rel = posix5.normalize(decodePart(pathname)).replace(/^\/+/, "");
-  let file = resolve17(base, rel || "index.html");
-  if (!isInside2(base, file) || !existsSync40(file) || statSync17(file).isDirectory()) file = join47(base, "index.html");
-  if (!existsSync40(file)) throw new NexusError("The cockpit files are missing; rebuild the plugin with `pnpm build`.", 500);
-  if (extname2(file).toLowerCase() === ".html") sendPage(res, file, token);
+  const base = resolve21(cockpitDir);
+  const rel = posix6.normalize(decodePart(pathname)).replace(/^\/+/, "");
+  let file = resolve21(base, rel || "index.html");
+  if (!isInside2(base, file) || !existsSync48(file) || statSync22(file).isDirectory()) file = join54(base, "index.html");
+  if (!existsSync48(file)) throw new NexusError("The cockpit files are missing; rebuild the plugin with `pnpm build`.", 500);
+  if (extname3(file).toLowerCase() === ".html") sendPage(res, file, token);
   else sendFile(res, file, { "content-security-policy": "sandbox", "x-content-type-options": "nosniff" });
 }
 function createNexusServer(opts) {
-  const token = opts.token ?? randomBytes2(16).toString("hex");
+  const token = opts.token ?? randomBytes3(16).toString("hex");
   const now = opts.now ?? (() => isoNow());
   const env = opts.inventory ?? inventoryEnv();
   const clients = /* @__PURE__ */ new Set();
@@ -22702,6 +25700,14 @@ data: ${JSON.stringify({ repo: true })}
   };
   const stopRepo = opts.watch === false ? () => {
   } : watchRepo(opts.root, env, repoChanged);
+  const designChanged = () => {
+    for (const c of clients) c.write(`event: change
+data: ${JSON.stringify({ design: true })}
+
+`);
+  };
+  const stopDesign = opts.watch === false ? () => {
+  } : watchDesign(opts.root, designChanged);
   const subfolders = subfolderCache(opts.root, env, { onChange: repoChanged, ...opts.subfolderStaleMs === void 0 ? {} : { staleMs: opts.subfolderStaleMs } });
   const stopSubfolders = opts.watch === false ? () => {
   } : watchSubfolders(subfolders, repoChanged);
@@ -22721,8 +25727,20 @@ data: ${JSON.stringify({ repo: true })}
       req.on("close", () => clients.delete(res));
       return;
     }
+    if (req.method === "GET" && parts.length === 2 && parts[1] === "health") {
+      return sendJson(res, 200, { ok: true, root: resolve21(opts.root), pid: process.pid });
+    }
+    if (parts[1] === "design") {
+      if (req.method !== "GET" && req.method !== "HEAD") throw new NexusError("Design studies are read-only", 405);
+      if (parts.length === 2) return sendJson(res, 200, readDesignPayload(opts.root));
+      if (parts.length >= 4) {
+        serveDesignFile(opts.root, parts[2] ?? "", parts.slice(3), res, BUILD_FILE_HEADERS);
+        return;
+      }
+      throw new NexusError("Not found", 404);
+    }
     if (req.method === "GET" && parts.length === 2 && parts[1] === "builds") {
-      const builds = existsSync40(join47(opts.root, BUILD_DIR)) ? listBuilds(opts.root) : [];
+      const builds = existsSync48(join54(opts.root, BUILD_DIR)) ? listBuilds(opts.root) : [];
       return sendJson(res, 200, { root: opts.root, builds, assets: opts.assets ?? null });
     }
     if (req.method === "GET" && parts[1] === "rules" && parts.length === 3) {
@@ -22731,6 +25749,23 @@ data: ${JSON.stringify({ repo: true })}
       res.writeHead(200, { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-cache", ...BUILD_FILE_HEADERS });
       res.end(text);
       return;
+    }
+    if (parts[1] === "queue" && parts.length === 2) {
+      if (req.method === "GET" || req.method === "HEAD") {
+        const buildParam = url.searchParams.get("build");
+        const idle = url.searchParams.get("idle") === "1";
+        return sendJson(res, 200, readQueue(opts.root, { ...buildParam ? { build: buildParam } : {}, ...idle ? { idle: true } : {} }));
+      }
+      if (req.method === "POST") {
+        assertFromCockpit(req, token);
+        const body = await readBody(req);
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new NexusError("Queue body must be a JSON object");
+        const record3 = body;
+        const requestedBuild = typeof record3["build"] === "string" && record3["build"] ? record3["build"] : null;
+        const saved = writeQueue(opts.root, record3["items"], now(), requestedBuild);
+        return sendJson(res, 200, { ok: true, ...saved });
+      }
+      throw new NexusError("Queue supports GET and POST only", 405);
     }
     if (parts[1] === "reviews") {
       if (parts.length === 2) {
@@ -22807,6 +25842,7 @@ data: ${JSON.stringify({ repo: true })}
   const stop = () => {
     stopWatching();
     stopRepo();
+    stopDesign();
     stopSubfolders();
     clearInterval(heartbeat);
     for (const c of clients) c.end();
@@ -22826,9 +25862,10 @@ function closeListener(server) {
 async function startServer(opts) {
   const host = opts.host ?? "127.0.0.1";
   const assetServer = createAssetServer(opts.root);
+  const assetBind = opts.assetPort ?? 0;
   await new Promise((done, fail) => {
     assetServer.once("error", fail);
-    assetServer.listen(0, host, () => {
+    assetServer.listen(assetBind, host, () => {
       assetServer.off("error", fail);
       done();
     });
@@ -22877,15 +25914,153 @@ async function startServer(opts) {
   throw new NexusError(`Ports ${first} to ${first + tries - 1} are all in use or reserved; pass --port`, 500);
 }
 
+// server/lifecycle.ts
+import { existsSync as existsSync49, mkdirSync as mkdirSync15, readFileSync as readFileSync34, realpathSync as realpathSync11, rmSync as rmSync9 } from "node:fs";
+import { dirname as dirname22, join as join55, resolve as resolve22, sep as sep11 } from "node:path";
+var SERVER_RECORD = [".nexus", "server.json"];
+var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
+function isValidLoopbackUrl(rawUrl, expectedPort) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "http:") return false;
+    if (!LOOPBACK_HOSTS.has(u.hostname.toLowerCase())) return false;
+    if (Number(u.port) !== expectedPort) return false;
+    if (u.pathname !== "/" || u.search !== "" || u.hash !== "") return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+function serverRecordPath(root) {
+  return join55(root, ...SERVER_RECORD);
+}
+function sameCanonicalRoot(a, b) {
+  const norm = (p) => {
+    let r = resolve22(p);
+    try {
+      r = realpathSync11.native(r);
+    } catch {
+    }
+    r = r.split(sep11).join("/").replace(/\/+$/, "");
+    return process.platform === "win32" ? r.toLowerCase() : r;
+  };
+  return norm(a) === norm(b);
+}
+function readServerRecord(root) {
+  const file = serverRecordPath(root);
+  if (linkRefusal(root, file) !== null || !existsSync49(file)) return null;
+  try {
+    const raw2 = JSON.parse(stripBom(readFileSync34(file, "utf8")));
+    if (typeof raw2["pid"] !== "number" || !Number.isInteger(raw2["pid"]) || raw2["pid"] <= 0 || typeof raw2["port"] !== "number" || !Number.isInteger(raw2["port"]) || raw2["port"] < 1 || raw2["port"] > 65535 || typeof raw2["assetPort"] !== "number" || !Number.isInteger(raw2["assetPort"]) || raw2["assetPort"] < 0 || raw2["assetPort"] > 65535 || typeof raw2["url"] !== "string" || !isValidLoopbackUrl(raw2["url"], raw2["port"]) || typeof raw2["assets"] !== "string" || raw2["assetPort"] > 0 && !isValidLoopbackUrl(raw2["assets"], raw2["assetPort"]) || typeof raw2["root"] !== "string" || typeof raw2["started"] !== "string") {
+      return null;
+    }
+    return {
+      pid: raw2["pid"],
+      port: raw2["port"],
+      assetPort: raw2["assetPort"],
+      url: raw2["url"],
+      assets: raw2["assets"],
+      root: raw2["root"],
+      started: raw2["started"]
+    };
+  } catch {
+    return null;
+  }
+}
+function writeServerRecord(root, record3) {
+  const file = serverRecordPath(root);
+  mkdirSync15(dirname22(file), { recursive: true });
+  const clean = {
+    pid: record3.pid,
+    port: record3.port,
+    assetPort: record3.assetPort,
+    url: record3.url,
+    assets: record3.assets,
+    root: record3.root,
+    started: record3.started
+  };
+  writeJson(file, clean);
+}
+function removeServerRecordIfOwned(root, pid, port) {
+  const current = readServerRecord(root);
+  if (!current || current.pid !== pid || current.port !== port) return false;
+  rmSync9(serverRecordPath(root), { force: true });
+  return true;
+}
+async function probeServerHealth(url, expectedRoot, expectedPid, opts = {}) {
+  const doFetch = opts.fetch ?? globalThis.fetch;
+  const timeoutMs = opts.timeoutMs ?? 1e3;
+  try {
+    const base = url.replace(/\/?$/, "/");
+    const res = await doFetch(`${base}api/health`, { signal: AbortSignal.timeout(timeoutMs), cache: "no-store" });
+    if (!res.ok) return "foreign";
+    const body = await res.json();
+    if (body.ok !== true || typeof body.root !== "string" || typeof body.pid !== "number") return "foreign";
+    return sameCanonicalRoot(body.root, expectedRoot) && body.pid === expectedPid ? "live" : "foreign";
+  } catch {
+    return "dead";
+  }
+}
+async function stopRecordedServer(root, opts = {}) {
+  const file = serverRecordPath(root);
+  const record3 = readServerRecord(root);
+  if (!record3) {
+    if (existsSync49(file)) rmSync9(file, { force: true });
+    return { outcome: "missing" };
+  }
+  const health = await probeServerHealth(record3.url, root, record3.pid, {
+    ...opts.timeoutMs !== void 0 ? { timeoutMs: opts.timeoutMs } : {},
+    ...opts.fetch ? { fetch: opts.fetch } : {}
+  });
+  if (health === "dead") {
+    rmSync9(file, { force: true });
+    return { outcome: "stale", record: record3 };
+  }
+  if (health === "foreign") {
+    rmSync9(file, { force: true });
+    return { outcome: "foreign", record: record3 };
+  }
+  const kill = opts.kill ?? ((pid, signal) => process.kill(pid, signal));
+  try {
+    kill(record3.pid, "SIGTERM");
+  } catch (e) {
+    if (e.code !== "ESRCH") throw e;
+  }
+  const deadline = Date.now() + (opts.waitMs ?? 2e3);
+  let exited = false;
+  while (Date.now() < deadline) {
+    try {
+      kill(record3.pid, 0);
+    } catch (e) {
+      if (e.code === "ESRCH") {
+        exited = true;
+        break;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 50));
+  }
+  if (!exited) return { outcome: "timeout", record: record3 };
+  rmSync9(file, { force: true });
+  return { outcome: "stopped", record: record3 };
+}
+
 // scripts/cli.ts
 var LOG_LINE = ["decisions", "questions", "issues", "changes"].map((l) => `${l} (${LOG_STATUSES[l].join(", ")})`).join(" \xB7 ");
-var USAGE = `nexus: a temporary cockpit for one build
+var USAGE = `nexus: governed build cockpit, docs vault, and workflow CLI
 Usage: node nexus.mjs <command> [options]
 
 ${COMMANDS.map(usageLine).join("\n")}
 
   --build <name> picks the build when a checkout holds more than one.
   Logs and statuses: ${LOG_LINE}`;
+var INSTALL_PACKAGE_COMMANDS = /* @__PURE__ */ new Set(["init", "convert", "obsidian", "docs", "doctor", "governance"]);
+var INSTALL_USAGE = `nexus-install: one-time environment check and repo onboarding CLI
+Usage: node nexus.mjs <command> [options]
+
+${COMMANDS.filter((c) => INSTALL_PACKAGE_COMMANDS.has(c.usage.split(" ")[0] ?? "")).map(usageLine).join("\n")}
+
+  Project-scoped build, gate, and cockpit commands live in nexus@nexus (enabled by init/convert).`;
+var usageForPackage = () => isInstallPackage() ? INSTALL_USAGE : USAGE;
 var OPTIONS2 = {
   build: { type: "string" },
   summary: { type: "string" },
@@ -22903,6 +26078,7 @@ var OPTIONS2 = {
   topic: { type: "string" },
   path: { type: "string" },
   port: { type: "string" },
+  "asset-port": { type: "string" },
   open: { type: "boolean" },
   cockpit: { type: "string" },
   file: { type: "string" },
@@ -22910,8 +26086,14 @@ var OPTIONS2 = {
   since: { type: "string" },
   json: { type: "boolean" },
   answers: { type: "string" },
+  "with-obsidian-plugins": { type: "boolean" },
   "no-plugins": { type: "boolean" },
+  "add-harness": { type: "string" },
+  "sync-blocks": { type: "boolean" },
+  gate: { type: "string" },
   outside: { type: "boolean" },
+  idle: { type: "boolean" },
+  version: { type: "boolean", short: "v" },
   help: { type: "boolean", short: "h" }
 };
 async function main(argv, io) {
@@ -22922,15 +26104,19 @@ async function main(argv, io) {
   } catch (e) {
     io.err(`${e.message}
 
-${USAGE}`);
+${usageForPackage()}`);
     return 2;
   }
   if (values.help) {
-    io.out(USAGE);
+    io.out(usageForPackage());
+    return 0;
+  }
+  if (values.version) {
+    io.out(versionLine());
     return 0;
   }
   if (positionals.length === 0) {
-    io.out(USAGE);
+    io.out(usageForPackage());
     return 2;
   }
   try {
@@ -22947,7 +26133,7 @@ function need(value, what) {
   if (!value) throw new NexusError(`Missing ${what}`);
   return value;
 }
-var BUILD_COMMANDS = /* @__PURE__ */ new Set(["phase", "stage", "guardrail", "log", "gate", "check", "ledger", "plan"]);
+var BUILD_COMMANDS = /* @__PURE__ */ new Set(["phase", "stage", "pause", "resume", "guardrail", "log", "gate", "check", "ledger", "plan"]);
 var flagsOf = (usage) => [...usage.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1] ?? "");
 var inWords = (items) => items.length < 2 ? items[0] ?? "" : `${items.slice(0, -1).join(", ")} and ${items.at(-1) ?? ""}`;
 function strayFlag(words, flags) {
@@ -22966,6 +26152,11 @@ function strayFlag(words, flags) {
 }
 async function run2(p, o, io) {
   const [cmd, ...rest] = p;
+  if (isInstallPackage() && cmd && !INSTALL_PACKAGE_COMMANDS.has(cmd)) {
+    throw new NexusError(
+      `Command "${cmd}" is not included in the hookless nexus-install package. Enable project-scoped nexus@nexus (via /nexus-install:init or /nexus-install:convert) and run /reload-plugins.`
+    );
+  }
   const stray = strayFlag(p, Object.keys(o).filter((k) => o[k] !== void 0));
   if (stray) throw new NexusError(stray);
   if (cmd === "hook") {
@@ -23006,11 +26197,12 @@ async function run2(p, o, io) {
     }
     const active = new Set(activeBuilds(root2));
     const rows = names.map((name) => {
-      const state = active.has(name) ? "active" : "finished";
       try {
         const b = readBuild(root2, name);
+        const state = active.has(name) ? "active" : isPausedBuild(root2, name) ? `paused (${b.paused?.gate ?? "paused"})` : "finished";
         return [name, `phase ${currentPhase(b)}`, `stage ${b.stage}`, state, b.branch];
       } catch (e) {
+        const state = active.has(name) ? "active" : "finished";
         const reason2 = e.message.replace(/\s+/g, " ").trim();
         return [name, `unreadable: ${reason2}`, state];
       }
@@ -23032,25 +26224,99 @@ async function run2(p, o, io) {
       return 0;
     }
     const dir = createBuild(root2, { name, ...o.summary !== void 0 ? { summary: o.summary } : {}, branch: o.branch ?? branchLabel(root2), now: io.now(), ...o.phase !== void 0 ? { phase: o.phase } : {} });
-    io.out(`Started build "${name}" in ${relative12(io.cwd, dir) || "."}`);
+    io.out(`Started build "${name}" in ${relative14(io.cwd, dir) || "."}`);
     return 0;
   }
   if (cmd === "serve") {
     const root2 = findRepoRoot(io.cwd);
-    const cockpitDir = o.cockpit ? resolve18(io.cwd, o.cockpit) : io.env["NEXUS_COCKPIT_DIR"] ?? defaultCockpitDir();
+    if (rest[0] === "stop") {
+      const res = await stopRecordedServer(root2);
+      if (res.outcome === "missing") io.out("No running cockpit recorded for this repo.");
+      else if (res.outcome === "stale") io.out("Removed stale .nexus/server.json (server was not running).");
+      else if (res.outcome === "foreign") io.out(`Removed stale .nexus/server.json (${res.record?.url ?? "recorded port"} now belongs to another server; nothing stopped).`);
+      else if (res.outcome === "timeout") {
+        io.err(`Sent SIGTERM to nexus cockpit (pid ${res.record?.pid ?? "?"}) but it did not exit in time; kept .nexus/server.json.`);
+        return 1;
+      } else io.out(`Stopped nexus cockpit (pid ${res.record?.pid ?? "?"}, ${res.record?.url ?? ""}).`);
+      return 0;
+    }
+    if (rest.length > 0) throw new NexusError("Use `serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]` or `serve stop`");
+    const cockpitDir = o.cockpit ? resolve23(io.cwd, o.cockpit) : io.env["NEXUS_COCKPIT_DIR"] ?? defaultCockpitDir();
     const port = o.port === void 0 ? 4410 : Number(o.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new NexusError("--port must be a whole number from 0 to 65535");
-    const running = await startServer({ root: root2, cockpitDir, port });
+    const assetPort = o["asset-port"] === void 0 ? void 0 : Number(o["asset-port"]);
+    if (assetPort !== void 0 && (!Number.isInteger(assetPort) || assetPort < 0 || assetPort > 65535)) {
+      throw new NexusError("--asset-port must be a whole number from 0 to 65535");
+    }
+    const existing = readServerRecord(root2);
+    let primaryLive = false;
+    if (existing) {
+      const health = await probeServerHealth(existing.url, root2, existing.pid);
+      if (health === "live") {
+        const differentPort = o.port !== void 0 && port !== existing.port || assetPort !== void 0 && assetPort !== existing.assetPort;
+        if (!differentPort) {
+          io.out(`nexus cockpit already running at ${existing.url}`);
+          io.out(`concept pages at ${existing.assets}`);
+          if (o.open) openBrowser(existing.url);
+          return 0;
+        }
+        primaryLive = true;
+      } else {
+        rmSync10(serverRecordPath(root2), { force: true });
+      }
+    }
+    const running = await startServer({ root: root2, cockpitDir, port, ...assetPort !== void 0 ? { assetPort } : {} });
+    if (!primaryLive) {
+      writeServerRecord(root2, {
+        pid: process.pid,
+        port: running.port,
+        assetPort: Number(new URL(running.assets).port) || 0,
+        url: running.url,
+        assets: running.assets,
+        root: resolve23(root2),
+        started: io.now()
+      });
+      const cleanup = () => {
+        removeServerRecordIfOwned(root2, process.pid, running.port);
+      };
+      process.once("exit", cleanup);
+      process.once("SIGINT", () => {
+        cleanup();
+        void running.close().finally(() => process.exit(0));
+      });
+      process.once("SIGTERM", () => {
+        cleanup();
+        void running.close().finally(() => process.exit(0));
+      });
+    }
     for (const line3 of serveLines(running)) io.out(line3);
     if (o.open) openBrowser(running.url);
     return 0;
   }
   if (cmd === "init") {
-    const root2 = resolve18(io.cwd, rest[0] ?? ".");
-    if (!existsSync41(root2)) throw new NexusError(`${rest[0] ?? root2} doesn't exist`);
-    const answers = o.answers ? readAnswers2(resolve18(io.cwd, o.answers)) : EMPTY_ANSWERS;
+    const root2 = resolve23(io.cwd, rest[0] ?? ".");
+    if (!existsSync50(root2)) throw new NexusError(`${rest[0] ?? root2} doesn't exist`);
+    if (o["with-obsidian-plugins"] && o["no-plugins"]) {
+      throw new NexusError("cannot pass both --with-obsidian-plugins and --no-plugins");
+    }
+    let addHarness;
+    if (o["add-harness"] !== void 0) {
+      if (!HARNESSES.includes(o["add-harness"])) {
+        throw new NexusError(`--add-harness must be one of: ${HARNESSES.join(", ")}`);
+      }
+      addHarness = o["add-harness"];
+    }
+    const answers = o.answers ? readAnswers2(resolve23(io.cwd, o.answers)) : EMPTY_ANSWERS;
+    const withPlugins = !addHarness && Boolean(o["with-obsidian-plugins"] || answers.modules?.obsidianPack) && !o["no-plugins"];
     for (const line3 of overrideLines(io)) io.out(line3);
-    const r = await runInit(root2, { standard: standardDir(io), answers, fetcher: o["no-plugins"] ? null : fetcherFor(io), check: Boolean(o.check) });
+    const r = await runInit(root2, {
+      standard: standardDir(io),
+      answers,
+      fetcher: withPlugins ? fetcherFor(io) : null,
+      check: Boolean(o.check),
+      withObsidianPlugins: withPlugins,
+      ...addHarness ? { addHarness } : {}
+    });
     if (r.plan.problems.length) {
       io.err("nexus init: stopped; nothing was written:");
       for (const p2 of r.plan.problems) io.err(`- ${p2}`);
@@ -23058,20 +26324,46 @@ async function run2(p, o, io) {
       return 1;
     }
     io.out(`nexus init: ${o.check ? "would set up" : "set up"} ${root2}`);
+    if (r.gitInit) io.out(`  git      ${o.check ? "would run `git init -b main`" : "initialized git (branch main)"}`);
     for (const line3 of describePlan(r.plan)) io.out(line3);
-    if (r.downloads === null) io.out("  skip     plugins and theme (--no-plugins): run `nexus obsidian install` later");
-    else if (o.check) io.out(`  download ${r.downloads} pinned plugin and theme files`);
+    if (!addHarness && r.downloads === null) io.out("  skip     Obsidian plugin pack (base settings only): run `nexus obsidian install` later to add plugins");
+    else if (o.check && r.downloads !== null) io.out(`  download ${r.downloads} pinned plugin and theme files`);
     if (!r.written) return 0;
-    const gen = planGenerate(root2);
+    const gen = planGenerateAll(root2);
     applyGenerate(root2, gen);
     io.out(`  generate ${gen.writes.length} written`);
     const report = checkVault(root2);
     io.out(formatReport(report).at(-1) ?? "");
     return exitCode(report);
   }
+  if (cmd === "convert") {
+    const sub = rest[0];
+    if (sub === "scan") {
+      const root2 = resolve23(io.cwd, rest[1] ?? ".");
+      if (!existsSync50(root2)) throw new NexusError(`${rest[1] ?? root2} doesn't exist`);
+      const report = scanRepo(root2);
+      if (o.json) io.out(JSON.stringify(report, null, 2));
+      else for (const line3 of formatScan(report)) io.out(line3);
+      return 0;
+    }
+    if (sub === "sanitize") {
+      const src = resolve23(io.cwd, need(rest[1], "a source path"));
+      const dest = resolve23(io.cwd, need(rest[2], "a destination path"));
+      const build2 = need(o.build, "--build <name>");
+      const root2 = findRepoRoot(io.cwd);
+      const res = sanitizeForConvert(root2, src, dest, build2);
+      if (o.json) io.out(JSON.stringify(res, null, 2));
+      else {
+        for (const p2 of res.written) io.out(`  sanitized ${p2}`);
+        io.out(`${res.written.length} file${res.written.length === 1 ? "" : "s"} written`);
+      }
+      return 0;
+    }
+    throw new NexusError("Use `convert scan [root] [--json]` or `convert sanitize <src> <dest> --build <name> [--json]`");
+  }
   if (cmd === "obsidian") {
     if (rest[0] !== "install") throw new NexusError("Use `obsidian install [root] [--check]`");
-    const root2 = resolve18(io.cwd, rest[1] ?? ".");
+    const root2 = resolve23(io.cwd, rest[1] ?? ".");
     for (const line3 of overrideLines(io)) io.out(line3);
     const r = await runObsidianInstall(root2, { standard: standardDir(io), fetcher: fetcherFor(io), check: Boolean(o.check) });
     if (r.problems.length) {
@@ -23080,7 +26372,9 @@ async function run2(p, o, io) {
       if (r.unreachable) io.err("No network? Run it again once online.");
       return 1;
     }
-    io.out(`${r.present.length} pinned files in place, ${r.missing.length} ${o.check ? "to download" : "downloaded"}`);
+    const packCount = r.packUpgrades.length;
+    const packNote = packCount > 0 ? `, ${packCount} pack config ${packCount === 1 ? "file" : "files"} ${o.check ? "to update" : "updated"}` : "";
+    io.out(`${r.present.length} pinned files in place, ${r.missing.length} ${o.check ? "to download" : "downloaded"}${packNote}`);
     return 0;
   }
   if (cmd === "governance") {
@@ -23088,7 +26382,7 @@ async function run2(p, o, io) {
       io.err("nexus: Use `governance list [root] [--json] [--outside]`");
       return 2;
     }
-    const root2 = rest[1] ? resolve18(io.cwd, rest[1]) : findRepoRoot(io.cwd);
+    const root2 = rest[1] ? resolve23(io.cwd, rest[1]) : findRepoRoot(io.cwd);
     for (const k of ["NEXUS_INVENTORY_CEILING", "NEXUS_INVENTORY_MANAGED"]) if (io.env[k]) io.err(`nexus: using ${k}=${io.env[k] ?? ""}`);
     const inv = fullInventory(root2, inventoryEnv(io.env));
     if (o.json) io.out(JSON.stringify(o.outside ? outsideOnly(inv) : inv, null, 2));
@@ -23098,10 +26392,34 @@ async function run2(p, o, io) {
     }
     return 0;
   }
+  if (cmd === "queue") {
+    const root2 = findRepoRoot(io.cwd);
+    if (rest[0] === "list") {
+      if (o.idle && o.build) throw new NexusError("Pass either --build <name> or --idle, not both");
+      const state = readQueue(root2, { ...o.build ? { build: o.build } : {}, ...o.idle ? { idle: true } : {} });
+      if (o.json) {
+        io.out(JSON.stringify(state, null, 2));
+        return 0;
+      }
+      if (!state.queue.items.length) {
+        io.out(`No queued repo changes (${state.file}).`);
+        return 0;
+      }
+      io.out(`Queued repo changes (${state.queue.items.length}, ${state.file}):`);
+      for (const line3 of formatQueueLines(state.queue.items)) io.out(line3);
+      return 0;
+    }
+    if (rest[0] === "clear") {
+      const removed = clearIdleQueue(root2);
+      io.out(removed ? "Cleared idle Repo Change Queue (.nexus/change-queue.json)." : "No idle Repo Change Queue (.nexus/change-queue.json) to clear.");
+      return 0;
+    }
+    throw new NexusError("Use `queue list [--build <name> | --idle] [--json]` or `queue clear`");
+  }
   if (cmd === "review") {
     const root2 = findRepoRoot(io.cwd);
     if (rest[0] === "open") {
-      const file = resolve18(io.cwd, need(rest[1], "a request file"));
+      const file = resolve23(io.cwd, need(rest[1], "a request file"));
       let data;
       try {
         data = readJson(file);
@@ -23118,12 +26436,25 @@ async function run2(p, o, io) {
       const a = applyReview(root2, name, io.now());
       const rows = Object.entries(a.marks);
       const count2 = (m) => rows.filter(([, v]) => v === m).length;
-      io.out(`Applied review "${name}": ${count2("accepted")} kept, ${count2("research")} to adjust, ${count2("declined")} to remove. Its permits are closed.`);
+      if (a.type === "maintain") {
+        io.out(`Applied maintenance gate "${name}": ${count2("accepted")} approved, ${count2("revise")} to revise, ${count2("declined")} skipped.`);
+        const byName = new Map(a.items.map((item) => [item.name, item]));
+        for (const [row, mark] of rows) {
+          if (mark === "declined") continue;
+          const item = byName.get(row);
+          const note = Object.hasOwn(a.notes, row) ? a.notes[row] : void 0;
+          const label = mark === "accepted" ? "approve" : "revise";
+          const meta = [item?.lens, item?.action, item?.target].filter(Boolean).join(" \xB7 ");
+          io.out(`  ${label.padEnd(7)} ${row}${meta ? ` \xB7 ${meta}` : ""}${note ? ` \xB7 note: ${note}` : ""}`);
+        }
+        return 0;
+      }
+      io.out(`Applied review "${name}": ${count2("accepted")} kept, ${count2("revise")} to revise, ${count2("declined")} to remove. Its permits are closed.`);
       for (const [row, mark] of rows) {
         if (mark === "accepted") continue;
         const note = Object.hasOwn(a.notes, row) ? a.notes[row] : void 0;
         const target = Object.hasOwn(a.targets, row) ? a.targets[row] : void 0;
-        io.out(`  ${mark === "declined" ? "remove" : "adjust"}  ${row} \xB7 ${target ?? "(no longer listed or reviewable)"}${note ? ` \xB7 note: ${note}` : ""}`);
+        io.out(`  ${mark === "declined" ? "remove" : "revise"}  ${row} \xB7 ${target ?? "(no longer listed or reviewable)"}${note ? ` \xB7 note: ${note}` : ""}`);
       }
       return 0;
     }
@@ -23139,35 +26470,46 @@ async function run2(p, o, io) {
   }
   if (cmd === "docs") {
     if (rest[0] === "upgrade") {
-      const root2 = rest[1] ? resolve18(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
+      const root2 = rest[1] ? resolve23(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
       for (const line3 of overrideLines(io)) io.out(line3);
       const plan = planUpgrade(root2, standardDir(io));
       const blocked = upgradeRefusal(root2);
-      const refusal = plan.problems[0] ?? (o.check ? null : blocked);
+      const syncPlan = o["sync-blocks"] ? planSyncBlocks(root2, standardDir(io)) : null;
+      const refusal = plan.problems[0] ?? (syncPlan?.problems[0] ?? null) ?? (o.check ? null : blocked);
       if (refusal) {
         io.err(`nexus docs upgrade: ${refusal}`);
         return 1;
       }
-      if (!plan.adds.length && !plan.contract) {
-        io.out(`nexus docs upgrade: the vault already follows contract ${CONTRACT_VERSION}`);
+      const syncUpdates = syncPlan ? syncPlan.actions.filter((a) => a.status === "update") : [];
+      if (!plan.adds.length && !plan.contract && !syncUpdates.length) {
+        if (syncPlan) {
+          for (const a of syncPlan.actions) io.out(`  ${a.status.padEnd(8)} ${a.path}`);
+          io.out(`nexus docs upgrade: the vault follows contract ${CONTRACT_VERSION} and managed blocks are current`);
+        } else {
+          io.out(`nexus docs upgrade: the vault already follows contract ${CONTRACT_VERSION}`);
+        }
         return 0;
       }
       const lines2 = plan.adds.map((a) => `  add      ${a.path}`);
       if (plan.contract) lines2.push(`  contract ${plan.contract.from === null ? "none" : String(plan.contract.from)} \u2192 ${plan.contract.to}`);
+      if (syncPlan) {
+        for (const a of syncPlan.actions) lines2.push(`  ${a.status === "update" ? "sync" : a.status.padEnd(8)} ${a.status === "update" ? `    ${a.path}` : a.path}`);
+      }
       if (o.check) {
         for (const line3 of lines2) io.out(line3);
         if (blocked) io.out(`  blocked  ${blocked}`);
-        io.out(`nexus docs upgrade --check: ${plan.adds.length} to add; nothing written`);
+        io.out(`nexus docs upgrade --check: ${plan.adds.length} to add${syncPlan ? `, ${syncUpdates.length} to sync` : ""}; nothing written`);
         return 0;
       }
-      applyUpgrade(root2, plan);
+      if (plan.adds.length || plan.contract) applyUpgrade(root2, plan);
+      if (syncPlan && syncUpdates.length) applySyncBlocks(root2, syncPlan);
       for (const line3 of lines2) io.out(line3);
-      io.out(`nexus docs upgrade: ${plan.adds.length} added; the vault follows contract ${CONTRACT_VERSION}`);
+      io.out(`nexus docs upgrade: ${plan.adds.length} added${syncPlan ? `, ${syncUpdates.length} synced` : ""}; the vault follows contract ${CONTRACT_VERSION}`);
       return 0;
     }
     if (rest[0] === "generate") {
-      const root2 = rest[1] ? resolve18(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
-      const plan = planGenerate(root2);
+      const root2 = rest[1] ? resolve23(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
+      const plan = planGenerateAll(root2);
       if (o.check) {
         for (const i of plan.issues) io.out(`  ${i.kind.padEnd(8)} ${i.file}`);
         for (const w of plan.warnings) io.out(`  warning  ${w}`);
@@ -23182,30 +26524,64 @@ async function run2(p, o, io) {
       return 0;
     }
     if (rest[0] === "touched") {
-      const root2 = rest[1] ? resolve18(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const root2 = rest[1] ? resolve23(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const report = touchedNotes(root2, o.since !== void 0 ? { since: o.since } : {});
       if (o.json) io.out(JSON.stringify(report, null, 2));
       else for (const line3 of formatTouched(report)) io.out(line3);
       return 0;
     }
-    if (rest[0] === "audit") {
-      const root2 = rest[1] ? resolve18(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
-      const report = auditVault(root2);
+    if (rest[0] === "maintain") {
+      const root2 = rest[1] ? resolve23(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const report = maintainVault(root2);
       if (o.json) io.out(JSON.stringify(report, null, 2));
-      else for (const line3 of formatAudit(report)) io.out(line3);
+      else for (const line3 of formatMaintain(report)) io.out(line3);
       return 0;
     }
-    if (rest[0] !== "check") throw new NexusError("Use `docs check [root] [--file <path>] [--stale] [--json]`, `docs touched [root] [--since <ref>] [--json]`, `docs audit [root] [--json]`, `docs generate [root] [--check]` or `docs upgrade [root] [--check]`");
+    if (rest[0] !== "check") throw new NexusError("Use `docs check [root] [--file <path>] [--stale] [--json]`, `docs touched [root] [--since <ref>] [--json]`, `docs maintain [root] [--json]`, `docs generate [root] [--check]` or `docs upgrade [root] [--check] [--sync-blocks]`");
     const args = [...rest[1] ? [rest[1]] : [], ...o.file ? ["--file", o.file] : [], ...o.stale ? ["--stale"] : [], ...o.json ? ["--json"] : []];
     return runDocsCheck(args, { cwd: io.cwd, out: io.out, err: io.err, readStdin: io.readStdin });
   }
   if (cmd === "doctor") {
+    const anchorsFile = fileURLToPath2(new URL("../reference/superpowers.md", import.meta.url));
+    if (rest.length === 0) {
+      const root2 = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const report = await doctorAll({
+        root: root2,
+        home: homedir2(),
+        harness: currentHarness(),
+        anchorsFile,
+        hookless: isInstallPackage(),
+        guardCoreUrl: new URL("./guard-core.mjs", import.meta.url).href,
+        guardEntryPath: fileURLToPath2(new URL("./guard.mjs", import.meta.url)),
+        docsBundle: fileURLToPath2(new URL("./docs-check.mjs", import.meta.url)),
+        docsHooks: currentHarness() === "antigravity" || isInstallPackage() ? null : fileURLToPath2(new URL("../hooks/hooks.json", import.meta.url)),
+        env: io.env
+      });
+      if (o.json) io.out(JSON.stringify(report, null, 2));
+      else for (const line3 of formatDoctor(report)) io.out(line3);
+      return report.ok ? 0 : 1;
+    }
+    if (rest[0] === "env") {
+      const root2 = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const report = doctorEnv({
+        root: root2,
+        home: homedir2(),
+        harness: currentHarness(),
+        anchorsFile,
+        ...o.path ? { superpowersPath: resolve23(io.cwd, o.path) } : {},
+        env: io.env
+      });
+      if (o.json) io.out(JSON.stringify(report, null, 2));
+      else for (const line3 of formatDoctor(report)) io.out(line3);
+      return report.ok ? 0 : 1;
+    }
     if (rest[0] === "docs") {
       const root2 = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const results2 = doctorDocs(root2, {
-        bundle: fileURLToPath(new URL("./docs-check.mjs", import.meta.url)),
-        // Antigravity's PostToolUse can't hand a docs check back to the agent, so its package has no docs hook.
-        hooks: currentHarness() === "antigravity" ? null : fileURLToPath(new URL("../hooks/hooks.json", import.meta.url))
+        bundle: fileURLToPath2(new URL("./docs-check.mjs", import.meta.url)),
+        // Antigravity's PostToolUse can't hand a docs check back to the agent; nexus-install ships hookless by design.
+        hooks: currentHarness() === "antigravity" || isInstallPackage() ? null : fileURLToPath2(new URL("../hooks/hooks.json", import.meta.url)),
+        hooklessReason: isInstallPackage() ? "hookless-package" : "no-docs-hook"
       });
       for (const r of results2) {
         if (r.ok) io.out(`ok    ${r.text}`);
@@ -23214,6 +26590,10 @@ async function run2(p, o, io) {
       return results2.every((r) => r.ok) ? 0 : 1;
     }
     if (rest[0] === "guard") {
+      if (isInstallPackage()) {
+        io.out("ok    hookless by design (nexus-install has no wall hooks)");
+        return 0;
+      }
       io.out(wallStrength(currentHarness()));
       try {
         const mod = await import(new URL("./guard-core.mjs", import.meta.url).href);
@@ -23224,7 +26604,7 @@ async function run2(p, o, io) {
         io.err(`FAIL  The guard bundle didn't load: ${first}. Rebuild the plugin (pnpm build) or reinstall it.`);
         return 1;
       }
-      const entry = spawnSync2(process.execPath, [fileURLToPath(new URL("./guard.mjs", import.meta.url))], { input: "{}", encoding: "utf8" });
+      const entry = spawnSync4(process.execPath, [fileURLToPath2(new URL("./guard.mjs", import.meta.url))], { input: "{}", encoding: "utf8" });
       if (entry.status === 0) {
         io.out("ok    the hook entry runs");
         return 0;
@@ -23232,12 +26612,17 @@ async function run2(p, o, io) {
       io.err(`FAIL  The hook entry didn't run (exit ${String(entry.status)}): ${(entry.stderr || "").split(/\r?\n/)[0] ?? ""}. Rebuild the plugin (pnpm build) or reinstall it.`);
       return 1;
     }
-    if (rest[0] !== "superpowers") throw new NexusError("Use `doctor guard`, `doctor docs` or `doctor superpowers [--path <version folder>]`");
+    if (rest[0] !== "superpowers") throw new NexusError("Use `doctor [--json]`, `doctor env [--json]`, `doctor guard`, `doctor docs` or `doctor superpowers [--path <version folder>]`");
     const harness = currentHarness();
     const codexHome = io.env["CODEX_HOME"];
-    const dir = o.path ? resolve18(io.cwd, o.path) : findSuperpowers(homedir2(), harness, { root: findRepoRoot(io.cwd), ...codexHome ? { codexHome: resolve18(codexHome) } : {} });
-    if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness)}. Pass --path <version folder>.`, 404);
-    const anchors = readAnchors(fileURLToPath(new URL("../reference/superpowers.md", import.meta.url)));
+    const claudeConfigDir = io.env["CLAUDE_CONFIG_DIR"];
+    const dir = o.path ? resolve23(io.cwd, o.path) : findSuperpowers(homedir2(), harness, {
+      root: findRepoRoot(io.cwd),
+      ...codexHome ? { codexHome: resolve23(codexHome) } : {},
+      ...claudeConfigDir ? { claudeConfigDir: resolve23(claudeConfigDir) } : {}
+    });
+    if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness, claudeConfigDir ? resolve23(claudeConfigDir) : void 0)}. Pass --path <version folder>.`, 404);
+    const anchors = readAnchors(anchorsFile);
     const results = checkAnchors(dir, anchors);
     io.out(`Superpowers at ${dir}`);
     const wording = (t) => `"${t.text}"${t.version ? ` (${t.version}${t.file ? `, in ${t.file}` : ""})` : ""}`;
@@ -23249,6 +26634,15 @@ async function run2(p, o, io) {
     io.out(failed ? `${failed} of ${results.length} anchors are missing. Read reference/superpowers.md before relying on ${skillCommand("plan")}.` : `All ${results.length} anchors found.`);
     return failed ? 1 : 0;
   }
+  if (cmd === "abandon") {
+    const root2 = findBuildRoot(io.cwd);
+    if (!root2) throw new NexusError("No .build/ folder here or above, so there is no build to abandon.", 404);
+    const build2 = resolveBuild(root2, need(rest[0], "a build name"));
+    const res = abandonBuild(root2, build2, { ...o.gate ? { gate: o.gate } : {}, now: io.now() });
+    io.out(`Abandoned "${build2}" to ${res.archive} (${res.gate}).`);
+    for (const b of res.renamedBranches) io.out(`  branch   ${b.from} \u2192 ${b.to}`);
+    return 0;
+  }
   if (cmd === "decommission") {
     if (rest[0] !== "check" && rest[0] !== "apply") throw new NexusError("Use `decommission check <build>` or `decommission apply <build>`");
     const root2 = findBuildRoot(io.cwd);
@@ -23258,7 +26652,8 @@ async function run2(p, o, io) {
       const a = applyDecommission(root2, build2, { standard: standardDir(io), env: io.env });
       const folder = a.left ? `${a.left}/ is still held open: remove it once nothing uses it (\`git clean -fd ${a.left}/\`).` : `.build/${build2}/ removed.`;
       const carried = a.carried.length ? `${a.carried.length} carried from the scratch folders, ` : "";
-      io.out(`Decommissioned "${build2}" in one commit (${a.commit.slice(0, 7)}): ${a.archived.length} archived, ${carried}${a.decisions} decisions and ${a.issues} issues logged, ${a.generated.length} generated; the record is ${a.buildRecord}; ${folder}`);
+      const resolved = a.closedIssues || a.supersededDecisions ? `, ${a.closedIssues} earlier issues closed, ${a.supersededDecisions} earlier decisions superseded` : "";
+      io.out(`Decommissioned "${build2}" in one commit (${a.commit.slice(0, 7)}): ${a.archived.length} archived, ${carried}${a.decisions} decisions and ${a.issues} issues logged${resolved}, ${a.generated.length} generated; the record is ${a.buildRecord}; ${folder}`);
       if (a.upgraded.length) io.out(`  the vault was upgraded: ${a.upgraded.join(", ")}`);
       for (const s of a.skipped) io.out(`  left in place, not carried (${s.why}): ${s.path}`);
       for (const h of a.held ?? []) io.out(`  carried, but still held open: remove it once nothing uses it: ${h}`);
@@ -23270,9 +26665,21 @@ async function run2(p, o, io) {
       for (const pr of problems) io.err(`- ${pr}`);
       return 1;
     }
-    for (const l of commitLines(buildCommits(root2, build2))) io.out(l);
+    const commits = buildCommits(root2, build2);
+    for (const l of commitLines(commits)) io.out(l);
+    for (const l of sweepLines(sweepEarlierBuilds(root2, build2, commits))) io.out(l);
+    const queued = readQueue(root2, { build: build2 }).queue.items;
+    if (queued.length) {
+      io.out(`Queued repo changes (${queued.length}):`);
+      for (const l of formatQueueLines(queued)) io.out(l);
+    }
     io.out(`nexus decommission check: "${build2}" can be decommissioned`);
     return 0;
+  }
+  if (!cmd || !BUILD_COMMANDS.has(cmd)) {
+    throw new NexusError(`Unknown command "${cmd ?? ""}"
+
+${usageForPackage()}`);
   }
   const root = findBuildRoot(io.cwd);
   if (!root) throw new NexusError("No .build/ folder here or above. Start a build with `nexus new <name>`.", 404);
@@ -23282,6 +26689,16 @@ async function run2(p, o, io) {
       const stage = need(rest[0], "a stage");
       changeStage(root, build, stage, io.now());
       io.out(`Stage set to ${stage}`);
+      return 0;
+    }
+    case "pause": {
+      const r = pauseBuild(root, build, o.gate, io.now());
+      io.out(`Paused "${build}" (${r.gate}).`);
+      return 0;
+    }
+    case "resume": {
+      const r = resumeBuild(root, build, io.now());
+      io.out(`Resumed "${build}" (sealed ${r.gate}).`);
       return 0;
     }
     case "guardrail":
@@ -23318,10 +26735,10 @@ async function run2(p, o, io) {
     }
     case "ledger": {
       if (rest[0] !== "import") throw new NexusError("Use `ledger import <progress.md>`");
-      const file = resolve18(io.cwd, need(rest[1], "a ledger file"));
+      const file = resolve23(io.cwd, need(rest[1], "a ledger file"));
       let text;
       try {
-        text = readFileSync26(file, "utf8");
+        text = readFileSync35(file, "utf8");
       } catch (e) {
         throw new NexusError(`Could not read ${rest[1]}: ${e.message}`);
       }
@@ -23417,7 +26834,7 @@ function logCommand(root, build, rest, o, io) {
 function gateCommand(root, build, rest, io) {
   const [action, arg] = rest;
   if (action === "open") {
-    const file = resolve18(io.cwd, need(arg, "a request file"));
+    const file = resolve23(io.cwd, need(arg, "a request file"));
     let data;
     try {
       data = readJson(file);
@@ -23478,7 +26895,7 @@ function serveLines(running) {
 function describeApply(s) {
   const lines2 = [`Applied gate "${s.gate}".`];
   if (s.type === "mark-list") {
-    lines2.push(`Accepted: ${s.accepted.join(", ") || "none"}`, `Research: ${s.research.join(", ") || "none"}`, `Declined: ${s.declined.join(", ") || "none"}`);
+    lines2.push(`Accepted: ${s.accepted.join(", ") || "none"}`, `Revise: ${s.revise.join(", ") || "none"}`, `Declined: ${s.declined.join(", ") || "none"}`);
     if (s.retired?.length) lines2.push(`Retired: ${s.retired.join(", ")}`);
     if (s.kept?.length) lines2.push(`Kept, not retired: ${s.kept.join(", ")}`);
     if (s.closed.length) lines2.push(`Closed questions: ${s.closed.join(", ")}`);
@@ -23506,7 +26923,7 @@ function cliPath(io) {
   return path.replace(/\\/g, "/");
 }
 function standardDir(io) {
-  return io.env["NEXUS_STANDARD_DIR"] ?? fileURLToPath(new URL("../standard/", import.meta.url));
+  return io.env["NEXUS_STANDARD_DIR"] ?? fileURLToPath2(new URL("../standard/", import.meta.url));
 }
 function fetcherFor(io) {
   const mirror = io.env["NEXUS_OBSIDIAN_MIRROR"];
@@ -23517,7 +26934,7 @@ function overrideLines(io) {
   return ["NEXUS_STANDARD_DIR", "NEXUS_OBSIDIAN_MIRROR"].flatMap((k) => io.env[k] ? [`nexus: using ${k}=${io.env[k]}`] : []);
 }
 function defaultCockpitDir() {
-  return fileURLToPath(new URL("../cockpit/", import.meta.url));
+  return fileURLToPath2(new URL("../cockpit/", import.meta.url));
 }
 function openBrowser(url) {
   const [command, args] = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]];

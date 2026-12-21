@@ -29,6 +29,8 @@ describe('buildCommits', () => {
   });
   it('says when the build folder was never committed', () => {
     const repo = gitRepo();
+    writeFileSync(join(repo.root, 'README.md'), '# init\n');
+    commitAll(repo.root, 'Initial commit', repo.env);
     createBuild(repo.root, { name: 'fresh', branch: 'build/fresh', now: LATER });
     expect(() => buildCommits(repo.root, 'fresh')).toThrow(".build/fresh/build.json was never committed, so the build's first commit can't be found");
   });
@@ -51,7 +53,7 @@ describe('decommissionProblems', () => {
     const { root, env } = finishedBuild();
     createBuild(root, { name: 'side-quest', branch: 'build/side-quest', now: LATER });
     commitAll(root, 'Start a side quest', env);
-    expect(decommissionProblems(root, BUILD, 'check')).toEqual(['another build is still active here (side-quest): decommission a build once no other is running']);
+    expect(decommissionProblems(root, BUILD, 'check')).toEqual(['another build is still active or paused here (side-quest): decommission a build once no other is running']);
   });
   it('names a gate that is still unapplied, but not the decommission gate itself', () => {
     const { root } = finishedBuild();
@@ -68,7 +70,7 @@ describe('decommissionProblems', () => {
     const newer = finishedBuild();
     writeFileSync(join(newer.root, 'docs', '_meta', 'contract.md'), '---\ncontract: 99\n---\n# Contract\n');
     commitAll(newer.root, 'A newer vault', newer.env);
-    expect(decommissionProblems(newer.root, BUILD, 'check')).toEqual(['the vault follows contract 99; this nexus supports 3. Update nexus.']);
+    expect(decommissionProblems(newer.root, BUILD, 'check')).toEqual(['the vault follows contract 99; this nexus supports 4. Update nexus.']);
   });
   it('refuses a vault whose contract.md is missing or unparseable', () => {
     const message = "the vault's docs/_meta/contract.md is missing or unreadable: it names the contract the vault follows, and decommission needs one this nexus supports";

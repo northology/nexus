@@ -10,11 +10,13 @@ interface RailProps {
   zone: string;
   onZone: (zone: string) => void;
   onBuild: (build: string) => void;
+  collapsed?: boolean;
+  onNavigate?: () => void;
 }
 
-export function Rail({ items, route, builds, build, zone, onZone, onBuild }: RailProps) {
+export function Rail({ items, route, builds, build, zone, onZone, onBuild, collapsed = false, onNavigate }: RailProps) {
   return (
-    <aside className="rail">
+    <aside className="rail" aria-hidden={collapsed || undefined} inert={collapsed || undefined}>
       {builds.length > 1 && (
         <label className="picker">
           <span>Build</span>
@@ -28,11 +30,15 @@ export function Rail({ items, route, builds, build, zone, onZone, onBuild }: Rai
         </label>
       )}
       <nav aria-label="Sections">
-        {items.map((item) => (
+        {items.map((item) => {
+          const defaultSub = route.category === 'design' ? items[0]?.sub : 'overview';
+          const current = route.category === item.category && (item.sub === undefined || item.sub === (route.sub ?? defaultSub));
+          return (
           <a
             key={`${item.category}/${item.sub ?? ''}`}
             href={formatHash({ category: item.category, sub: item.sub ?? null, params: keepBuild(route) })}
-            aria-current={route.category === item.category && (item.sub === undefined || item.sub === (route.sub ?? 'overview')) ? 'page' : undefined}
+            aria-current={current ? 'page' : undefined}
+            onClick={onNavigate}
           >
             <span className="lab">{item.label}</span>
             <span className={`cnt mono${item.needs ? ' needs' : ''}`}>{item.count}</span>
@@ -43,7 +49,8 @@ export function Rail({ items, route, builds, build, zone, onZone, onBuild }: Rai
               ))}
             </span>
           </a>
-        ))}
+          );
+        })}
       </nav>
       <div className="foot">
         <label className="zone">

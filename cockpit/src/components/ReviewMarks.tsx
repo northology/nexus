@@ -5,7 +5,7 @@ import { REVIEW_MARKS } from '../lib/reviews.ts';
 interface ReviewMarksProps { row: GateItem; draft: ReviewDraft; readOnly: boolean; saved: GateAnswers | null }
 
 /**
- * Keep, Adjust and Remove for one review row, with its note. Once the review is sent, the recorded marks and notes
+ * Keep, Revise and Remove for one review row, with its note. Once the review is sent, the recorded marks and notes
  * show, read-only; while it is on its way, or sent but not yet read back, the draft's do, as they were sent. The same
  * row can show in the list and the reader at once; both read and write one draft.
  */
@@ -24,7 +24,18 @@ export function ReviewMarks({ row, draft, readOnly, saved }: ReviewMarksProps) {
       {readOnly ? (
         savedNote ? <small className="row-note">Note: {savedNote}</small> : null
       ) : draft.open[row.name] ? (
-        <textarea className="row-note-field" aria-label={`Note on: ${row.text}`} rows={2} maxLength={2000} value={draft.notes[row.name] ?? ''} onChange={(e) => draft.setNote(row.name, e.target.value)} />
+        <textarea
+          className="row-note-field"
+          aria-label={`Note on: ${row.text}`}
+          rows={2}
+          maxLength={2000}
+          autoFocus
+          value={draft.notes[row.name] ?? ''}
+          onChange={(e) => draft.setNote(row.name, e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') e.currentTarget.blur();
+          }}
+        />
       ) : (
         <button type="button" className="note-link" aria-label={`Add note on: ${row.text}`} onClick={() => draft.openNote(row.name)}>
           add note

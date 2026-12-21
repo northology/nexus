@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { skillCommand } from '../core/harness.ts';
-import { RESOLVE_LINE, rewriteSkill, userOnly } from '../scripts/harness-wording.ts';
+import { RESOLVE_LINE, rewriteInstallSkill, rewriteSkill, userOnly } from '../scripts/harness-wording.ts';
 import { ARTIFACTS } from './helpers.ts';
 
 const PLAN = readFileSync(join(ARTIFACTS, 'skills', 'plan', 'SKILL.md'), 'utf8');
@@ -43,15 +43,34 @@ describe('rewriteSkill', () => {
   it("offers each harness's own instruction files as static rules", () => {
     expect(PLAN).toContain('(offer `CLAUDE.md` and any `.claude/rules/*`)');
     expect(rewriteSkill(PLAN, 'codex')).toContain('(offer `AGENTS.md`)');
-    expect(rewriteSkill(PLAN, 'antigravity')).toContain('(offer `AGENTS.md` and any `.agents/rules/*.md`)');
+    expect(rewriteSkill(PLAN, 'antigravity')).toContain('(offer `AGENTS.md`, `GEMINI.md`, and any `.agents/rules/*.md`)');
   });
-  it("lets the init skill add this harness to a repo another harness set up, and keeps Claude Code's stop", () => {
+  it("lets the init, align, and convert skills rewrite commands per package and omits /reload-plugins on unified harnesses", () => {
     const INIT = readFileSync(join(ARTIFACTS, 'skills', 'init', 'SKILL.md'), 'utf8');
-    expect(INIT).toContain('If `docs/_meta/` exists, the repo is already set up:\n   say so and stop.');
+    const ALIGN = readFileSync(join(ARTIFACTS, 'skills', 'align', 'SKILL.md'), 'utf8');
+    const CONVERT = readFileSync(join(ARTIFACTS, 'skills', 'convert', 'SKILL.md'), 'utf8');
+    expect(INIT).toContain('--add-harness');
+    expect(INIT).toContain('nexus doctor env');
+    expect(INIT).toContain('nexus init --answers .nexus/init-answers.json --no-plugins');
+    expect(rewriteInstallSkill(INIT)).toContain('/nexus-install:init');
+    expect(rewriteInstallSkill(INIT)).toContain('/nexus-install:align');
+    expect(rewriteInstallSkill(INIT)).not.toContain('/nexus:init');
+    expect(rewriteInstallSkill(ALIGN)).toContain('/nexus-install:align');
+    expect(rewriteInstallSkill(CONVERT)).toContain('/nexus-install:convert');
+    expect(rewriteSkill(INIT, 'codex')).toContain('$nexus:init');
+    expect(rewriteSkill(INIT, 'antigravity')).toContain('/nexus:init');
+    expect(rewriteSkill(CONVERT, 'codex')).not.toContain('/reload-plugins');
+    expect(rewriteSkill(CONVERT, 'codex')).toContain('$nexus:plan <build>');
+    expect(rewriteSkill(CONVERT, 'antigravity')).not.toContain('/reload-plugins');
+    expect(rewriteSkill(CONVERT, 'antigravity')).toContain('/nexus:plan <build>');
+  });
+  it('omits installer skills from Claude nexus fallback list and includes them for Codex and Antigravity, staying <= 80 lines', () => {
+    const NEXUS = readFileSync(join(ARTIFACTS, 'skills', 'nexus', 'SKILL.md'), 'utf8');
+    expect(NEXUS.trimEnd().split(/\r?\n/).length).toBeLessThanOrEqual(80);
+    expect(NEXUS).toContain('(align, ideate, design, plan, adhoc, maintain, decommission, grill-me)');
+    expect(NEXUS).not.toContain('(init, align, convert');
     for (const h of ['codex', 'antigravity'] as const) {
-      const out = rewriteSkill(INIT, h);
-      expect(out).not.toContain('say so and stop.');
-      expect(out).toContain('run `nexus init` with no questions');
+      expect(rewriteSkill(NEXUS, h)).toContain('(init, align, convert, ideate, design, plan, adhoc, maintain, decommission, grill-me)');
     }
   });
   // The 2026-11-21 Antigravity pilot (AGY-004, AGY-009): Claude Code's files and tools left in another harness's skills.

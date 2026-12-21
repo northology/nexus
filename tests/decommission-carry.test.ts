@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { applyDecommission } from '../core/decommission/apply.ts';
-import { CARRY_LIMIT } from '../core/decommission/carry.ts';
+import { CARRY_LIMIT, RESERVED_SCRATCH_DIRS } from '../core/decommission/carry.ts';
 import { buildRecordPath } from '../core/decommission/paths.ts';
 import { git } from '../core/git.ts';
 import { readFrontmatter } from '../core/vault/frontmatter.ts';
@@ -126,5 +126,29 @@ describe("decommission carries the build's notes, the scratch handoffs and its r
     const a = apply(root, env);
     expect(a.carried).toEqual([]);
     expect(read(root, buildRecordPath(BUILD))).not.toContain('## Carried');
+  });
+
+  it('excludes reserved .scratch dirs (ideation, design, audits, abandoned) from carrying and empty-dir pruning (H1)', () => {
+    expect([...RESERVED_SCRATCH_DIRS].sort()).toEqual(['abandoned', 'audits', 'design', 'ideation']);
+    const { root, env } = withScratch();
+    put(root, {
+      '.scratch/ideation/my-idea.md': '# Idea\n',
+      '.scratch/design/round-1/index.html': '<h1>Study</h1>\n',
+      '.scratch/audits/2026-12-20-report.md': '# Audit\n',
+      '.scratch/abandoned/old-note.md': '# Old\n',
+    });
+    mkdirSync(join(root, '.scratch/design/empty-sub'), { recursive: true });
+    const a = apply(root, env);
+    for (const dir of RESERVED_SCRATCH_DIRS) {
+      expect(a.carried.some((p) => p.includes(`/scratch/${dir}/`))).toBe(false);
+    }
+    expect(existsSync(join(root, '.scratch/ideation/my-idea.md'))).toBe(true);
+    expect(existsSync(join(root, '.scratch/design/round-1/index.html'))).toBe(true);
+    expect(existsSync(join(root, '.scratch/design/empty-sub'))).toBe(true);
+    expect(existsSync(join(root, '.scratch/audits/2026-12-20-report.md'))).toBe(true);
+    expect(existsSync(join(root, '.scratch/abandoned/old-note.md'))).toBe(true);
+    // Regular scratch files still carry and prune normally.
+    expect(existsSync(join(root, '.scratch/phase-two-handoff.md'))).toBe(false);
+    expect(existsSync(join(root, '.scratch/notes'))).toBe(false);
   });
 });

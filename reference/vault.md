@@ -12,11 +12,14 @@ it. nexus checks it against the registry in `docs/_meta/`.
   (`contract:`).
 - `docs/_meta/views/<name>.md`: one note per declared view (a cockpit page from one data file); see `extending.md`.
 - The registry is walled during a build: change it only through a permit.
-- The standard is at contract 3. Contract 2 added the `report` class (archived reports); contract 3 added
-  `build-record`, each build's final report kept as its lasting record in `governance/builds/`.
-  `nexus docs upgrade [root] [--check]` brings an older vault up: it copies in each standard class note the vault
-  lacks and raises `contract.md`, and changes or removes nothing else. It refuses while a build is active;
-  decommission runs it for you, in its commit.
+- The standard is at contract 4. Contract 2 added the `report` class (archived reports); contract 3 added
+  `build-record`, each build's final report kept as its lasting record in `governance/builds/`; contract 4 added
+  `docs/_meta/templates/` (including `ideation-template.md`), `docs/dev/context/shared.md` hubs, retired the duplicate
+  `decision` and `issue` Markdown classes for new repos (in favour of canonical `decisions.json` and `issues.json`),
+  and added `nexus docs upgrade [root] [--sync-blocks] [--check]`. `docs upgrade` copies missing standard classes and
+  templates and raises `contract.md` without changing or removing existing notes; `--sync-blocks` safely refreshes
+  managed `<!-- nexus:start -->` blocks in charter files. It refuses while a build is active (or paused); decommission
+  runs the vault upgrade for you, in its commit.
 - The baseline ships in the plugin's `standard/` folder. A repo adds a class by adding a class note.
 
 ## Divisions
@@ -51,32 +54,34 @@ No JavaScript query blocks (`dataviewjs`, `datacorejs`) and no Dataview inline f
   active, runs `docs touched`, updates or creates those notes and the month's change entries, runs `docs generate`
   and `docs check`, and shows the diff. It writes no rule notes, `_meta/`, log entries or build records, and commits
   only when the user asks. No hook starts it; the `CLAUDE.md` block asks the agent to offer it.
-- `nexus docs audit [root] [--json]`: the vault laid against the repo. It lists each thing note's source (`present`,
-  `gone` or `not-a-path`), the note's last commit and the source commits since, and uncommitted changes. It lists the
-  files no note covers (a wholly uncovered folder of two or more files is one entry), the open issues from
-  `issues.json` and the issue notes with the paths their text names, the active rules with what a scoped rule's paths
-  match, unresolved links and generated drift. Read-only.
-- `/nexus:audit` is the routine review, which the user starts and which changes nothing. It runs `docs audit`, then
-  reviews each component against `skills/audit/reviewer.md` (in parallel subagents where the harness has them). Does
-  each note still say what its code does? Is each open issue still open? Does the code follow each rule code can
-  show? What is worth a note? Every finding cites a file:line or a commit; `contradicted`, `violates` and
-  `likely fixed` get a second look that tries to refute them. The report and its action list go to
-  `.scratch/audits/<date>-audit.md`. Picked actions follow the usual paths: notes as `/nexus:adhoc` writes them,
-  issues and rules as the user says.
+- `nexus docs maintain [root] [--json]`: five-lens repository maintenance gather. It checks thing notes against live
+  code (including uncovered files with built-in lockfile/minified/source-map and `auditIgnore` exclusions), open issues
+  and active decisions (from JSON logs and legacy notes, with path probes and duplicate hints), active rules (with
+  0-match and overlap hints), alignment canon docs (`PRODUCT.md`, `DESIGN.md`, `SECURITY.md`), unresolved links,
+  generated drift, and pending idle Repo Change Queue items. Read-only.
+- `/nexus:maintain` is the five-lens repository gardener, which the user starts when no build is active. It runs
+  `docs maintain`, inspects each lens against `skills/maintain/reviewer.md` (with adversarial refutation of
+  `contradicted`, `violates`, and `likely fixed` claims), and opens a permit-free `type: "maintain"` gate in the
+  cockpit's Repo view (`--report-only` writes a read-only report under `.scratch/audits/<date>-maintain.md`).
 - `nexus doctor docs`: the bundle, the hook and the registry.
 - After each Write or Edit to a vault note, a PostToolUse hook reports findings: fix blocking ones before moving on.
 - `bin/docs-check.mjs` runs the same check with no plugin, for pre-commit and CI.
 
 ## Setting a repo up
 
-- `nexus init [root] [--answers <file>] [--no-plugins] [--check]`, or `/nexus:init`, which asks the questions first.
-  Once per repo: it writes `docs/_meta/` (with the answers' components and tags), an empty `.gitkeep` in each class's
-  `folder:` (so the layout is there from the first commit; checks read only `.md` files), `docs/.obsidian/` with the
-  pinned plugins and theme, and `.nexus/init-answers.json`, and only adds to `.claude/settings.json` (nexus enabled),
-  `CLAUDE.md` (a marked block), `.gitignore` (`.scratch/`, Obsidian's workspace files) and `.ignore` (the archives).
-  Everything is checked first; a conflict, an existing `docs/_meta/` or a failed download leaves the repo unchanged.
+- `nexus init [root] [--answers <file>] [--with-obsidian-plugins] [--no-plugins] [--add-harness <harness>] [--check]`
+  (or `/nexus-install:init` / `/nexus:init` / `$nexus:init`, which asks the Core + Optional Menu questions first). Once
+  per repo: it writes `docs/_meta/` (with the answers' components, tags, and `templates/`), an empty `.gitkeep` in
+  each class's `folder:`, clean base `docs/.obsidian/` settings (with the pinned plugin pack & Baseline theme opt-in
+  via `--with-obsidian-plugins` or `nexus obsidian install`), `.nexus/config.json` (`harnesses[]`, `staticRules`,
+  `protect`), `.nexus/init-answers.json`, `.gitattributes`, hardened `.gitignore`, `.ignore`, and only adds to
+  `.claude/settings.json`, `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md` without changing existing lines. `--add-harness`
+  joins another harness without touching `docs/_meta/`. Everything is checked first; a conflict or failed download
+  leaves the repo unchanged. For established repos, `nexus convert scan` and `nexus convert sanitize` back
+  `/nexus-install:convert`.
 - `nexus obsidian install [root] [--check]` downloads the pinned plugin and theme files a vault is missing, each
-  checked by hash; it never replaces a file. Use it after `init --no-plugins`, or on a clone that lost them.
+  checked by hash, and applies missing Obsidian pack config upgrades without replacing user-edited settings; it never
+  replaces a file with different content. Use it after `init --no-plugins`, or on a clone that lost them.
 - Two environment variables change where `init` and `obsidian install` read from, and both say so when set:
   `NEXUS_STANDARD_DIR` (another `standard/` folder) and `NEXUS_OBSIDIAN_MIRROR` (a local folder laid out as
   `<host>/<path>`, for offline installs; files are still checked against their pinned hashes).
@@ -85,10 +90,13 @@ No JavaScript query blocks (`dataviewjs`, `datacorejs`) and no Dataview inline f
 
 ## Generated files
 
-`nexus docs generate [root] [--check]` writes one `.claude/rules/nexus/<note>.md` per active rule note (a scoped rule
-gets `paths:`) and one hub per component in `docs/dev/context/`. Each carries a marker naming its source and a hash.
-Marked files whose source is gone are removed; an unmarked file stops it. `--check` writes nothing and exits 1 on
-anything missing, stale, edited or orphaned. It runs at `init`, after seeding and at decommission, never per write.
+`nexus docs generate [root] [--check]` writes one active rule file per rule note for every harness declared in
+`.nexus/config.json` `harnesses` (`.claude/rules/nexus/<note>.md` for Claude Code, `.agents/rules/nexus-<note>.md`
+for Antigravity, and Codex's `AGENTS.md` rules slot; scoped rules carry `paths:` / `globs:`) and one hub per component
+in `docs/dev/context/` (including `shared.md` when live non-rule `component: shared` notes exist on a componented
+repo). Each carries a marker naming its source and a hash. Marked files whose source is gone are removed; an unmarked
+file stops it. `--check` writes nothing and exits 1 on anything missing, stale, edited or orphaned. It runs at `init`,
+after seeding and at decommission, never per write.
 
 The checker blocks `generated-modified` (a marked file changed after nexus wrote it: regenerate, and edit the source
 to change what it says), `class-file-name` (a class note not named `<name>.md`) and `archive-build-folder` (an archived
@@ -135,14 +143,17 @@ walled.
   notes and change entries).
 - `nexus decommission apply <build>` first commits the build folder as it stands (`Record <build> before
   decommission`), so the gate's answers and the whole record stay in git history. Then, in one commit on the
-  current branch (`Decommission <build>`): each spec, plan, report and audit goes to
+  current branch (`Decommission <build>`): each brief, spec, plan, report and audit goes to
   `docs/superpowers/archive/<build>/` by phase, with `class` and `build` set and the files beside it; the build's
-  `notes/`, `.scratch/` and the build's Superpowers run workspaces (`.superpowers/sdd/<workspace>/`, those whose
-  ledger names one of the build's plans) are carried to `docs/superpowers/archive/<build>/_carried/`, a note as a
-  `report` with its own frontmatter kept as a yaml block, and the scratch sources removed once the commit exists
-  (hidden files are passed over; a file git still ignores at its new path and one over 5 MB stay where they are, and
-  apply names them; a note the vault would block, such as one in an `assets/` folder, is carried as `.txt`); the
-  final report becomes the build's record, linking every archived and carried file; the decisions of note and the
-  open issues go to the logs; the vault is upgraded if its contract is older; the rule files and hubs are
-  generated; the vault is checked; and the build folder is removed. If anything fails, the decommission isn't
-  committed and the build folder stays. It never merges, pushes or deletes a branch.
+  `notes/`, non-reserved `.scratch/` files (excluding `.scratch/{ideation,design,audits,abandoned}/`), and the build's
+  Superpowers run workspaces (`.superpowers/sdd/<workspace>/`, those whose ledger names one of the build's plans) are
+  carried to `docs/superpowers/archive/<build>/_carried/`, a note as a `report` with its own frontmatter kept as a
+  yaml block, and the carried scratch sources removed once the commit exists (hidden files are passed over; a file git
+  still ignores at its new path and one over 5 MB stay where they are, and apply names them; a note the vault would
+  block, such as one in an `assets/` folder, is carried as `.txt`); the final report becomes the build's record,
+  linking every archived and carried file; the decisions of note, open issues, and accepted earlier-build
+  `close-issue` / `supersede-decision` rows update the logs atomically; retired guardrails accept archived rule notes
+  under `docs/governance/archive/rules/<name>.md`; the vault is upgraded if its contract is older; the rule files and
+  hubs are generated for all configured harnesses; the vault is checked; and the build folder is removed. If anything
+  fails, the decommission isn't committed and the build folder stays. It never merges, pushes or deletes a branch
+  (Step 6 of `/nexus:decommission` also supports a local-only PR handoff for teams with branch-protected `main`).

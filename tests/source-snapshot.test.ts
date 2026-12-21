@@ -25,12 +25,15 @@ function repo(extra: Record<string, string> = {}): string {
     'design/x.md': '# private design\n',
     'docs/governance/builds/b.md': '# private record\n',
     'plugins/nexus/p.txt': 'built\n',
+    '.agents/plugins/marketplace.json': '{}\n',
+    '.agents/rules/nexus-a.md': '# generated rule\n',
     'CLAUDE.md': '# private instructions\n',
+    'AGENTS.md': '# private non-claude instructions\n',
+    'GEMINI.md': '# private gemini redirect\n',
     'PRODUCT.md': '# private product brief\n',
     'DESIGN.md': '# private design system\n',
     '.claude/settings.json': '{}\n',
     '.nexus/config.json': '{}\n',
-    '.impeccable/design.json': '{}\n',
     '.publish/internal-names': '# comment\n\nacme\n',
     ...extra,
   });
@@ -41,7 +44,7 @@ function repo(extra: Record<string, string> = {}): string {
 
 describe('the source snapshot', () => {
   it('takes the tracked source and built plugins, leaving out builds, design, docs vault, internal briefs, and private config', () => {
-    expect(snapshotFiles(repo())).toEqual(['README.md', 'plugins/nexus/p.txt', 'src/a.ts']);
+    expect(snapshotFiles(repo())).toEqual(['.agents/plugins/marketplace.json', 'README.md', 'plugins/nexus/p.txt', 'src/a.ts']);
   });
   it('reads the private list, one case-insensitive pattern per line, and has none without the file', () => {
     const names = internalNames(repo());
@@ -57,11 +60,14 @@ describe('the source snapshot', () => {
     const dest = tempDir('nexus-public-');
     git(dest, 'init', '-q', '-b', 'main');
     write(dest, { 'old.txt': 'gone next time\n', 'src/a.ts': 'stale\n' });
-    expect(writeSnapshot(root, dest)).toEqual(['README.md', 'plugins/nexus/p.txt', 'src/a.ts']);
+    expect(writeSnapshot(root, dest)).toEqual(['.agents/plugins/marketplace.json', 'README.md', 'plugins/nexus/p.txt', 'src/a.ts']);
     expect(existsSync(join(dest, 'old.txt'))).toBe(false);
     expect(readFileSync(join(dest, 'src', 'a.ts'), 'utf8')).toBe('export const a = 1;\n');
     expect(existsSync(join(dest, '.git'))).toBe(true);
     expect(existsSync(join(dest, 'CLAUDE.md'))).toBe(false);
+    expect(existsSync(join(dest, 'AGENTS.md'))).toBe(false);
+    expect(existsSync(join(dest, 'GEMINI.md'))).toBe(false);
+    expect(existsSync(join(dest, '.agents', 'rules', 'nexus-a.md'))).toBe(false);
   });
   it('copies nothing when the scan finds an internal name', () => {
     const root = repo({ 'src/b.ts': 'ACME\n' });

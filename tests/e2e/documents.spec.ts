@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buildDir, serveSnapshot, urlFor } from './fixtures';
@@ -197,4 +197,27 @@ test('reads a build table again when it changes', async ({ page }) => {
   await expect(page.locator('table.vtable tbody tr')).toHaveCount(1);
   note('changing.csv', 'source,lag\nnorth,4.2\nsouth,6.1\neast,3.3\n');
   await expect(page.locator('table.vtable tbody tr')).toHaveCount(3, { timeout: 10_000 });
+});
+
+test('shows the Briefs tab first, handles empty state, and renders a build brief with its Steering Appendix', async ({ page }) => {
+  await page.goto(urlFor('live', '#/documents/briefs'));
+  await expect(page.getByRole('tab').first()).toContainText('Briefs');
+  await expect(page.getByRole('tab', { name: /Briefs/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Nothing in briefs yet')).toBeVisible();
+
+  const brief = join(buildDir('live'), 'documents', 'briefs', 'live-brief.md');
+  mkdirSync(dirname(brief), { recursive: true });
+  writeFileSync(
+    brief,
+    '# Live Initiative Brief\n\nSee [[relay-rebuild-spec|the spec]].\n\n## 1. Goal & Why\nKeep the north star visible.\n\n## 8. Steering Appendix\n- 2026-12-20: Split phase-2\n',
+  );
+  try {
+    await page.goto(urlFor('live', '#/documents/briefs'));
+    await expect(page.getByRole('tab', { name: /Briefs/ }).locator('.c')).toHaveText('1');
+    await expect(page.locator('.reader h1')).toHaveText('Live Initiative Brief');
+    await expect(page.locator('.reader')).toContainText('Steering Appendix');
+    await expect(page.locator('.reader').getByRole('link', { name: 'the spec' })).toHaveAttribute('href', '#/documents/specs?doc=documents/specs/relay-rebuild-spec.md');
+  } finally {
+    rmSync(brief, { force: true });
+  }
 });

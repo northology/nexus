@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { readBuild } from './build.ts';
 import { NexusError } from './errors.ts';
-import { gatePath, readAnswers, readGate } from './gates.ts';
+import { gatePath, isGateRequestFile, readAnswers, readGate } from './gates.ts';
 import { skillCommand } from './harness.ts';
 import { buildPath } from './paths.ts';
 import { PERMIT_MINUTES } from './permits.ts';
@@ -28,7 +28,7 @@ function phaseGates(root: string, build: string, b: Build): PhaseGate[] {
   const dir = buildPath(root, build, 'gates');
   if (!existsSync(dir)) return [];
   const names = readdirSync(dir)
-    .filter((f) => f.endsWith('.json') && !f.endsWith('.answers.json'))
+    .filter(isGateRequestFile)
     .map((f) => f.slice(0, -'.json'.length))
     .sort();
   const gates: PhaseGate[] = [];
@@ -125,7 +125,10 @@ export function phaseStatus(root: string, build: string, now: Date = new Date())
   const branch = phasesOf(b).find((p) => p.name === phase)?.branch ?? b.branch;
   const gates = phaseGates(root, build, b);
   const rows = STEPS.map((step) => rowOf(gates, step, phase));
-  return { build, phase, stage: b.stage, branch, rows, next: nextStep(build, phase, b.stage, gates, rows, now) };
+  const next = b.paused
+    ? `Build "${build}" is paused (${b.paused.gate}). Run \`nexus resume --build ${build}\` to continue, or open an approve gate "abandon-${build}" and run \`nexus abandon ${build}\` to abandon it.`
+    : nextStep(build, phase, b.stage, gates, rows, now);
+  return { build, phase, stage: b.stage, branch, rows, next };
 }
 
 export function describeStatus(s: PhaseStatus): string {

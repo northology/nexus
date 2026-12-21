@@ -1,9 +1,9 @@
 /** View state lives in the URL hash: #/<category>[/<sub-page>][?<params>]. See reference/cockpit.md. */
-export const CATEGORIES = ['gate', 'plan', 'phases', 'logs', 'concepts', 'documents', 'repo', 'guidance'] as const;
+export const CATEGORIES = ['gate', 'plan', 'phases', 'logs', 'concepts', 'documents', 'repo', 'design', 'guidance'] as const;
 export type Category = (typeof CATEGORIES)[number];
 export const LOG_TABS = ['decisions', 'issues', 'changes', 'questions', 'guardrails'] as const;
 export type LogTab = (typeof LOG_TABS)[number];
-export const DOC_TABS = ['plans', 'specs', 'audits', 'reports', 'notes'] as const;
+export const DOC_TABS = ['briefs', 'plans', 'specs', 'audits', 'reports', 'notes'] as const;
 export type DocTab = (typeof DOC_TABS)[number];
 
 export interface Route {

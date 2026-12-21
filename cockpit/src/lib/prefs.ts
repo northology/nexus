@@ -4,7 +4,7 @@ export interface KeyValueStore {
   setItem(key: string, value: string): void;
 }
 export type Theme = 'light' | 'dark';
-export const PREF_KEYS = { theme: 'nexus.theme', zone: 'nexus.zone' } as const;
+export const PREF_KEYS = { theme: 'nexus.theme', zone: 'nexus.zone', railCollapsed: 'nexus.railCollapsed' } as const;
 
 export function safeStorage(): KeyValueStore | null {
   try {
@@ -41,4 +41,8 @@ export function initialTheme(store: KeyValueStore | null, prefersDark: boolean):
 export function initialZone(store: KeyValueStore | null, fallback: string, valid: (zone: string) => boolean): string {
   const stored = readPref(store, PREF_KEYS.zone);
   return stored && valid(stored) ? stored : fallback;
+}
+
+export function initialRailCollapsed(store: KeyValueStore | null): boolean {
+  return readPref(store, PREF_KEYS.railCollapsed) === 'true';
 }

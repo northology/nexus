@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { ensureBuildAttributes, readBuild, writeBuild } from './build.ts';
 import { NexusError } from './errors.ts';
-import { assertPhaseName, finishGatePattern } from './names.ts';
+import { assertPhaseName, finishGatePattern, pauseGatePattern } from './names.ts';
 import { buildPath } from './paths.ts';
 import type { Build, PhaseRecord } from './types.ts';
 
@@ -23,14 +23,21 @@ export function checkPhaseStart(root: string, name: string, phase: string): Buil
     throw new NexusError(`Phase "${current}" is still active (stage ${build.stage}). Finish it first: the user approves its "finish-${current}" gate, then \`nexus stage close-out\`.`, 409);
   }
   if (phasesOf(build).some((p) => p.name === phase)) throw new NexusError(`This build already has a phase named "${phase}"`, 409);
-  // A gate already named like this phase's finish gate (say finish-replay-2, a reopened finish gate of "replay") would
-  // let an old approval close the new phase, so such a name is refused.
+  // A gate already named like this phase's finish or pause gate (say finish-replay-2 or pause-phase-2-1) would let an
+  // old approval close or pause the new phase, so such a name is refused.
   const gates = buildPath(root, name, 'gates');
-  const pattern = finishGatePattern(phase, '(?:\\.answers)?\\.json');
-  const taken = existsSync(gates) ? readdirSync(gates).find((file) => pattern.test(file)) : undefined;
-  if (taken) {
-    const gate = taken.replace(/(?:\.answers)?\.json$/, '');
+  const finishPat = finishGatePattern(phase, '(?:\\.answers)?\\.json');
+  const pausePat = pauseGatePattern(phase, '(?:\\.answers|\\.resumed)?\\.json');
+  const files = existsSync(gates) ? readdirSync(gates) : [];
+  const takenFinish = files.find((file) => finishPat.test(file));
+  if (takenFinish) {
+    const gate = takenFinish.replace(/(?:\.answers)?\.json$/, '');
     throw new NexusError(`Phase "${phase}" would take "${gate}" as its finish gate, but this build already has a gate by that name. Pick another phase name.`, 409);
+  }
+  const takenPause = files.find((file) => pausePat.test(file));
+  if (takenPause) {
+    const gate = takenPause.replace(/(?:\.(?:answers|resumed))?\.json$/, '');
+    throw new NexusError(`Phase "${phase}" would take "${gate}" as a pause gate, but this build already has a gate by that name. Pick another phase name.`, 409);
   }
   return build;
 }

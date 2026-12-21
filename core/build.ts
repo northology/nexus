@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from 'node:path';
 import { NexusError } from './errors.ts';
 import { DECISIONS_LOG, ISSUES_LOG, buildRecordPath } from './decommission/paths.ts';
+import { insideGit, revParse } from './git.ts';
 import { assertBuildName, assertPhaseName } from './names.ts';
 import { BUILD_DIR, buildPath } from './paths.ts';
 import { LOG_NAMES } from './schema-files.ts';
@@ -13,6 +14,7 @@ export const BUILD_FOLDERS = [
   'logs',
   'gates',
   'concepts',
+  'documents/briefs',
   'documents/plans',
   'documents/specs',
   'documents/audits',
@@ -28,6 +30,9 @@ export function checkNewBuild(root: string, opts: { name: string; phase?: string
   const phase = opts.phase ?? opts.name;
   assertPhaseName(phase);
   if (existsSync(buildPath(root, opts.name))) throw new NexusError(`A build named "${opts.name}" already exists`, 409);
+  if (insideGit(root) && revParse(root, 'HEAD') === null) {
+    throw new NexusError('This git repository has no commits yet (unborn HEAD). Make an initial commit first so decommission can diff the build cleanly.', 409);
+  }
   const where = recordOf(root, opts.name);
   if (where) throw new NexusError(`A build named ${opts.name} was decommissioned here, and a new one would replace its record in ${where}: pick another name`, 409);
   return { name: opts.name, phase };

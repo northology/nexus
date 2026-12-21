@@ -17,7 +17,7 @@ import { note, STANDARD } from './vault-helpers.ts';
 export const BUILD = 'proof-board';
 /** The build's accepted guardrails, which are the decommission gate's rows. */
 export const ROWS = ['explicit-commits', 'no-network'];
-export type Marks = Record<string, 'accepted' | 'research' | 'declined'>;
+export type Marks = Record<string, 'accepted' | 'revise' | 'declined'>;
 
 export interface Finished { root: string; env: Record<string, string>; build: string }
 

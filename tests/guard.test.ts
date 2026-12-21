@@ -457,3 +457,53 @@ describe("the wall during a build: other harnesses' rule files", () => {
     expect(guard(root, 'Write', { file_path: join(root, '.agents', 'skills', 'x', 'SKILL.md') })).toBe('');
   });
 });
+
+describe('staticRules wall protection (H6)', () => {
+  it('blocks writes, edits, and shell redirects to repo-local staticRules during active builds and honours permits', () => {
+    const root = exampleRepo();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({ staticRules: ['CLAUDE.md', 'PRODUCT.md', 'DESIGN.md', '../parent-rules.md'] }),
+    );
+    expect(denied(guard(root, 'Write', { file_path: join(root, 'PRODUCT.md') }))).toBe(true);
+    expect(denied(guard(root, 'Edit', { file_path: 'DESIGN.md' }))).toBe(true);
+    expect(denied(guard(root, 'Bash', { command: 'echo x >> PRODUCT.md' }))).toBe(true);
+    // Parent ../ entry is allowed for read-only cockpit display and never compiled as a repo-escaping wall target.
+    expect(guard(root, 'Write', { file_path: join(root, '..', 'parent-rules.md') })).toBe('');
+
+    // Approved permit gate opens PRODUCT.md cleanly.
+    openGate(root, B, { name: 'edit-product', type: 'approve', title: 'Update PRODUCT.md', why: 'Update', permit: { target: 'PRODUCT.md', change: 'Add principle' } }, NOW);
+    submitAnswers(root, B, 'edit-product', { decision: 'approve' }, NOW);
+    expect(guard(root, 'Write', { file_path: join(root, 'PRODUCT.md') })).toBe('');
+    expect(denied(guard(root, 'Write', { file_path: join(root, 'DESIGN.md') }))).toBe(true);
+  });
+
+  it('fails closed in fallbackTargets() for repo-local staticRules when the guard throws', () => {
+    const root = exampleRepo();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({ staticRules: ['PRODUCT.md', 'SECURITY.md', '[notes].md', '[', '../parent-rules.md'] }),
+    );
+    const flaky = (path: string) => {
+      let first = true;
+      return {
+        get file_path() {
+          if (first) {
+            first = false;
+            throw new Error('boom');
+          }
+          return path;
+        },
+      };
+    };
+    expect(decision(guard(root, 'Write', flaky(join(root, 'PRODUCT.md'))))['permissionDecisionReason']).toMatch(/guard failed \(boom\)/);
+    expect(denied(guard(root, 'Write', flaky(join(root, 'SECURITY.md'))))).toBe(true);
+    expect(denied(guard(root, 'Write', flaky(join(root, '[notes].md'))))).toBe(true);
+    // Punctuation-only staticRules entry "[" must not cause unrelated JSON array inputs to trip fallback mode.
+    expect(guard(root, 'MultiEdit', Object.assign(flaky('src/app.ts'), { edits: [{ old_string: 'a', new_string: 'b' }] }))).toBe('');
+    expect(guard(root, 'Write', flaky(join(root, '..', 'parent-rules.md')))).toBe('');
+    expect(guard(root, 'Write', flaky('src/app.ts'))).toBe('');
+  });
+});

@@ -52,10 +52,10 @@ describe('checkVault', () => {
     expect(r.notes).toBe(14);
   });
   it('stops at a newer contract and warns about an older one', () => {
-    const newer = checkVault(vaultRepo({ 'docs/_meta/contract.md': '---\ncontract: 4\n---\n' }, 'clean'));
+    const newer = checkVault(vaultRepo({ 'docs/_meta/contract.md': '---\ncontract: 5\n---\n' }, 'clean'));
     expect(golden(newer)).toEqual([{ rule: 'contract-newer', level: 'block', file: 'docs/_meta/contract.md', line: undefined }]);
     expect(newer.notes).toBe(0);
-    const older = checkVault(vaultRepo({}, 'clean'), { supported: 4 });
+    const older = checkVault(vaultRepo({}, 'clean'), { supported: 5 });
     expect(golden(older)).toEqual([{ rule: 'contract-older', level: 'warn', file: 'docs/_meta/contract.md', line: undefined }]);
     expect(older.notes).toBe(14);
   });

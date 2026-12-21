@@ -100,7 +100,7 @@ function Proposed(props: Shared & { rounds: Round[] }) {
  * The selected round: its heading, then the shared round viewer answering through the same path as the Gate view.
  * Sending an answer puts the round in the address first, so it stays shown, read-only, once the reload closes it.
  */
-function ProposedRound({ round, build, client, refresh, pages, route, navigate }: Shared & { round: Round }) {
+function ProposedRound({ round, build, client, theme, refresh, pages, route, navigate }: Shared & { round: Round }) {
   const gate = round.gate;
   const { submit, sending, error, sent } = useAnswer(client, build, gate.name, refresh);
   const shown = gate.answers || !sent ? gate : { ...gate, answers: sent };
@@ -125,13 +125,13 @@ function ProposedRound({ round, build, client, refresh, pages, route, navigate }
           <a href={formatHash({ category: 'concepts', sub: 'chosen', params: { ...keepBuild(route), ...keepPhase(route), topic: topicOf(gate.request) } })}>See it in Chosen</a>
         </p>
       )}
-      <ConceptRound build={build} gate={shown} pages={pages} client={client} readOnly={shown.answers !== null} sending={sending} onSubmit={send} />
+      <ConceptRound build={build} gate={shown} pages={pages} client={client} theme={theme} readOnly={shown.answers !== null} sending={sending} onSubmit={send} />
     </div>
   );
 }
 
 /** Concept pages no round uses, each viewable in a sandboxed frame below the list. */
-function Unused({ unused, route, navigate, build, client }: Shared & { unused: FileEntry[] }) {
+function Unused({ unused, route, navigate, build, client, theme }: Shared & { unused: FileEntry[] }) {
   const current = unused.find((f) => f.path === route.params['page']) ?? null;
   return (
     <section className="cunused" aria-labelledby="cunused-title">
@@ -146,12 +146,12 @@ function Unused({ unused, route, navigate, build, client }: Shared & { unused: F
           </li>
         ))}
       </ul>
-      {current && <ConceptFrame className="cframe" title={titleFromPath(current.path)} src={client.fileUrl(build, current.path)} />}
+      {current && <ConceptFrame className="cframe" title={titleFromPath(current.path)} src={client.fileUrl(build, current.path)} theme={theme} />}
     </section>
   );
 }
 
-function Chosen({ topics, phase, pages, route, navigate, build, client, zone, snapshot }: Shared & { topics: Topic[]; phase: string | null }) {
+function Chosen({ topics, phase, pages, route, navigate, build, client, theme, zone, snapshot }: Shared & { topics: Topic[]; phase: string | null }) {
   const [full, setFull] = useState<FullPage | null>(null);
   useEffect(() => {
     if (!full) return;
@@ -294,7 +294,7 @@ function Chosen({ topics, phase, pages, route, navigate, build, client, zone, sn
             </button>
           </div>
           {pages.has(full.page) ? (
-            <ConceptFrame className="cframe" title={full.label} src={client.fileUrl(build, full.page)} />
+            <ConceptFrame className="cframe" title={full.label} src={client.fileUrl(build, full.page)} theme={theme} />
           ) : (
             <div className="cframe-missing">Page missing: {full.page}</div>
           )}

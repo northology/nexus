@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { outcomeText, roundOf } from '../../../core/concept-text.ts';
 import type { GateView as Gate, GateOption } from '../../../core/types.ts';
 import type { AnswerBody, Client } from '../api/client.ts';
+import type { Theme } from '../lib/prefs.ts';
 import { ConceptFrame } from './ConceptFrame.tsx';
+import { StudyMetaStrip, SwipeStage, ViewportBar, ViewportFrame, type ViewportMode } from './ViewportStage.tsx';
 
 interface ConceptRoundProps {
   build: string;
@@ -11,6 +13,7 @@ interface ConceptRoundProps {
   /** Paths of the concept pages the build holds; an option whose page is missing says so. */
   pages: ReadonlySet<string>;
   client: Client;
+  theme?: Theme | undefined;
   readOnly: boolean;
   sending: boolean;
   onSubmit: (body: AnswerBody) => void;
@@ -85,10 +88,24 @@ function useFrameFit(round: RefObject<HTMLDivElement | null>, bar: RefObject<HTM
   }, [round, bar, full]);
 }
 
-/** A concept page large, in its sandboxed frame, or a note where the build lacks the page. */
-function LargeFrame({ build, option, pages, client }: { build: string; option: GateOption; pages: ReadonlySet<string>; client: Client }) {
+/** A concept page large, in its sandboxed frame (with optional virtual viewport scaling), or a missing notice. */
+function LargeFrame({
+  build,
+  option,
+  pages,
+  client,
+  viewport,
+  theme,
+}: {
+  build: string;
+  option: GateOption;
+  pages: ReadonlySet<string>;
+  client: Client;
+  viewport: ViewportMode;
+  theme?: Theme | undefined;
+}) {
   return pages.has(option.page) ? (
-    <ConceptFrame className="cframe" title={option.label} src={client.fileUrl(build, option.page)} />
+    <ViewportFrame title={option.label} src={client.fileUrl(build, option.page)} viewport={viewport} theme={theme} />
   ) : (
     <div className="cframe-missing">Page missing: {option.page}</div>
   );
@@ -102,16 +119,18 @@ type CompareMode = 'side' | 'swipe';
  * the answer panel beside it (pick this, combine some, or none of these with a note). With exactly two options ticked
  * the two can be compared, side by side or by swipe; the answer panel then sits below them.
  */
-export function ConceptRound({ build, gate, pages, client, readOnly, sending, onSubmit }: ConceptRoundProps) {
+export function ConceptRound({ build, gate, pages, client, theme, readOnly, sending, onSubmit }: ConceptRoundProps) {
   const options = gate.request.options ?? [];
   // An answered round opens on its first kept option.
   const [sel, setSel] = useState(() => Math.max(0, options.findIndex((o) => roundOf(gate, 1).kept.includes(o.name))));
   const [full, setFull] = useState(false);
+  const [viewport, setViewport] = useState<ViewportMode>('fit');
   // The ticked options: the ones to combine, or on an answered round the ones to compare.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [compare, setCompare] = useState<CompareMode | null>(null);
   // How much of the upper page a swipe shows, in percent from its left edge.
   const [reveal, setReveal] = useState(50);
+  const [swapped, setSwapped] = useState(false);
   const [note, setNote] = useState('');
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const roundRef = useRef<HTMLDivElement>(null);
@@ -177,6 +196,7 @@ export function ConceptRound({ build, gate, pages, client, readOnly, sending, on
     // Any change to the ticks ends compare, so it never resumes on a pair the user didn't just choose. Clearing a tick
     // shows that option, so focus has a place to land when the pair it sat in goes.
     setCompare(null);
+    setSwapped(false);
     if (!on && compared) {
       const i = options.findIndex((o) => o.name === name);
       if (i >= 0) setSel(i);
@@ -188,7 +208,7 @@ export function ConceptRound({ build, gate, pages, client, readOnly, sending, on
       return next;
     });
   };
-  const large = (option: GateOption) => <LargeFrame build={build} option={option} pages={pages} client={client} />;
+  const large = (option: GateOption) => <LargeFrame build={build} option={option} pages={pages} client={client} viewport={viewport} theme={theme} />;
   // The tick box for one option: Combine when the round can be answered, Compare once it is. Beside a compared page
   // its name also carries the option's label, so a screen reader knows which of the two it ticks.
   const tickBox = (option: GateOption, className: string, named: boolean) => (
@@ -233,11 +253,17 @@ export function ConceptRound({ build, gate, pages, client, readOnly, sending, on
         </span>
       </div>
       {gate.answers && <p className="coutcome">{outcomeText(round)}</p>}
+      {client.singlePort() && (
+        <p className="single-port-note mono" role="status">
+          Single-port mode: previews sandboxed on cockpit origin
+        </p>
+      )}
 
       <div className="cview">
         <div className="cview-bar" ref={barRef}>
           {full && !compared && <span className="cview-label">{current.label}</span>}
           {full && <span className="chint">Back to return</span>}
+          <ViewportBar viewport={viewport} onViewport={setViewport} rawUrl={!compared && pages.has(current.page) ? client.fileUrl(build, current.page) : null} />
           {compared ? (
             <>
               <div className="cmodes" role="group" aria-label="Compare as">
@@ -263,6 +289,7 @@ export function ConceptRound({ build, gate, pages, client, readOnly, sending, on
             {full ? 'Back' : 'Full view'}
           </button>
         </div>
+        {!compared && <StudyMetaStrip meta={current.meta} />}
         {!compared ? (
           large(current)
         ) : compare === 'side' ? (
@@ -274,40 +301,32 @@ export function ConceptRound({ build, gate, pages, client, readOnly, sending, on
                   <span className="cpair-label">{o.label}</span>
                   {o.source && <span className="src mono">{o.source}</span>}
                   {tickBox(o, 'ctick', true)}
+                  {pages.has(o.page) && (
+                    <a className="btn ghost small" href={client.fileUrl(build, o.page)} target="_blank" rel="noopener noreferrer">
+                      Open raw ↗
+                    </a>
+                  )}
                   {!readOnly && (
                     <button type="button" className="btn" disabled={sending} onClick={() => onSubmit({ choice: o.name, ...noted })}>
                       Pick
                     </button>
                   )}
+                  <StudyMetaStrip meta={o.meta} />
                 </figcaption>
               </figure>
             ))}
           </div>
         ) : (
-          <>
-            {/* The second page underneath, the first over it, cut off at the Reveal edge. */}
-            <div className="cswipe" style={{ '--reveal': `${reveal}%` } as CSSProperties}>
-              {large(compared[1])}
-              <div className="cswipe-top">{large(compared[0])}</div>
-              <span className="cswipe-label" data-edge="start">
-                {compared[0].label}
-              </span>
-              <span className="cswipe-label" data-edge="end">
-                {compared[1].label}
-              </span>
-            </div>
-            <label className="creveal">
-              Reveal
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={reveal}
-                aria-valuetext={`${reveal}% ${compared[0].label}`}
-                onChange={(e) => setReveal(Number(e.target.value))}
-              />
-            </label>
-          </>
+          <SwipeStage
+            first={{ label: compared[0].label, src: pages.has(compared[0].page) ? client.fileUrl(build, compared[0].page) : null, missing: compared[0].page }}
+            second={{ label: compared[1].label, src: pages.has(compared[1].page) ? client.fileUrl(build, compared[1].page) : null, missing: compared[1].page }}
+            viewport={viewport}
+            theme={theme}
+            reveal={reveal}
+            onReveal={setReveal}
+            swapped={swapped}
+            onSwap={() => setSwapped((v) => !v)}
+          />
         )}
       </div>
 

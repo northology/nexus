@@ -4,8 +4,9 @@ import type { GateAnswers, GateRequest } from './types.ts';
 export function checkAnswers(request: GateRequest, answers: GateAnswers): string[] {
   const out: string[] = [];
   if (answers.gate !== request.name) out.push(`answers are for gate "${answers.gate}", not "${request.name}"`);
+  const isMarked = request.type === 'mark-list' || request.type === 'review' || request.type === 'maintain';
   if (answers.notes && Object.keys(answers.notes).length) {
-    if (request.type !== 'mark-list' && request.type !== 'review') out.push('row notes are only for mark-list and review gates');
+    if (!isMarked) out.push('row notes are only for mark-list, review and maintain gates');
     else {
       const rows = (request.items ?? []).map((i) => i.name);
       const unknown = Object.keys(answers.notes).filter((n) => !rows.includes(n));
@@ -15,7 +16,7 @@ export function checkAnswers(request: GateRequest, answers: GateAnswers): string
   if (request.type !== 'concept-pick' && (answers.choices !== undefined || answers.none !== undefined)) {
     out.push('choices and none are only for concept-pick gates');
   }
-  if (request.type === 'mark-list' || request.type === 'review') {
+  if (isMarked) {
     const marks = answers.marks;
     if (!marks) return [...out, `a ${request.type} gate needs marks`];
     const names = (request.items ?? []).map((i) => i.name);

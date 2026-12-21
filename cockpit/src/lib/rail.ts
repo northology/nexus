@@ -22,7 +22,7 @@ const cap = (cells: Cell[]): Cell[] => cells.slice(0, MAX_CELLS);
 export function railItems(s: Snapshot): RailItem[] {
   const gates = orderGates(s.gates);
   const open = gates.filter((g) => gateState(g) === 'open');
-  const openQuestions = s.logs.questions.filter((e) => e.status === 'exploring' || e.status === 'research');
+  const openQuestions = s.logs.questions.filter((e) => e.status === 'exploring' || e.status === 'revise');
   const openIssues = s.logs.issues.filter((e) => e.status === 'open');
   const openEntries = new Set([...openQuestions, ...openIssues]);
   const entries = [...s.logs.decisions, ...s.logs.issues, ...s.logs.changes, ...s.logs.questions];

@@ -6,11 +6,15 @@ import { CONTRACT_VERSION } from './types.ts';
 
 export interface DoctorResult {
   ok: boolean;
+  warn?: boolean;
   text: string;
 }
 
 /** Is the vault machinery right? The bundle runs, the hook is registered, the registry reads. Notes are docs check's job. */
-export function doctorDocs(root: string, plugin: { bundle: string; hooks: string | null }): DoctorResult[] {
+export function doctorDocs(
+  root: string,
+  plugin: { bundle: string; hooks: string | null; hooklessReason?: 'no-docs-hook' | 'hookless-package' },
+): DoctorResult[] {
   const results: DoctorResult[] = [];
 
   const run = spawnSync(process.execPath, [plugin.bundle, root, '--json'], { encoding: 'utf8' });
@@ -25,7 +29,14 @@ export function doctorDocs(root: string, plugin: { bundle: string; hooks: string
     : { ok: false, text: `the docs-check bundle didn't run: ${(run.stderr || run.error?.message || `exit ${String(run.status)}`).split(/\r?\n/)[0] ?? ''}. Rebuild the plugin (pnpm build) or reinstall it.` });
 
   if (plugin.hooks === null) {
-    results.push({ ok: true, text: 'this harness has no docs hook (nothing a hook says after a write reaches the agent): run nexus docs check after writing notes' });
+    const isHooklessPkg = plugin.hooklessReason === 'hookless-package';
+    results.push({
+      ok: true,
+      ...(isHooklessPkg ? {} : { warn: true }),
+      text: isHooklessPkg
+        ? 'hookless by design (nexus-install has no docs hook): run nexus docs check after writing notes'
+        : 'this harness has no docs hook (nothing a hook says after a write reaches the agent): run nexus docs check after writing notes',
+    });
   } else {
     // Claude Code's entry passes args ("node" + [bundle, "--hook"]); Codex's is one command string.
     const runsCheck = (h: { command?: string; args?: string[] }): boolean => {
@@ -53,6 +64,12 @@ export function doctorDocs(root: string, plugin: { bundle: string; hooks: string
       results.push({ ok: false, text: `the registry has problems: ${findings.map((f) => `${f.file}: ${f.message}`).join('; ')}` });
     } else if (registry.contract !== null && registry.contract > CONTRACT_VERSION) {
       results.push({ ok: false, text: `the vault follows contract ${registry.contract}; this nexus supports ${CONTRACT_VERSION}. Update nexus.` });
+    } else if (registry.contract !== null && registry.contract < CONTRACT_VERSION) {
+      results.push({
+        ok: true,
+        warn: true,
+        text: `the registry reads: ${registry.classes.size} classes, contract ${String(registry.contract)} (older than ${CONTRACT_VERSION}; run \`nexus docs upgrade\`)`,
+      });
     } else {
       results.push({ ok: true, text: `the registry reads: ${registry.classes.size} classes, contract ${String(registry.contract)}` });
     }

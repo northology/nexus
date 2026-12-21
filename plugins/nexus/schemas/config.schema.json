@@ -8,12 +8,28 @@
     "staticRules": {
       "type": "array",
       "items": { "type": "string", "pattern": "^[^*?]+\\.[mM][dD]$" },
-      "description": "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only; nexus never writes them."
+      "description": "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only, and repo-local entries are protected by the wall during active builds."
     },
     "protect": {
       "type": "array",
       "items": { "type": "string", "minLength": 1 },
       "description": "Extra files to protect during a build: globs relative to the repo root, starting with ~/, or absolute. Added to the defaults; a repo can't remove a default."
+    },
+    "harnesses": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["claude-code", "codex", "antigravity"] },
+      "description": "Agent harnesses configured in this repository. Used by docs generate and decommission to update every harness's generated rules."
+    },
+    "auditIgnore": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Extra path globs ignored from uncovered-file coverage in nexus docs maintain (added to built-in lockfile and minified bundle ignores)."
+    },
+    "designReferences": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
     }
   }
 }

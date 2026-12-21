@@ -7,7 +7,7 @@ test('the cockpit loads with its bundled fonts and makes no outside requests', a
     if (!r.url().startsWith('http://127.0.0.1:')) outside.push(r.url());
   });
   await page.goto(urlFor('visual'));
-  await expect(page).toHaveTitle('nexus');
+  await expect(page).toHaveTitle('(3) relay-rebuild · nexus');
   await expect(page.locator('.brand')).toHaveText('nexus');
   await page.evaluate(() => document.fonts.ready);
   const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')));

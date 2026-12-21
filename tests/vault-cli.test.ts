@@ -44,7 +44,7 @@ describe('doctorDocs', () => {
     expect(results).toEqual([
       { ok: false, text: expect.stringMatching(/^the docs-check bundle didn't run/) as unknown },
       { ok: true, text: 'the PostToolUse hook runs docs-check.mjs --hook' },
-      { ok: true, text: 'the registry reads: 24 classes, contract 3' },
+      { ok: true, text: 'the registry reads: 24 classes, contract 4' },
     ]);
   });
   it("passes Codex's hook entry, a single command string", () => {
@@ -52,10 +52,15 @@ describe('doctorDocs', () => {
     writeFileSync(hooks, JSON.stringify({ hooks: { PostToolUse: [{ hooks: [{ type: 'command', command: 'node "${PLUGIN_ROOT}/bin/docs-check.mjs" --hook' }] }] } }));
     expect(doctorDocs(vaultRepo({}, 'clean'), { bundle: join(tempDir(), 'missing.mjs'), hooks })[1]).toEqual({ ok: true, text: 'the PostToolUse hook runs docs-check.mjs --hook' });
   });
-  it('says so, without failing, on a harness with no docs hook', () => {
+  it('says so, without failing, on a harness with no docs hook or a hookless installer package', () => {
     expect(doctorDocs(vaultRepo({}, 'clean'), { bundle: join(tempDir(), 'missing.mjs'), hooks: null })[1]).toEqual({
       ok: true,
+      warn: true,
       text: 'this harness has no docs hook (nothing a hook says after a write reaches the agent): run nexus docs check after writing notes',
+    });
+    expect(doctorDocs(vaultRepo({}, 'clean'), { bundle: join(tempDir(), 'missing.mjs'), hooks: null, hooklessReason: 'hookless-package' })[1]).toEqual({
+      ok: true,
+      text: 'hookless by design (nexus-install has no docs hook): run nexus docs check after writing notes',
     });
   });
   it('fails a broken registry or a missing hook entry, and passes outside a vault', () => {
@@ -66,7 +71,7 @@ describe('doctorDocs', () => {
     expect(results[1]).toEqual({ ok: false, text: expect.stringMatching(/no PostToolUse entry runs docs-check/) as unknown });
     expect(results[2]).toEqual({ ok: false, text: expect.stringMatching(/docs\/_meta\/classes\/x\.md/) as unknown });
     expect(doctorDocs(tempDir(), { bundle: join(tempDir(), 'missing.mjs'), hooks })[2]).toEqual({ ok: true, text: 'no docs vault here (docs/_meta/classes/ not found)' });
-    const newer = vaultRepo({ 'docs/_meta/contract.md': '---\ncontract: 4\n---\n' }, 'clean');
-    expect(doctorDocs(newer, { bundle: join(tempDir(), 'missing.mjs'), hooks })[2]).toEqual({ ok: false, text: 'the vault follows contract 4; this nexus supports 3. Update nexus.' });
+    const newer = vaultRepo({ 'docs/_meta/contract.md': '---\ncontract: 5\n---\n' }, 'clean');
+    expect(doctorDocs(newer, { bundle: join(tempDir(), 'missing.mjs'), hooks })[2]).toEqual({ ok: false, text: 'the vault follows contract 5; this nexus supports 4. Update nexus.' });
   });
 });

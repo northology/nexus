@@ -1,17 +1,17 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { stringify } from 'yaml';
 import { NexusError } from '../errors.ts';
 import { gitTry } from '../git.ts';
 import { LEDGER_DIR, ledgerPlanPaths } from '../progress.ts';
-import { readMarker } from '../vault/generated.ts';
-import { scanBody } from '../vault/links.ts';
+import { sanitizeArchivedMarkdown } from '../vault/sanitize.ts';
 import { filesBelow } from './archive.ts';
 import { archiveDir } from './paths.ts';
 
 /** Files larger than this stay where they are: the archive keeps what was written, not what was produced. */
 export const CARRY_LIMIT = 5 * 1024 * 1024;
 export const SCRATCH = '.scratch';
+/** Top-level .scratch/ folders that persist across builds and are never swept or pruned by decommission (H1). */
+export const RESERVED_SCRATCH_DIRS: ReadonlySet<string> = new Set(['ideation', 'design', 'audits', 'abandoned']);
 /** Below the build's archive folder; a leading underscore keeps it from ever being a phase's folder. */
 export const CARRIED = '_carried';
 
@@ -43,29 +43,21 @@ function buildWorkspaces(root: string, build: string): string[] {
     .sort();
 }
 
-const OWN_FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-
 /**
- * A carried note as the vault takes it: a report of the build, its own text kept as written below. Its own
- * frontmatter becomes a yaml block, so its properties aren't checked as the vault's. A note the vault check would
- * block whatever its properties is carried as plain text instead. Returns the destination's name and its text.
+ * A carried note as the vault takes it: a report of the build, its own text kept as written below. Delegates to the
+ * shared archive sanitizer so decommission carry and `nexus convert sanitize` apply identical YAML/rule handling.
  */
 function carriedNote(text: string, dest: string, build: string): { dest: string; text: string } {
-  const own = OWN_FRONTMATTER.exec(text);
-  const rest = own ? text.slice(own[0].length) : text;
-  // What the vault check would block in any note: a JavaScript query, a note in an assets/ folder, a generated file's copy.
-  const blocked = scanBody(rest.split('\n'), 1).jsBlocks.length > 0 || dest.split('/').includes('assets') || readMarker(text) !== null;
-  if (blocked) return { dest: `${dest}.txt`, text };
-  const yaml = own ? `\`\`\`yaml\n${own[1] ?? ''}\n\`\`\`\n` : '';
-  return { dest, text: `---\n${stringify({ class: 'report', component: 'shared', build })}---\n${yaml}${rest}` };
+  return sanitizeArchivedMarkdown(text, { cls: 'report', build, dest });
 }
 
 /**
- * Copies the build's notes/, the repo's .scratch/ and this build's Superpowers run workspaces into the build's archive
- * folder, so the handoffs and run records agents leave there reach the record instead of being lost with the build
- * folder or an ignored one. A file
- * git would still ignore at its new path (a key file, a dist/ folder) or one over CARRY_LIMIT is left where it is and
- * named. Hidden files are passed over. Nothing is removed here: the sources go once the commit exists.
+ * Copies the build's notes/, the repo's non-reserved .scratch/ files, and this build's Superpowers run workspaces into
+ * the build's archive folder, so the handoffs and run records agents leave there reach the record instead of being
+ * lost with the build folder or an ignored one. Reserved top-level .scratch/ directories (ideation, design, audits,
+ * abandoned) stay untouched across builds. A file git would still ignore at its new path (a key file, a dist/ folder)
+ * or one over CARRY_LIMIT is left where it is and named. Hidden files are passed over. Nothing is removed here: the
+ * sources go once the commit exists.
  */
 export function carryScratch(root: string, build: string): Carry {
   const base = `${archiveDir(build)}/${CARRIED}`;
@@ -73,10 +65,18 @@ export function carryScratch(root: string, build: string): Carry {
   const jobs: { source: string; dest: string; kept?: true }[] = [];
   const notes = `.build/${build}/notes`;
   for (const rel of filesBelow(join(root, notes))) jobs.push({ source: `${notes}/${rel}`, dest: `${base}/notes/${rel}`, kept: true });
-  for (const rel of filesBelow(join(root, SCRATCH))) jobs.push({ source: `${SCRATCH}/${rel}`, dest: `${base}/scratch/${rel}` });
+  for (const rel of filesBelow(join(root, SCRATCH))) {
+    const top = rel.split('/')[0]?.toLowerCase() ?? '';
+    if (rel.includes('/') && RESERVED_SCRATCH_DIRS.has(top)) continue;
+    jobs.push({ source: `${SCRATCH}/${rel}`, dest: `${base}/scratch/${rel}` });
+  }
   for (const ws of buildWorkspaces(root, build)) {
     const from = [...LEDGER_DIR, ws].join('/');
-    for (const rel of filesBelow(join(root, from))) jobs.push({ source: `${from}/${rel}`, dest: `${base}/superpowers/${ws}/${rel}` });
+    for (const rel of filesBelow(join(root, from))) {
+      // Skip extensionless Superpowers plan-path pointer files (the plan itself is already archived by phase).
+      if (rel === 'plan-path' || rel.endsWith('/plan-path')) continue;
+      jobs.push({ source: `${from}/${rel}`, dest: `${base}/superpowers/${ws}/${rel}` });
+    }
   }
   const skipped: Skipped[] = [];
   const written = new Map<string, string>();
@@ -113,15 +113,20 @@ export function carryScratch(root: string, build: string): Carry {
 }
 
 /** Removes the folders below `dir` that are empty, and `dir` itself when `self` is set and it ends up empty. */
-function pruneEmpty(dir: string, self: boolean): void {
+function pruneEmpty(dir: string, self: boolean, skipTop?: ReadonlySet<string>): void {
   if (!existsSync(dir)) return;
-  for (const e of readdirSync(dir, { withFileTypes: true })) if (e.isDirectory()) pruneEmpty(join(dir, e.name), true);
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    if (skipTop?.has(e.name.toLowerCase())) continue;
+    pruneEmpty(join(dir, e.name), true);
+  }
   if (self && readdirSync(dir).length === 0) rmSync(dir, { recursive: true, force: true });
 }
 
 /**
  * Removes what was carried once the decommission commit holds it, then the folders that left empty: .scratch/ itself
- * stays, a carried run workspace goes. A file something holds open is left; returns the paths that couldn't go.
+ * and its reserved top-level folders stay, a carried run workspace goes. A file something holds open is left; returns
+ * the paths that couldn't go.
  */
 export function removeCarried(root: string, sources: string[]): string[] {
   const left: string[] = [];
@@ -133,7 +138,7 @@ export function removeCarried(root: string, sources: string[]): string[] {
     }
   }
   try {
-    pruneEmpty(join(root, SCRATCH), false);
+    pruneEmpty(join(root, SCRATCH), false, RESERVED_SCRATCH_DIRS);
     const workspaces = new Set(sources.filter((s) => !s.startsWith(`${SCRATCH}/`)).map((s) => s.split('/').slice(0, LEDGER_DIR.length + 1).join('/')));
     for (const ws of workspaces) pruneEmpty(join(root, ws), true);
   } catch {

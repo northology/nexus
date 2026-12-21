@@ -19,10 +19,6 @@ dist/
 # Superpowers working folders (plans' ledgers and briefs)
 .superpowers/
 
-# impeccable runtime state (decision-page sessions) and hook cache (config.json is tracked)
-.impeccable/questions/
-**/.impeccable/hook.cache.json
-
 # Stable copy of the compiled plugin for trial sessions (dist/ is rebuilt by the tests)
 .trial/
 
@@ -31,4 +27,12 @@ dist/
 test-results/
 playwright-report/
 .scratch/
+.nexus/server.json
+.nexus/change-queue.json
+.nexus/convert-state.json
+.nexus/abandoned/
 docs/.obsidian/workspace*.json
+
+# Workspace-scoped Antigravity plugins (keeps tracked .agents/plugins/marketplace.json intact)
+.agents/plugins/nexus/
+.agents/plugins/superpowers/

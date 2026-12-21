@@ -85,6 +85,14 @@ describe('nexus command', () => {
     expect(await main([], t.value)).toBe(2);
     expect(t.out.join('\n')).toMatch(/Usage/);
   });
+  it('prints nexus <version> (<package-or-harness>) on --version and -v and exits 0', async () => {
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), '.claude-plugin', 'plugin.json'), 'utf8')) as { version: string };
+    for (const flag of ['--version', '-v']) {
+      const t = io(tempDir());
+      expect(await main([flag], t.value)).toBe(0);
+      expect(t.out).toEqual([`nexus ${pkg.version} (claude-code)`]);
+    }
+  });
   it('starts a build', async () => {
     const root = tempDir();
     const t = io(root);
@@ -121,8 +129,8 @@ describe('nexus command', () => {
     const add = ['log', 'add', 'questions', 'pause-switch', '--text', 'Per-source pause switch', '--status', 'exploring', '--source', 'chat 11:33'];
     expect(await main(add, io(root).value)).toBe(0);
     const t = io(root);
-    expect(await main(['log', 'status', 'questions', 'pause-switch', 'research'], t.value)).toBe(0);
-    expect(t.out[0]).toBe('"pause-switch" is now research');
+    expect(await main(['log', 'status', 'questions', 'pause-switch', 'revise'], t.value)).toBe(0);
+    expect(t.out[0]).toBe('"pause-switch" is now revise');
   });
   it('opens a gate from a file and applies its answers', async () => {
     const root = exampleRepo();
@@ -321,5 +329,31 @@ describe('nexus command', () => {
     const t = io(exampleRepo());
     expect(await main(['phase', 'resume'], t.value)).toBe(1);
     expect(t.err[0]).toMatch(/phase start <name>.*phase status/);
+  });
+  it('pause, builds, resume, and abandon commands run end-to-end', async () => {
+    const root = exampleRepo();
+    writeFileSync(join(root, '.build', 'relay-rebuild', 'files', 'p1.json'), JSON.stringify({ name: 'pause-replay-1', type: 'approve', title: 'Pause', why: 'Break' }));
+    expect(await main(['gate', 'open', '.build/relay-rebuild/files/p1.json'], io(root).value)).toBe(0);
+    submitAnswers(root, 'relay-rebuild', 'pause-replay-1', { decision: 'approve' }, '2026-12-20T12:00:00Z');
+
+    const p = io(root);
+    expect(await main(['pause'], p.value)).toBe(0);
+    expect(p.out[0]).toMatch(/Paused "relay-rebuild" \(pause-replay-1\)/);
+
+    const b = io(root);
+    expect(await main(['builds'], b.value)).toBe(0);
+    expect(b.out[0]).toContain('paused (pause-replay-1)');
+
+    const r = io(root);
+    expect(await main(['resume'], r.value)).toBe(0);
+    expect(r.out[0]).toMatch(/Resumed "relay-rebuild"/);
+
+    writeFileSync(join(root, '.build', 'relay-rebuild', 'files', 'ab.json'), JSON.stringify({ name: 'abandon-relay-rebuild', type: 'approve', title: 'Abandon', why: 'Reset' }));
+    expect(await main(['gate', 'open', '.build/relay-rebuild/files/ab.json'], io(root).value)).toBe(0);
+    submitAnswers(root, 'relay-rebuild', 'abandon-relay-rebuild', { decision: 'approve' }, '2026-12-20T12:10:00Z');
+    const ab = io(root);
+    expect(await main(['abandon', 'relay-rebuild'], ab.value)).toBe(0);
+    expect(ab.out[0]).toMatch(/Abandoned "relay-rebuild" to \.nexus\/abandoned\/relay-rebuild-/);
+    expect(existsSync(join(root, '.build', 'relay-rebuild'))).toBe(false);
   });
 });

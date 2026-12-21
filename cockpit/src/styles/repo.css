@@ -2,9 +2,9 @@
 .repo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
 .repo-cards .card { padding: 18px 20px 20px; }
 .repo-cards .card + .card { border-left: 1px solid var(--rule-soft); }
-/* Ink set here, since gate.css's page-wide .num is grey. */
-.repo-cards .num { font-size: calc(34 * var(--px)); letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
-.repo-cards .num.out { color: var(--signal); }
+/* Ink set here, since gate.css's page-wide .num is grey. Uses --f-title (four-size Swiss scale). */
+.repo-cards .num { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
+.repo-cards .num.out { color: var(--ink); }
 .repo-cards .card-title { font-size: var(--f-body); font-weight: 600; color: var(--ink); margin-top: 8px; }
 .repo-cards p { font-size: var(--f-label); color: var(--g2); margin-top: 2px; }
 .repo-hint { font-size: var(--f-label); color: var(--g2); margin-bottom: 12px; }
@@ -16,7 +16,7 @@
 .repo-hint strong { color: var(--ink); font-weight: 600; }
 .repo-hint code { font-family: var(--mono); color: var(--ink); }
 .repo-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; margin-top: 8px; }
-.repo-scope h2 { font-size: var(--f-label); text-transform: uppercase; letter-spacing: .06em; color: var(--g3); font-weight: 500; padding: 16px 12px 6px; border-bottom: 1px solid var(--rule); }
+.repo-scope h2 { font-size: var(--f-label); color: var(--g3); font-weight: 500; padding: 16px 12px 6px; border-bottom: 1px solid var(--rule); }
 .repo-scope ul { list-style: none; }
 /* The folder's path is .mono in the markup; a long name wraps inside the list column. */
 .repo-folder h3 { font-size: var(--f-label); font-weight: 500; color: var(--g2); padding: 10px 12px 4px; overflow-wrap: anywhere; }
@@ -29,7 +29,7 @@
 /* The dot reads its item's record, not a class of its own: .build is the top bar's. */
 .repo-item .dot { width: calc(8 * var(--px)); height: calc(8 * var(--px)); border-radius: 50%; justify-self: center; }
 .repo-item:is([data-record="recorded"], [data-record="generated"]) .dot { background: var(--g2); }
-.repo-item[data-record="outside"] .dot { border: 1.5px solid var(--signal); }
+.repo-item[data-record="outside"] .dot { border: 1.5px solid var(--g2); }
 .repo-item[data-record="build"] .dot { border: 1.5px dashed var(--g2); }
 @media (max-width: 1200px) {
   .repo-split { grid-template-columns: minmax(0, 1fr); }
@@ -40,17 +40,17 @@
 .repo-reader .facts { display: grid; grid-template-columns: calc(110 * var(--px)) minmax(0, 1fr); gap: 4px 12px; font-size: var(--f-label); color: var(--g2); margin: 12px 0 18px; }
 .repo-reader .facts dt { color: var(--g3); }
 .repo-reader .facts dd { font-size: inherit; min-width: 0; overflow-wrap: anywhere; }
-.repo-reader .facts dd.out { color: var(--signal-text); }
+.repo-reader .facts dd.out { color: var(--g1); }
 .repo-reader .fm { border-collapse: collapse; font-size: var(--f-label); margin-bottom: 16px; }
 .repo-reader .fm th { text-align: left; color: var(--g3); font-weight: 400; padding: 2px 16px 2px 0; }
 .repo-reader .fm td { color: var(--g1); padding: 2px 0; }
 @media (max-width: 1200px) {
   .repo-reader { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 20px; }
 }
-.repo-reader .fm-error { font-size: var(--f-label); color: var(--signal-text); margin-bottom: 16px; }
+.repo-reader .fm-error { font-size: var(--f-label); color: var(--g1); border-left: 1.5px solid var(--ink); padding-left: 10px; margin-bottom: 16px; }
 /* A conditional note is a caveat on whether the item loads at all: it wraps rather than clipping. */
-.repo-item small.cond { white-space: normal; color: var(--signal-text); }
-/* A review: a banner ruled like the problems notice, and Keep / Adjust / Remove under each item it names. */
+.repo-item small.cond { white-space: normal; color: var(--g2); }
+/* A review: a banner ruled like the problems notice, and Keep / Revise / Remove under each item it names. */
 .review-banner { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--rule); border-top: 1px solid var(--ink); }
 .review-banner h2 { font-size: var(--f-body); font-weight: 600; }
 .review-banner > p { font-size: var(--f-label); color: var(--g2); margin-top: 2px; max-width: 96ch; }
@@ -76,3 +76,80 @@
 .review-act:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--g2); color: var(--ink); }
 .review-act[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
 .review-act:disabled { opacity: .55; }
+
+/* Permit-free Maintenance panel (type: 'maintain'): ruled lens groups with Approve / Revise / Skip. */
+.maintain-panel { margin-bottom: 24px; }
+.maintain-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.maintain-groups { display: grid; gap: 18px; margin-top: 14px; }
+.maintain-group-title { font-size: var(--f-label); font-weight: 600; color: var(--ink); padding-bottom: 4px; border-bottom: 1px solid var(--rule); }
+.maintain-group-title .mono { color: var(--g3); font-weight: 400; margin-left: 4px; }
+.maintain-rows { list-style: none; }
+.maintain-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--rule-soft); }
+.maintain-row[data-state="declined"] .maintain-text { color: var(--g3); text-decoration: line-through; }
+.maintain-row-main { min-width: 0; display: grid; gap: 4px; }
+.maintain-row-main .note-link { justify-self: start; }
+.maintain-row-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: var(--f-label); color: var(--g2); }
+.maintain-action { border: 1px solid var(--rule); border-radius: 2px; padding: 0 5px; color: var(--ink); }
+.maintain-target { overflow-wrap: anywhere; }
+.maintain-text { font-size: var(--f-body); color: var(--ink); line-height: 1.45; }
+.maintain-evidence { font-size: var(--f-label); color: var(--g2); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .maintain-row { grid-template-columns: minmax(0, 1fr); }
+  .maintain-row .review-acts { flex-wrap: wrap; }
+  .maintain-row .review-act { min-height: 40px; padding: 0 12px; }
+}
+
+/* Quiet-by-Default Repo Change Queue (Mod 9.2, M2): calm ink and graphite only, never Signal Red. */
+.repo-row-line { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule-soft); }
+.repo-row-line > .repo-item { flex: 1; min-width: 0; border-bottom: 0; }
+.repo-list li.reviewed > .repo-row-line { border-bottom: 0; }
+.qrow-acts { display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; opacity: 0; transition: opacity .15s var(--ease); }
+.repo-row-line:hover .qrow-acts,
+.repo-row-line:focus-within .qrow-acts,
+.qrow-acts[data-active="true"] { opacity: 1; }
+.qact { font-size: var(--f-label); padding: 3px 8px; border: 1px solid var(--rule); border-radius: 2px; color: var(--g2); background: transparent; white-space: nowrap; }
+.qact:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--g2); color: var(--ink); }
+.qact[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.repo-list li[data-queued="remove"] .repo-item .t { color: var(--g3); text-decoration: line-through; }
+.repo-list li[data-queued="revise"] .repo-item .dot { background: var(--ink); }
+.queue-tag { color: var(--g1); font-weight: 500; margin-top: 2px; }
+
+.repo-reader-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.reader-queue { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+.reader-queue-acts { display: inline-flex; gap: 6px; }
+.queue-inline-form, .queue-suggest-form { width: 100%; display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
+.queue-suggest-form input[type="text"] { font-size: var(--f-body); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 2px; padding: 6px 10px; }
+.queue-suggest-form input[type="text"]:focus-visible { border-color: var(--ink); outline: none; }
+.queue-inline-btns { display: flex; gap: 8px; }
+.suggest-btn { margin-left: auto; }
+
+.queue-bar { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--ink); display: grid; gap: 10px; }
+.queue-bar-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.queue-bar-count { font-size: var(--f-body); font-weight: 600; color: var(--ink); margin-right: 12px; }
+.queue-bar-target { font-size: var(--f-label); color: var(--g2); }
+.queue-bar-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.queue-bar-list { list-style: none; display: grid; gap: 6px; border-top: 1px solid var(--rule-soft); padding-top: 10px; }
+.queue-bar-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: var(--f-label); color: var(--g2); }
+.queue-bar-list .q-title { color: var(--ink); font-weight: 500; }
+.queue-bar-list .q-note { color: var(--g2); }
+.queue-bar-list .qact { margin-left: auto; padding: 1px 6px; }
+.queue-error { font-size: var(--f-label); color: var(--ink); border-left: 1.5px solid var(--ink); padding-left: 10px; }
+
+@media (max-width: 640px) {
+  .repo-cards { grid-template-columns: minmax(0, 1fr); }
+  .repo-cards .card + .card { border-left: 0; border-top: 1px solid var(--rule-soft); }
+  .repo-reader .facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .repo-row-line { flex-wrap: wrap; }
+  .qrow-acts { opacity: 1; flex-basis: 100%; padding: 0 12px 10px 36px; }
+  .review-line { padding-left: 12px; }
+  .review-banner .submit { position: static; margin: 14px -16px 0; padding: 14px 16px 0; }
+  .queue-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background: var(--ground);
+    margin: 20px calc(var(--x) * -1) -48px;
+    padding: 12px var(--x) calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .queue-suggest-form input[type="text"] { font-size: 16px; }
+}

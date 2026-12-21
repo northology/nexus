@@ -15,9 +15,7 @@ const EXPECTED: [string, string, string, boolean][] = [
   ['contract', 'data/contracts', 'authored', true],
   ['dictionary', 'data/dictionary', 'generated', true],
   ['method', 'data/methods', 'authored', true],
-  ['decision', 'governance/decisions', 'log', false],
   ['rule', 'governance/rules', 'log', false],
-  ['issue', 'governance/issues', 'log', false],
   ['change', 'governance/change', 'log', false],
   ['build-record', 'governance/builds', 'log', false],
   ['guide', 'documentation/general', 'authored', false],
@@ -33,21 +31,21 @@ const EXPECTED: [string, string, string, boolean][] = [
 
 describe('the shipped standard', () => {
   const { registry, findings } = readRegistry(join(vaultRepo(), 'docs'));
-  it('reads with no findings, at contract 3, with empty vocabularies', () => {
+  it('reads with no findings, at contract 4, with empty vocabularies', () => {
     expect(findings).toEqual([]);
-    expect(registry.contract).toBe(3);
+    expect(registry.contract).toBe(4);
     expect(registry.tags.size + registry.components.size).toBe(0);
   });
-  it('has the 24 baseline classes, in the folders the spec names', () => {
+  it('has the 22 baseline classes, in the folders the spec names (retiring decision/issue MD classes for new repos)', () => {
     expect([...registry.classes.values()].map((c) => [c.name, c.folder, c.produced, c.thing]).sort()).toEqual([...EXPECTED].sort());
+    expect(registry.classes.has('decision')).toBe(false);
+    expect(registry.classes.has('issue')).toBe(false);
   });
   it('gives only governance its statuses, as the spec sets them', () => {
     const s = (n: string) => ({ statuses: registry.classes.get(n)?.statuses, archive: registry.classes.get(n)?.archive });
-    expect(s('decision')).toEqual({ statuses: ['accepted'], archive: ['superseded', 'retired'] });
     expect(s('rule')).toEqual({ statuses: ['active'], archive: ['retired'] });
-    expect(s('issue')).toEqual({ statuses: ['open', 'deferred'], archive: [] });
     expect(s('change')).toEqual({ statuses: [], archive: [] });
-    const others = [...registry.classes.values()].filter((c) => !['decision', 'rule', 'issue'].includes(c.name));
+    const others = [...registry.classes.values()].filter((c) => c.name !== 'rule');
     expect(others.every((c) => c.statuses.length === 0 && c.archive.length === 0)).toBe(true);
     expect(registry.classes.get('rule')).toMatchObject({ required: ['tier'], optional: ['paths'] });
     for (const n of ['brief', 'spec', 'plan', 'report']) expect(registry.classes.get(n)?.required).toEqual(['build']);

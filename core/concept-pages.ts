@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { topicOf } from './concept-text.ts';
 import { NexusError } from './errors.ts';
+import { isGateRequestFile } from './gates.ts';
 import { BUILD_DIR } from './paths.ts';
 import type { GateRequest } from './types.ts';
 
@@ -20,7 +21,7 @@ function requests(root: string, build: string): Partial<GateRequest>[] {
     throw new NexusError(`Can't read ${dir}: ${(e as Error).message}`);
   }
   for (const f of files) {
-    if (!f.endsWith('.json') || f.endsWith('.answers.json')) continue;
+    if (!isGateRequestFile(f)) continue;
     try {
       const r: unknown = JSON.parse(readFileSync(join(dir, f), 'utf8'));
       if (typeof r === 'object' && r !== null && !Array.isArray(r)) out.push(r as Partial<GateRequest>);

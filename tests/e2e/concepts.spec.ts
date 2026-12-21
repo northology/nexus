@@ -104,8 +104,12 @@ test.describe('Proposed', () => {
     await expect(page).toHaveURL(/round=legend-1/);
     await expect(page.getByRole('heading', { level: 2, name: 'Pick the lag legend' })).toBeVisible();
     await expect(page.locator('iframe.cframe')).toHaveAttribute('title', 'Lag bars');
-    await expect(page.locator('.cpanel .src')).toHaveText('impeccable');
-    await expect(page.locator('.view a[target="_blank"]')).toHaveCount(0);
+    await expect(page.locator('.cpanel .src')).toHaveText('design');
+    // Open raw opens the concept page on the asset/file URL with rel="noopener noreferrer".
+    const openRaw = page.locator('.view a[target="_blank"]');
+    await expect(openRaw).toHaveCount(1);
+    await expect(openRaw).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(openRaw).toHaveAttribute('href', /concepts\/legend\/lag-bars\.html$/);
     await expect(page.locator('.view iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Pick this' }).click();
@@ -609,6 +613,14 @@ test.describe('the Gate view', () => {
     await expect(page.locator('.cround').getByRole('button', { name: /^Pick/ })).toHaveCount(0);
     await page.getByRole('button', { name: 'Swipe' }).click();
     await expect(page.locator('.cswipe iframe')).toHaveCount(2);
+    await expect(page.locator('.cswipe-label[data-edge="start"]')).toHaveText('Signal wall');
+    await expect(page.locator('.cswipe-label[data-edge="end"]')).toHaveText('Ledger');
+    await page.getByRole('button', { name: 'Swap A/B' }).click();
+    await expect(page.locator('.cswipe-label[data-edge="start"]')).toHaveText('Ledger');
+    await expect(page.locator('.cswipe-label[data-edge="end"]')).toHaveText('Signal wall');
+    await page.getByRole('group', { name: 'Viewport width' }).getByRole('button', { name: '1440' }).click();
+    await expect(page.locator('.cswipe[data-scaled="true"]')).toBeVisible();
+    await page.getByRole('group', { name: 'Viewport width' }).getByRole('button', { name: 'Fit' }).click();
     await expect(page.locator('.cround').getByRole('button', { name: /^Pick/ })).toHaveCount(0);
   });
 

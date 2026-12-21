@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>nexus</title><rect width="256" height="256" fill="#F5F5F3"/><path d="M84 196V96M84 136c0-26 18-40 44-40s44 14 44 40v60" fill="none" stroke="#111111" stroke-width="26" stroke-linecap="square"/><rect x="164" y="210" width="16" height="6" fill="#E63B2E"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="nexus">
+  <title>nexus</title>
+  <rect width="256" height="256" fill="#F5F5F3"/>
+  <!-- Outer architectural registration brackets -->
+  <g fill="none" stroke="#C8C8C3" stroke-width="2" stroke-linecap="square">
+    <path d="M20 44V20H44"/>
+    <path d="M212 20H236V44"/>
+    <path d="M20 212V236H44"/>
+    <path d="M212 236H236V212"/>
+    <path d="M128 20V30M128 226V236M20 128H30M226 128H236"/>
+  </g>
+  <!-- Crisp ruled square frame -->
+  <rect x="38" y="38" width="180" height="180" rx="4" fill="none" stroke="#111111" stroke-width="3.5"/>
+  <!-- Horizontal crossbar underneath N: ink left, signal red right -->
+  <rect x="82" y="122.5" width="46" height="11" fill="#111111"/>
+  <rect x="128" y="122.5" width="46" height="11" fill="#E63B2E"/>
+  <!-- Precision sleek N with uniform optical stroke and flush caps -->
+  <g fill="#111111">
+    <rect x="76" y="74" width="11" height="108"/>
+    <rect x="169" y="74" width="11" height="108"/>
+    <polygon points="76,74 87,74 180,167 180,182 169,182 76,89"/>
+  </g>
+</svg>

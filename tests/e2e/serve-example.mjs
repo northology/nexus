@@ -20,7 +20,7 @@ const ARTIFACTS = fileURLToPath(new URL('../../', import.meta.url));
 const EXAMPLES = join(ARTIFACTS, 'reference', 'examples');
 const COCKPIT = join(ARTIFACTS, 'cockpit', 'dist');
 const B = 'relay-rebuild';
-const PORTS = { live: 4490, empty: 4491, broken: 4492, visual: 4493, watch: 4494, two: 4495, planning: 4497, gates: 4498, plan: 4499, concepts: 4489, repo: 4488, reviews: 4487, finished: 4486 };
+const PORTS = { live: 4490, empty: 4491, broken: 4492, visual: 4493, watch: 4494, two: 4495, planning: 4497, gates: 4498, plan: 4499, concepts: 4489, repo: 4488, reviews: 4487, finished: 4486, design: 4485 };
 // The servers are killed at the end of a run, so the run before this one left its temp folders: they go now.
 const TEMP_LIST = join(ARTIFACTS, '.e2e', 'temp.json');
 removePreviousRun(TEMP_LIST);
@@ -197,27 +197,27 @@ const conceptOptions = (topic, list) =>
 const lookRound = (name, why, options, opened) =>
   openGate(C, B, { name, type: 'concept-pick', topic: 'status-look', phase: 'replay', title: 'Pick a look for the lag view', why, options }, opened);
 lookRound('status-look-1', 'Three directions for the status page.', conceptOptions('status-look', [
-  ['signal-wall', 'Signal wall', 'impeccable', ['#1d2b3a', '#3c5a78']],
+  ['signal-wall', 'Signal wall', 'design', ['#1d2b3a', '#3c5a78']],
   ['ledger', 'Ledger', 'superpowers', ['#e8e4da', '#9a9384']],
   ['night-shift', 'Night shift', 'self', ['#101418', '#2f4f4f']],
 ]), '2026-10-02T19:00:00Z');
 submitAnswers(C, B, 'status-look-1', { none: true, note: 'Too cold for an ops screen' }, '2026-10-02T19:01:00Z');
 applyAnswers(C, B, 'status-look-1', '2026-10-02T19:01:30Z');
 lookRound('status-look-2', 'Three warmer directions, after your note.', conceptOptions('status-look', [
-  ['calm-board', 'Calm board', 'impeccable', ['#f3efe6', '#c9b79c']],
+  ['calm-board', 'Calm board', 'design', ['#f3efe6', '#c9b79c']],
   ['stacked-list', 'Stacked list', 'superpowers', ['#f6f6f2', '#b8c4b0', '#8aa08a']],
   ['split-detail', 'Split detail', 'self', ['#efe9e1', '#d08c60']],
 ]), '2026-10-02T19:02:00Z');
 submitAnswers(C, B, 'status-look-2', { choices: ['calm-board', 'split-detail'], note: 'The calm board with the split detail' }, '2026-10-02T19:03:00Z');
 applyAnswers(C, B, 'status-look-2', '2026-10-02T19:03:30Z');
 lookRound('status-look-3', 'The calm board and the split detail, merged two ways.', conceptOptions('status-look', [
-  ['board-left', 'Board left', 'impeccable', ['#f3efe6', '#d08c60', '#c9b79c']],
+  ['board-left', 'Board left', 'design', ['#f3efe6', '#d08c60', '#c9b79c']],
   ['board-top', 'Board top', 'self', ['#d08c60', '#f3efe6']],
 ]), '2026-10-02T19:04:00Z');
 submitAnswers(C, B, 'status-look-3', { choice: 'board-top' }, '2026-10-02T19:05:00Z');
 applyAnswers(C, B, 'status-look-3', '2026-10-02T19:05:30Z');
 openGate(C, B, { name: 'legend-1', type: 'concept-pick', topic: 'legend', phase: 'replay', title: 'Pick the lag legend', why: 'Two ways to show lag per source.', options: conceptOptions('legend', [
-  ['lag-bars', 'Lag bars', 'impeccable', ['#2f4f4f', '#7fa3a3', '#d9e4e4']],
+  ['lag-bars', 'Lag bars', 'design', ['#2f4f4f', '#7fa3a3', '#d9e4e4']],
   ['lag-dots', 'Lag dots', 'self', ['#5c5c59', '#d9d9d5']],
 ]) }, '2026-10-02T19:06:00Z');
 // Live-mode refinements on the status-look topic: one in phase replay, where its rounds are, and one in a later
@@ -312,7 +312,7 @@ openReview(
     name: 'repo-tidy',
     type: 'review',
     title: 'Tidy the standing instructions',
-    why: 'Three items overlap the vault. Keep, adjust or remove each one.',
+    why: 'Three items overlap the vault. Keep, revise or remove each one.',
     items: [
       rowFor('keep-agreement', 'CLAUDE.md: the working agreement', (i) => i.kind === 'instructions' && i.location === 'CLAUDE.md', 'CLAUDE.md'),
       rowFor('web-rules', 'Web rules: still needed?', (i) => i.kind === 'rule-file' && i.location.endsWith('web.md'), 'web rules'),
@@ -370,6 +370,72 @@ openGate(
   '2026-10-10T16:00:00Z',
 );
 roots.finished = F;
+
+// design: standalone .scratch/design/lag-study/ (Track B study.json + theme-listening HTML studies) with PRODUCT.md and DESIGN.md canon.
+const D = mkdtempSync(join(tmpdir(), 'nexus-e2e-design-'));
+const studyDir = join(D, '.scratch', 'design', 'lag-study');
+mkdirSync(studyDir, { recursive: true });
+const studyHtml = (title, bg) => `<!doctype html>
+<html lang="en" data-theme="light">
+<head><meta charset="utf-8"><title>${title}</title>
+<style>
+  html, body { margin: 0; height: 100%; font-family: sans-serif; background: ${bg}; color: #111; }
+  html[data-theme="dark"], html[data-theme="dark"] body { background: #181818; color: #ededed; }
+  main { padding: 32px; }
+</style></head>
+<body>
+  <main><h1>${title}</h1><p id="theme-readout">light</p></main>
+  <script>
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'nexus-theme') {
+        document.documentElement.dataset.theme = e.data.theme;
+        const el = document.getElementById('theme-readout');
+        if (el) el.textContent = e.data.theme;
+      }
+    });
+    window.parent.postMessage({ type: 'nexus-theme-ready' }, '*');
+  </script>
+</body></html>
+`;
+const STUDY_TIME = new Date('2026-10-10T15:30:00Z');
+writeFileSync(join(studyDir, 'slope.html'), studyHtml('Slope Chart', '#f3efe6'));
+writeFileSync(join(studyDir, 'dots.html'), studyHtml('Cleveland Dot Plot', '#e8eef2'));
+writeFileSync(
+  join(studyDir, 'study.json'),
+  JSON.stringify({
+    title: 'Lag Distribution Lab',
+    track: 'viz',
+    task: 'rank-change',
+    n: 42,
+    source: 'sample.csv',
+    pages: {
+      'slope.html': { label: 'Slope chart', idiom: 'slope-chart' },
+      'dots.html': { label: 'Dot plot', idiom: 'cleveland-dot' },
+    },
+  }),
+);
+for (const f of ['slope.html', 'dots.html', 'study.json']) utimesSync(join(studyDir, f), STUDY_TIME, STUDY_TIME);
+writeFileSync(
+  join(D, 'DESIGN.md'),
+  [
+    '---',
+    'name: demo',
+    'colors:',
+    '  ground: "#F5F5F3"',
+    '  ink: "#111"',
+    '  select: "#11111122"',
+    '  bad5: "#12345"',
+    '  bad7: "#1234567"',
+    '  inject: "url(javascript:alert(1))"',
+    '---',
+    '',
+    '# Design Canon',
+    '',
+    'Ruled sheet principles.',
+  ].join('\n'),
+);
+writeFileSync(join(D, 'PRODUCT.md'), '# Product Canon\n\nFocused cockpit.\n');
+roots.design = D;
 const envs = { repo: repo.env, reviews: reviews.env };
 
 mkdirSync(join(ARTIFACTS, '.e2e'), { recursive: true });

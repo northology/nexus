@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { runHook } from '../hooks/hook.ts';
 import { addEntry } from '../core/logs.ts';
 import { submitAnswers, gatePath, openGate } from '../core/gates.ts';
+import { pauseBuild } from '../core/lifecycle.ts';
 import { createBuild, setStage } from '../core/build.ts';
 import { readReviewIndex, reviewPath, reviewsDir, writeReviewIndex } from '../core/review-files.ts';
 import { writeJson } from '../core/store.ts';
@@ -160,7 +161,7 @@ describe('hook', () => {
       writeReviewIndex(root, { ...readReviewIndex(root), [name]: { opened: NOW, read: state.read ?? null } });
     }
     const line = (name: string): string =>
-      `- review ${name} (submitted ${LATER}): read .nexus/reviews/${name}.answers.json, make the changes its Adjust and Remove rows ask for, then apply with: node "${CLI}" review apply ${name}`;
+      `- review ${name} (submitted ${LATER}): read .nexus/reviews/${name}.answers.json, make the changes its Revise and Remove rows ask for, then apply with: node "${CLI}" review apply ${name}`;
     const HEAD = 'nexus: the user has answered a review in the cockpit.';
 
     it('announces an answered review that is not applied yet, with no build, from a nested folder', () => {
@@ -225,6 +226,55 @@ describe('hook', () => {
       const root = tempDir();
       mkdirSync(reviewsDir(root), { recursive: true });
       expect(runHook({ cwd: root }, { cli: CLI })).toBe('');
+    });
+    it('routes answered type: maintain gates with approve/revise/skip counts and apply-first copy', () => {
+      const root = tempDir();
+      mkdirSync(reviewsDir(root), { recursive: true });
+      writeJson(reviewPath(root, 'maintain-today'), {
+        name: 'maintain-today',
+        type: 'maintain',
+        title: 'Maintain',
+        why: 'Sweep',
+        opened: NOW,
+        items: [
+          { name: 'item-one', text: 'Close issue', lens: 'issues', action: 'close-issue' },
+          { name: 'item-two', text: 'Skip note', lens: 'graph', action: 'update-note' },
+        ],
+      });
+      writeJson(reviewPath(root, 'maintain-today', true), {
+        gate: 'maintain-today',
+        submitted: LATER,
+        marks: { 'item-one': 'accepted', 'item-two': 'declined' },
+        texts: { 'item-one': 'Close issue', 'item-two': 'Skip note' },
+      });
+      writeReviewIndex(root, { 'maintain-today': { opened: NOW, read: null } });
+      const text: string = JSON.parse(runHook({ cwd: root }, { cli: CLI })).hookSpecificOutput.additionalContext;
+      expect(text).toContain(`- maintain maintain-today (submitted ${LATER}): 1 approved, 0 to revise, 1 skipped. Apply with: node "${CLI}" review apply maintain-today, then carry out the approved actions`);
+    });
+  });
+  describe('pause and abandon routing', () => {
+    it('routes approved pause and abandon gates to nexus pause/abandon and leaves send-back on gate apply', () => {
+      const root = exampleRepo();
+      openGate(root, 'relay-rebuild', { name: 'pause-replay-1', type: 'approve', title: 'Pause', why: 'Break' }, '2026-12-20T12:00:00Z');
+      submitAnswers(root, 'relay-rebuild', 'pause-replay-1', { decision: 'approve' }, '2026-12-20T12:01:00Z');
+      const outPause: string = JSON.parse(runHook({ cwd: root }, { cli: CLI })).hookSpecificOutput.additionalContext;
+      expect(outPause).toContain(`Pause with: node "${CLI}" pause --build relay-rebuild --gate pause-replay-1`);
+
+      pauseBuild(root, 'relay-rebuild', 'pause-replay-1', '2026-12-20T12:02:00Z');
+      const whilePaused: string = JSON.parse(runHook({ cwd: root }, { cli: CLI })).hookSpecificOutput.additionalContext;
+      expect(whilePaused).toContain('nexus: build relay-rebuild · paused (pause-replay-1)');
+
+      openGate(root, 'relay-rebuild', { name: 'abandon-relay-rebuild', type: 'approve', title: 'Abandon', why: 'Stop' }, '2026-12-20T12:03:00Z');
+      submitAnswers(root, 'relay-rebuild', 'abandon-relay-rebuild', { decision: 'approve' }, '2026-12-20T12:04:00Z');
+      const outAbandon: string = JSON.parse(runHook({ cwd: root }, { cli: CLI })).hookSpecificOutput.additionalContext;
+      expect(outAbandon).toContain(`Abandon with: node "${CLI}" abandon relay-rebuild --gate abandon-relay-rebuild`);
+
+      // Send-back on a pause gate stays on gate apply.
+      const root2 = exampleRepo();
+      openGate(root2, 'relay-rebuild', { name: 'pause-replay-1', type: 'approve', title: 'Pause', why: 'Break' }, '2026-12-20T12:00:00Z');
+      submitAnswers(root2, 'relay-rebuild', 'pause-replay-1', { decision: 'send-back', note: 'keep going' }, '2026-12-20T12:01:00Z');
+      const outSendBack: string = JSON.parse(runHook({ cwd: root2 }, { cli: CLI })).hookSpecificOutput.additionalContext;
+      expect(outSendBack).toContain(`Apply with: node "${CLI}" gate apply pause-replay-1 --build relay-rebuild`);
     });
   });
   it('is registered in exec form so Windows needs no shell', () => {

@@ -15,23 +15,29 @@ function io(cwd: string, env: Record<string, string> = {}) {
 const envFor = (s: { standard: string; mirror: string }) => ({ NEXUS_STANDARD_DIR: s.standard, NEXUS_OBSIDIAN_MIRROR: s.mirror });
 
 describe('nexus init', () => {
-  it('sets a fresh repo up with answers and ends with a clean check', async () => {
+  it('sets a fresh repo up with answers (base Obsidian by default) and with --with-obsidian-plugins when opted in', async () => {
     const s = testStandard();
     const root = tempDir('nexus-cli-init-');
     writeFileSync(join(root, 'answers.json'), JSON.stringify({ answers: 1, components: ['api'], tags: [], seeding: [] }));
     const t = io(root, envFor(s));
     expect(await main(['init', '--answers', 'answers.json'], t.value)).toBe(0);
-    expect(t.out).toContain('  create   docs/_meta/ (27 files)');
+    expect(t.out).toContain('  create   docs/_meta/ (26 files)');
     expect(t.out).toContain('  generate 0 written');
     expect(t.out.at(-1)).toBe('0 notes checked: 0 blocking, 0 warnings');
-    expect(existsSync(join(root, 'docs/.obsidian/plugins/alpha/main.js'))).toBe(true);
+    expect(existsSync(join(root, 'docs/.obsidian/plugins/alpha/main.js'))).toBe(false);
+
+    const withPack = tempDir('nexus-cli-init-');
+    writeFileSync(join(withPack, 'answers.json'), JSON.stringify({ answers: 1, components: ['api'], tags: [], seeding: [] }));
+    const tp = io(withPack, envFor(s));
+    expect(await main(['init', '--answers', 'answers.json', '--with-obsidian-plugins'], tp.value)).toBe(0);
+    expect(existsSync(join(withPack, 'docs/.obsidian/plugins/alpha/main.js'))).toBe(true);
   });
   it('--check prints the plan and writes nothing', async () => {
     const s = testStandard();
     const root = tempDir('nexus-cli-init-');
     const before = treeHash(root);
     const t = io(root, envFor(s));
-    expect(await main(['init', '--check'], t.value)).toBe(0);
+    expect(await main(['init', '--check', '--with-obsidian-plugins'], t.value)).toBe(0);
     expect(t.out).toContain('  download 4 pinned plugin and theme files');
     expect(treeHash(root)).toBe(before);
   });
@@ -39,17 +45,25 @@ describe('nexus init', () => {
     const s = testStandard();
     const root = tempDir('nexus-cli-init-');
     const t = io(root, { NEXUS_STANDARD_DIR: s.standard, NEXUS_OBSIDIAN_MIRROR: tempDir() });
-    expect(await main(['init'], t.value)).toBe(1);
+    expect(await main(['init', '--with-obsidian-plugins'], t.value)).toBe(1);
     expect(t.err[0]).toBe('nexus init: stopped; nothing was written:');
     expect(t.err.at(-1)).toBe('No network? Run `nexus init --no-plugins` now and `nexus obsidian install` once online.');
   });
-  it('--no-plugins skips the downloads, and obsidian install finishes the job', async () => {
+  it('refuses --with-obsidian-plugins and --no-plugins together', async () => {
+    const t = io(tempDir('nexus-cli-init-'));
+    expect(await main(['init', '--with-obsidian-plugins', '--no-plugins'], t.value)).toBe(1);
+    expect(t.err.join('\n')).toMatch(/cannot pass both --with-obsidian-plugins and --no-plugins/);
+  });
+  it('--no-plugins skips the downloads, and obsidian install reports pack upgrades on --check and finishes the job', async () => {
     const s = testStandard();
     const root = tempDir('nexus-cli-init-');
     expect(await main(['init', root, '--no-plugins'], io(tempDir(), envFor(s)).value)).toBe(0);
+    const dry = io(root, envFor(s));
+    expect(await main(['obsidian', 'install', root, '--check'], dry.value)).toBe(0);
+    expect(dry.out.at(-1)).toMatch(/^0 pinned files in place, 4 to download, \d+ pack config files? to update$/);
     const t = io(root, envFor(s));
     expect(await main(['obsidian', 'install', root], t.value)).toBe(0);
-    expect(t.out.at(-1)).toBe('0 pinned files in place, 4 downloaded');
+    expect(t.out.at(-1)).toMatch(/^0 pinned files in place, 4 downloaded, \d+ pack config files? updated$/);
   });
   it('says when NEXUS_STANDARD_DIR or NEXUS_OBSIDIAN_MIRROR changes what it uses', async () => {
     const s = testStandard();

@@ -4,7 +4,7 @@ export const DIVISIONS = ['dev', 'data', 'governance', 'documentation', 'design'
 export type Division = (typeof DIVISIONS)[number];
 
 /** The vault contract this nexus checks. A vault's docs/_meta/contract.md names the one it follows. */
-export const CONTRACT_VERSION = 3;
+export const CONTRACT_VERSION = 4;
 
 export type Level = 'block' | 'warn';
 

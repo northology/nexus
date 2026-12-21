@@ -36,8 +36,8 @@ describe('logs', () => {
   });
   it('upserts and removes without touching the input', () => {
     const file = { entries: [entry] };
-    const updated = upsertEntry(file, { ...entry, status: 'research' });
-    expect(updated.entries).toEqual([{ ...entry, status: 'research' }]);
+    const updated = upsertEntry(file, { ...entry, status: 'revise' });
+    expect(updated.entries).toEqual([{ ...entry, status: 'revise' }]);
     expect(file.entries[0]?.status).toBe('exploring');
     expect(removeEntry(updated, 'pause-switch').entries).toEqual([]);
   });

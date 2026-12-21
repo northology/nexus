@@ -1,7 +1,9 @@
 # How a build runs
 
 Five maps of how a build moves in development, each followed by the same story in words. You, the agent and nexus each
-have a part: you decide, the agent does the work, nexus keeps the record and the wall.
+have a part: you decide, the agent does the work, nexus keeps the record and the wall. Before starting a build, you can
+also onboard a repo with `/nexus-install:init` or `/nexus-install:convert`, seed alignment docs with
+`/nexus-install:align`, frame phases with `/nexus:ideate`, or run standalone studies with `/nexus:design`.
 
 ## A phase, start to close-out
 
@@ -34,10 +36,10 @@ flowchart TD
 ```
 
 You start a phase with `/nexus:plan <build> [phase]`. The agent checks the names you gave, creates the phase's branch,
-starts the build (or its next phase) at the planning stage, and opens the cockpit. From there the phase passes five
-gates, the six-sided steps on the map, and each is a decision only you make.
+starts the build (or its next phase) at the planning stage, and opens or reuses the cockpit. From there the phase passes
+five gates, the six-sided steps on the map, and each is a decision only you make.
 
-At the **guardrails gate** you accept, decline or mark for research each rule the agent proposes for this phase. During
+At the **guardrails gate** you accept, decline or mark for revision each rule the agent proposes for this phase. During
 **brainstorming** the agent asks questions, logs what's open and what's settled, and shows you concept rounds when a
 design choice is clearer seen than described. The **scope gate** lists the major pieces of the design, with any
 conflicts marked on the row they affect; once you've marked them, the phase moves to the plan stage. The agent writes
@@ -46,8 +48,9 @@ the spec and asks you to approve it at the **spec gate**, then writes the implem
 After the plan is approved the phase moves to the build stage, and the agent executes the plan. The run's rulings and
 deferred findings are imported into the logs before it ends. At the **finish gate** you approve the phase's end: nexus
 moves it to close-out and the work stays on its branch. The next phase branches from there, and the build reaches
-`main` only when it's decommissioned. Sending a gate back, with a note, returns the work to
-the step before it, and the agent reopens the gate as `-2`, then `-3`, when it's ready again.
+`main` only when it's decommissioned (or via a protected-`main` PR). Sending a gate back, with a note, returns the work
+to the step before it, and the agent reopens the gate as `-2`, then `-3`, when it's ready again. If a build must pause
+or stop mid-flight, a cockpit-approved `pause-<phase>-<n>` or `abandon-<build>` gate handles it safely.
 
 ## A gate's round trip
 
@@ -94,7 +97,8 @@ flowchart TD
 
 Some questions are easier to answer by looking. When the agent reaches one, it names a topic for the question, writes
 each option as a small page, and opens a concept-pick gate: one round. The cockpit shows each page live, one at a
-time or two compared side by side or with a swipe, with where each option came from.
+time or two compared side by side or with a swipe across virtual viewports (`Fit | 1440 | 960 | 375`), with where each
+option came from.
 
 If you pick one, the topic is settled and the pick goes into the decision log. If you'd rather combine several, or
 none of them is right, your note goes into the next round, which brings new pages on the same topic. Pages never
@@ -126,17 +130,18 @@ without nexus don't pay for the wall. Shell commands always go on to the guard, 
 
 The guard works out every file the write or command would change, and refuses it when one is protected and its build
 is active. Protected means your standing rules (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`,
-`.claude/rules/`, memory, `.nexus/config.json` and any files that config adds, the docs vault registry `docs/_meta/`,
-and the rule files Codex and Antigravity load: `AGENTS.override.md`, `GEMINI.md`, `.agents/rules/`,
-`.agents/rules.json`, the older rule folders `.agent/rules/`, `_agents/rules/` and `_agent/rules/`,
+`.claude/rules/`, memory, `.nexus/config.json` and every file its `staticRules` or `protect` lists, the docs vault
+registry `docs/_meta/`, and the rule files Codex and Antigravity load: `AGENTS.override.md`, `GEMINI.md`,
+`.agents/rules/`, `.agents/rules.json`, the older rule folders `.agent/rules/`, `_agents/rules/` and `_agent/rules/`,
 `.agents/hooks.json`, the workspace plugins `.agents/plugins.json` and `.agents/plugins/`, `.codex/config.toml` and
-their global copies) and the build's record: the gate answers,
-`build.json`, `plan.json`,
-concept pages whose round has opened, and `docs/superpowers/`, so specs and plans land in the build. A review's answers
-(`.nexus/reviews/*.answers.json`) are protected the same way, and so is the repo's permanent record that decommission
-writes: `docs/governance/decisions.json`, `issues.json` and `builds/`. A build's gate answers stay protected after its
-last phase closes, until decommission removes its folder, so the decommission gate is answered only in the cockpit too.
-Where part of a path can't be known in advance, such as a variable, the guard judges the parts it can see.
+their global copies) and the build's record: the gate answers, `build.json`, `plan.json`, `.build/*/change-queue.json`,
+`pause-*.resumed.json`, concept pages whose round has opened, and `docs/superpowers/`, so specs and plans land in the
+build. A review's answers (`.nexus/reviews/*.answers.json`) are protected the same way, and so is the repo's permanent
+record that decommission writes: `docs/governance/decisions.json`, `issues.json` and `builds/`. A build's gate answers
+stay protected after its last phase closes, until decommission removes its folder, so the decommission gate is answered
+only in the cockpit too. While a build is paused, normal code walls lift while `build.json`, gate answers,
+`pause-*.resumed.json` and `change-queue.json` stay walled. Where part of a path can't be known in advance, such as a
+variable, the guard judges the parts it can see.
 
 A permit covers only standing rules. When you want one of them changed, the agent opens an approve gate with a
 **permit** naming the file and the change. Once you approve, the agent has 30 minutes to make that change, then applies
@@ -166,7 +171,7 @@ flowchart TD
 
 A session can end at any point in a phase: between gates, or while a gate waits for you. To pick it back up, run
 `/nexus:plan <build>` again. The agent sees the build exists, makes sure the working tree is clean (and asks you if it
-isn't), checks out the build's branch and starts the cockpit.
+isn't), checks out the build's branch and starts or reuses the cockpit.
 
 Then it runs `nexus phase status`, which lists the phase's gates and their state and ends with one `Next:` line: a
 gate to answer, a gate to apply, or the `/nexus:plan` step to continue at. The agent follows it, applying any answered

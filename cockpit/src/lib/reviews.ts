@@ -1,13 +1,46 @@
 import type { InventoryItem } from '../../../core/governance/types.ts';
-import type { GateItem, Mark, ReviewState } from '../../../core/types.ts';
+import type { GateItem, MaintainLens, Mark, ReviewState } from '../../../core/types.ts';
 
 /** A review stores the gate's three marks; the Repo view names them for what they do to a file. */
 export const REVIEW_MARKS: readonly { mark: Mark; label: string }[] = [
   { mark: 'accepted', label: 'Keep' },
-  { mark: 'research', label: 'Adjust' },
+  { mark: 'revise', label: 'Revise' },
   { mark: 'declined', label: 'Remove' },
 ];
-export const REVIEW_LABEL: Record<Mark, string> = { accepted: 'Keep', research: 'Adjust', declined: 'Remove' };
+export const REVIEW_LABEL: Record<Mark, string> = { accepted: 'Keep', revise: 'Revise', declined: 'Remove' };
+
+/** A maintain gate reuses the canonical marks with gardener labels: Approve, Revise, Skip. */
+export const MAINTAIN_MARKS: readonly { mark: Mark; label: string }[] = [
+  { mark: 'accepted', label: 'Approve' },
+  { mark: 'revise', label: 'Revise' },
+  { mark: 'declined', label: 'Skip' },
+];
+export const MAINTAIN_LABEL: Record<Mark, string> = { accepted: 'Approve', revise: 'Revise', declined: 'Skip' };
+
+export const MAINTAIN_LENS_ORDER: readonly MaintainLens[] = ['issues', 'decisions', 'rules', 'graph', 'alignment', 'queue'];
+export const MAINTAIN_LENS_TITLE: Record<MaintainLens, string> = {
+  issues: 'Issues',
+  decisions: 'Decisions',
+  rules: 'Rules',
+  graph: 'Graph & notes',
+  alignment: 'Alignment',
+  queue: 'Queued changes',
+};
+
+export interface MaintainLensGroup { lens: MaintainLens; title: string; items: GateItem[] }
+
+export function groupMaintainRows(items: GateItem[]): MaintainLensGroup[] {
+  const buckets = new Map<MaintainLens, GateItem[]>();
+  for (const lens of MAINTAIN_LENS_ORDER) buckets.set(lens, []);
+  for (const item of items) {
+    const lens = item.lens ?? 'graph';
+    buckets.get(lens)?.push(item);
+  }
+  return MAINTAIN_LENS_ORDER.flatMap((lens) => {
+    const list = buckets.get(lens) ?? [];
+    return list.length ? [{ lens, title: MAINTAIN_LENS_TITLE[lens], items: list }] : [];
+  });
+}
 
 /** open: waiting for the user; answered: sent, waiting for the agent; applied: the agent has run `nexus review apply`. */
 export type ReviewPhase = 'open' | 'answered' | 'applied';
@@ -24,7 +57,14 @@ export function currentReview(reviews: ReviewState[]): ReviewState | null {
 }
 
 export function rowFor(review: ReviewState | null, itemId: string): GateItem | null {
-  return review?.request.items?.find((row) => row.item === itemId) ?? null;
+  if (!review || review.request.type !== 'review') return null;
+  return review.request.items?.find((row) => row.item === itemId) ?? null;
+}
+
+/** True when an open review or maintain gate targets this inventory item (by id or location), suppressing ad-hoc queue triggers. */
+export function isTargetedByReview(review: ReviewState | null, item: InventoryItem): boolean {
+  if (!review) return false;
+  return (review.request.items ?? []).some((row) => row.item === item.id || (row.target !== undefined && row.target === item.location));
 }
 
 /** Rows whose item left the inventory after the review opened (a memory pruned, a file deleted). */
@@ -58,7 +98,7 @@ export function changeDraft(drafts: Drafts, name: string | null, change: DraftCh
 export const markRow = (row: string, m: Mark): DraftChange => (d) => ({
   ...d,
   marks: { ...d.marks, [row]: m },
-  // Adjust or Remove usually wants a word of why: open its note, never require it.
+  // Revise or Remove usually wants a word of why: open its note, never require it.
   open: m !== 'accepted' && !(d.notes[row] ?? '').trim() ? { ...d.open, [row]: true } : d.open,
 });
 export const noteRow = (row: string, text: string): DraftChange => (d) => ({ ...d, notes: { ...d.notes, [row]: text } });

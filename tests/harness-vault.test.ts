@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { applyPlan, planInit } from '../core/init/init.ts';
+import { applyPlan, GITATTRIBUTES_LINES, GITIGNORE_LINES, IGNORE_LINES, planInit } from '../core/init/init.ts';
 import { RULES_END, RULES_START } from '../core/init/shared.ts';
 import type { InitAnswers } from '../core/init/answers.ts';
 import type { Fetcher } from '../core/init/obsidian.ts';
@@ -20,7 +20,7 @@ import { note, STANDARD, vaultRepo } from './vault-helpers.ts';
 
 const ANSWERS: InitAnswers = { answers: 1, components: [], tags: [], seeding: [] };
 const init = (root: string, harness: 'codex' | 'antigravity') => planInit(root, { standard: STANDARD, answers: ANSWERS, downloads: null, repoName: 'acme', harness });
-const block = (harness: 'codex' | 'antigravity') => readFileSync(join(STANDARD, `${harness}-block.md`), 'utf8');
+const block = (_harness: 'codex' | 'antigravity') => readFileSync(join(STANDARD, 'agents-block.md'), 'utf8');
 const put = (root: string, rel: string, text: string) => {
   mkdirSync(dirname(join(root, rel)), { recursive: true });
   writeFileSync(join(root, rel), text);
@@ -60,7 +60,7 @@ describe('init under Codex and Antigravity', () => {
     expect(init(same, 'codex').actions.find((a) => a.path === 'AGENTS.md')?.kind).toBe('present');
     const other = tempDir('nexus-hinit-');
     put(other, 'AGENTS.md', '<!-- nexus:start -->\nsomething else\n<!-- nexus:end -->\n');
-    expect(init(other, 'codex').problems).toContain('AGENTS.md: already has a nexus block with other content; init leaves it alone');
+    expect(init(other, 'codex').problems).toContainEqual(expect.stringMatching(/^AGENTS\.md: already has a nexus block with other content/));
   });
   it('reads a Codex block whose rules section docs generate has filled as present', () => {
     const root = tempDir('nexus-hinit-');
@@ -77,11 +77,11 @@ describe('init under Codex and Antigravity', () => {
 
 describe('init in a repo set up from another harness', () => {
   for (const harness of ['codex', 'antigravity'] as const) {
-    it(`under ${harness} adds only its AGENTS.md block, leaving the vault and the answers alone`, () => {
+    it(`under ${harness} adds only its harness files and config, leaving the vault and the answers alone`, () => {
       const root = vaultRepo(RULES);
       const plan = init(root, harness);
       expect(plan.problems).toEqual([]);
-      expect(plan.actions.filter((a) => a.kind !== 'present').map((a) => a.path).filter((p) => p.startsWith('docs/') || p.startsWith('.nexus/') || p.startsWith('.claude/'))).toEqual([]);
+      expect(plan.actions.filter((a) => a.kind !== 'present').map((a) => a.path).filter((p) => p.startsWith('docs/') || p === '.nexus/init-answers.json' || p.startsWith('.claude/'))).toEqual([]);
       expect(plan.actions.find((a) => a.path === 'AGENTS.md')?.kind).toBe('create');
       applyPlan(root, plan);
       expect(read(root, 'AGENTS.md')).toBe(block(harness));
@@ -91,8 +91,10 @@ describe('init in a repo set up from another harness', () => {
   it('says so when the harness is already added, and changes nothing', () => {
     const root = vaultRepo(RULES);
     put(root, 'AGENTS.md', block('codex'));
-    put(root, '.gitignore', '.scratch/\ndocs/.obsidian/workspace*.json\n');
-    put(root, '.ignore', 'docs/governance/archive/\ndocs/superpowers/archive/\n');
+    put(root, '.nexus/config.json', JSON.stringify({ staticRules: ['AGENTS.md'], harnesses: ['codex'] }, null, 2) + '\n');
+    put(root, '.gitattributes', `${GITATTRIBUTES_LINES.join('\n')}\n`);
+    put(root, '.gitignore', `${GITIGNORE_LINES.join('\n')}\n`);
+    put(root, '.ignore', `${IGNORE_LINES.join('\n')}\n`);
     expect(init(root, 'codex').problems).toEqual(['this repo is already set up for codex (docs/_meta/ and AGENTS.md\'s nexus block are there)']);
   });
   it('under Claude Code still runs only on a new repo', () => {

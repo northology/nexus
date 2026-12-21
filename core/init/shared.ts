@@ -1,4 +1,6 @@
-// Add-only edits to the four files a repo may already have (guardrail init-add-only): never change or remove an
+import type { Harness } from '../harness.ts';
+
+// Add-only edits to shared files a repo may already have (guardrail modular-init-additive): never change or remove an
 // existing line or key. Each returns the whole new text, or why it stops.
 
 export type SharedStatus = 'create' | 'add' | 'present' | 'conflict';
@@ -137,6 +139,60 @@ export function addBlock(current: string | null, block: string): SharedResult {
   const end = current.indexOf(BLOCK_END, start);
   if (end === -1) return { status: 'conflict', reason: `has ${BLOCK_START} with no ${BLOCK_END}` };
   const existing = withoutSection(current.slice(start, end + BLOCK_END.length).replace(/\r\n/g, '\n'));
-  const wanted = withoutSection(block.replace(/\r\n/g, '\n').trimEnd());
-  return existing === wanted ? { status: 'present' } : { status: 'conflict', reason: 'already has a nexus block with other content; init leaves it alone' };
+  const wanted = withoutSection(block.replace(/\r?\n/g, '\n').trimEnd());
+  return existing === wanted
+    ? { status: 'present' }
+    : { status: 'conflict', reason: 'already has a nexus block with other content (such as an older 1.4.x block); init leaves it alone — update the block by hand or run `nexus docs upgrade --sync-blocks` once available' };
+}
+
+/**
+ * Add-only merge for .nexus/config.json: preserves existing staticRules, protect, harnesses, and any unknown keys
+ * while appending missing staticRules and harnesses.
+ */
+export function addConfig(current: string | null, want: { staticRules: string[]; harnesses: Harness[] }): SharedResult {
+  const unique = <T>(items: T[]): T[] => [...new Set(items)];
+  if (current === null) {
+    const obj: Record<string, unknown> = {
+      staticRules: unique(want.staticRules),
+      harnesses: unique(want.harnesses),
+    };
+    return { status: 'create', text: `${JSON.stringify(obj, null, 2)}\n` };
+  }
+  const bom = current.startsWith('﻿') ? '﻿' : '';
+  const raw = current.slice(bom.length);
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { status: 'conflict', reason: "isn't valid JSON; fix .nexus/config.json before running init" };
+  }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return { status: 'conflict', reason: "isn't a JSON object" };
+  const obj = { ...(data as Record<string, unknown>) };
+  const prevRules = obj['staticRules'];
+  if (prevRules !== undefined && (!Array.isArray(prevRules) || !prevRules.every((x) => typeof x === 'string'))) {
+    return { status: 'conflict', reason: "staticRules isn't an array of strings" };
+  }
+  const prevHarnesses = obj['harnesses'];
+  if (prevHarnesses !== undefined && (!Array.isArray(prevHarnesses) || !prevHarnesses.every((x) => typeof x === 'string'))) {
+    return { status: 'conflict', reason: "harnesses isn't an array of strings" };
+  }
+  const rulesList = prevRules ? [...prevRules] : [];
+  const harnessesList = prevHarnesses ? [...prevHarnesses] : [];
+  let changed = false;
+  for (const r of want.staticRules) {
+    if (!rulesList.includes(r)) {
+      rulesList.push(r);
+      changed = true;
+    }
+  }
+  for (const h of want.harnesses) {
+    if (!harnessesList.includes(h)) {
+      harnessesList.push(h);
+      changed = true;
+    }
+  }
+  if (!changed && prevRules !== undefined && prevHarnesses !== undefined) return { status: 'present' };
+  obj['staticRules'] = rulesList;
+  obj['harnesses'] = harnessesList;
+  return { status: 'add', text: `${bom}${JSON.stringify(obj, null, 2)}\n` };
 }

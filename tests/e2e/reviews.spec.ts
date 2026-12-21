@@ -25,7 +25,7 @@ test('an open review shows its banner, and marks only on the items it names', as
   const list = page.locator('.repo-list');
   await expect(list.getByRole('group', { name: /^Review: / })).toHaveCount(3);
   for (const text of ROWS) {
-    for (const label of ['Keep', 'Adjust', 'Remove']) await expect(marks(list, text).getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'false');
+    for (const label of ['Keep', 'Revise', 'Remove']) await expect(marks(list, text).getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'false');
   }
   // An item the review doesn't name has no marks.
   await expect(list.locator('li', { hasText: 'The hook starts Node on every write' }).getByRole('group')).toHaveCount(0);
@@ -50,7 +50,7 @@ test('a mark made on a card shows in the reader, and the draft survives moving b
 test('a chosen mark stays readable under the pointer, and the marks work from the keyboard', async ({ page }) => {
   await page.goto(urlFor('reviews', '#/repo/overview'));
   const list = page.locator('.repo-list');
-  const adjust = marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' });
+  const adjust = marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' });
   // The click leaves the pointer over the button: its hover colour must not match its pressed background.
   await adjust.click();
   await expect(adjust).toHaveAttribute('aria-pressed', 'true');
@@ -66,15 +66,16 @@ test('a chosen mark stays readable under the pointer, and the marks work from th
     return out;
   });
   expect(await adjust.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor])).toEqual([ground, ink]);
-  // Tab from Keep reaches Adjust, and Space presses it; the note that opens is next in order.
+  // Tab from Keep reaches Revise, and Space presses it; the note opens and auto-focuses immediately, and Escape blurs it.
   const keep = marks(list, ROWS[2]!).getByRole('button', { name: 'Keep' });
   await keep.focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
-  await expect(marks(list, ROWS[2]!).getByRole('button', { name: 'Adjust' })).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await expect(list.getByRole('textbox', { name: `Note on: ${ROWS[2]!}` })).toBeFocused();
+  await expect(marks(list, ROWS[2]!).getByRole('button', { name: 'Revise' })).toHaveAttribute('aria-pressed', 'true');
+  const noteBox = list.getByRole('textbox', { name: `Note on: ${ROWS[2]!}` });
+  await expect(noteBox).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(noteBox).not.toBeFocused();
 });
 
 test('the banner keeps its text off its border, with Submit showing and once sent', async ({ page }) => {
@@ -101,9 +102,9 @@ test('Submit waits for every row, then sends the marks and notes once', async ({
   const list = page.locator('.repo-list');
   const submit = banner(page).getByRole('button', { name: 'Submit review' });
   await marks(list, ROWS[0]!).getByRole('button', { name: 'Keep' }).click();
-  await marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' }).click();
+  await marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' }).click();
   await expect(submit).toBeDisabled();
-  // Adjust or Remove opens the row's note, as a gate's research or decline does.
+  // Revise or Remove opens the row's note, as a gate's revise or decline does.
   await list.getByRole('textbox', { name: `Note on: ${ROWS[1]!}` }).fill('Fold it into the vault rule on charts.');
   await marks(list, ROWS[2]!).getByRole('button', { name: 'Remove' }).click();
   await expect(banner(page).locator('.review-status')).toHaveText('Every row marked; ready to submit');
@@ -119,7 +120,7 @@ test('Submit waits for every row, then sends the marks and notes once', async ({
   const sent = JSON.parse(readFileSync(answersFile(), 'utf8')) as Record<string, unknown>;
   expect(sent).toMatchObject({
     gate: 'repo-tidy',
-    marks: { 'keep-agreement': 'accepted', 'web-rules': 'research', 'replay-caps': 'declined' },
+    marks: { 'keep-agreement': 'accepted', 'web-rules': 'revise', 'replay-caps': 'declined' },
     notes: { 'web-rules': 'Fold it into the vault rule on charts.' },
   });
 });
@@ -201,7 +202,7 @@ test('once sent, every mark locks at once, even if the next read of the reviews 
   await banner(page).getByRole('button', { name: 'Submit review' }).click();
   await expect(banner(page).locator('.review-status')).toContainText('Sent.');
   for (const text of ROWS) {
-    for (const label of ['Keep', 'Adjust', 'Remove']) await expect(marks(list, text).getByRole('button', { name: label })).toBeDisabled();
+    for (const label of ['Keep', 'Revise', 'Remove']) await expect(marks(list, text).getByRole('button', { name: label })).toBeDisabled();
     await expect(marks(list, text).getByRole('button', { name: 'Keep' })).toHaveAttribute('aria-pressed', 'true');
   }
   await expect(list.getByRole('button', { name: /^Add note on: / })).toHaveCount(0);
@@ -357,7 +358,7 @@ test('while the answers are on their way, every mark and note is locked, so what
   await page.goto(urlFor('reviews', '#/repo/overview'));
   const list = page.locator('.repo-list');
   await marks(list, ROWS[0]!).getByRole('button', { name: 'Keep' }).click();
-  await marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' }).click();
+  await marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' }).click();
   await list.getByRole('textbox', { name: `Note on: ${ROWS[1]!}` }).fill('Fold it into the vault rule on charts.');
   await marks(list, ROWS[2]!).getByRole('button', { name: 'Keep' }).click();
   const submit = banner(page).getByRole('button', { name: 'Submit review' });
@@ -365,7 +366,7 @@ test('while the answers are on their way, every mark and note is locked, so what
   try {
     // Pending: nothing can change, and the banner doesn't claim it was sent yet.
     for (const text of ROWS) {
-      for (const label of ['Keep', 'Adjust', 'Remove']) await expect(marks(list, text).getByRole('button', { name: label })).toBeDisabled();
+      for (const label of ['Keep', 'Revise', 'Remove']) await expect(marks(list, text).getByRole('button', { name: label })).toBeDisabled();
     }
     await expect(list.getByRole('textbox', { name: /^Note on: / })).toHaveCount(0);
     await expect(list.getByRole('button', { name: /^Add note on: / })).toHaveCount(0);
@@ -377,10 +378,10 @@ test('while the answers are on their way, every mark and note is locked, so what
     release();
   }
   await expect(banner(page).locator('.review-status')).toContainText('The agent makes the changes on your next message.');
-  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' })).toBeDisabled();
+  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' })).toBeDisabled();
   expect(JSON.parse(readFileSync(answersFile(), 'utf8'))).toMatchObject({
-    marks: { 'keep-agreement': 'accepted', 'web-rules': 'research', 'replay-caps': 'accepted' },
+    marks: { 'keep-agreement': 'accepted', 'web-rules': 'revise', 'replay-caps': 'accepted' },
     notes: { 'web-rules': 'Fold it into the vault rule on charts.' },
   });
 });
@@ -389,7 +390,7 @@ test('a send that never reaches the server says so, keeps the marks and notes, a
   await page.goto(urlFor('reviews', '#/repo/overview'));
   const list = page.locator('.repo-list');
   await marks(list, ROWS[0]!).getByRole('button', { name: 'Keep' }).click();
-  await marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' }).click();
+  await marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' }).click();
   await list.getByRole('textbox', { name: `Note on: ${ROWS[1]!}` }).fill('Fold it into the vault rule on charts.');
   await marks(list, ROWS[2]!).getByRole('button', { name: 'Keep' }).click();
   await banner(page).getByRole('textbox', { name: 'Note to the agent (optional)' }).fill('Start with the web rules.');
@@ -397,8 +398,8 @@ test('a send that never reaches the server says so, keeps the marks and notes, a
   const submit = banner(page).getByRole('button', { name: 'Submit review' });
   await submit.click();
   await expect(banner(page).getByRole('alert')).toHaveText('Cannot reach the nexus server');
-  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Adjust' })).toBeEnabled();
+  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(marks(list, ROWS[1]!).getByRole('button', { name: 'Revise' })).toBeEnabled();
   await expect(list.getByRole('textbox', { name: `Note on: ${ROWS[1]!}` })).toHaveValue('Fold it into the vault rule on charts.');
   await expect(banner(page).getByRole('textbox', { name: 'Note to the agent (optional)' })).toHaveValue('Start with the web rules.');
   await expect(submit).toBeEnabled();
@@ -408,7 +409,7 @@ test('a send that never reaches the server says so, keeps the marks and notes, a
   await expect(banner(page).locator('.review-status')).toContainText('The agent makes the changes on your next message.');
   await expect(banner(page).getByRole('alert')).toHaveCount(0);
   expect(JSON.parse(readFileSync(answersFile(), 'utf8'))).toMatchObject({
-    marks: { 'keep-agreement': 'accepted', 'web-rules': 'research', 'replay-caps': 'accepted' },
+    marks: { 'keep-agreement': 'accepted', 'web-rules': 'revise', 'replay-caps': 'accepted' },
     notes: { 'web-rules': 'Fold it into the vault rule on charts.' },
     note: 'Start with the web rules.',
   });

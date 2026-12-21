@@ -3,13 +3,16 @@ import { closeSync, createReadStream, existsSync, readFileSync, realpathSync, st
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join, posix, resolve, sep } from 'node:path';
+import { DESIGN_DIR, readDesignPayload } from '../core/design.ts';
 import { NexusError } from '../core/errors.ts';
+import { fold, linkRefusal } from '../core/fs-guard.ts';
 import { inventoryEnv } from '../core/governance/env.ts';
 import { governanceInventory, readInventoryItem } from '../core/governance/inventory.ts';
 import type { InventoryEnv } from '../core/governance/types.ts';
 import { submitAnswers } from '../core/gates.ts';
 import { assertReadableName } from '../core/names.ts';
 import { BUILD_DIR, buildPath, listBuilds } from '../core/paths.ts';
+import { readQueue, writeQueue } from '../core/queue.ts';
 import { listReviews, submitReviewAnswers } from '../core/reviews.ts';
 import { ruleText } from '../core/rules.ts';
 import { readSnapshot } from '../core/snapshot.ts';
@@ -17,7 +20,7 @@ import { listViews, readView, readViewFile } from '../core/views/read.ts';
 import { isoNow } from '../core/time.ts';
 import type { RepoSnapshot } from '../core/types.ts';
 import { pipeFd } from './fd-stream.ts';
-import { subfolderCache, watchBuilds, watchRepo, watchSubfolders } from './events.ts';
+import { subfolderCache, watchBuilds, watchDesign, watchRepo, watchSubfolders } from './events.ts';
 
 /** `assets` is the asset listener's base URL, which `/api/builds` names; startServer sets it. */
 /** `subfolderStaleMs`: how long the server reuses its walk below the repo before walking again (5 s by default). */
@@ -46,6 +49,11 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
   '.otf': 'font/otf',
+  '.csv': 'text/csv; charset=utf-8',
+  '.tsv': 'text/tab-separated-values; charset=utf-8',
+  '.geojson': 'application/geo+json; charset=utf-8',
+  '.parquet': 'application/vnd.apache.parquet',
+  '.wasm': 'application/wasm',
 };
 const MAX_BODY = 256 * 1024;
 
@@ -80,7 +88,9 @@ function pathParts(pathname: string): string[] {
 }
 
 function isInside(parent: string, child: string): boolean {
-  return child === parent || child.startsWith(parent.endsWith(sep) ? parent : parent + sep);
+  const p = fold(parent);
+  const c = fold(child);
+  return c === p || c.startsWith(p.endsWith(sep) ? p : p + sep);
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -181,11 +191,41 @@ function serveBuildFile(
   const areaDir = resolve(buildPath(root, build), area);
   const file = resolve(buildPath(root, build), rel);
   if (!isInside(areaDir, file)) refuse();
+  if (linkRefusal(root, areaDir) !== null || linkRefusal(root, file) !== null) refuse();
   if (!existsSync(file) || !statSync(file).isFile()) throw new NexusError('File not found', 404);
   // The real path stays inside its area, and inside the build: an area that is itself a link out of the build
   // doesn't carry its files along.
   const real = realpathSync(file);
   if (!isInside(realpathSync(areaDir), real) || !isInside(realpathSync(buildPath(root, build)), real)) refuse();
+  sendFile(res, real, headers);
+}
+
+/**
+ * Serves one file from a standalone design study under `.scratch/design/<slug>/`.
+ * Refuses links before stat/realpath, and requires the resolved file to stay strictly inside that slug.
+ */
+function serveDesignFile(
+  root: string,
+  slug: string,
+  segments: string[],
+  res: ServerResponse,
+  headers: Record<string, string>,
+): void {
+  const refuse = (): never => {
+    throw new NexusError('That path is not a design study file', 403);
+  };
+  assertReadableName(slug, 'design study name');
+  if (segments.length === 0 || segments.some((p) => p === '.' || p === '..' || p.includes('/') || p.includes('\\'))) refuse();
+  const rel = posix.normalize(segments.join('/'));
+  if (rel.startsWith('..') || rel.includes('\\') || rel.includes('/../')) refuse();
+  const designRoot = resolve(root, ...DESIGN_DIR);
+  const slugDir = resolve(designRoot, slug);
+  const file = resolve(slugDir, rel);
+  if (!isInside(slugDir, file)) refuse();
+  if (linkRefusal(root, designRoot) !== null || linkRefusal(root, slugDir) !== null || linkRefusal(root, file) !== null) refuse();
+  if (!existsSync(file) || !statSync(file).isFile()) throw new NexusError('File not found', 404);
+  const real = realpathSync(file);
+  if (!isInside(realpathSync(slugDir), real) || !isInside(realpathSync(designRoot), real) || !isInside(realpathSync(root), real)) refuse();
   sendFile(res, real, headers);
 }
 
@@ -205,7 +245,24 @@ export function createAssetServer(root: string) {
       if (req.headers['service-worker'] === 'script') throw new NexusError('Concept pages cannot register service workers', 403);
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new NexusError('Concept files are read-only', 405);
       const url = new URL(req.url ?? '/', 'http://localhost');
-      const [build, area, ...rest] = pathParts(url.pathname);
+      const parts = pathParts(url.pathname);
+      if (parts.length === 1 && parts[0] === '_ping') {
+        res.writeHead(204, { 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
+        res.end();
+        return;
+      }
+      if (parts.length === 1 && parts[0] === 'favicon.ico') {
+        res.writeHead(204, { 'cache-control': 'no-store' });
+        res.end();
+        return;
+      }
+      if (parts[0] === '_design') {
+        const [, slug, ...rest] = parts;
+        if (!slug || rest.length === 0) throw new NexusError('Not found', 404);
+        serveDesignFile(root, slug, rest, res, ASSET_HEADERS);
+        return;
+      }
+      const [build, area, ...rest] = parts;
       if (!build || !area) throw new NexusError('Not found', 404);
       if (area !== 'concepts') throw new NexusError('Only concept pages are served here', 403);
       if (rest.length === 0) throw new NexusError('Not found', 404);
@@ -259,6 +316,10 @@ export function createNexusServer(opts: ServerOptions) {
     for (const c of clients) c.write(`event: change\ndata: ${JSON.stringify({ repo: true })}\n\n`);
   };
   const stopRepo = opts.watch === false ? () => {} : watchRepo(opts.root, env, repoChanged);
+  const designChanged = (): void => {
+    for (const c of clients) c.write(`event: change\ndata: ${JSON.stringify({ design: true })}\n\n`);
+  };
+  const stopDesign = opts.watch === false ? () => {} : watchDesign(opts.root, designChanged);
   const subfolders = subfolderCache(opts.root, env, { onChange: repoChanged, ...(opts.subfolderStaleMs === undefined ? {} : { staleMs: opts.subfolderStaleMs }) });
   const stopSubfolders = opts.watch === false ? () => {} : watchSubfolders(subfolders, repoChanged);
   const heartbeat = setInterval(() => {
@@ -279,6 +340,18 @@ export function createNexusServer(opts: ServerOptions) {
       req.on('close', () => clients.delete(res));
       return;
     }
+    if (req.method === 'GET' && parts.length === 2 && parts[1] === 'health') {
+      return sendJson(res, 200, { ok: true, root: resolve(opts.root), pid: process.pid });
+    }
+    if (parts[1] === 'design') {
+      if (req.method !== 'GET' && req.method !== 'HEAD') throw new NexusError('Design studies are read-only', 405);
+      if (parts.length === 2) return sendJson(res, 200, readDesignPayload(opts.root));
+      if (parts.length >= 4) {
+        serveDesignFile(opts.root, parts[2] ?? '', parts.slice(3), res, BUILD_FILE_HEADERS);
+        return;
+      }
+      throw new NexusError('Not found', 404);
+    }
     if (req.method === 'GET' && parts.length === 2 && parts[1] === 'builds') {
       const builds = existsSync(join(opts.root, BUILD_DIR)) ? listBuilds(opts.root) : [];
       return sendJson(res, 200, { root: opts.root, builds, assets: opts.assets ?? null });
@@ -289,6 +362,23 @@ export function createNexusServer(opts: ServerOptions) {
       res.writeHead(200, { 'content-type': 'text/markdown; charset=utf-8', 'cache-control': 'no-cache', ...BUILD_FILE_HEADERS });
       res.end(text);
       return;
+    }
+    if (parts[1] === 'queue' && parts.length === 2) {
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        const buildParam = url.searchParams.get('build');
+        const idle = url.searchParams.get('idle') === '1';
+        return sendJson(res, 200, readQueue(opts.root, { ...(buildParam ? { build: buildParam } : {}), ...(idle ? { idle: true } : {}) }));
+      }
+      if (req.method === 'POST') {
+        assertFromCockpit(req, token);
+        const body = await readBody(req);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) throw new NexusError('Queue body must be a JSON object');
+        const record = body as Record<string, unknown>;
+        const requestedBuild = typeof record['build'] === 'string' && record['build'] ? record['build'] : null;
+        const saved = writeQueue(opts.root, record['items'], now(), requestedBuild);
+        return sendJson(res, 200, { ok: true, ...saved });
+      }
+      throw new NexusError('Queue supports GET and POST only', 405);
     }
     if (parts[1] === 'reviews') {
       // Reviews sit beside the repo routes, not under them: /api/repo stays read-only. The one write is the cockpit's
@@ -369,6 +459,7 @@ export function createNexusServer(opts: ServerOptions) {
   const stop = (): void => {
     stopWatching();
     stopRepo();
+    stopDesign();
     stopSubfolders();
     clearInterval(heartbeat);
     for (const c of clients) c.end();
@@ -390,13 +481,14 @@ function closeListener(server: Server): Promise<void> {
   });
 }
 
-export async function startServer(opts: ServerOptions & { port?: number; host?: string; tries?: number }): Promise<RunningServer> {
+export async function startServer(opts: ServerOptions & { port?: number; assetPort?: number; host?: string; tries?: number }): Promise<RunningServer> {
   const host = opts.host ?? '127.0.0.1';
-  // The asset listener starts first, on any free port: if it fails, the start fails, with nothing else to stop.
+  // The asset listener starts first, on any free port (or the explicit --asset-port): if it fails, the start fails, with nothing else to stop.
   const assetServer = createAssetServer(opts.root);
+  const assetBind = opts.assetPort ?? 0;
   await new Promise<void>((done, fail) => {
     assetServer.once('error', fail);
-    assetServer.listen(0, host, () => {
+    assetServer.listen(assetBind, host, () => {
       assetServer.off('error', fail);
       done();
     });

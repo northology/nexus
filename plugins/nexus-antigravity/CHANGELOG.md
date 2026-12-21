@@ -2,6 +2,47 @@
 
 nexus follows semantic versioning.
 
+## 2.0.0 (2026-12-20)
+
+Major architecture, onboarding, three-space cockpit, governance lifecycle, and Design Studio release (vault contract 4).
+
+- **Four-package distribution & modular onboarding:** Claude Code splits into a hookless, zero-overhead user installer
+  (`nexus-install`: `/nexus-install:init`, `/nexus-install:convert`, `/nexus-install:align`) alongside project-scoped
+  `nexus`, while Codex (`nexus-codex`) and Antigravity (`nexus-antigravity`) ship unified packages. Added modular Core +
+  Optional Menu `nexus init` (`--add-harness`, `base/` vs opt-in `pack/` Obsidian split), in-situ `/nexus-install:convert`
+  (`nexus convert scan`/`sanitize`), `/nexus-install:align` (`PRODUCT.md`, `DESIGN.md`, `SECURITY.md` walled via
+  `staticRules`), `/nexus:ideate` (`documents/briefs/`), composite GitHub CI action (`actions/docs-check/action.yml`),
+  and umbrella `nexus doctor` / `nexus doctor env`.
+- **Three-space responsive cockpit (`Build | Repo | Design`) & Repo Change Queue:** Added collapsible navigation rail
+  (` [ `), `375px` portrait mobile layout, Signal-Red reclamation, standalone `/_design/<slug>/<file>` serving with
+  automatic single-port SSH tunnel / remote-editor fallback (`GET /_ping`), `.nexus/server.json` reuse and Windows-safe
+  `nexus serve stop`, permit-free Repo Change Queue (`POST /api/queue`, `nexus queue list/clear`), anchored JSON
+  indexing of `decisions.json`/`issues.json`, and symmetric `research` → `revise` gate mark contract rename.
+- **Governance lifecycle & safe escape hatches:** Replaced `/nexus:audit` (`docs audit`) cleanly with five-lens
+  `/nexus:maintain` (`nexus docs maintain`) backed by a permit-free `type: "maintain"` cockpit gate and `auditIgnore`.
+  Added cockpit-authorised `nexus pause` / `resume` / `abandon` (walled `.resumed.json` anti-replay, `.nexus/abandoned/`,
+  suffix-preserving branch renames), pre-decommission earlier-build sweeps with grouped Decommission gates and atomic
+  JSON closures/supersessions (`retire-at-decommission-blocked` fixed), local-only protected-`main` PR handoff, and
+  fail-closed `nexus docs upgrade --sync-blocks`.
+- **Nexus Design Studio & `.impeccable/` sunset:** Added `/nexus:design` (Track A UI Studio & Track B live-data Study
+  Lab), agent-callable `ui-craft` and `dataviz-craft` lenses, four workstream-neutral lazy `reference/design/` cards,
+  shared Virtual Viewport Switcher (`Fit | 1440 | 960 | 375`), `ConceptFrame` `postMessage` theme sync, `Open raw`,
+  `Swap A/B`, read-only `PRODUCT.md | DESIGN.md` `Canon` split pane (`>=1600px`) with `watchDesign` SSE,
+  `designReferences[]` config, Direction C SVG brand kit, and `.impeccable/` retirement.
+- **Superpowers compatibility:** Supported Superpowers versions are now `7.0.0`, `7.0.1`, and `7.0.2` (`6.4.1` retired).
+
+### Breaking changes & upgrading from 1.4.x
+
+- **Gate mark contract rename:** The `research` mark decision was renamed to `revise` across gate schemas, CLI, and
+  cockpit (`Keep | Revise | Remove`). Finish or decommission any in-flight 1.4.x build before upgrading to 2.0.0.
+- **`/nexus:audit` / `nexus docs audit` removed:** Replaced cleanly by `/nexus:maintain` (`nexus docs maintain`).
+- **Superpowers 6.4.1 retired:** Upgrade Superpowers to `7.0.0`, `7.0.1`, or `7.0.2`.
+- **Claude Code two-plugin split:** Install `nexus-install@nexus` at user scope for repo onboarding
+  (`/nexus-install:init`, `/nexus-install:convert`, `/nexus-install:align`), and keep `nexus@nexus` enabled per repo
+  in `.claude/settings.json`. Existing 1.4.x repos can upgrade their vault and charter blocks with
+  `nexus docs upgrade --sync-blocks` and add `"harnesses"` to `.nexus/config.json`.
+- **`.impeccable/` retired:** Replaced by built-in `/nexus:design`, `ui-craft`, and `dataviz-craft` skills.
+
 ## 1.4.8 (2026-12-11)
 
 Harness compatibility update for Antigravity 1.5.29 and Claude Code 2.1.346 (no build-record format changes).

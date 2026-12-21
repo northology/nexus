@@ -2,10 +2,10 @@
 
 ## What nexus is
 
-nexus is a temporary cockpit for one piece of work, called a build. While the agent works on it, nexus keeps the build's
-record in the repo, under `.build/<build>/`: the guardrails it holds to, the decisions made, the open questions, the
-issues found, the changes made after review, and the specs and plans it follows. You read that record in the cockpit,
-a page in your browser, and you make the build's decisions there, at gates.
+nexus is a local browser cockpit and knowledge-graph workflow for AI-assisted builds. While the agent works on a
+build, nexus keeps the build's record in the repo under `.build/<build>/`: the guardrails it holds to, the decisions
+made, the open questions, the issues found, the changes made after review, and the briefs, specs and plans it follows.
+You read that record in the cockpit, a page in your browser, and you make the build's decisions there, at gates.
 
 The point is that the decisions and rules of a piece of work stay visible and reviewable, rather than living in a chat
 that scrolls away. The agent does the work; you decide at the gates; nexus keeps the record, and the wall that stops the
@@ -18,45 +18,50 @@ another phase, branching from the last one and keeping everything recorded so fa
 ## The parts
 
 **The build folder.** `.build/<build>/` holds everything nexus knows about a build: `build.json` (its phase, stage and
-branch), the logs, the gates and your answers, the documents (specs, plans, audits, reports, notes) and the concept
-pages. It's committed with the work, so the record travels with the branch.
+branch), the logs, the gates and your answers, the documents (briefs, specs, plans, audits, reports, notes) and the
+concept pages. It's committed with the work, so the record travels with the branch.
 
 **Phases and stages.** A phase is one stretch of work with its own branch. Within a phase the stage says where the work
 is: planning (guardrails, brainstorming and scope), plan (the spec and the implementation plan), build (execution) and
 close-out (finished: you approved it at the finish gate; its branch holds the work until decommission).
 
 **Gates.** A gate is a decision the agent needs from you. The agent opens it, the cockpit shows it, and you answer it
-once. There are four kinds: approve (approve or send back, with a note), mark-list (mark each row: accept, decline,
-research), concept-pick (pick one of several designs, combine some, or say none of these) and review (keep, adjust or
-remove each of the Repo view's items). Five standard gates mark the steps of every phase: guardrails, scope, spec,
-plan and finish.
+once. There are five kinds: approve (approve or send back, with a note), mark-list (mark each row: accept, decline,
+revise), concept-pick (pick one of several designs, combine some, or say none of these), review (keep, revise or
+remove each of the Repo view's items) and maintain (approve, revise or skip proposed repo maintenance actions without
+granting wall permits). Five standard gates mark the steps of every phase: guardrails, scope, spec, plan and finish;
+cockpit-authorised `pause-<phase>-<n>` and `abandon-<build>` approve gates let you pause or abandon a build safely.
 
 **Guardrails and the wall.** A guardrail is a rule this build holds to, such as "add no new runtime dependencies".
 The agent or you propose one; it applies only once you accept it at a gate. The wall is a check that runs before each of
 the agent's writes and refuses changes to protected files while a build is active. Your standing rules are protected:
-`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`, `.claude/rules/`, memory, `.nexus/config.json`,
-the docs vault registry `docs/_meta/`, and the rule files Codex and Antigravity load (`AGENTS.override.md`,
-`GEMINI.md`, `.agents/rules/`, `.agents/rules.json`, the older rule folders `.agent/rules/`, `_agents/rules/` and
-`_agent/rules/`, `.agents/hooks.json`, the workspace plugins `.agents/plugins.json` and `.agents/plugins/`,
-`.codex/config.toml` and their global copies). So is the build's
-own record: your gate answers,
-`build.json`, `plan.json` and concept pages already shown to you; and `docs/superpowers/`, so specs and plans land in
-the build instead. So are a review's answers and the repo's permanent record (`docs/governance/decisions.json`,
-`issues.json`, `builds/`).
-Your gate answers stay protected until decommission removes the build.
-A permit covers only standing rules: when you want one changed, the agent asks at a gate with a permit, and edits only
-after you approve. The rest changes only through nexus commands and your answers in the cockpit.
+`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`, `.claude/rules/`, memory, `.nexus/config.json`
+and every repo file its `staticRules` or `protect` lists (such as `PRODUCT.md`, `DESIGN.md` and `SECURITY.md`), the
+docs vault registry `docs/_meta/`, and the rule files Codex and Antigravity load (`AGENTS.override.md`, `GEMINI.md`,
+`.agents/rules/`, `.agents/rules.json`, the older rule folders `.agent/rules/`, `_agents/rules/` and `_agent/rules/`,
+`.agents/hooks.json`, the workspace plugins `.agents/plugins.json` and `.agents/plugins/`, `.codex/config.toml` and
+their global copies). So is the build's own record: your gate answers, `build.json`, `plan.json`,
+`.build/*/change-queue.json`, `pause-*.resumed.json`, concept pages already shown to you, and `docs/superpowers/`, so
+specs and plans land in the build instead. So are a review's answers and the repo's permanent record
+(`docs/governance/decisions.json`, `issues.json`, `builds/`). Your gate answers and change-queue files stay protected
+until decommission removes the build; pausing a build lowers normal code walls while keeping build and gate records
+walled. A permit covers only standing rules: when you want one changed, the agent asks at a gate with a permit, and
+edits only after you approve. The rest changes only through nexus commands and your answers in the cockpit.
 
-**The cockpit.** `nexus serve` starts it on this machine only. Its sections are Gate (what's waiting for you), Plan (the
-approved plan and each task's progress), Phases (the phases the build plans to run, in order), Logs (decisions,
-issues, changes, questions, guardrails), Concepts (every concept round and what was picked), Documents, and this
-Guidance. It updates live as the build changes.
+**The cockpit.** `nexus serve` starts or reuses it on this machine only (recorded in `.nexus/server.json`, stopped with
+`nexus serve stop`). Its top bar switches between three spaces — **Build** (Gate, Plan, Phases, Logs, Concepts,
+Documents, Guidance), **Repo** (standing instructions, rules, JSON decisions/issues, views, Maintenance gates and the
+permit-free Repo Change Queue), and **Design** (standalone UI and live-data studies under `.scratch/design/` beside a
+read-only `Canon` pane). Press `[` to collapse the left rail on desktop; narrow viewports (`375px` portrait mobile over
+SSH tunnels or remote editors) switch to a drawer and stacked touch controls. It updates live as the repo or build
+changes.
 
-**Concept rounds.** When a question is clearer shown than told, such as how a page should look, the agent writes each
-option as a small page and opens a concept-pick gate. You look at the pages in the cockpit, compare them, and pick one.
-If none is right, or you want parts of several, the next round brings new pages.
+**Concept rounds and Design studies.** When a question is clearer shown than told, such as how a page or chart should
+look, the agent writes each option as a small page and opens a concept-pick gate (or a standalone study via
+`/nexus:design`). You compare options side by side or with a swipe across virtual viewports (`Fit | 1440 | 960 | 375`),
+and pick one. If none is right, or you want parts of several, the next round brings new pages.
 
-**The logs.** Four logs keep the build's record: decisions (accepted, declined), questions (exploring, research,
+**The logs.** Four logs keep the build's record: decisions (accepted, declined), questions (exploring, revise,
 answered), issues (open, addressed, closed) and changes (applied, reverted). Your gate answers feed them, and so does
 the agent as the work goes.
 
@@ -101,18 +106,20 @@ front of every write, and the docs check (PostToolUse) checks each note the agen
 ## Glossary
 
 - **Agent:** the AI model working in your session, which writes the build's files and asks you at gates.
-- **Harness:** the tool the agent runs in, which loads nexus's skills and runs its hooks; Claude Code today.
+- **Harness:** the tool the agent runs in, which loads nexus's skills and runs its hooks: Claude Code, Codex, and
+  Antigravity.
 - **Build:** a piece of work nexus keeps the record of, in `.build/<build>/`, with its own branch per phase.
 - **Phase:** one stretch of a build's work, from planning to close-out. A build can have several, one after another;
   the Phases tab lists the ones planned, numbered in order, and renumbers them when one is split or dropped.
 - **Stage:** where a phase is: planning, plan, build or close-out.
-- **Gate:** a decision the agent needs from you, answered once in the cockpit: approve, mark-list, concept-pick or
-  review.
+- **Gate:** a decision the agent needs from you, answered once in the cockpit: approve, mark-list, concept-pick,
+  review or maintain.
 - **Step:** one of the five points every phase passes, each with its gate: guardrails, scope, spec, plan and finish.
   A build has one more after its last phase: decommission.
 - **Guardrail:** a rule the build holds to, in force once you accept it at a gate.
 - **Permit:** your approval, at a gate, for one change to a standing rule file; it lasts 30 minutes and covers that
-  file. A review row you mark Adjust or Remove is a permit for its file too.
+  file. A review row you mark Revise or Remove is a permit for its file too (Maintenance gates and the Repo Change
+  Queue never grant permits).
 - **Round:** one concept-pick gate. A topic may take several rounds before it's settled.
 - **Topic:** the question a concept round settles, such as how the status page should look; its rounds share it.
 - **Ledger:** the progress file an execution run keeps; `nexus ledger import` copies its rulings and findings into the
@@ -120,7 +127,7 @@ front of every write, and the docs check (PostToolUse) checks each note the agen
 - **Close-out:** the last stage of a phase, reached once you approve the finish gate; the wall comes down (all but your
   gate answers) and the work stays on its branch. Only `nexus phase start` leaves it.
 - **Decommission:** moving a finished build's record into the repo's `docs/` vault, in one commit, then landing the
-  build on `main`. You answer one gate
-  on the final report: mark which guardrails become repo rules, or approve the report when there are none. The
-  decisions it names, the open issues and the build's documents move with it.
-- **Review:** a gate on the Repo view's items (memory, rules, instruction files): keep, adjust or remove each one.
+  build on `main` (or stopping cleanly on the branch for a protected-`main` PR). You answer one grouped gate on the
+  final report: mark which guardrails become repo rules and approve any earlier-build closures, supersessions or queued
+  repo adjustments (or approve the report when there are no rows).
+- **Review:** a gate on the Repo view's items (memory, rules, instruction files): keep, revise or remove each one.

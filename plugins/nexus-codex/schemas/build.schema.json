@@ -42,6 +42,30 @@
           "read": { "anyOf": [{ "$ref": "urn:nexus:schema:defs#/definitions/time" }, { "type": "null" }] }
         }
       }
+    },
+    "paused": {
+      "type": "object",
+      "required": ["gate", "at"],
+      "additionalProperties": false,
+      "description": "Present only while the build is paused via an approved pause-<phase>-<n> gate with no resumed marker.",
+      "properties": {
+        "gate": { "$ref": "urn:nexus:schema:defs#/definitions/name" },
+        "at": { "$ref": "urn:nexus:schema:defs#/definitions/time" }
+      }
+    },
+    "pauses": {
+      "type": "array",
+      "description": "Completed pause/resume history, in order.",
+      "items": {
+        "type": "object",
+        "required": ["gate", "pausedAt", "resumedAt"],
+        "additionalProperties": false,
+        "properties": {
+          "gate": { "$ref": "urn:nexus:schema:defs#/definitions/name" },
+          "pausedAt": { "$ref": "urn:nexus:schema:defs#/definitions/time" },
+          "resumedAt": { "$ref": "urn:nexus:schema:defs#/definitions/time" }
+        }
+      }
     }
   }
 }

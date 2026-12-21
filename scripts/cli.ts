@@ -1,15 +1,20 @@
 import { parseArgs } from 'node:util';
 import { execFile, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTopics } from '../core/concept-pages.ts';
 import { checkNewBuild, createBuild, readBuild } from '../core/build.ts';
+import { sanitizeForConvert } from '../core/convert/sanitize.ts';
+import { formatScan, scanRepo } from '../core/convert/scan.ts';
 import { applyDecommission } from '../core/decommission/apply.ts';
 import { buildCommits, commitLines, decommissionProblems } from '../core/decommission/record.ts';
+import { sweepEarlierBuilds, sweepLines } from '../core/decommission/sweep.ts';
 import { anchorTexts, checkAnchors, findSuperpowers, readAnchors, superpowersWhere, wallStrength, type AnchorText } from '../core/doctor.ts';
-import { activeBuilds, changeStage } from '../core/lifecycle.ts';
+import { doctorAll, doctorEnv, formatDoctor } from '../core/doctor-env.ts';
+import { isInstallPackage, versionLine } from '../core/version.ts';
+import { abandonBuild, activeBuilds, changeStage, isPausedBuild, pauseBuild, resumeBuild } from '../core/lifecycle.ts';
 import { NexusError } from '../core/errors.ts';
 import { currentBranch, insideGit } from '../core/git.ts';
 import { applyAnswers, indexPlanGate, openGate, type ApplySummary, type GateInput } from '../core/gates.ts';
@@ -36,19 +41,21 @@ import { fetchBytes, mirrorFetcher, type Fetcher } from '../core/init/obsidian.t
 import { runInit, runObsidianInstall } from '../core/init/run.ts';
 import { checkVault } from '../core/vault/check.ts';
 import { exitCode, formatReport } from '../core/vault/format.ts';
-import { applyGenerate, planGenerate } from '../core/vault/generate.ts';
-import { applyUpgrade, planUpgrade, upgradeRefusal } from '../core/vault/upgrade.ts';
+import { applyGenerate, planGenerateAll } from '../core/vault/generate.ts';
+import { applySyncBlocks, applyUpgrade, planSyncBlocks, planUpgrade, upgradeRefusal } from '../core/vault/upgrade.ts';
 import { formatTouched, touchedNotes } from '../core/vault/touched.ts';
-import { auditVault, formatAudit } from '../core/vault/audit.ts';
+import { formatMaintain, maintainVault } from '../core/vault/maintain.ts';
 import { CONTRACT_VERSION } from '../core/vault/types.ts';
 import { inventoryEnv } from '../core/governance/env.ts';
 import { formatInventory, formatSetting, outsideOnly } from '../core/governance/format.ts';
 import { fullInventory } from '../core/governance/inventory.ts';
+import { clearIdleQueue, formatQueueLines, readQueue } from '../core/queue.ts';
 import { applyReview, listReviews, openReview } from '../core/reviews.ts';
 import { runDocsCheck } from './docs-check.ts';
 import { COMMANDS, commandName, usageLine } from './commands.ts';
 import { startServer } from '../server/server.ts';
-import { currentHarness, skillCommand } from '../core/harness.ts';
+import { probeServerHealth, readServerRecord, removeServerRecordIfOwned, serverRecordPath, stopRecordedServer, writeServerRecord } from '../server/lifecycle.ts';
+import { currentHarness, HARNESSES, skillCommand, type Harness } from '../core/harness.ts';
 import { adapterFor } from '../hooks/adapters/index.ts';
 
 export interface CliIO {
@@ -62,13 +69,25 @@ export interface CliIO {
 
 const LOG_LINE = (['decisions', 'questions', 'issues', 'changes'] as const).map((l) => `${l} (${LOG_STATUSES[l].join(', ')})`).join(' · ');
 
-export const USAGE = `nexus: a temporary cockpit for one build
+export const USAGE = `nexus: governed build cockpit, docs vault, and workflow CLI
 Usage: node nexus.mjs <command> [options]
 
 ${COMMANDS.map(usageLine).join('\n')}
 
   --build <name> picks the build when a checkout holds more than one.
   Logs and statuses: ${LOG_LINE}`;
+
+/** Commands shipped in the hookless user installer package (`nexus-install`). */
+const INSTALL_PACKAGE_COMMANDS = new Set(['init', 'convert', 'obsidian', 'docs', 'doctor', 'governance']);
+
+export const INSTALL_USAGE = `nexus-install: one-time environment check and repo onboarding CLI
+Usage: node nexus.mjs <command> [options]
+
+${COMMANDS.filter((c) => INSTALL_PACKAGE_COMMANDS.has(c.usage.split(' ')[0] ?? '')).map(usageLine).join('\n')}
+
+  Project-scoped build, gate, and cockpit commands live in nexus@nexus (enabled by init/convert).`;
+
+const usageForPackage = (): string => (isInstallPackage() ? INSTALL_USAGE : USAGE);
 
 const OPTIONS = {
   build: { type: 'string' },
@@ -87,6 +106,7 @@ const OPTIONS = {
   topic: { type: 'string' },
   path: { type: 'string' },
   port: { type: 'string' },
+  'asset-port': { type: 'string' },
   open: { type: 'boolean' },
   cockpit: { type: 'string' },
   file: { type: 'string' },
@@ -94,8 +114,14 @@ const OPTIONS = {
   since: { type: 'string' },
   json: { type: 'boolean' },
   answers: { type: 'string' },
+  'with-obsidian-plugins': { type: 'boolean' },
   'no-plugins': { type: 'boolean' },
+  'add-harness': { type: 'string' },
+  'sync-blocks': { type: 'boolean' },
+  gate: { type: 'string' },
   outside: { type: 'boolean' },
+  idle: { type: 'boolean' },
+  version: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
 } as const;
 
@@ -107,15 +133,19 @@ export async function main(argv: string[], io: CliIO): Promise<number> {
   try {
     ({ values, positionals } = parseArgs({ args: argv, options: OPTIONS, allowPositionals: true, strict: true }));
   } catch (e) {
-    io.err(`${(e as Error).message}\n\n${USAGE}`);
+    io.err(`${(e as Error).message}\n\n${usageForPackage()}`);
     return 2;
   }
   if (values.help) {
-    io.out(USAGE);
+    io.out(usageForPackage());
+    return 0;
+  }
+  if (values.version) {
+    io.out(versionLine());
     return 0;
   }
   if (positionals.length === 0) {
-    io.out(USAGE);
+    io.out(usageForPackage());
     return 2;
   }
   try {
@@ -135,7 +165,7 @@ function need(value: string | undefined, what: string): string {
 }
 
 /** The commands that act on the checkout's build, which `--build` picks: those the dispatch reaches `resolveBuild` for. */
-const BUILD_COMMANDS = new Set(['phase', 'stage', 'guardrail', 'log', 'gate', 'check', 'ledger', 'plan']);
+const BUILD_COMMANDS = new Set(['phase', 'stage', 'pause', 'resume', 'guardrail', 'log', 'gate', 'check', 'ledger', 'plan']);
 
 const flagsOf = (usage: string): string[] => [...usage.matchAll(/--([a-z][a-z-]*)/g)].map((m) => m[1] ?? '');
 const inWords = (items: string[]): string => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`);
@@ -162,6 +192,11 @@ export function strayFlag(words: string[], flags: string[]): string | null {
 
 async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
   const [cmd, ...rest] = p;
+  if (isInstallPackage() && cmd && !INSTALL_PACKAGE_COMMANDS.has(cmd)) {
+    throw new NexusError(
+      `Command "${cmd}" is not included in the hookless nexus-install package. Enable project-scoped nexus@nexus (via /nexus-install:init or /nexus-install:convert) and run /reload-plugins.`,
+    );
+  }
   const stray = strayFlag(p, Object.keys(o).filter((k) => o[k as keyof Opts] !== undefined));
   if (stray) throw new NexusError(stray);
 
@@ -207,11 +242,12 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
     // "active" comes from the same check the wall uses, so the two always agree.
     const active = new Set(activeBuilds(root));
     const rows = names.map((name) => {
-      const state = active.has(name) ? 'active' : 'finished';
       try {
         const b = readBuild(root, name);
+        const state = active.has(name) ? 'active' : isPausedBuild(root, name) ? `paused (${b.paused?.gate ?? 'paused'})` : 'finished';
         return [name, `phase ${currentPhase(b)}`, `stage ${b.stage}`, state, b.branch];
       } catch (e) {
+        const state = active.has(name) ? 'active' : 'finished';
         const reason = (e as Error).message.replace(/\s+/g, ' ').trim();
         return [name, `unreadable: ${reason}`, state];
       }
@@ -242,10 +278,66 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
 
   if (cmd === 'serve') {
     const root = findRepoRoot(io.cwd);
+    if (rest[0] === 'stop') {
+      const res = await stopRecordedServer(root);
+      if (res.outcome === 'missing') io.out('No running cockpit recorded for this repo.');
+      else if (res.outcome === 'stale') io.out('Removed stale .nexus/server.json (server was not running).');
+      else if (res.outcome === 'foreign') io.out(`Removed stale .nexus/server.json (${res.record?.url ?? 'recorded port'} now belongs to another server; nothing stopped).`);
+      else if (res.outcome === 'timeout') {
+        io.err(`Sent SIGTERM to nexus cockpit (pid ${res.record?.pid ?? '?'}) but it did not exit in time; kept .nexus/server.json.`);
+        return 1;
+      } else io.out(`Stopped nexus cockpit (pid ${res.record?.pid ?? '?'}, ${res.record?.url ?? ''}).`);
+      return 0;
+    }
+    if (rest.length > 0) throw new NexusError('Use `serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]` or `serve stop`');
     const cockpitDir = o.cockpit ? resolve(io.cwd, o.cockpit) : (io.env['NEXUS_COCKPIT_DIR'] ?? defaultCockpitDir());
     const port = o.port === undefined ? 4410 : Number(o.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new NexusError('--port must be a whole number from 0 to 65535');
-    const running = await startServer({ root, cockpitDir, port });
+    const assetPort = o['asset-port'] === undefined ? undefined : Number(o['asset-port']);
+    if (assetPort !== undefined && (!Number.isInteger(assetPort) || assetPort < 0 || assetPort > 65535)) {
+      throw new NexusError('--asset-port must be a whole number from 0 to 65535');
+    }
+    const existing = readServerRecord(root);
+    let primaryLive = false;
+    if (existing) {
+      const health = await probeServerHealth(existing.url, root, existing.pid);
+      if (health === 'live') {
+        const differentPort = (o.port !== undefined && port !== existing.port) || (assetPort !== undefined && assetPort !== existing.assetPort);
+        if (!differentPort) {
+          io.out(`nexus cockpit already running at ${existing.url}`);
+          io.out(`concept pages at ${existing.assets}`);
+          if (o.open) openBrowser(existing.url);
+          return 0;
+        }
+        primaryLive = true;
+      } else {
+        rmSync(serverRecordPath(root), { force: true });
+      }
+    }
+    const running = await startServer({ root, cockpitDir, port, ...(assetPort !== undefined ? { assetPort } : {}) });
+    if (!primaryLive) {
+      writeServerRecord(root, {
+        pid: process.pid,
+        port: running.port,
+        assetPort: Number(new URL(running.assets).port) || 0,
+        url: running.url,
+        assets: running.assets,
+        root: resolve(root),
+        started: io.now(),
+      });
+      const cleanup = () => {
+        removeServerRecordIfOwned(root, process.pid, running.port);
+      };
+      process.once('exit', cleanup);
+      process.once('SIGINT', () => {
+        cleanup();
+        void running.close().finally(() => process.exit(0));
+      });
+      process.once('SIGTERM', () => {
+        cleanup();
+        void running.close().finally(() => process.exit(0));
+      });
+    }
     for (const line of serveLines(running)) io.out(line);
     if (o.open) openBrowser(running.url);
     return 0;
@@ -254,9 +346,27 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
   if (cmd === 'init') {
     const root = resolve(io.cwd, rest[0] ?? '.');
     if (!existsSync(root)) throw new NexusError(`${rest[0] ?? root} doesn't exist`);
+    if (o['with-obsidian-plugins'] && o['no-plugins']) {
+      throw new NexusError('cannot pass both --with-obsidian-plugins and --no-plugins');
+    }
+    let addHarness: Harness | undefined;
+    if (o['add-harness'] !== undefined) {
+      if (!(HARNESSES as readonly string[]).includes(o['add-harness'])) {
+        throw new NexusError(`--add-harness must be one of: ${HARNESSES.join(', ')}`);
+      }
+      addHarness = o['add-harness'] as Harness;
+    }
     const answers = o.answers ? readAnswers(resolve(io.cwd, o.answers)) : EMPTY_ANSWERS;
+    const withPlugins = !addHarness && Boolean(o['with-obsidian-plugins'] || answers.modules?.obsidianPack) && !o['no-plugins'];
     for (const line of overrideLines(io)) io.out(line);
-    const r = await runInit(root, { standard: standardDir(io), answers, fetcher: o['no-plugins'] ? null : fetcherFor(io), check: Boolean(o.check) });
+    const r = await runInit(root, {
+      standard: standardDir(io),
+      answers,
+      fetcher: withPlugins ? fetcherFor(io) : null,
+      check: Boolean(o.check),
+      withObsidianPlugins: withPlugins,
+      ...(addHarness ? { addHarness } : {}),
+    });
     if (r.plan.problems.length) {
       io.err('nexus init: stopped; nothing was written:');
       for (const p of r.plan.problems) io.err(`- ${p}`);
@@ -264,16 +374,43 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       return 1;
     }
     io.out(`nexus init: ${o.check ? 'would set up' : 'set up'} ${root}`);
+    if (r.gitInit) io.out(`  git      ${o.check ? 'would run `git init -b main`' : 'initialized git (branch main)'}`);
     for (const line of describePlan(r.plan)) io.out(line);
-    if (r.downloads === null) io.out('  skip     plugins and theme (--no-plugins): run `nexus obsidian install` later');
-    else if (o.check) io.out(`  download ${r.downloads} pinned plugin and theme files`);
+    if (!addHarness && r.downloads === null) io.out('  skip     Obsidian plugin pack (base settings only): run `nexus obsidian install` later to add plugins');
+    else if (o.check && r.downloads !== null) io.out(`  download ${r.downloads} pinned plugin and theme files`);
     if (!r.written) return 0;
-    const gen = planGenerate(root);
+    const gen = planGenerateAll(root);
     applyGenerate(root, gen);
     io.out(`  generate ${gen.writes.length} written`);
     const report = checkVault(root);
     io.out(formatReport(report).at(-1) ?? '');
     return exitCode(report);
+  }
+
+  if (cmd === 'convert') {
+    const sub = rest[0];
+    if (sub === 'scan') {
+      const root = resolve(io.cwd, rest[1] ?? '.');
+      if (!existsSync(root)) throw new NexusError(`${rest[1] ?? root} doesn't exist`);
+      const report = scanRepo(root);
+      if (o.json) io.out(JSON.stringify(report, null, 2));
+      else for (const line of formatScan(report)) io.out(line);
+      return 0;
+    }
+    if (sub === 'sanitize') {
+      const src = resolve(io.cwd, need(rest[1], 'a source path'));
+      const dest = resolve(io.cwd, need(rest[2], 'a destination path'));
+      const build = need(o.build, '--build <name>');
+      const root = findRepoRoot(io.cwd);
+      const res = sanitizeForConvert(root, src, dest, build);
+      if (o.json) io.out(JSON.stringify(res, null, 2));
+      else {
+        for (const p of res.written) io.out(`  sanitized ${p}`);
+        io.out(`${res.written.length} file${res.written.length === 1 ? '' : 's'} written`);
+      }
+      return 0;
+    }
+    throw new NexusError('Use `convert scan [root] [--json]` or `convert sanitize <src> <dest> --build <name> [--json]`');
   }
 
   if (cmd === 'obsidian') {
@@ -287,7 +424,9 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       if (r.unreachable) io.err('No network? Run it again once online.');
       return 1;
     }
-    io.out(`${r.present.length} pinned files in place, ${r.missing.length} ${o.check ? 'to download' : 'downloaded'}`);
+    const packCount = r.packUpgrades.length;
+    const packNote = packCount > 0 ? `, ${packCount} pack config ${packCount === 1 ? 'file' : 'files'} ${o.check ? 'to update' : 'updated'}` : '';
+    io.out(`${r.present.length} pinned files in place, ${r.missing.length} ${o.check ? 'to download' : 'downloaded'}${packNote}`);
     return 0;
   }
 
@@ -305,6 +444,31 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       if (inv.setting) io.out(formatSetting(inv.setting));
     }
     return 0;
+  }
+
+  if (cmd === 'queue') {
+    const root = findRepoRoot(io.cwd);
+    if (rest[0] === 'list') {
+      if (o.idle && o.build) throw new NexusError('Pass either --build <name> or --idle, not both');
+      const state = readQueue(root, { ...(o.build ? { build: o.build } : {}), ...(o.idle ? { idle: true } : {}) });
+      if (o.json) {
+        io.out(JSON.stringify(state, null, 2));
+        return 0;
+      }
+      if (!state.queue.items.length) {
+        io.out(`No queued repo changes (${state.file}).`);
+        return 0;
+      }
+      io.out(`Queued repo changes (${state.queue.items.length}, ${state.file}):`);
+      for (const line of formatQueueLines(state.queue.items)) io.out(line);
+      return 0;
+    }
+    if (rest[0] === 'clear') {
+      const removed = clearIdleQueue(root);
+      io.out(removed ? 'Cleared idle Repo Change Queue (.nexus/change-queue.json).' : 'No idle Repo Change Queue (.nexus/change-queue.json) to clear.');
+      return 0;
+    }
+    throw new NexusError('Use `queue list [--build <name> | --idle] [--json]` or `queue clear`');
   }
 
   if (cmd === 'review') {
@@ -327,13 +491,26 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       const a = applyReview(root, name, io.now());
       const rows = Object.entries(a.marks);
       const count = (m: string) => rows.filter(([, v]) => v === m).length;
-      io.out(`Applied review "${name}": ${count('accepted')} kept, ${count('research')} to adjust, ${count('declined')} to remove. Its permits are closed.`);
+      if (a.type === 'maintain') {
+        io.out(`Applied maintenance gate "${name}": ${count('accepted')} approved, ${count('revise')} to revise, ${count('declined')} skipped.`);
+        const byName = new Map(a.items.map((item) => [item.name, item]));
+        for (const [row, mark] of rows) {
+          if (mark === 'declined') continue;
+          const item = byName.get(row);
+          const note = Object.hasOwn(a.notes, row) ? a.notes[row] : undefined;
+          const label = mark === 'accepted' ? 'approve' : 'revise';
+          const meta = [item?.lens, item?.action, item?.target].filter(Boolean).join(' · ');
+          io.out(`  ${label.padEnd(7)} ${row}${meta ? ` · ${meta}` : ''}${note ? ` · note: ${note}` : ''}`);
+        }
+        return 0;
+      }
+      io.out(`Applied review "${name}": ${count('accepted')} kept, ${count('revise')} to revise, ${count('declined')} to remove. Its permits are closed.`);
       for (const [row, mark] of rows) {
         if (mark === 'accepted') continue;
         // Own keys only: a row named constructor must not print a prototype function as its note.
         const note = Object.hasOwn(a.notes, row) ? a.notes[row] : undefined;
         const target = Object.hasOwn(a.targets, row) ? a.targets[row] : undefined;
-        io.out(`  ${mark === 'declined' ? 'remove' : 'adjust'}  ${row} · ${target ?? '(no longer listed or reviewable)'}${note ? ` · note: ${note}` : ''}`);
+        io.out(`  ${mark === 'declined' ? 'remove' : 'revise'}  ${row} · ${target ?? '(no longer listed or reviewable)'}${note ? ` · note: ${note}` : ''}`);
       }
       return 0;
     }
@@ -354,31 +531,42 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       for (const line of overrideLines(io)) io.out(line);
       const plan = planUpgrade(root, standardDir(io));
       const blocked = upgradeRefusal(root);
-      const refusal = plan.problems[0] ?? (o.check ? null : blocked);
+      const syncPlan = o['sync-blocks'] ? planSyncBlocks(root, standardDir(io)) : null;
+      const refusal = plan.problems[0] ?? (syncPlan?.problems[0] ?? null) ?? (o.check ? null : blocked);
       if (refusal) {
         io.err(`nexus docs upgrade: ${refusal}`);
         return 1;
       }
-      if (!plan.adds.length && !plan.contract) {
-        io.out(`nexus docs upgrade: the vault already follows contract ${CONTRACT_VERSION}`);
+      const syncUpdates = syncPlan ? syncPlan.actions.filter((a) => a.status === 'update') : [];
+      if (!plan.adds.length && !plan.contract && !syncUpdates.length) {
+        if (syncPlan) {
+          for (const a of syncPlan.actions) io.out(`  ${a.status.padEnd(8)} ${a.path}`);
+          io.out(`nexus docs upgrade: the vault follows contract ${CONTRACT_VERSION} and managed blocks are current`);
+        } else {
+          io.out(`nexus docs upgrade: the vault already follows contract ${CONTRACT_VERSION}`);
+        }
         return 0;
       }
       const lines = plan.adds.map((a) => `  add      ${a.path}`);
       if (plan.contract) lines.push(`  contract ${plan.contract.from === null ? 'none' : String(plan.contract.from)} → ${plan.contract.to}`);
+      if (syncPlan) {
+        for (const a of syncPlan.actions) lines.push(`  ${a.status === 'update' ? 'sync' : a.status.padEnd(8)} ${a.status === 'update' ? `    ${a.path}` : a.path}`);
+      }
       if (o.check) {
         for (const line of lines) io.out(line);
         if (blocked) io.out(`  blocked  ${blocked}`);
-        io.out(`nexus docs upgrade --check: ${plan.adds.length} to add; nothing written`);
+        io.out(`nexus docs upgrade --check: ${plan.adds.length} to add${syncPlan ? `, ${syncUpdates.length} to sync` : ''}; nothing written`);
         return 0;
       }
-      applyUpgrade(root, plan);
+      if (plan.adds.length || plan.contract) applyUpgrade(root, plan);
+      if (syncPlan && syncUpdates.length) applySyncBlocks(root, syncPlan);
       for (const line of lines) io.out(line);
-      io.out(`nexus docs upgrade: ${plan.adds.length} added; the vault follows contract ${CONTRACT_VERSION}`);
+      io.out(`nexus docs upgrade: ${plan.adds.length} added${syncPlan ? `, ${syncUpdates.length} synced` : ''}; the vault follows contract ${CONTRACT_VERSION}`);
       return 0;
     }
     if (rest[0] === 'generate') {
       const root = rest[1] ? resolve(io.cwd, rest[1]) : (findVaultRoot(io.cwd) ?? io.cwd);
-      const plan = planGenerate(root);
+      const plan = planGenerateAll(root);
       if (o.check) {
         for (const i of plan.issues) io.out(`  ${i.kind.padEnd(8)} ${i.file}`);
         for (const w of plan.warnings) io.out(`  warning  ${w}`);
@@ -399,25 +587,59 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       else for (const line of formatTouched(report)) io.out(line);
       return 0;
     }
-    if (rest[0] === 'audit') {
+    if (rest[0] === 'maintain') {
       const root = rest[1] ? resolve(io.cwd, rest[1]) : (findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd));
-      const report = auditVault(root);
+      const report = maintainVault(root);
       if (o.json) io.out(JSON.stringify(report, null, 2));
-      else for (const line of formatAudit(report)) io.out(line);
+      else for (const line of formatMaintain(report)) io.out(line);
       return 0;
     }
-    if (rest[0] !== 'check') throw new NexusError('Use `docs check [root] [--file <path>] [--stale] [--json]`, `docs touched [root] [--since <ref>] [--json]`, `docs audit [root] [--json]`, `docs generate [root] [--check]` or `docs upgrade [root] [--check]`');
+    if (rest[0] !== 'check') throw new NexusError('Use `docs check [root] [--file <path>] [--stale] [--json]`, `docs touched [root] [--since <ref>] [--json]`, `docs maintain [root] [--json]`, `docs generate [root] [--check]` or `docs upgrade [root] [--check] [--sync-blocks]`');
     const args = [...(rest[1] ? [rest[1]] : []), ...(o.file ? ['--file', o.file] : []), ...(o.stale ? ['--stale'] : []), ...(o.json ? ['--json'] : [])];
     return runDocsCheck(args, { cwd: io.cwd, out: io.out, err: io.err, readStdin: io.readStdin });
   }
 
   if (cmd === 'doctor') {
+    const anchorsFile = fileURLToPath(new URL('../reference/superpowers.md', import.meta.url));
+    if (rest.length === 0) {
+      const root = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const report = await doctorAll({
+        root,
+        home: homedir(),
+        harness: currentHarness(),
+        anchorsFile,
+        hookless: isInstallPackage(),
+        guardCoreUrl: new URL('./guard-core.mjs', import.meta.url).href,
+        guardEntryPath: fileURLToPath(new URL('./guard.mjs', import.meta.url)),
+        docsBundle: fileURLToPath(new URL('./docs-check.mjs', import.meta.url)),
+        docsHooks: currentHarness() === 'antigravity' || isInstallPackage() ? null : fileURLToPath(new URL('../hooks/hooks.json', import.meta.url)),
+        env: io.env,
+      });
+      if (o.json) io.out(JSON.stringify(report, null, 2));
+      else for (const line of formatDoctor(report)) io.out(line);
+      return report.ok ? 0 : 1;
+    }
+    if (rest[0] === 'env') {
+      const root = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const report = doctorEnv({
+        root,
+        home: homedir(),
+        harness: currentHarness(),
+        anchorsFile,
+        ...(o.path ? { superpowersPath: resolve(io.cwd, o.path) } : {}),
+        env: io.env,
+      });
+      if (o.json) io.out(JSON.stringify(report, null, 2));
+      else for (const line of formatDoctor(report)) io.out(line);
+      return report.ok ? 0 : 1;
+    }
     if (rest[0] === 'docs') {
       const root = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const results = doctorDocs(root, {
         bundle: fileURLToPath(new URL('./docs-check.mjs', import.meta.url)),
-        // Antigravity's PostToolUse can't hand a docs check back to the agent, so its package has no docs hook.
-        hooks: currentHarness() === 'antigravity' ? null : fileURLToPath(new URL('../hooks/hooks.json', import.meta.url)),
+        // Antigravity's PostToolUse can't hand a docs check back to the agent; nexus-install ships hookless by design.
+        hooks: currentHarness() === 'antigravity' || isInstallPackage() ? null : fileURLToPath(new URL('../hooks/hooks.json', import.meta.url)),
+        hooklessReason: isInstallPackage() ? 'hookless-package' : 'no-docs-hook',
       });
       for (const r of results) {
         if (r.ok) io.out(`ok    ${r.text}`);
@@ -426,6 +648,10 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       return results.every((r) => r.ok) ? 0 : 1;
     }
     if (rest[0] === 'guard') {
+      if (isInstallPackage()) {
+        io.out('ok    hookless by design (nexus-install has no wall hooks)');
+        return 0;
+      }
       io.out(wallStrength(currentHarness()));
       // The wall's hook loads this bundle from beside the CLI; when it can't, the wall refuses writes during a build.
       try {
@@ -446,12 +672,17 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       io.err(`FAIL  The hook entry didn't run (exit ${String(entry.status)}): ${(entry.stderr || '').split(/\r?\n/)[0] ?? ''}. Rebuild the plugin (pnpm build) or reinstall it.`);
       return 1;
     }
-    if (rest[0] !== 'superpowers') throw new NexusError('Use `doctor guard`, `doctor docs` or `doctor superpowers [--path <version folder>]`');
+    if (rest[0] !== 'superpowers') throw new NexusError('Use `doctor [--json]`, `doctor env [--json]`, `doctor guard`, `doctor docs` or `doctor superpowers [--path <version folder>]`');
     const harness = currentHarness();
     const codexHome = io.env['CODEX_HOME'];
-    const dir = o.path ? resolve(io.cwd, o.path) : findSuperpowers(homedir(), harness, { root: findRepoRoot(io.cwd), ...(codexHome ? { codexHome: resolve(codexHome) } : {}) });
-    if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness)}. Pass --path <version folder>.`, 404);
-    const anchors = readAnchors(fileURLToPath(new URL('../reference/superpowers.md', import.meta.url)));
+    const claudeConfigDir = io.env['CLAUDE_CONFIG_DIR'];
+    const dir = o.path ? resolve(io.cwd, o.path) : findSuperpowers(homedir(), harness, {
+      root: findRepoRoot(io.cwd),
+      ...(codexHome ? { codexHome: resolve(codexHome) } : {}),
+      ...(claudeConfigDir ? { claudeConfigDir: resolve(claudeConfigDir) } : {}),
+    });
+    if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness, claudeConfigDir ? resolve(claudeConfigDir) : undefined)}. Pass --path <version folder>.`, 404);
+    const anchors = readAnchors(anchorsFile);
     const results = checkAnchors(dir, anchors);
     io.out(`Superpowers at ${dir}`);
     const wording = (t: AnchorText): string => `"${t.text}"${t.version ? ` (${t.version}${t.file ? `, in ${t.file}` : ''})` : ''}`;
@@ -464,6 +695,16 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
     return failed ? 1 : 0;
   }
 
+  if (cmd === 'abandon') {
+    const root = findBuildRoot(io.cwd);
+    if (!root) throw new NexusError('No .build/ folder here or above, so there is no build to abandon.', 404);
+    const build = resolveBuild(root, need(rest[0], 'a build name'));
+    const res = abandonBuild(root, build, { ...(o.gate ? { gate: o.gate } : {}), now: io.now() });
+    io.out(`Abandoned "${build}" to ${res.archive} (${res.gate}).`);
+    for (const b of res.renamedBranches) io.out(`  branch   ${b.from} → ${b.to}`);
+    return 0;
+  }
+
   if (cmd === 'decommission') {
     if (rest[0] !== 'check' && rest[0] !== 'apply') throw new NexusError('Use `decommission check <build>` or `decommission apply <build>`');
     const root = findBuildRoot(io.cwd);
@@ -473,7 +714,8 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       const a = applyDecommission(root, build, { standard: standardDir(io), env: io.env });
       const folder = a.left ? `${a.left}/ is still held open: remove it once nothing uses it (\`git clean -fd ${a.left}/\`).` : `.build/${build}/ removed.`;
       const carried = a.carried.length ? `${a.carried.length} carried from the scratch folders, ` : '';
-      io.out(`Decommissioned "${build}" in one commit (${a.commit.slice(0, 7)}): ${a.archived.length} archived, ${carried}${a.decisions} decisions and ${a.issues} issues logged, ${a.generated.length} generated; the record is ${a.buildRecord}; ${folder}`);
+      const resolved = a.closedIssues || a.supersededDecisions ? `, ${a.closedIssues} earlier issues closed, ${a.supersededDecisions} earlier decisions superseded` : '';
+      io.out(`Decommissioned "${build}" in one commit (${a.commit.slice(0, 7)}): ${a.archived.length} archived, ${carried}${a.decisions} decisions and ${a.issues} issues logged${resolved}, ${a.generated.length} generated; the record is ${a.buildRecord}; ${folder}`);
       if (a.upgraded.length) io.out(`  the vault was upgraded: ${a.upgraded.join(', ')}`);
       for (const s of a.skipped) io.out(`  left in place, not carried (${s.why}): ${s.path}`);
       for (const h of a.held ?? []) io.out(`  carried, but still held open: remove it once nothing uses it: ${h}`);
@@ -485,11 +727,21 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       for (const pr of problems) io.err(`- ${pr}`);
       return 1;
     }
-    for (const l of commitLines(buildCommits(root, build))) io.out(l);
+    const commits = buildCommits(root, build);
+    for (const l of commitLines(commits)) io.out(l);
+    for (const l of sweepLines(sweepEarlierBuilds(root, build, commits))) io.out(l);
+    const queued = readQueue(root, { build }).queue.items;
+    if (queued.length) {
+      io.out(`Queued repo changes (${queued.length}):`);
+      for (const l of formatQueueLines(queued)) io.out(l);
+    }
     io.out(`nexus decommission check: "${build}" can be decommissioned`);
     return 0;
   }
 
+  if (!cmd || !BUILD_COMMANDS.has(cmd)) {
+    throw new NexusError(`Unknown command "${cmd ?? ''}"\n\n${usageForPackage()}`);
+  }
   const root = findBuildRoot(io.cwd);
   if (!root) throw new NexusError('No .build/ folder here or above. Start a build with `nexus new <name>`.', 404);
   const build = resolveBuild(root, o.build);
@@ -499,6 +751,16 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       const stage = need(rest[0], 'a stage');
       changeStage(root, build, stage, io.now());
       io.out(`Stage set to ${stage}`);
+      return 0;
+    }
+    case 'pause': {
+      const r = pauseBuild(root, build, o.gate, io.now());
+      io.out(`Paused "${build}" (${r.gate}).`);
+      return 0;
+    }
+    case 'resume': {
+      const r = resumeBuild(root, build, io.now());
+      io.out(`Resumed "${build}" (sealed ${r.gate}).`);
       return 0;
     }
     case 'guardrail':
@@ -704,7 +966,7 @@ export function serveLines(running: { url: string; assets: string }): string[] {
 function describeApply(s: ApplySummary): string {
   const lines = [`Applied gate "${s.gate}".`];
   if (s.type === 'mark-list') {
-    lines.push(`Accepted: ${s.accepted.join(', ') || 'none'}`, `Research: ${s.research.join(', ') || 'none'}`, `Declined: ${s.declined.join(', ') || 'none'}`);
+    lines.push(`Accepted: ${s.accepted.join(', ') || 'none'}`, `Revise: ${s.revise.join(', ') || 'none'}`, `Declined: ${s.declined.join(', ') || 'none'}`);
     if (s.retired?.length) lines.push(`Retired: ${s.retired.join(', ')}`);
     if (s.kept?.length) lines.push(`Kept, not retired: ${s.kept.join(', ')}`);
     if (s.closed.length) lines.push(`Closed questions: ${s.closed.join(', ')}`);

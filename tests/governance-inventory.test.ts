@@ -16,6 +16,8 @@ import type { InventoryProblem } from '../core/governance/types.ts';
 function repoWithVault() {
   const s = sandbox();
   for (const e of REGISTRY_ENTRIES) cpSync(join(STANDARD, e), join(s.root, 'docs', '_meta', e), { recursive: true });
+  const legacy = join(import.meta.dirname, 'fixtures', 'vaults', 'clean', 'docs', '_meta', 'classes');
+  for (const c of ['decision.md', 'issue.md']) cpSync(join(legacy, c), join(s.root, 'docs', '_meta', 'classes', c));
   put(s.root, {
     'docs/governance/decisions/walled-registry.md': note({ class: 'decision', component: 'shared', status: 'accepted' }, '# Registry is walled\n'),
     'docs/governance/rules/explicit-staging.md': note({ class: 'rule', component: 'shared', status: 'active', tier: 'always' }, '# Stage explicit paths\n'),
@@ -176,5 +178,63 @@ describe('vaultItems', () => {
   it('is not a vault without a registry', () => {
     const { root } = sandbox();
     expect(vaultItems(root)).toEqual({ vault: false, found: [] });
+  });
+  it('indexes accepted decisions.json and open/deferred issues.json with anchored ids, record: recorded, and synthesized Markdown', () => {
+    const { root, env } = repoWithVault();
+    put(root, {
+      'docs/governance/decisions.json': JSON.stringify({
+        entries: [
+          { build: 'relay', name: 'keep-sqlite', text: 'Keep SQLite for local state', status: 'accepted', source: 'spec', time: NOW, phase: 'phase-1', quote: 'SQLite is enough', note: 'Revisit in v3' },
+          { build: 'relay', name: 'drop-redis', text: 'Use Redis', status: 'declined', source: 'spec', time: NOW },
+        ],
+      }),
+      'docs/governance/issues.json': JSON.stringify({
+        entries: [
+          { build: 'relay', name: 'slow-import', text: 'Import stalls on 10k rows', status: 'open', source: 'review', time: NOW },
+          { build: 'relay', name: 'late-cache', text: 'Warm cache lazily', status: 'deferred', source: 'review', time: NOW },
+          { build: 'relay', name: 'fixed-bug', text: 'Old fixed bug', status: 'closed', source: 'review', time: NOW },
+        ],
+      }),
+    });
+    const inv = governanceInventory(root, env);
+    const jsonItems = inv.items.filter((i) => i.location.includes('#'));
+    expect(jsonItems.map((i) => [i.kind, i.record, i.scope, i.location, i.title])).toEqual([
+      ['decision', 'recorded', 'on-demand', 'docs/governance/decisions.json#relay:keep-sqlite', 'Keep SQLite for local state'],
+      ['issue', 'recorded', 'on-demand', 'docs/governance/issues.json#relay:late-cache', 'Warm cache lazily'],
+      ['issue', 'recorded', 'on-demand', 'docs/governance/issues.json#relay:slow-import', 'Import stalls on 10k rows'],
+    ]);
+    // Coexists with legacy .md decision and issue notes.
+    expect(inv.items.some((i) => i.location === 'docs/governance/decisions/walled-registry.md')).toBe(true);
+    expect(inv.items.some((i) => i.location === 'docs/governance/issues/slow-hook.md')).toBe(true);
+    const dec = jsonItems[0]!;
+    const read = readInventoryItem(root, env, dec.id);
+    expect(read.item.location).toBe('docs/governance/decisions.json#relay:keep-sqlite');
+    expect(read.text).toContain('build: relay');
+    expect(read.text).toContain('status: accepted');
+    expect(read.text).toContain('Keep SQLite for local state');
+    expect(read.text).toContain('> SQLite is enough');
+    expect(read.text).toContain('Note: Revisit in v3');
+  });
+  it('records InventoryProblem without throwing on corrupt or symlinked governance JSON (Review Focus #1)', (ctx) => {
+    const { root, env, base } = repoWithVault();
+    put(root, { 'docs/governance/issues.json': '{ not valid json' });
+    put(base, { 'elsewhere/decisions.json': JSON.stringify({ entries: [{ build: 'x', name: 'leak', text: 'Leaked', status: 'accepted', source: 's', time: NOW }] }) });
+    const link = join(root, 'docs', 'governance', 'decisions.json');
+    let linked = false;
+    try {
+      symlinkSync(join(base, 'elsewhere', 'decisions.json'), link, 'file');
+      linked = true;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
+    }
+    const inv = governanceInventory(root, env);
+    expect(inv.items.some((i) => i.location === 'docs/governance/rules/explicit-staging.md')).toBe(true);
+    expect(inv.problems.some((p) => p.location === 'docs/governance/issues.json')).toBe(true);
+    if (linked) {
+      expect(inv.items.some((i) => i.title === 'Leaked')).toBe(false);
+      expect(inv.problems.some((p) => p.location === 'docs/governance/decisions.json')).toBe(true);
+    } else if (!inv.problems.length) {
+      return ctx.skip();
+    }
   });
 });

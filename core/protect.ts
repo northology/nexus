@@ -34,6 +34,8 @@ export const DEFAULT_TARGETS: Target[] = [
   { pattern: '.gemini/config/**', kind: 'rules', base: 'home' },
   { pattern: '.nexus/config.json', kind: 'rules', base: 'root' },
   { pattern: '.build/*/gates/*.answers.json', kind: 'answers', base: 'root' },
+  { pattern: '.build/*/gates/pause-*.resumed.json', kind: 'answers', base: 'root' },
+  { pattern: '.build/*/change-queue.json', kind: 'answers', base: 'root' },
   { pattern: '.nexus/reviews/*.answers.json', kind: 'answers', base: 'root' },
   { pattern: '.build/*/build.json', kind: 'build', base: 'root' },
   { pattern: '.build/*/plan.json', kind: 'build', base: 'root' },
@@ -205,6 +207,32 @@ export function configTargets(protect: string[]): Target[] {
     if (isAbsolute(p)) return { pattern: p, kind: 'rules', base: 'absolute' };
     return { pattern: p.replace(/^\.\//, ''), kind: 'rules', base: 'root' };
   });
+}
+
+const HAS_DOTDOT = /(^|\/)\.\.(\/|$)/;
+const DEFAULT_LITERALS = new Set(
+  DEFAULT_TARGETS.filter((t) => !/[*?[\]]/.test(t.pattern)).map((t) => t.pattern.replace(/^\.\//, '').toLowerCase()),
+);
+
+/**
+ * Repo-local literal staticRules entries normalized for wall enforcement (H6). Parent `../`, `~/`, and absolute paths
+ * are skipped so workspace-level rules still display in the cockpit without leaking outside the repo; duplicates
+ * against DEFAULT_TARGETS (CLAUDE.md, AGENTS.md, GEMINI.md, etc.) are dropped; glob metacharacters are escaped.
+ */
+export function staticRuleTargets(staticRules: string[]): Target[] {
+  const seen = new Set<string>();
+  const out: Target[] = [];
+  for (const raw of staticRules) {
+    const p = raw.trim().replace(/\\/g, '/');
+    if (!p || p.startsWith('~/') || isAbsolute(p) || /^[a-zA-Z]:/.test(p) || HAS_DOTDOT.test(p)) continue;
+    const clean = posix.normalize(p).replace(/^\.\//, '');
+    if (!clean || clean === '.' || clean === '..' || HAS_DOTDOT.test(clean)) continue;
+    const key = clean.toLowerCase();
+    if (DEFAULT_LITERALS.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ pattern: escapeGlob(clean), kind: 'rules', base: 'root' });
+  }
+  return out;
 }
 
 export function compileTargets(targets: Target[], ctx: { root: string; home: string; win: boolean; fold?: boolean }): CompiledTarget[] {

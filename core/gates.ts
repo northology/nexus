@@ -5,7 +5,7 @@ import { readBuild, writeBuild } from './build.ts';
 import { topicOf } from './concept-text.ts';
 import { NexusError } from './errors.ts';
 import { readLog, removeEntry, upsertEntry, writeLog } from './logs.ts';
-import { assertReadableName, duplicateNames, finishGatePattern } from './names.ts';
+import { assertReadableName, duplicateNames, abandonGatePattern, finishGatePattern, pauseGatePattern } from './names.ts';
 import { buildPath, listBuilds } from './paths.ts';
 import { currentPhase } from './phases.ts';
 import { indexPlan, planIndexed, type IndexResult } from './plan.ts';
@@ -19,14 +19,14 @@ export interface ApplySummary {
   gate: string;
   type: GateType;
   accepted: string[];
-  research: string[];
+  revise: string[];
   declined: string[];
-  /** Retire rows: accepted ones retired their guardrail; declined or research ones kept it. */
+  /** Retire rows: accepted ones retired their guardrail; declined or revise ones kept it. */
   retired?: string[];
   kept?: string[];
   /** Open questions that accepted or declined rows of the same name closed. */
   closed: string[];
-  /** Decisions that research rows of the same name reopened as questions. */
+  /** Decisions that revise rows of the same name reopened as questions. */
   reopened: string[];
   choice?: string;
   choices?: string[];
@@ -40,7 +40,7 @@ export interface ApplySummary {
   indexed?: IndexResult;
 }
 /** `permit` is set only for an approved permit gate: the stamped permit, open until the gate is applied. */
-export interface Waiting { build: string; gate: string; submitted: string; summary: string; permit?: StampedPermit }
+export interface Waiting { build: string; gate: string; submitted: string; summary: string; permit?: StampedPermit; decision?: 'approve' | 'send-back'; phase?: string }
 
 /** The permit an answer opens: stamped by the server, and only on approve. */
 function approvedPermit(a: GateAnswers): StampedPermit | null {
@@ -49,6 +49,11 @@ function approvedPermit(a: GateAnswers): StampedPermit | null {
 
 export function gatePath(root: string, build: string, gate: string, answers = false): string {
   return buildPath(root, build, 'gates', `${gate}${answers ? '.answers' : ''}.json`);
+}
+
+/** True only for a gate request JSON file inside gates/ (excludes .answers.json and pause .resumed.json markers). */
+export function isGateRequestFile(file: string): boolean {
+  return file.endsWith('.json') && !file.endsWith('.answers.json') && !file.endsWith('.resumed.json');
 }
 
 /** A standard step must look like that step, so the cockpit's tabs can trust it. Returns the problem, or null. */
@@ -79,7 +84,7 @@ function stepProblem(request: GateRequest): string | null {
 }
 
 export function openGate(root: string, build: string, input: GateInput, now: string): GateRequest {
-  if (input.type === 'review') throw new NexusError(`Gate "${input.name}" is a review: reviews open in .nexus/reviews/ with \`nexus review open\`, not in a build.`);
+  if (input.type === 'review' || input.type === 'maintain') throw new NexusError(`Gate "${input.name}" is a ${input.type} gate: repo reviews open in .nexus/reviews/ with \`nexus review open\`, not in a build.`);
   const request = { ...input, opened: input.opened ?? now } as GateRequest;
   const errors = validate('gate-request', request);
   if (errors.length) throw new NexusError(`Gate request is invalid: ${errors.join('; ')}`);
@@ -87,6 +92,29 @@ export function openGate(root: string, build: string, input: GateInput, now: str
   if (step) throw new NexusError(`Gate "${request.name}": ${step}`);
   const b = readBuild(root, build);
   const phase = currentPhase(b);
+  const isPauseName = pauseGatePattern(phase).test(request.name);
+  const isAbandonName = abandonGatePattern(build).test(request.name);
+  if (/^pause-[a-z][a-z0-9-]*-[1-9]\d*$/.test(request.name) && !isPauseName) {
+    throw new NexusError(`Gate "${request.name}": pause-<phase>-<n> gate names are reserved for the current phase (pause-${phase}-<n>).`);
+  }
+  if (isPauseName || isAbandonName) {
+    if (request.type !== 'approve') {
+      throw new NexusError(`Gate "${request.name}": pause and abandon gates must be approve gates.`);
+    }
+    if (request.step !== undefined) {
+      throw new NexusError(`Gate "${request.name}": pause and abandon gates cannot carry a step.`);
+    }
+    if (request.permit) {
+      throw new NexusError(`Gate "${request.name}": pause and abandon gates cannot carry a file permit.`);
+    }
+  }
+  if (isPauseName) {
+    if (b.stage === 'close-out') throw new NexusError(`Build "${build}" is in close-out; a closed phase cannot be paused.`, 409);
+    if (b.paused) throw new NexusError(`Build "${build}" is already paused (${b.paused.gate}).`, 409);
+  }
+  if (b.paused && !isAbandonName) {
+    throw new NexusError(`Build "${build}" is paused (${b.paused.gate}). Resume with \`nexus resume\` first, or open an approve gate "abandon-${build}" to abandon it.`, 409);
+  }
   if (request.step !== 'finish' && finishGatePattern(phase).test(request.name)) {
     throw new NexusError(`Gate "${request.name}": a finish-${phase} name is only for the finish gate; set "step": "finish".`);
   }
@@ -157,6 +185,12 @@ export function submitAnswers(root: string, build: string, gate: string, body: u
       409,
     );
   }
+  if (/^pause-[a-z][a-z0-9-]*-[1-9]\d*$/.test(gate) && !pauseGatePattern(phase).test(gate)) {
+    throw new NexusError(`Gate "${gate}" uses a reserved pause-<phase>-<n> name that does not match the current phase (${phase}), so it can't be answered.`, 409);
+  }
+  if ((pauseGatePattern(phase).test(gate) || abandonGatePattern(build).test(gate)) && (request.type !== 'approve' || request.step !== undefined || request.permit)) {
+    throw new NexusError(`Gate "${gate}" is a pause or abandon gate and must be a plain approve gate without a step or permit.`, 409);
+  }
   if (existsSync(gatePath(root, build, gate, true))) throw new NexusError(`Gate "${gate}" has already been answered`, 409);
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new NexusError('Answers must be a JSON object');
   const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body as Record<string, unknown>;
@@ -194,7 +228,7 @@ export function applyAnswers(root: string, build: string, gate: string, now: str
 
   let decisions = readLog(root, build, 'decisions');
   let questions = readLog(root, build, 'questions');
-  const summary: ApplySummary = { gate, type: request.type, accepted: [], research: [], declined: [], closed: [], reopened: [] };
+  const summary: ApplySummary = { gate, type: request.type, accepted: [], revise: [], declined: [], closed: [], reopened: [] };
   if (answers.note) summary.note = answers.note;
   if (answers.notes && Object.keys(answers.notes).length) {
     // In the gate's row order, so `gate apply` lists notes the way the cockpit shows the rows.
@@ -227,7 +261,7 @@ export function applyAnswers(root: string, build: string, gate: string, now: str
       if (guardrailGate || decommissionGate) continue;
       const rowNote = rowNoteOf(item.name);
       const entry: LogEntry = { name: item.name, text: item.text, status: mark, source, time: answers.submitted, ...(item.quote ? { quote: item.quote } : {}), ...(rowNote ? { note: rowNote } : {}), ...phaseTag };
-      if (mark === 'research') {
+      if (mark === 'revise') {
         if (decisions.entries.some((e) => e.name === item.name)) summary.reopened.push(item.name);
         questions = upsertEntry(questions, entry);
         decisions = removeEntry(decisions, item.name);
@@ -238,7 +272,7 @@ export function applyAnswers(root: string, build: string, gate: string, now: str
       }
     }
     if (decommissionGate) {
-      const marked = (['accepted', 'declined', 'research'] as const).filter((m) => summary[m].length).map((m) => `${m}: ${summary[m].join(', ')}`);
+      const marked = (['accepted', 'declined', 'revise'] as const).filter((m) => summary[m].length).map((m) => `${m}: ${summary[m].join(', ')}`);
       decisions = upsertEntry(decisions, { name: gate, text: `${request.title}: ${marked.join('; ') || 'nothing marked'}`, status: 'accepted', source, time: answers.submitted, ...withNote, ...phaseTag });
     }
   } else if (request.type === 'concept-pick') {
@@ -299,9 +333,9 @@ export function indexPlanGate(root: string, build: string, gate: string, now: st
 export function summarize(request: GateRequest | null, a: GateAnswers): string {
   let text: string;
   if (a.marks) {
-    const c = { accepted: 0, research: 0, declined: 0 };
+    const c = { accepted: 0, revise: 0, declined: 0 };
     for (const m of Object.values(a.marks)) c[m]++;
-    text = `${c.accepted} accepted, ${c.research} research, ${c.declined} declined`;
+    text = `${c.accepted} accepted, ${c.revise} revise, ${c.declined} declined`;
   } else if (a.choice) {
     const label = request?.options?.find((o) => o.name === a.choice)?.label ?? a.choice;
     text = `picked "${label}"`;
@@ -355,7 +389,16 @@ export function unreadAnswers(root: string): { waiting: Waiting[]; problems: Pro
         request = null;
       }
       const permit = approvedPermit(answers);
-      waiting.push({ build: name, gate, submitted: answers.submitted, summary: summarize(request, answers), ...(permit ? { permit } : {}) });
+      const phase = build ? currentPhase(build) : undefined;
+      waiting.push({
+        build: name,
+        gate,
+        submitted: answers.submitted,
+        summary: summarize(request, answers),
+        ...(permit ? { permit } : {}),
+        ...(answers.decision ? { decision: answers.decision } : {}),
+        ...(phase ? { phase } : {}),
+      });
     }
   }
   return { waiting, problems };

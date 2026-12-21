@@ -10,7 +10,9 @@ test('shows the open concept round in Proposed, in sandboxed frames and with no 
   await expect(page.getByRole('navigation', { name: 'Rounds waiting for you' })).toHaveCount(0);
   await expect(page.locator('.cpanel .src')).toHaveCount(0);
   await expect(page.locator('.view iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
-  await expect(page.locator('.view a[target="_blank"]')).toHaveCount(0);
+  const raw = page.locator('.view a[target="_blank"]');
+  await expect(raw).toHaveCount(1);
+  await expect(raw).toHaveAttribute('rel', 'noopener noreferrer');
 });
 
 test('the plan section says when a phase has no approved plan, and points to plans in documents', async ({ page }) => {

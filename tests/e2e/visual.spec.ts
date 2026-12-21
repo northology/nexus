@@ -233,7 +233,7 @@ for (const theme of ['light', 'dark'] as const) {
   }
 }
 
-// An open review part-way through: one row kept, one set to adjust with its note written, one unmarked, so the
+// An open review part-way through: one row kept, one set to revise with its note written, one unmarked, so the
 // banner's count, the tally, a pressed and an unpressed mark, the note field and the "add note" link all show.
 // Marks live in the page only, so nothing is written and the reviews fixture stays open.
 for (const theme of ['light', 'dark'] as const) {
@@ -250,7 +250,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.goto(urlFor('reviews', '#/repo/overview'));
       const list = page.locator('.repo-list');
       await list.getByRole('group', { name: 'Review: CLAUDE.md: the working agreement' }).getByRole('button', { name: 'Keep' }).click();
-      await list.getByRole('group', { name: 'Review: Web rules: still needed?' }).getByRole('button', { name: 'Adjust' }).click();
+      await list.getByRole('group', { name: 'Review: Web rules: still needed?' }).getByRole('button', { name: 'Revise' }).click();
       await list.getByRole('textbox', { name: 'Note on: Web rules: still needed?' }).fill('Fold it into the vault rule on charts.');
       // Focus leaves the note, so no caret blinks in the shot.
       await page.locator('#repo-title').evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
@@ -279,7 +279,7 @@ for (const theme of ['light', 'dark'] as const) {
         const res = await route.fetch();
         const body = (await res.json()) as { reviews: ReviewState[]; problems: string[] };
         for (const r of body.reviews) {
-          r.answers = { gate: r.request.name, submitted: '2026-10-10T16:00:00Z', marks: { 'keep-agreement': 'accepted', 'web-rules': 'research', 'replay-caps': 'declined' }, notes: { 'web-rules': 'Fold it into the vault rule on charts.' } };
+          r.answers = { gate: r.request.name, submitted: '2026-10-10T16:00:00Z', marks: { 'keep-agreement': 'accepted', 'web-rules': 'revise', 'replay-caps': 'declined' }, notes: { 'web-rules': 'Fold it into the vault rule on charts.' } };
         }
         await route.fulfill({ response: res, json: body });
       }),
@@ -353,5 +353,72 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.phases-table tbody tr').first()).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`phases-${theme}-1280.png`, { mask: [page.locator('[data-volatile]')] });
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`design empty in ${theme} at 1280`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1440 });
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem('nexus.theme', t);
+      } catch {
+        // storage blocked: the default theme is fine for this run
+      }
+    }, theme);
+    await page.goto(urlFor('empty', '#/design'));
+    await expect(page.locator('.empty strong')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`design-empty-${theme}-1280.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+  });
+
+  test(`design studio with canon pane in ${theme} at 1920`, async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem('nexus.theme', t);
+      } catch {
+        // storage blocked: the default theme is fine for this run
+      }
+    }, theme);
+    await page.goto(urlFor('design', '#/design'));
+    await expect(page.locator('.design-canon')).toBeVisible();
+    await expect(page.locator('.design-stage iframe').first()).toBeVisible();
+    for (const frame of page.frames()) await frame.waitForLoadState('load');
+    await expect(page.frameLocator('.design-stage iframe').first().locator('#theme-readout')).toHaveText(theme);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`design-studio-${theme}-1920.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+  });
+
+  test(`gate mobile in ${theme} at 375`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem('nexus.theme', t);
+      } catch {
+        // storage blocked: the default theme is fine for this run
+      }
+    }, theme);
+    await page.goto(urlFor('visual'));
+    await expect(page.locator('li.row').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`gate-${theme}-375.png`, { mask: [page.locator('[data-volatile]')] });
+  });
+
+  test(`repo mobile in ${theme} at 375`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem('nexus.theme', t);
+      } catch {
+        // storage blocked: the default theme is fine for this run
+      }
+    }, theme);
+    await page.goto(urlFor('repo', '#/repo/overview'));
+    await expect(page.locator('.repo-item').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`repo-overview-${theme}-375.png`, {
+      mask: [page.locator('[data-volatile]'), page.locator('.build-name strong'), page.locator('.repo-reader .facts dt:first-of-type + dd'), page.locator('.repo-item[data-kind="memory"] small')],
+    });
   });
 }

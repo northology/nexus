@@ -10,38 +10,80 @@ const STAGES: { key: Stage; label: string }[] = [
 ];
 
 const REPO_SUBTITLE = "the repo's standing record · opens with or without a build";
+const DESIGN_SUBTITLE = 'standalone studies in .scratch/design/ · opens with or without a build';
 
-export type Mode = 'build' | 'repo';
+export type Mode = 'build' | 'repo' | 'design';
+
+const MODES: readonly { key: Mode; label: string }[] = [
+  { key: 'build', label: 'Build' },
+  { key: 'repo', label: 'Repo' },
+  { key: 'design', label: 'Design' },
+];
 
 interface TopBarProps {
   build: Build | null;
+  plannedPhases?: number | undefined;
   mode: Mode;
   onMode: (m: Mode) => void;
   repoTitle: string;
+  repoNeeds?: boolean;
   theme: Theme;
   onTheme: (t: Theme) => void;
+  railOpen: boolean;
+  onToggleRail: () => void;
 }
 
-export function TopBar({ build, mode, onMode, repoTitle, theme, onTheme }: TopBarProps) {
+export function TopBar({ build, plannedPhases, mode, onMode, repoTitle, repoNeeds = false, theme, onTheme, railOpen, onToggleRail }: TopBarProps) {
   const current = build ? STAGES.findIndex((s) => s.key === build.stage) : -1;
   const reach = (current + 1) * 100;
-  const phase = build ? phaseLabel(phaseInfo(build), build.name) : null;
+  const phase = build ? phaseLabel(phaseInfo(build), build.name, plannedPhases) : null;
   return (
     <header className="top">
       <div className="brand">
+        <button
+          type="button"
+          className="rail-toggle"
+          aria-label="Toggle navigation"
+          aria-expanded={railOpen}
+          title="Toggle navigation ([)"
+          onClick={onToggleRail}
+        >
+          <svg viewBox="0 0 16 14" aria-hidden="true">
+            <line x1="1" y1="2.5" x2="15" y2="2.5" />
+            <line x1="1" y1="7" x2="15" y2="7" />
+            <line x1="1" y1="11.5" x2="15" y2="11.5" />
+          </svg>
+        </button>
+        <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect className="bm-frame" x="1.5" y="1.5" width="29" height="29" rx="2.5" />
+          <rect className="bm-ink" x="8" y="14.5" width="8" height="3" />
+          <rect className="bm-bar" x="16" y="14.5" width="8.5" height="3" />
+          <rect className="bm-ink" x="6.5" y="6.5" width="2.6" height="19" />
+          <rect className="bm-ink" x="22.9" y="6.5" width="2.6" height="19" />
+          <polygon className="bm-ink" points="6.5,6.5 9.1,6.5 25.5,22.9 25.5,25.5 22.9,25.5 6.5,9.1" />
+        </svg>
         <b>nexus</b>
       </div>
       <div className="build">
         {mode === 'repo' && (
           <div className="build-name">
-            <strong>{repoTitle}</strong>
+            <strong><span className="build-title">{repoTitle}</span></strong>
             <span className="mono" title={REPO_SUBTITLE}>{REPO_SUBTITLE}</span>
+          </div>
+        )}
+        {mode === 'design' && (
+          <div className="build-name">
+            <strong><span className="build-title">{repoTitle}</span></strong>
+            <span className="mono" title={DESIGN_SUBTITLE}>{DESIGN_SUBTITLE}</span>
           </div>
         )}
         {mode === 'build' && build && (
           <>
             <div className="build-name">
-              <strong>{build.name}</strong>
+              <strong>
+                <span className="build-title">{build.name}</span>
+                {build.paused && <span className="paused-tag mono">paused</span>}
+              </strong>
               <span className="mono" title={`${build.branch}${phase ? ` · ${phase}` : ''}`}>
                 {build.branch}
                 {phase ? ` · ${phase}` : ''}
@@ -66,11 +108,21 @@ export function TopBar({ build, mode, onMode, repoTitle, theme, onTheme }: TopBa
         )}
       </div>
       <div className="mode" role="group" aria-label="Mode">
-        {(['build', 'repo'] as const).map((m) => (
-          <button key={m} type="button" aria-pressed={mode === m} onClick={() => onMode(m)}>
-            {m === 'build' ? 'Build' : 'Repo'}
-          </button>
-        ))}
+        {MODES.map((m) => {
+          const active = mode === m.key;
+          const showPip = m.key === 'repo' && repoNeeds && !active;
+          return (
+            <button key={m.key} type="button" aria-pressed={active} onClick={() => onMode(m.key)}>
+              {m.label}
+              {showPip && (
+                <>
+                  <i className="mode-pip" aria-hidden="true" />
+                  <span className="visually-hidden"> (open review waiting)</span>
+                </>
+              )}
+            </button>
+          );
+        })}
       </div>
       <div className="theme" role="group" aria-label="Theme">
         {(['light', 'dark'] as const).map((t) => (

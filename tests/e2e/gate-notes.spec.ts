@@ -3,19 +3,23 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { buildDir, urlFor } from './fixtures';
 
-test('a row marked research or declined opens its note; notes reach the answers file', async ({ page }) => {
+test('a row marked revise or declined opens its note and auto-focuses on revise; notes reach the answers file', async ({ page }) => {
   await page.goto(urlFor('gates', '#/gate/notes-check'));
   const group = (text: string) => page.getByRole('group', { name: `Mark: ${text}` });
-  await group('Errors name the source').getByRole('button', { name: 'Decline' }).click();
-  await page.getByLabel('Note on: Errors name the source', { exact: true }).fill('Name the source and the time.');
+  await group('Errors name the source').getByRole('button', { name: 'Revise / Research' }).click();
+  const errNote = page.getByLabel('Note on: Errors name the source', { exact: true });
+  await expect(errNote).toBeFocused();
+  await errNote.fill('Name the source and the time.');
   await group('Empty state says "No lag yet"').getByRole('button', { name: 'Accept' }).click();
   await expect(page.getByLabel('Note on: Empty state says "No lag yet"', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Add note on: Empty state says "No lag yet"' }).click();
-  await page.getByLabel('Note on: Empty state says "No lag yet"', { exact: true }).fill('  Keep it short.  ');
+  const emptyNote = page.getByLabel('Note on: Empty state says "No lag yet"', { exact: true });
+  await expect(emptyNote).toBeFocused();
+  await emptyNote.fill('  Keep it short.  ');
   await page.getByRole('button', { name: 'Submit marks' }).click();
   await expect(page.getByRole('status')).toContainText('The agent applies it on your next message');
   const answers = JSON.parse(readFileSync(join(buildDir('gates'), 'gates', 'notes-check.answers.json'), 'utf8')) as Record<string, unknown>;
-  expect(answers).toMatchObject({ marks: { 'empty-copy': 'accepted', 'error-copy': 'declined' }, notes: { 'error-copy': 'Name the source and the time.', 'empty-copy': 'Keep it short.' } });
+  expect(answers).toMatchObject({ marks: { 'empty-copy': 'accepted', 'error-copy': 'revise' }, notes: { 'error-copy': 'Name the source and the time.', 'empty-copy': 'Keep it short.' } });
   await expect(page.getByText('Note: Keep it short.')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Add note on/ })).toHaveCount(0);
 });

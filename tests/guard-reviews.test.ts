@@ -94,7 +94,7 @@ describe('a review\'s permits through the wall', () => {
         { name: 'repo-claude', text: 'CLAUDE.md', item: id('CLAUDE.md'), target: 'CLAUDE.md' },
       ],
     }, NOW, env);
-    submitReviewAnswers(root, 'tidy-up', { marks: { 'tidy-file': 'research', 'repo-claude': 'accepted' }, notes: { 'tidy-file': 'Shorter' } }, NOW, env);
+    submitReviewAnswers(root, 'tidy-up', { marks: { 'tidy-file': 'revise', 'repo-claude': 'accepted' }, notes: { 'tidy-file': 'Shorter' } }, NOW, env);
     return { root, home: env.home, dir, key };
   }
   it('lets Claude change exactly the marked files, for 30 minutes', () => {

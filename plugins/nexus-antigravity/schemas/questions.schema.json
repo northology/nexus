@@ -1,7 +1,7 @@
 {
   "$id": "urn:nexus:schema:questions",
   "title": "Open questions",
-  "description": "logs/questions.json: items still exploring or under research. Planning items start here.",
+  "description": "logs/questions.json: items still exploring or marked for revision. Planning items start here.",
   "type": "object",
   "required": ["entries"],
   "additionalProperties": false,
@@ -11,7 +11,7 @@
       "items": {
         "allOf": [
           { "$ref": "urn:nexus:schema:log-entry" },
-          { "properties": { "status": { "enum": ["exploring", "research", "answered"] } } }
+          { "properties": { "status": { "enum": ["exploring", "revise", "answered"] } } }
         ]
       }
     }

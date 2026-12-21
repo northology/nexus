@@ -1,12 +1,14 @@
 import { existsSync, readdirSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { join } from 'node:path';
 import { CONFIG_FILE } from '../core/config.ts';
-import { fold, fsCode, linkRefusal } from '../core/fs-guard.ts';
+import { DESIGN_DIR } from '../core/design.ts';
+import { fold, fsCode, isInside, linkRefusal } from '../core/fs-guard.ts';
 import { inventorySignature } from '../core/governance/inventory.ts';
 import { walkSubfolders } from '../core/governance/subfolders.ts';
 import type { Found, InventoryEnv, InventoryProblem } from '../core/governance/types.ts';
 import { BUILD_DIR } from '../core/paths.ts';
 import { LEDGER_DIR } from '../core/progress.ts';
+import { queueSignature } from '../core/queue.ts';
 import { reviewsDir } from '../core/review-files.ts';
 import { revisionOf, ruleFiles } from '../core/rules.ts';
 import { viewSignature } from '../core/views/read.ts';
@@ -309,7 +311,7 @@ export function watchSubfolders(cache: SubfolderCache, onChange: () => void, int
  * any file's contents.
  */
 export function repoSignature(root: string, env: InventoryEnv): string {
-  return `${inventorySignature(root, env)}\n--\n${viewSignature(root)}\n--\n${reviewSignature(root)}`;
+  return `${inventorySignature(root, env)}\n--\n${viewSignature(root)}\n--\n${reviewSignature(root)}\n--\n${queueSignature(root)}`;
 }
 
 /**
@@ -386,5 +388,167 @@ export function watchRepo(
     if (timer) clearTimeout(timer);
     if (fsTimer) clearTimeout(fsTimer);
     for (const w of watchers) w.close();
+  };
+}
+
+/** Signature of repo-root canon files (PRODUCT.md, DESIGN.md) plus `.scratch/design/`. Never creates `.scratch/design/`. */
+export function designSignature(root: string): string {
+  const parts: string[] = [];
+  let realRoot: string;
+  try {
+    realRoot = realpathSync.native(root);
+  } catch {
+    return 'PRODUCT.md:-|DESIGN.md:-';
+  }
+  for (const name of ['PRODUCT.md', 'DESIGN.md'] as const) {
+    const file = join(root, name);
+    if (linkRefusal(root, file) !== null) {
+      parts.push(`${name}:refused`);
+      continue;
+    }
+    try {
+      const realFile = realpathSync.native(file);
+      if (!isInside(realRoot, realFile)) {
+        parts.push(`${name}:outside`);
+        continue;
+      }
+      const s = statSync(realFile);
+      parts.push(`${name}:${s.mtimeMs}:${s.size}`);
+    } catch {
+      parts.push(`${name}:-`);
+    }
+  }
+  const dir = join(root, ...DESIGN_DIR);
+  if (linkRefusal(root, dir) !== null) {
+    parts.push('design:refused');
+    return parts.join('|');
+  }
+  if (!existsSync(dir)) return parts.join('|');
+  try {
+    const realDir = realpathSync.native(dir);
+    if (!isInside(realRoot, realDir) || !statSync(realDir).isDirectory()) return parts.join('|');
+    const seen = new Set<string>();
+    const walk = (d: string, rel: string): void => {
+      const real = fold(realpathSync.native(d));
+      if (seen.has(real)) return;
+      seen.add(real);
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        if (e.name.startsWith('.')) continue;
+        const p = join(d, e.name);
+        if (linkRefusal(root, p) !== null) continue;
+        const nextRel = rel ? `${rel}/${e.name}` : e.name;
+        let realEntry: string;
+        try {
+          realEntry = realpathSync.native(p);
+        } catch {
+          continue;
+        }
+        if (!isInside(realDir, realEntry)) continue;
+        const st = statSync(realEntry);
+        if (st.isDirectory()) walk(p, nextRel);
+        else if (!e.name.endsWith('.tmp')) parts.push(`${nextRel}:${st.mtimeMs}:${st.size}`);
+      }
+    };
+    walk(dir, '');
+  } catch (e) {
+    if (fsCode(e) === null) throw e;
+    return `error:${Date.now()}`;
+  }
+  return parts.sort().join('|');
+}
+
+/**
+ * Watches `.scratch/design/` (without ever creating it) and repo-root PRODUCT.md / DESIGN.md for live Design space
+ * updates. Re-arms its recursive fs.watch cleanly if `.scratch/design/` appears or disappears while running.
+ */
+export function watchDesign(
+  root: string,
+  onChange: () => void,
+  opts: { pollMs?: number; debounceMs?: number; fsCoalesceMs?: number; signature?: (root: string) => string } = {},
+): () => void {
+  const pollMs = opts.pollMs ?? 2000;
+  const debounceMs = opts.debounceMs ?? 200;
+  const fsCoalesceMs = opts.fsCoalesceMs ?? 100;
+  const sig = opts.signature ?? designSignature;
+  const dir = join(root, ...DESIGN_DIR);
+  let last: string | null;
+  try {
+    last = sig(root);
+  } catch {
+    last = null;
+  }
+  let dirId = identity(root, dir);
+  let watcher: FSWatcher | null = null;
+  let timer: NodeJS.Timeout | null = null;
+  let fsTimer: NodeJS.Timeout | null = null;
+  let stopped = false;
+
+  const check = (): void => {
+    if (stopped) return;
+    let next: string;
+    try {
+      next = sig(root);
+    } catch {
+      return;
+    }
+    if (last === null) {
+      last = next;
+      return;
+    }
+    if (next === last) return;
+    last = next;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!stopped) onChange();
+    }, debounceMs);
+    timer.unref();
+  };
+
+  const onFsEvent = (): void => {
+    if (stopped || fsTimer) return;
+    fsTimer = setTimeout(() => {
+      fsTimer = null;
+      check();
+    }, fsCoalesceMs);
+    fsTimer.unref();
+  };
+
+  const arm = (): void => {
+    watcher?.close();
+    watcher = null;
+    if (linkRefusal(root, dir) !== null || !existsSync(dir)) return;
+    try {
+      const realRoot = realpathSync.native(root);
+      const realDir = realpathSync.native(dir);
+      if (!isInside(realRoot, realDir)) return;
+      watcher = watch(dir, { recursive: true }, onFsEvent);
+      watcher.on('error', () => {
+        watcher?.close();
+        watcher = null;
+      });
+    } catch {
+      watcher = null;
+    }
+  };
+
+  arm();
+  const poll = setInterval(() => {
+    if (stopped) return;
+    const nextId = identity(root, dir);
+    if (nextId !== dirId) {
+      dirId = nextId;
+      arm();
+    }
+    check();
+  }, pollMs);
+  poll.unref();
+
+  return () => {
+    stopped = true;
+    clearInterval(poll);
+    if (timer) clearTimeout(timer);
+    if (fsTimer) clearTimeout(fsTimer);
+    watcher?.close();
+    watcher = null;
   };
 }

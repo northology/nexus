@@ -87,9 +87,14 @@ export function agentsMdItems(root: string, env: InventoryEnv, harness: Exclude<
     add(join(gemini, 'AGENTS.md'), gemini, 'always', found, problems);
   }
   add(join(root, 'AGENTS.md'), root, 'always', found, problems);
-  if (harness === 'antigravity') agentRuleItems(root, found, problems);
+  if (harness === 'antigravity') {
+    add(join(root, 'GEMINI.md'), root, 'always', found, problems);
+    agentRuleItems(root, found, problems);
+  }
   for (const f of subfolders) {
-    if (f.kind !== 'instructions' || basename(f.file) !== 'AGENTS.md' || f.folder === undefined) continue;
+    const base = basename(f.file);
+    const keep = base === 'AGENTS.md' || (harness === 'antigravity' && base === 'GEMINI.md');
+    if (f.kind !== 'instructions' || !keep || f.folder === undefined) continue;
     const folder = f.folder.slice(root.length).replace(/^[\\/]+/, '').replace(/\\/g, '/');
     found.push({ ...f, conditional: harness === 'codex' ? AGENTS_MD_NOTES.codex(folder) : AGENTS_MD_NOTES.antigravity(folder) });
   }

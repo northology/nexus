@@ -49,3 +49,15 @@
 .rules-intro { color: var(--g2); max-width: 68ch; margin-top: 4px; }
 .rule-file { margin-top: calc(24 * var(--px)); }
 .rule-file .path { font-size: var(--f-label); color: var(--g2); padding-bottom: 8px; border-bottom: 1px solid var(--rule-soft); margin-bottom: 12px; }
+
+@media (max-width: 640px) {
+  .ecols { display: none; }
+  .erow { grid-template-columns: 24px minmax(0, 1fr); row-gap: 4px; padding: 10px 0; }
+  .erow > .emark { grid-column: 1; grid-row: 1; }
+  .erow > .et { grid-column: 2; grid-row: 1; padding: 0; }
+  .erow > .es { grid-column: 2; grid-row: 2; }
+  .erow > .ew { grid-column: 2; grid-row: 3; padding-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
+  .erow > .ed { grid-column: 2; grid-row: 4; text-align: left; }
+  .copy { flex-wrap: wrap; max-width: 100%; }
+  .copy-manual { width: 100%; max-width: 100%; font-size: 16px; }
+}

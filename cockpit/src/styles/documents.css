@@ -27,10 +27,10 @@
   .docs .reader > .toc a { padding: 2px 0; }
 }
 /* A gate's document (spec, plan, report) has no list beside it, so it spans the gate: tables, code and diagrams take
-   the width while prose keeps its measure, and from 1200px the contents list sits on the right edge. */
+   the width while prose keeps its measure, and from 1200px the contents list sits snugly beside the reader column. */
 .gate-doc .reader { max-width: none; }
 @media (min-width: 1200px) {
-  .gate-doc .reader:has(> .toc) { display: grid; grid-template-columns: minmax(0, 1fr) calc(220 * var(--px)); column-gap: 48px; }
+  .gate-doc .reader:has(> .toc) { display: grid; grid-template-columns: minmax(0, 76ch) calc(240 * var(--px)); column-gap: 48px; }
   .gate-doc .reader:has(> .toc) > * { grid-column: 1; }
   .gate-doc .reader > .toc { grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: calc(72 * var(--px)); margin-top: 0; flex-direction: column; flex-wrap: nowrap; gap: 8px; padding-left: 16px; border-left: 1px solid var(--rule); }
   .gate-doc .reader > .toc a { padding: 2px 0; }
@@ -44,8 +44,8 @@
 /* rendered markdown */
 .md { margin-top: 8px; overflow-wrap: anywhere; } /* a long hash, URL or path wraps rather than widening the reader; pre keeps its own scroll */
 .md pre, .md .md-mermaid { overflow-wrap: normal; }
-/* prose holds a 65-75 character line; tables, code and diagrams keep the full reader width */
-.md :is(p, li, h1, h2, h3, blockquote) { max-width: 54ch; }
+/* top-level prose and lists hold a 72ch measure (nested bullets share one clean right edge); tables, code and diagrams keep full reader width */
+.md > :is(p, h1, h2, h3, blockquote, ul, ol) { max-width: 72ch; }
 .md h1 { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; margin: 26px 0 8px; }
 .md h2 { font-size: var(--f-body); font-weight: 600; margin: 28px 0 6px; scroll-margin-top: calc(72 * var(--px)); }
 .md h3 { font-size: var(--f-body); font-weight: 500; color: var(--g1); margin: 22px 0 6px; scroll-margin-top: calc(72 * var(--px)); }
@@ -100,3 +100,8 @@
 /* A build file that isn't Markdown: a table or gallery at the view's full width, under its path line. */
 .doc-file { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 16px; align-content: start; }
 .doc-file > pre { margin: 0; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); font-size: var(--f-label); line-height: 1.7; overflow: auto; max-height: 70vh; }
+
+@media (max-width: 640px) {
+  :is(.reader, .doc-file) > .path { flex-wrap: wrap; gap: 6px; }
+  .md table { display: block; overflow-x: auto; max-width: 100%; }
+}

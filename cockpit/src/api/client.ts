@@ -1,5 +1,5 @@
 import type { InventoryItem } from '../../../core/governance/types.ts';
-import type { GateAnswers, RepoSnapshot, ReviewState, Snapshot } from '../../../core/types.ts';
+import type { DesignResponse, GateAnswers, QueueItemInput, QueueState, RepoSnapshot, ReviewState, Snapshot } from '../../../core/types.ts';
 import type { ViewAnswer } from '../../../core/views/types.ts';
 
 /** status 0 means the server could not be reached at all. */
@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-type Marks = Record<string, 'accepted' | 'research' | 'declined'>;
+type Marks = Record<string, 'accepted' | 'revise' | 'declined'>;
 export type AnswerBody =
   | { marks: Marks; notes?: Record<string, string>; note?: string }
   | { choice: string; note?: string }
@@ -25,6 +25,12 @@ export interface Client {
   builds(): Promise<string[]>;
   snapshot(build: string): Promise<Snapshot>;
   fileUrl(build: string, path: string): string;
+  designFileUrl(slug: string, path: string): string;
+  /** True when an advertised separate asset origin was unreachable and previews fell back to cockpit same-origin routes. */
+  singlePort(): boolean;
+  design(): Promise<DesignResponse>;
+  getQueue(build?: string | null): Promise<QueueState>;
+  saveQueue(items: QueueItemInput[], build?: string | null): Promise<QueueState>;
   fileText(build: string, path: string): Promise<string>;
   ruleText(index: number): Promise<string>;
   submit(build: string, gate: string, body: AnswerBody): Promise<GateAnswers>;
@@ -54,8 +60,29 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
   let token = opts.token;
   /** The asset origin's base URL, ending in a slash, as the last /api/builds named it; null for none. */
   let assets: string | null = null;
+  /** Which assets base URL we already probed with GET /_ping, and whether it was reachable. */
+  let probedUrl: string | null = null;
+  let assetReachable = true;
+  /** In-flight /api/builds + /_ping probe, so direct #/design loads wait for asset-origin discovery before rendering iframes. */
+  let buildsInflight: Promise<string[]> | null = null;
   const enc = (s: string) => encodeURIComponent(s);
   const encPath = (p: string) => p.split('/').map(enc).join('/');
+
+  async function probeAssets(url: string | null): Promise<void> {
+    if (!url) {
+      probedUrl = null;
+      assetReachable = true;
+      return;
+    }
+    if (probedUrl === url) return;
+    probedUrl = url;
+    try {
+      const res = await doFetch(`${url}_ping`, { cache: 'no-store', signal: AbortSignal.timeout(1500) });
+      assetReachable = res.ok;
+    } catch {
+      assetReachable = false;
+    }
+  }
 
   async function call(path: string, init?: RequestInit): Promise<Response> {
     let res: Response;
@@ -112,19 +139,61 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
   }
 
   return {
-    async builds() {
-      const body = (await (await call('/api/builds')).json()) as { builds?: unknown; assets?: unknown };
-      assets = typeof body.assets === 'string' && body.assets ? body.assets.replace(/\/?$/, '/') : null;
-      return Array.isArray(body.builds) ? body.builds.filter((b): b is string => typeof b === 'string') : [];
+    builds() {
+      let p!: Promise<string[]>;
+      p = (async () => {
+        try {
+          const body = (await (await call('/api/builds')).json()) as { builds?: unknown; assets?: unknown };
+          assets = typeof body.assets === 'string' && body.assets ? body.assets.replace(/\/?$/, '/') : null;
+          await probeAssets(assets);
+          return Array.isArray(body.builds) ? body.builds.filter((b): b is string => typeof b === 'string') : [];
+        } finally {
+          if (buildsInflight === p) buildsInflight = null;
+        }
+      })();
+      buildsInflight = p;
+      return p;
     },
     async snapshot(build) {
       // The server validated every file before building the snapshot; it is trusted as-is here.
       return (await (await call(`/api/builds/${enc(build)}`)).json()) as Snapshot;
     },
     fileUrl(build, path) {
-      // Concept pages load from the asset origin, so the fonts, modules and data beside them load too.
-      if (assets && path.startsWith('concepts/')) return `${assets}${enc(build)}/${encPath(path)}`;
+      // Concept pages load from the asset origin when reachable, falling back to sandboxed cockpit same-origin routes over single-port tunnels.
+      if (assets && assetReachable && path.startsWith('concepts/')) return `${assets}${enc(build)}/${encPath(path)}`;
       return `${base}/api/builds/${enc(build)}/files/${encPath(path)}`;
+    },
+    designFileUrl(slug, path) {
+      if (assets && assetReachable) return `${assets}_design/${enc(slug)}/${encPath(path)}`;
+      return `${base}/api/design/${enc(slug)}/${encPath(path)}`;
+    },
+    singlePort() {
+      return assets !== null && !assetReachable;
+    },
+    async design() {
+      const [body] = await Promise.all([
+        call('/api/design').then((res) => res.json() as Promise<Partial<DesignResponse>>),
+        buildsInflight ? buildsInflight.catch(() => {}) : Promise.resolve(),
+      ]);
+      return {
+        studies: Array.isArray(body.studies) ? body.studies : [],
+        problems: Array.isArray(body.problems) ? body.problems.filter((p): p is string => typeof p === 'string') : [],
+        canon: body.canon && typeof body.canon === 'object' ? { product: body.canon.product ?? null, design: body.canon.design ?? null } : { product: null, design: null },
+      };
+    },
+    async getQueue(build) {
+      const q = build ? `?build=${enc(build)}` : '';
+      return (await (await call(`/api/queue${q}`)).json()) as QueueState;
+    },
+    async saveQueue(items, build) {
+      const res = await withToken((t) =>
+        call('/api/queue', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-nexus-token': t },
+          body: JSON.stringify(build ? { build, items } : { items }),
+        }),
+      );
+      return (await res.json()) as QueueState;
     },
     async ruleText(index) {
       return (await call(`/api/rules/${index}`)).text();

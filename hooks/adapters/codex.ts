@@ -48,6 +48,13 @@ function guardInputs(raw: unknown): GuardInput[] {
     if (typeof patch !== 'string') return [];
     return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute(f.path) ? join(cwd, f.path) : f.path } }) as GuardInput);
   }
+  if (name === 'Edit' || name === 'Write') {
+    const rawPaths = [...new Set([input['file_path'], input['path']].filter((p): p is string => typeof p === 'string' && p.length > 0))];
+    return rawPaths.map((rawPath) => {
+      const filePath = cwd && !isAbsolute(rawPath) ? join(cwd, rawPath) : rawPath;
+      return { cwd, tool_name: name, tool_input: { file_path: filePath } } as GuardInput;
+    });
+  }
   if (typeof name === 'string' && SHELL_TOOLS.has(name)) {
     const command = commandOf(input);
     const shell = process.platform === 'win32' ? 'PowerShell' : 'Bash';

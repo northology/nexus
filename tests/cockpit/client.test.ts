@@ -180,7 +180,52 @@ describe('concept pages on the asset origin', () => {
     await client.builds();
     const url = client.fileUrl(B, 'concepts/quiet-board.html');
     expect(url).toBe(`${s.assets}${B}/concepts/quiet-board.html`);
+    expect(client.singlePort()).toBe(false);
     expect((await fetch(url)).status).toBe(200);
+  });
+  it('falls back to sandboxed same-origin routes when asset origin /_ping is unreachable (H5)', async () => {
+    const fake: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.endsWith('/_ping')) throw new Error('ECONNREFUSED');
+      if (url.endsWith('/api/builds')) {
+        return new Response(JSON.stringify({ root: '/r', builds: ['b'], assets: 'http://127.0.0.1:59999/' }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    const client = createClient({ base: '', token: 'x', fetch: fake });
+    await client.builds();
+    expect(client.singlePort()).toBe(true);
+    expect(client.fileUrl('b', 'concepts/t/x.html')).toBe('/api/builds/b/files/concepts/t/x.html');
+    expect(client.designFileUrl('card-study', 'index.html')).toBe('/api/design/card-study/index.html');
+  });
+
+  it('waits for an in-flight builds() asset probe before resolving design() on direct #/design load', async () => {
+    let releaseBuilds!: () => void;
+    const buildsGate = new Promise<void>((r) => {
+      releaseBuilds = r;
+    });
+    const fake: typeof fetch = async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url === '/api/builds') {
+        await buildsGate;
+        return new Response(JSON.stringify({ builds: [], assets: 'http://127.0.0.1:4599/' }), { status: 200 });
+      }
+      if (url === 'http://127.0.0.1:4599/_ping') return new Response(null, { status: 204 });
+      if (url === '/api/design') return new Response(JSON.stringify({ studies: [], problems: [], canon: { product: null, design: null } }), { status: 200 });
+      return new Response(null, { status: 404 });
+    };
+    const client = createClient({ base: '', token: 'x', fetch: fake });
+    const buildsPromise = client.builds();
+    let designResolved = false;
+    const designPromise = client.design().then((res) => {
+      designResolved = true;
+      return res;
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(designResolved).toBe(false);
+    releaseBuilds();
+    await Promise.all([buildsPromise, designPromise]);
+    expect(client.designFileUrl('card-study', 'index.html')).toBe('http://127.0.0.1:4599/_design/card-study/index.html');
   });
 });
 

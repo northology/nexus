@@ -142,9 +142,9 @@ describe('applyAnswers', () => {
       join(root, '.build', B, 'logs', 'questions.json'),
       JSON.stringify({ entries: [{ name: 'pause-switch', text: 'Per-source pause switch', status: 'exploring', source: 'chat 14:10', time: NOW }] }),
     );
-    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'research' } }, NOW);
+    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'revise' } }, NOW);
     const s = applyAnswers(root, B, 'pause-scope', LATER);
-    expect(s).toMatchObject({ accepted: ['pause-switch'], research: ['dry-run'], declined: [] });
+    expect(s).toMatchObject({ accepted: ['pause-switch'], revise: ['dry-run'], declined: [] });
     expect(readLog(root, B, 'decisions').entries.find((e) => e.name === 'pause-switch')?.status).toBe('accepted');
     expect(readLog(root, B, 'questions').entries.map((e) => e.name)).toEqual(['dry-run']);
     expect(readBuild(root, B).gates['pause-scope']?.read).toBe(LATER);
@@ -160,7 +160,7 @@ describe('applyAnswers', () => {
       join(root, '.build', B, 'logs', 'decisions.json'),
       JSON.stringify({ entries: [{ name: 'dry-run', text: 'Dry run', status: 'accepted', source: 'chat 14:12', time: NOW }] }),
     );
-    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'research' } }, NOW);
+    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'revise' } }, NOW);
     const s = applyAnswers(root, B, 'pause-scope', LATER);
     expect(s.closed).toEqual(['pause-switch']);
     expect(s.reopened).toEqual(['dry-run']);
@@ -168,7 +168,7 @@ describe('applyAnswers', () => {
   it('closes and reopens nothing when no row matches an entry in the other log', () => {
     const root = exampleRepo();
     openGate(root, B, pauseGate, NOW);
-    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'research' } }, NOW);
+    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'revise' } }, NOW);
     const s = applyAnswers(root, B, 'pause-scope', LATER);
     expect(s.closed).toEqual([]);
     expect(s.reopened).toEqual([]);
@@ -250,7 +250,7 @@ describe('unreadAnswers', () => {
   it('lists new answers until they are applied', () => {
     const root = exampleRepo();
     submitAnswers(root, B, 'look', { choice: 'quiet-board' }, NOW);
-    expect(unreadAnswers(root).waiting).toEqual([{ build: B, gate: 'look', submitted: NOW, summary: 'picked "Quiet board"' }]);
+    expect(unreadAnswers(root).waiting).toEqual([{ build: B, gate: 'look', phase: 'replay', submitted: NOW, summary: 'picked "Quiet board"' }]);
     applyAnswers(root, B, 'look', LATER);
     expect(unreadAnswers(root).waiting).toEqual([]);
   });
@@ -262,8 +262,8 @@ describe('unreadAnswers', () => {
     submitAnswers(root, B, 'claude-rule', { decision: 'approve' }, NOW);
     submitAnswers(root, B, 'agents-rule', { decision: 'send-back' }, NOW);
     expect(unreadAnswers(root).waiting).toEqual([
-      { build: B, gate: 'agents-rule', submitted: NOW, summary: 'sent back' },
-      { build: B, gate: 'claude-rule', submitted: NOW, summary: 'approved permit for CLAUDE.md ("Add the replay rule")', permit },
+      { build: B, gate: 'agents-rule', phase: 'replay', decision: 'send-back', submitted: NOW, summary: 'sent back' },
+      { build: B, gate: 'claude-rule', phase: 'replay', decision: 'approve', submitted: NOW, summary: 'approved permit for CLAUDE.md ("Add the replay rule")', permit },
     ]);
   });
   it('never reports answers older than the last read', () => {
@@ -418,7 +418,7 @@ describe('row notes', () => {
   it('copies each row note into the log entry its row creates', () => {
     const root = exampleRepo();
     openGate(root, B, scope, NOW);
-    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'research' }, notes: { 'dry-run': 'Needs a ticket first' } }, NOW);
+    submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'revise' }, notes: { 'dry-run': 'Needs a ticket first' } }, NOW);
     const summary = applyAnswers(root, B, 'pause-scope', NOW);
     expect(summary.rowNotes).toEqual({ 'dry-run': 'Needs a ticket first' });
     expect(readLog(root, B, 'questions').entries.find((e) => e.name === 'dry-run')?.note).toBe('Needs a ticket first');
@@ -436,7 +436,7 @@ describe('row notes', () => {
     const root = exampleRepo();
     openGate(root, B, scope, NOW);
     expect(() => submitAnswers(root, B, 'pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'accepted' }, notes: { 'lag-alerts': 'x' } }, NOW)).toThrow('notes for rows that are not in the gate: lag-alerts');
-    expect(() => submitAnswers(root, B, 'spec-review', { decision: 'approve', notes: { 'pause-switch': 'x' } }, NOW)).toThrow('row notes are only for mark-list and review gates');
+    expect(() => submitAnswers(root, B, 'spec-review', { decision: 'approve', notes: { 'pause-switch': 'x' } }, NOW)).toThrow('row notes are only for mark-list, review and maintain gates');
   });
   it('refuses blank row notes', () => {
     const root = exampleRepo();
@@ -461,7 +461,7 @@ describe('row notes', () => {
     // Row names are lowercase slugs, so constructor is the one prototype key a row can carry.
     const items = [{ name: 'constructor', text: 'A row named constructor' }, { name: 'dry-run', text: 'Dry-run mode' }];
     openGate(root, B, { name: 'odd-rows', type: 'mark-list', title: 't', why: 'w', items }, NOW);
-    submitAnswers(root, B, 'odd-rows', { marks: JSON.parse('{"constructor":"research","dry-run":"accepted"}'), notes: { 'dry-run': 'Only this one' } }, NOW);
+    submitAnswers(root, B, 'odd-rows', { marks: JSON.parse('{"constructor":"revise","dry-run":"accepted"}'), notes: { 'dry-run': 'Only this one' } }, NOW);
     expect(applyAnswers(root, B, 'odd-rows', NOW).rowNotes).toEqual({ 'dry-run': 'Only this one' });
     expect(readLog(root, B, 'questions').entries.find((e) => e.name === 'constructor')).not.toHaveProperty('note');
   });
@@ -472,7 +472,7 @@ describe('row notes', () => {
     expect(Object.keys(applyAnswers(root, B, 'pause-scope', NOW).rowNotes ?? {})).toEqual(['pause-switch', 'dry-run']);
   });
   it('counts row notes in the waiting summary', () => {
-    expect(summarize(null, { gate: 'g', submitted: NOW, marks: { a: 'accepted', b: 'declined' }, notes: { b: 'why' }, note: 'overall' })).toBe('1 accepted, 0 research, 1 declined; 1 row note; note: "overall"');
+    expect(summarize(null, { gate: 'g', submitted: NOW, marks: { a: 'accepted', b: 'declined' }, notes: { b: 'why' }, note: 'overall' })).toBe('1 accepted, 0 revise, 1 declined; 1 row note; note: "overall"');
   });
 });
 

@@ -105,12 +105,13 @@ describe('the docs after the pre-production fixes', () => {
     expect(flat('reference/guide/commands.md')).toContain('A build\'s gate answers stay refused until decommission removes the build.');
     expect(flat('skills/nexus/SKILL.md')).toContain('`gates/*.answers.json` stay walled until decommission removes the build.');
   });
-  it('name four kinds of gate, every skill, and what a decommission gate logs', () => {
-    expect(flat('reference/guide/overview.md')).toContain('There are four kinds:');
+  it('name five kinds of gate, every skill, and what a decommission gate logs', () => {
+    expect(flat('reference/guide/overview.md')).toContain('There are five kinds:');
     const readme = flat('README.md');
-    for (const skill of ['`nexus`', '`/nexus:plan`', '`/nexus:adhoc`', '`/nexus:audit`', '`/nexus:decommission`', '`/nexus:init`', '`grill-me`']) {
+    for (const skill of ['`nexus`', '`/nexus:plan`', '`/nexus:adhoc`', '`/nexus:maintain`', '`/nexus:decommission`', '`/nexus:init`', '`grill-me`']) {
       expect(readme, skill).toContain(skill);
     }
+    expect(readme).not.toContain('/nexus:audit');
     expect(read(join(REF, 'gates.md')).replace(/\s+/g, ' ')).toContain('Applying the gate writes one entry, named after the gate, to the build\'s decision log');
   });
 });
@@ -329,7 +330,7 @@ describe('concept steering', () => {
   it('gates.md says a mark-list closes and reopens questions, and gate apply lists them', () => {
     const text = read(join(ARTIFACTS, 'reference', 'gates.md')).replace(/\s+/g, ' ');
     expect(text).toContain('An accepted or declined row closes an open question of the same name');
-    expect(text).toContain('a research row reopens a decision of the same name as a question');
+    expect(text).toContain('a revise row reopens a decision of the same name as a question');
     expect(text).toContain('`Closed questions:`');
     expect(text).toContain('`Reopened as questions:`');
     expect(text).not.toContain('Each row leaves the log it was in');
@@ -351,16 +352,14 @@ describe('concept steering', () => {
     const text = read(join(ARTIFACTS, 'skills', 'nexus', 'SKILL.md')).replace(/\s+/g, ' ');
     expect(text).toContain('go through a concept-pick round');
     expect(text).toContain('Never change a page after its round opens');
-    expect(text).toContain("Never start Impeccable's live mode");
+    expect(text).toContain('never open a separate browser tab just to present options');
     expect(text).toContain('reference/gates.md');
   });
-  it('the nexus skill records a live-mode accept the user made, with a topic', () => {
-    // Read as prose: a phrase may wrap across lines. The user accepts in the browser; the agent handles the event.
+  it('the nexus skill records a live refinement the user accepted, with a topic', () => {
     const text = read(join(ARTIFACTS, 'skills', 'nexus', 'SKILL.md')).replace(/\s+/g, ' ');
-    expect(text).toContain('When live mode delivers an `accept` on a chosen concept, after its cleanup, record it:');
+    expect(text).toContain('When the user accepts a live refinement on a chosen concept, record it:');
     expect(text).not.toContain('After you accept');
-    expect(text).toContain('In live mode the user accepts a variant in the browser, never you.');
-    expect(text).toContain('or when the user asks for live mode by name');
+    expect(text).toContain('only for tuning a chosen concept after its round is settled');
     expect(text).toContain('nexus log add changes <entry-name> --topic <topic> --status applied');
     expect(text).toContain("where `<topic>` is the gate's `topic`, which defaults to the gate's name when it has none");
   });
@@ -378,12 +377,27 @@ describe('concept steering', () => {
       .filter((l) => l.length > 118 && !l.startsWith('description:') && !l.includes('`nexus log add'));
     expect(long).toEqual([]);
   });
-  it("the nexus skill puts a concept-pick round in place of Impeccable's decision page", () => {
-    // Read as prose: a phrase may wrap across lines.
+  it('the nexus skill uses /nexus:design and removes Impeccable references', () => {
     const text = read(join(ARTIFACTS, 'skills', 'nexus', 'SKILL.md')).replace(/\s+/g, ' ');
-    expect(text).toContain("A concept-pick round replaces Impeccable's decision page (`impeccable serve-question`)");
-    expect(text).toContain("a settled round is the user's recorded approval for that direction round");
-    expect(text).toContain('"none of these" stands in for its re-roll');
+    expect(text).toContain('from `/nexus:design`');
+    expect(text).toContain("A settled concept-pick round is the user's recorded approval for that direction round");
+    expect(text).not.toMatch(/impeccable/i);
+  });
+  it('ships /nexus:design (user-only) plus agent-callable ui-craft and dataviz-craft lenses with distilled reference/design cards', () => {
+    const design = read(join(ARTIFACTS, 'skills', 'design', 'SKILL.md'));
+    expect(design).toMatch(/^---\nname: design\ndescription: .{40,}\ndisable-model-invocation: true\n/);
+    expect(design).toContain('nexus-theme');
+    expect(design).toContain('study.json');
+    expect(design).toContain('--asset-port');
+    for (const card of ['design-process.md', 'schools-and-registers.md', 'dataviz-idioms.md', 'craft-floor.md']) {
+      expect(existsSync(join(REF, 'design', card)), card).toBe(true);
+    }
+    for (const lens of ['ui-craft', 'dataviz-craft']) {
+      const text = read(join(ARTIFACTS, 'skills', lens, 'SKILL.md'));
+      expect(text, lens).toMatch(new RegExp(`^---\\nname: ${lens}\\ndescription: [^\\n]+\\.\\n---\\n`));
+      expect(text, lens).not.toContain('disable-model-invocation: true');
+      expect(text.split('\n').length, lens).toBeLessThanOrEqual(95);
+    }
   });
   it('the nexus skill covers options shown visually and keeps text-only choices in the terminal', () => {
     const text = read(join(ARTIFACTS, 'skills', 'nexus', 'SKILL.md')).replace(/\s+/g, ' ');
@@ -695,7 +709,7 @@ describe('setting a repo up', () => {
   });
   it('vault.md documents init, obsidian install and docs generate', () => {
     const text = read(join(REF, 'vault.md'));
-    for (const s of ['nexus init [root] [--answers <file>] [--no-plugins] [--check]', 'nexus obsidian install [root] [--check]', 'nexus docs generate [root] [--check]', 'generated-modified', '.claude/rules/nexus/']) expect(text, s).toContain(s);
+    for (const s of ['nexus init [root] [--answers <file>] [--with-obsidian-plugins] [--no-plugins] [--add-harness <harness>] [--check]', 'nexus obsidian install [root] [--check]', 'nexus docs generate [root] [--check]', 'generated-modified', '.claude/rules/nexus/']) expect(text, s).toContain(s);
   });
   it('the README sets a repo up with /nexus:init', () => {
     expect(read(join(ARTIFACTS, 'README.md'))).toContain('/nexus:init');
@@ -713,20 +727,20 @@ describe('decommission and reviews in the docs', () => {
       'optional `document`',
       'Its tab, Decommission, shows only when the build has one',
       '`.nexus/reviews/`',
-      'Keep, Adjust and Remove',
+      'Keep, Revise and Remove',
       '`nexus review apply <name>`',
       'while a build is active, as it does gate answers',
       "can't be reopened or replaced",
       "rows are the build's accepted guardrails, every one of them",
-      'Decisions and issues have no rows',
-      'prints the counts and each Adjust or Remove row with its note',
+      'grouped sweep rows',
+      'prints the counts and each Revise or Remove row with its note',
       'Only the user answers the gate, in the cockpit',
       'Only the user answers it, in the cockpit',
     ]) expect(text, s).toContain(s);
   });
-  it('vault.md covers contract 3, the report and build-record classes, docs upgrade and decommission', () => {
+  it('vault.md covers contract 4, the report and build-record classes, docs upgrade and decommission', () => {
     const text = flat(join(REF, 'vault.md'));
-    for (const s of ['## Decommission', 'contract 3', '`report`', '`build-record`', 'docs/governance/builds/<build>.md', 'decisions of note', '`nexus docs upgrade [root] [--check]`', '`nexus decommission check <build>`', '`nexus decommission apply <build>`', 'one commit',
+    for (const s of ['## Decommission', 'contract 4', '`report`', '`build-record`', 'docs/governance/builds/<build>.md', 'decisions of note', '`nexus docs upgrade [root] [--sync-blocks] [--check]`', '`nexus decommission check <build>`', '`nexus decommission apply <build>`', 'one commit',
       'It refuses while a build is active', 'It never merges, pushes or deletes a branch', '`docs/governance/decisions.json`', '`docs/governance/issues.json`',
       'first commits the build folder as it stands', "leaves every other build's"]) expect(text, s).toContain(s);
   });
@@ -736,9 +750,9 @@ describe('decommission and reviews in the docs', () => {
     expect(text).not.toMatch(/manifest\.json|└── decommission\//);
     expect(text.replace(/\s+/g, ' ')).toContain('`<name>.answers.json`: written only by the cockpit, once.');
   });
-  it("cockpit.md pins the review routes and says the repo view's one write", () => {
+  it("cockpit.md pins the review and queue routes and keeps /api/repo strictly read-only", () => {
     const text = flat(join(REF, 'cockpit.md'));
-    for (const s of ['GET /api/reviews', 'POST /api/reviews/<name>/answers', 'The one write is a review', 'so `/api/repo` stays read-only', 'Every `/api/repo` route only reads', '`managed-only`', '20,000 folders', 'for gate answers and review answers alike']) expect(text, s).toContain(s);
+    for (const s of ['GET /api/reviews', 'POST /api/reviews/<name>/answers', 'GET /api/queue', 'POST /api/queue', 'Their only writes are review/maintenance answers', 'so `/api/repo` stays read-only', 'Every `/api/repo` route only reads', '`managed-only`', '20,000 folders', 'for gate answers and review answers alike']) expect(text, s).toContain(s);
     expect(text).not.toContain('writes nothing except gate answers');
   });
   it('the README, the changelog and the guide name /nexus:decommission', () => {
@@ -770,7 +784,7 @@ describe('the Guidance in neutral words', () => {
     }
     const overview = read(join(ARTIFACTS, 'reference', 'guide', 'overview.md'));
     expect(overview).toContain('- **Agent:**');
-    expect(overview).toContain('- **Harness:** the tool the agent runs in, which loads nexus\'s skills and runs its hooks; Claude Code today.');
+    expect(overview.replace(/\s+/g, ' ')).toContain("- **Harness:** the tool the agent runs in, which loads nexus's skills and runs its hooks: Claude Code, Codex, and Antigravity.");
   });
 });
 
@@ -847,13 +861,15 @@ describe('retiring a guardrail', () => {
 });
 
 describe('the supported Superpowers versions', () => {
-  it('are named in INSTALL.md and the guide, with only the newest install checked', () => {
+  it('are named in INSTALL.md and the guide (7.0.0-7.0.2 only), with only the newest install checked', () => {
     const guide = COMMANDS.find((c) => c.usage.startsWith('doctor superpowers'))?.detail ?? '';
     for (const [where, text] of [['INSTALL.md', read(join(ARTIFACTS, 'INSTALL.md'))], ['the guide', guide]] as const) {
       const flat = text.replace(/\s+/g, ' ');
-      expect(flat, where).toMatch(/6\.4\.1, 7\.0\.0, 7\.0\.1,? (?:and|or) 7\.0\.2/);
+      expect(flat, where).toMatch(/7\.0\.0, 7\.0\.1,? (?:and|or) 7\.0\.2/);
+      expect(flat, where).not.toContain('6.4.1');
       expect(flat, where).toContain('only the newest');
     }
+    expect(read(join(REF, 'superpowers.md'))).not.toContain('6.4.1');
   });
   it('reference/superpowers.md names no build issue', () => {
     expect(read(join(ARTIFACTS, 'reference', 'superpowers.md'))).not.toContain('retire-superpowers-6-4-1');

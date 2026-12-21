@@ -16,7 +16,7 @@ const TITLES: Record<LogTab, { tab: string; col: string; source: string; when: s
   issues: { tab: 'Issues', col: 'Issue', source: 'Source', when: 'Raised', empty: 'Problems found during the build land here.' },
   changes: { tab: 'Change log', col: 'Change', source: 'Commit', when: 'When', empty: 'Changes to scope or plan land here, each with its commit.' },
   guardrails: { tab: 'Guardrails', col: 'Guardrail', source: 'Raised by', when: 'When', empty: 'Guardrails the agent proposes land here, and apply once you accept them at a gate.' },
-  questions: { tab: 'Open questions', col: 'Question', source: 'From', when: 'Raised', empty: 'Items still being explored or researched land here.' },
+  questions: { tab: 'Open questions', col: 'Question', source: 'From', when: 'Raised', empty: 'Items still being explored or revised land here.' },
 };
 
 const isLogTab = (v: string | null): v is LogTab => v !== null && (LOG_TABS as readonly string[]).includes(v);

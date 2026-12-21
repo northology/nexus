@@ -19,8 +19,8 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((s) => s.close()));
 });
 
-async function serve(root: string, extra: { port?: number; tries?: number } = {}): Promise<RunningServer> {
-  const s = await startServer({ root, cockpitDir: COCKPIT, port: extra.port ?? 0, ...(extra.tries !== undefined ? { tries: extra.tries } : {}), now: () => NOW, inventory: { ...isolatedEnv(tempDir()), ceiling: tmpdir() } });
+async function serve(root: string, extra: { port?: number; assetPort?: number; tries?: number } = {}): Promise<RunningServer> {
+  const s = await startServer({ root, cockpitDir: COCKPIT, port: extra.port ?? 0, ...(extra.assetPort !== undefined ? { assetPort: extra.assetPort } : {}), ...(extra.tries !== undefined ? { tries: extra.tries } : {}), now: () => NOW, inventory: { ...isolatedEnv(tempDir()), ceiling: tmpdir() } });
   open.push(s);
   return s;
 }
@@ -696,5 +696,116 @@ describe('ports', () => {
     const b = await serve(root, { port: a.port, tries: 5 });
     expect(b.port).not.toBe(a.port);
     expect(b.port).toBeGreaterThan(a.port);
+  });
+  it('binds assetServer to an explicit assetPort when requested', async () => {
+    const root = exampleRepo();
+    const probe = createServer();
+    await new Promise<void>((r) => probe.listen(0, '127.0.0.1', () => r()));
+    const freePort = (probe.address() as { port: number }).port;
+    await new Promise<void>((r) => probe.close(() => r()));
+    const s = await serve(root, { assetPort: freePort });
+    expect(s.assets).toBe(`http://127.0.0.1:${freePort}/`);
+  });
+});
+
+describe('standalone design assets, /_ping CORS and /api/health', () => {
+  it('answers GET /_ping on assetServer with 204 and Access-Control-Allow-Origin: *', async () => {
+    const s = await serve(exampleRepo());
+    const res = await fetch(`${s.assets}_ping`);
+    expect(res.status).toBe(204);
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    expect(await res.text()).toBe('');
+    const sw = await fetch(`${s.assets}_ping`, { headers: { 'service-worker': 'script' } });
+    expect(sw.status).toBe(403);
+  });
+
+  it('answers GET /api/health with canonical root and process pid', async () => {
+    const root = exampleRepo();
+    const s = await serve(root);
+    const res = await fetch(`${s.url}api/health`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, root, pid: process.pid });
+  });
+
+  it('lists studies at /api/design and serves /_design/<slug>/<file> with data-viz MIME types on both origins', async () => {
+    const root = exampleRepo();
+    const dir = join(root, '.scratch', 'design', 'chart-lab');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<h1>Chart Lab</h1>');
+    writeFileSync(join(dir, 'sample.csv'), 'x,y\n1,2\n');
+    writeFileSync(join(dir, 'sample.tsv'), 'x\ty\n1\t2\n');
+    writeFileSync(join(dir, 'map.geojson'), '{"type":"FeatureCollection","features":[]}');
+    writeFileSync(join(dir, 'data.parquet'), 'PAR1');
+    writeFileSync(join(dir, 'engine.wasm'), '\0asm');
+    const s = await serve(root);
+
+    const listed = await (await fetch(`${s.url}api/design`)).json();
+    expect(listed.problems).toEqual([]);
+    expect(listed.studies).toHaveLength(1);
+    expect(listed.studies[0].slug).toBe('chart-lab');
+    expect(listed.studies[0].files.map((f: { path: string }) => f.path)).toEqual(['index.html']);
+
+    const checks: [string, string][] = [
+      ['index.html', 'text/html; charset=utf-8'],
+      ['sample.csv', 'text/csv; charset=utf-8'],
+      ['sample.tsv', 'text/tab-separated-values; charset=utf-8'],
+      ['map.geojson', 'application/geo+json; charset=utf-8'],
+      ['data.parquet', 'application/vnd.apache.parquet'],
+      ['engine.wasm', 'application/wasm'],
+    ];
+    for (const [file, mime] of checks) {
+      const res = await fetch(`${s.assets}_design/chart-lab/${file}`);
+      expect(res.status, file).toBe(200);
+      expect(res.headers.get('content-type'), file).toBe(mime);
+      expect(res.headers.get('content-security-policy'), file).toContain('allow-same-origin');
+    }
+
+    // Same-origin fallback route stays strictly sandboxed without allow-same-origin.
+    const sameOrigin = await fetch(`${s.url}api/design/chart-lab/index.html`);
+    expect(sameOrigin.status).toBe(200);
+    expect(sameOrigin.headers.get('content-security-policy')).toBe('sandbox allow-scripts allow-popups allow-forms');
+    expect(sameOrigin.headers.get('content-security-policy')).not.toContain('allow-same-origin');
+    expect(await sameOrigin.text()).toContain('Chart Lab');
+  });
+
+  it('returns read-only canon (PRODUCT.md and frontmatter-stripped DESIGN.md with validated hex swatches) from GET /api/design', async () => {
+    const root = exampleRepo();
+    writeFileSync(join(root, 'PRODUCT.md'), '# Product\n\nCalm tool.\n');
+    writeFileSync(join(root, 'DESIGN.md'), '---\ncolors:\n  ink: "#111111"\n  bad: "#12345"\n---\n# Design\n\nRuled sheet.\n');
+    const s = await serve(root);
+    const res = await fetch(`${s.url}api/design`);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.canon.product).toEqual({ name: 'PRODUCT.md', text: '# Product\n\nCalm tool.\n' });
+    expect(body.canon.design).toEqual({
+      name: 'DESIGN.md',
+      text: '# Design\n\nRuled sheet.\n',
+      swatches: [{ name: 'ink', hex: '#111111' }],
+    });
+  });
+
+  it('refuses traversal and sibling-slug or repo-root symlink escapes under /_design (Review Focus #3)', async (ctx) => {
+    const root = exampleRepo();
+    const alpha = join(root, '.scratch', 'design', 'alpha-study');
+    const beta = join(root, '.scratch', 'design', 'beta-study');
+    mkdirSync(alpha, { recursive: true });
+    mkdirSync(beta, { recursive: true });
+    writeFileSync(join(beta, 'secret.html'), '<h1>Beta Secret</h1>');
+    writeFileSync(join(root, 'TOP.txt'), 'repo secret');
+    const s = await serve(root);
+
+    const trav = await rawGet(new URL(s.assets).port ? Number(new URL(s.assets).port) : 80, '/_design/alpha-study/..%2Fbeta-study%2Fsecret.html', new URL(s.assets).host);
+    expect(trav.status).toBe(403);
+
+    try {
+      symlinkSync(join(beta, 'secret.html'), join(alpha, 'sibling.html'), 'file');
+      symlinkSync(join(root, 'TOP.txt'), join(alpha, 'root.txt'), 'file');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EPERM') return ctx.skip();
+      throw e;
+    }
+    expect((await fetch(`${s.assets}_design/alpha-study/sibling.html`)).status).toBe(403);
+    expect((await fetch(`${s.assets}_design/alpha-study/root.txt`)).status).toBe(403);
+    expect((await fetch(`${s.url}api/design/alpha-study/sibling.html`)).status).toBe(403);
   });
 });

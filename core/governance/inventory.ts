@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync, statSync, type Dirent } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { NexusError } from '../errors.ts';
 import { currentHarness, type Harness } from '../harness.ts';
-import { activeBuilds } from '../lifecycle.ts';
+import { unfinishedBuilds } from '../lifecycle.ts';
 import { readSnapshot } from '../snapshot.ts';
 import { linkRefusal } from '../fs-guard.ts';
 import { BUILD_DIR, buildPath } from '../paths.ts';
@@ -34,7 +34,7 @@ const RECORD: Record<ItemKind, RecordStatus> = {
 
 function guardrailItems(root: string, problems: InventoryProblem[] = []): Found[] {
   const out: Found[] = [];
-  for (const build of activeBuilds(root)) {
+  for (const build of unfinishedBuilds(root)) {
     const file = buildPath(root, build, 'logs', 'guardrails.json');
     const snapshot = attempt(file, problems, () => readSnapshot(root, build));
     if (snapshot === null) continue;
@@ -90,8 +90,9 @@ function collectItems(root: string, env: InventoryEnv, guardrails: boolean, opts
   const setting = harness === 'claude-code' ? instructionFilesSetting(env) : null;
   const v = vaultItems(root, problems);
   // Claude Code's files, memory and setting; another harness lists only the AGENTS.md files it loads (agents-md.ts).
+  const claudeSubfolders = (opts.subfolders ?? []).filter((f) => !(f.kind === 'instructions' && basename(f.file).toLowerCase() === 'gemini.md'));
   const own = harness === 'claude-code'
-    ? [...ruleFileItems(root, env, problems), ...instructionItems(root, env, problems, setting?.value), ...memoryItems(root, env, problems), ...(opts.subfolders ?? [])]
+    ? [...ruleFileItems(root, env, problems), ...instructionItems(root, env, problems, setting?.value), ...memoryItems(root, env, problems), ...claudeSubfolders]
     : agentsMdItems(root, env, harness, problems, opts.subfolders);
   const found = [...v.found, ...own, ...(guardrails ? guardrailItems(root, problems) : [])];
   const seen = new Set<string>();
@@ -168,13 +169,14 @@ export function inventorySignature(root: string, env: InventoryEnv, harness?: Ha
 export function readInventoryItem(root: string, env: InventoryEnv, id: string, opts: InventoryOptions = {}): { item: InventoryItem; text: string } {
   const item = governanceInventory(root, env, opts).items.find((i) => i.id === id);
   if (!item) throw new NexusError('No standing instruction with that id', 404);
-  if (item.kind === 'guardrail') {
+  if (item.location.includes('#')) {
     const at = item.location.indexOf('#');
     const location = item.location.slice(0, at);
     const name = item.location.slice(at + 1);
-    const g = guardrailItems(root).find((f) => f.anchor === name && displayPath(f.file, root, env.home, env.platform) === location);
-    if (!g?.text) throw new NexusError('No standing instruction with that id', 404);
-    return { item, text: g.text };
+    const pool = item.kind === 'guardrail' ? guardrailItems(root) : vaultItems(root).found;
+    const found = pool.find((f) => f.anchor === name && f.kind === item.kind && displayPath(f.file, root, env.home, env.platform) === location);
+    if (!found?.text) throw new NexusError('No standing instruction with that id', 404);
+    return { item, text: found.text };
   }
   const file = item.location.startsWith('~/') ? resolve(env.home, item.location.slice(2)) : resolve(root, item.location);
   try {

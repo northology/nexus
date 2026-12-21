@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REGISTRY_ENTRIES } from '../core/init/standard.ts';
+import { STANDARD } from './vault-helpers.ts';
 import { memoryKey } from '../core/governance/env.ts';
 import { governanceInventory } from '../core/governance/inventory.ts';
 import type { InventoryEnv } from '../core/governance/types.ts';
@@ -70,6 +72,28 @@ describe('openReview', () => {
     const gen = { ...request(r), items: [{ name: 'keep', text: 'x', item: r.id('.claude/rules/nexus/keep.md'), target: '.claude/rules/nexus/keep.md' }] };
     expect(() => openReview(r.root, gen, NOW, r.env)).toThrow(/changes through its source note/);
   });
+  it('refuses #-anchored governance JSON items in permit-granting reviews and skips target stamping (Review Focus #2)', () => {
+    const r = reviewRepo();
+    for (const e of REGISTRY_ENTRIES) cpSync(join(STANDARD, e), join(r.root, 'docs', '_meta', e), { recursive: true });
+    put(r.root, {
+      'docs/governance/issues.json': JSON.stringify({
+        entries: [{ build: 'relay', name: 'open-bug', text: 'Open bug', status: 'open', source: 'review', time: NOW }],
+      }),
+    });
+    const item = governanceInventory(r.root, r.env).items.find((i) => i.location === 'docs/governance/issues.json#relay:open-bug');
+    expect(item).toBeDefined();
+    const req = {
+      ...request(r, 'anchored-check'),
+      items: [{ name: 'open-bug', text: 'Open bug', item: item!.id, target: item!.location }],
+    };
+    expect(() => openReview(r.root, req, NOW, r.env)).toThrow(/Repo Change Queue|anchored/i);
+    // Even if a request file was hand-edited on disk to target an anchored JSON item, submitReviewAnswers stamps no permit target.
+    openReview(r.root, request(r, 'hand-edited'), NOW, r.env);
+    const edited = { ...req, name: 'hand-edited', opened: NOW };
+    writeFileSync(reviewPath(r.root, 'hand-edited'), JSON.stringify(edited, null, 2));
+    const answers = submitReviewAnswers(r.root, 'hand-edited', { marks: { 'open-bug': 'declined' } }, LATER, r.env);
+    expect(answers.targets).toBeUndefined();
+  });
   it('refuses rows without item and target, and repeated row names', () => {
     const r = reviewRepo();
     expect(() => openReview(r.root, { ...request(r), items: [{ name: 'bare', text: 'x' }] }, NOW, r.env)).toThrow(/invalid/);
@@ -99,7 +123,7 @@ describe('openReview', () => {
 });
 
 describe('submitReviewAnswers', () => {
-  const marks = { 'repo-claude': 'accepted', 'tidy-memory-file': 'research', 'old-rule': 'declined' } as const;
+  const marks = { 'repo-claude': 'accepted', 'tidy-memory-file': 'revise', 'old-rule': 'declined' } as const;
   it('stamps the gate, the time, the row texts and the files each row may change', () => {
     const r = reviewRepo();
     openReview(r.root, request(r), NOW, r.env);
@@ -179,7 +203,7 @@ describe('applyReview and listReviews', () => {
     openReview(r.root, request(r, 'second-look'), NOW, r.env);
     writeFileSync(join(r.root, '.nexus', 'reviews', 'broken.json'), '{ nope');
     writeFileSync(join(r.root, '.nexus', 'reviews', 'second-look.json.tmp'), '{}');
-    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'research', 'old-rule': 'declined' }, notes: { 'tidy-memory-file': 'Shorter' } }, LATER, r.env);
+    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'revise', 'old-rule': 'declined' }, notes: { 'tidy-memory-file': 'Shorter' } }, LATER, r.env);
     const problems: string[] = [];
     const states = listReviews(r.root, problems);
     expect(states.map((s) => [s.request.name, s.answers === null ? 'waiting' : 'answered', s.read])).toEqual([
@@ -192,9 +216,10 @@ describe('applyReview and listReviews', () => {
     const r = reviewRepo();
     openReview(r.root, request(r), NOW, r.env);
     expect(() => applyReview(r.root, 'tidy-memory', LATER)).toThrow(/hasn't been answered/);
-    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'research', 'old-rule': 'declined' }, notes: { 'tidy-memory-file': 'Shorter' } }, LATER, r.env);
-    expect(applyReview(r.root, 'tidy-memory', LATER)).toEqual({
-      marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'research', 'old-rule': 'declined' },
+    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'revise', 'old-rule': 'declined' }, notes: { 'tidy-memory-file': 'Shorter' } }, LATER, r.env);
+    expect(applyReview(r.root, 'tidy-memory', LATER)).toMatchObject({
+      type: 'review',
+      marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'revise', 'old-rule': 'declined' },
       notes: { 'tidy-memory-file': 'Shorter' },
       targets: { 'repo-claude': 'CLAUDE.md', 'tidy-memory-file': `${r.memory}/tidy.md`, 'old-rule': '.claude/rules/old.md' },
     });
@@ -205,7 +230,7 @@ describe('applyReview and listReviews', () => {
     const r = reviewRepo();
     openReview(r.root, request(r), NOW, r.env);
     rmSync(join(r.env.configDir, 'projects', memoryKey(r.root), 'memory', 'tidy.md'));
-    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'research', 'old-rule': 'declined' } }, LATER, r.env);
+    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'accepted', 'tidy-memory-file': 'revise', 'old-rule': 'declined' } }, LATER, r.env);
     expect(applyReview(r.root, 'tidy-memory', LATER).targets).toEqual({ 'repo-claude': 'CLAUDE.md', 'old-rule': '.claude/rules/old.md' });
   });
   it('names the reservation when index is submitted, read or applied', () => {
@@ -251,7 +276,7 @@ describe('nexus review', () => {
     submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'repo-claude': 'declined' } }, NOW, r.env);
     const applied = io(r.root, r.env);
     expect(await main(['review', 'apply', 'tidy-memory'], applied.value)).toBe(0);
-    expect(applied.out).toEqual(['Applied review "tidy-memory": 0 kept, 0 to adjust, 1 to remove. Its permits are closed.', '  remove  repo-claude · CLAUDE.md']);
+    expect(applied.out).toEqual(['Applied review "tidy-memory": 0 kept, 0 to revise, 1 to remove. Its permits are closed.', '  remove  repo-claude · CLAUDE.md']);
     const after = io(r.root, r.env);
     expect(await main(['review', 'list'], after.value)).toBe(0);
     expect(after.out).toEqual(['tidy-memory  applied  Tidy the standing instructions']);
@@ -260,24 +285,55 @@ describe('nexus review', () => {
     const r = reviewRepo();
     openReview(r.root, { ...request(r), items: request(r).items.slice(1, 2) }, NOW, r.env);
     rmSync(join(r.env.configDir, 'projects', memoryKey(r.root), 'memory', 'tidy.md'));
-    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'tidy-memory-file': 'research' }, notes: { 'tidy-memory-file': 'Shorter' } }, NOW, r.env);
+    submitReviewAnswers(r.root, 'tidy-memory', { marks: { 'tidy-memory-file': 'revise' }, notes: { 'tidy-memory-file': 'Shorter' } }, NOW, r.env);
     const applied = io(r.root, r.env);
     expect(await main(['review', 'apply', 'tidy-memory'], applied.value)).toBe(0);
-    expect(applied.out).toEqual(['Applied review "tidy-memory": 0 kept, 1 to adjust, 0 to remove. Its permits are closed.', '  adjust  tidy-memory-file · (no longer listed or reviewable) · note: Shorter']);
+    expect(applied.out).toEqual(['Applied review "tidy-memory": 0 kept, 1 to revise, 0 to remove. Its permits are closed.', '  revise  tidy-memory-file · (no longer listed or reviewable) · note: Shorter']);
   });
   it('reads a row named constructor from its own keys only, never a prototype value', async () => {
     const r = reviewRepo();
     const row = { name: 'constructor', text: 'The repo CLAUDE.md', item: r.id('CLAUDE.md'), target: 'CLAUDE.md' };
     openReview(r.root, { ...request(r), items: [row] }, NOW, r.env);
-    submitReviewAnswers(r.root, 'tidy-memory', { marks: { constructor: 'research' } }, NOW, r.env);
+    submitReviewAnswers(r.root, 'tidy-memory', { marks: { constructor: 'revise' } }, NOW, r.env);
     const applied = io(r.root, r.env);
     expect(await main(['review', 'apply', 'tidy-memory'], applied.value)).toBe(0);
-    expect(applied.out).toEqual(['Applied review "tidy-memory": 0 kept, 1 to adjust, 0 to remove. Its permits are closed.', '  adjust  constructor · CLAUDE.md']);
+    expect(applied.out).toEqual(['Applied review "tidy-memory": 0 kept, 1 to revise, 0 to remove. Its permits are closed.', '  revise  constructor · CLAUDE.md']);
   });
   it('says so when there are no reviews', async () => {
     const r = reviewRepo();
     const listed = io(r.root, r.env);
     expect(await main(['review', 'list'], listed.value)).toBe(0);
     expect(listed.out).toEqual(['No reviews in this repo.']);
+  });
+  it('supports permit-free type: maintain gates with polarity-aware apply output', async () => {
+    const r = reviewRepo();
+    const req = {
+      name: 'maintain-2026-12-20',
+      type: 'maintain' as const,
+      title: 'Repo maintenance sweep',
+      why: 'Approve or skip each proposed maintenance action.',
+      items: [
+        { name: 'close-old-issue', text: 'Close resolved issue', lens: 'issues' as const, action: 'close-issue' as const, target: 'docs/governance/issues.json#b1:old-issue', evidence: 'commit abc1234' },
+        { name: 'add-worker-note', text: 'Add note for worker.ts', lens: 'graph' as const, action: 'add-note' as const, target: 'docs/dev/systems/worker.md', evidence: 'scripts/worker.ts:1' },
+        { name: 'skip-rule-merge', text: 'Merge two rules', lens: 'rules' as const, action: 'merge-rules' as const },
+      ],
+    };
+    const file = join(r.root, 'maintain.json');
+    writeFileSync(file, JSON.stringify(req));
+    const opened = io(r.root, r.env);
+    expect(await main(['review', 'open', 'maintain.json'], opened.value)).toBe(0);
+    const ans = submitReviewAnswers(r.root, 'maintain-2026-12-20', {
+      marks: { 'close-old-issue': 'accepted', 'add-worker-note': 'revise', 'skip-rule-merge': 'declined' },
+      notes: { 'add-worker-note': 'Focus on retry queue' },
+    }, LATER, r.env);
+    expect(ans.targets).toBeUndefined();
+
+    const applied = io(r.root, r.env);
+    expect(await main(['review', 'apply', 'maintain-2026-12-20'], applied.value)).toBe(0);
+    expect(applied.out).toEqual([
+      'Applied maintenance gate "maintain-2026-12-20": 1 approved, 1 to revise, 1 skipped.',
+      '  approve close-old-issue · issues · close-issue · docs/governance/issues.json#b1:old-issue',
+      '  revise  add-worker-note · graph · add-note · docs/dev/systems/worker.md · note: Focus on retry queue',
+    ]);
   });
 });

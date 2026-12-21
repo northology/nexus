@@ -6,7 +6,9 @@
 - `docs/dev/context/` holds generated hubs, one per component: start there.
 - Past decisions, open issues and finished builds are in `docs/governance/decisions.json`, `issues.json` and
   `docs/governance/builds/`: read them before re-deciding.
-- `.scratch/` is untracked scratch space: a decommission carries what is in it into the build's archive.
+- `.scratch/` is untracked scratch space: reserved folders (`.scratch/ideation/`, `.scratch/design/`,
+  `.scratch/audits/`, `.scratch/abandoned/`) persist across builds; other `.scratch/` files are carried into the
+  build's archive at decommission.
 - After work outside a build that changes code the vault describes, offer `/nexus:adhoc` to bring its notes up to date.
 - `nexus <command>` means `node "$HOME/.claude/plugins/marketplaces/nexus/plugins/nexus/bin/nexus.mjs" <command>`:
   the release marketplace's clone, at the same path in every version.

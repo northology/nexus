@@ -4,6 +4,11 @@ import { NexusError } from './errors.ts';
 import { isoNow } from './time.ts';
 import type { FileEntry } from './types.ts';
 
+/** Strips a leading UTF-8 BOM (PowerShell 5.1 writes one by default) so JSON.parse stays safe on Windows. */
+export function stripBom(text: string): string {
+  return text.replace(/^\uFEFF/, '');
+}
+
 /** Reads JSON, turning failures into NexusErrors that name the file (so the CLI never prints a stack trace). */
 export function readJson(file: string): unknown {
   let text: string;
@@ -13,7 +18,7 @@ export function readJson(file: string): unknown {
     throw new NexusError(`${basename(file)} cannot be read: ${(e as Error).message}`, 404);
   }
   try {
-    return JSON.parse(text);
+    return JSON.parse(stripBom(text));
   } catch (e) {
     throw new NexusError(`${basename(file)} is not valid JSON: ${(e as Error).message}`);
   }

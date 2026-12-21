@@ -93,8 +93,11 @@ export function renderContracts(): string {
   const permit = at(request.properties?.['permit'], 'gate permit');
   const config = at(s['config'], 'config');
   const answersSchema = at(s['init-answers'], 'init-answers');
+  const changeQueue = at(s['change-queue'], 'change-queue');
+  const queueItem = at(changeQueue.definitions?.['queueItem'], 'queue item');
   const answerPermit = at(answers.properties?.['permit'], 'the stamped permit');
   const option = at(at(request.properties?.['options'], 'gate options').items, 'gate option');
+  const optionMeta = at(option.properties?.['meta'], 'gate option metadata');
   const view = at(s['view'], 'view');
   const viewTable = at(view.properties?.['table'], 'view table options');
   const viewSort = at(viewTable.properties?.['sort'], 'view table sort');
@@ -141,6 +144,10 @@ export function renderContracts(): string {
     'Each option (concept-pick):',
     '',
     table(option),
+    '',
+    'Option metadata (`meta`):',
+    '',
+    table(optionMeta),
     '',
     'The permit (approve gates only):',
     '',
@@ -203,6 +210,16 @@ export function renderContracts(): string {
     answersSchema.description ?? '',
     '',
     table(answersSchema),
+    '',
+    '## change-queue.json (Repo Change Queue)',
+    '',
+    changeQueue.description ?? '',
+    '',
+    table(changeQueue),
+    '',
+    'Each item in `items` (`note` required when `action` is `revise` or `suggest`):',
+    '',
+    table(queueItem),
     '',
     '## docs/_meta/views/<name>.md (a declared view)',
     '',

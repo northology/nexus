@@ -135,10 +135,32 @@ function readOflText(): string {
   return idx >= 0 ? text.slice(idx).trim() : text.trim();
 }
 
+function readLicenseFrom(pkgs: PkgMeta[], match: (p: PkgMeta) => boolean, sliceFrom?: string): string {
+  for (const p of pkgs) {
+    if (!match(p)) continue;
+    const raw = readLicenseText(p.dir).trim();
+    if (!raw) continue;
+    if (sliceFrom) {
+      const idx = raw.indexOf(sliceFrom);
+      if (idx >= 0) return raw.slice(idx).trim();
+      continue;
+    }
+    return raw;
+  }
+  return '';
+}
+
 function buildNotices(): string {
   const pkgs = collectBundledPackages();
   const byKey = new Map<string, PkgMeta>();
   for (const p of pkgs) byKey.set(`${p.name}@${p.version}`, p);
+
+  const mitText = readLicenseFrom(pkgs, (p) => p.license === 'MIT', 'Permission is hereby granted');
+  const iscText = readLicenseFrom(pkgs, (p) => p.license === 'ISC', 'Permission to use');
+  const bsd3Text = readLicenseFrom(pkgs, (p) => p.license === 'BSD-3-Clause', 'Redistribution and use in source');
+  const apacheText = readLicenseFrom(pkgs, (p) => p.license === 'Apache-2.0', 'Apache License')
+    || readLicenseFrom(pkgs, (p) => /Apache-2\.0/.test(p.license), 'Apache License');
+  const eplText = readLicenseFrom(pkgs, (p) => p.license === 'EPL-2.0', 'Eclipse Public License');
 
   const obsidian = JSON.parse(readFileSync(join(ROOT, 'standard', 'obsidian', 'plugins.json'), 'utf8')) as {
     plugins: { id: string; version: string; repo: string }[];
@@ -209,6 +231,43 @@ ${nonPermissiveNote.join('\n')}
 - \`elkjs\` is licensed under **Eclipse Public License 2.0 (EPL-2.0)** and bundled unmodified from upstream source
   (https://github.com/kieler/elkjs).
 
+## Full licence texts for bundled dependencies
+
+Pre-built bundles in \`plugins/\` strip inline comments during minification; the complete text of every licence family
+represented in the bundled dependency inventory is reproduced below.
+
+### MIT License
+
+\`\`\`text
+${mitText}
+\`\`\`
+
+### ISC License
+
+\`\`\`text
+${iscText}
+\`\`\`
+
+### BSD-3-Clause License
+
+\`\`\`text
+${bsd3Text}
+\`\`\`
+
+### Apache License 2.0
+
+\`\`\`text
+${apacheText}
+\`\`\`
+
+### Eclipse Public License 2.0 (EPL-2.0 — \`elkjs\`)
+
+Unmodified upstream source code for \`elkjs\` is publicly available at https://github.com/kieler/elkjs.
+
+\`\`\`text
+${eplText}
+\`\`\`
+
 ## External tools and optional runtime downloads (not bundled)
 
 These tools are **not** bundled or redistributed in nexus; users install them separately from their upstream projects:
@@ -219,7 +278,7 @@ These tools are **not** bundled or redistributed in nexus; users install them se
 - **Git** (https://git-scm.com, GPL-2.0) — prerequisite for branch isolation and build records.
 - **Obsidian** (https://obsidian.md, proprietary) — optional viewer for the \`docs/\` vault (the Obsidian CLI is the
   only Obsidian dependency when using Obsidian features; the community plugins and theme below are not required for
-  nexus to function). Running the optional \`nexus obsidian install\` helper downloads an author-recommended set of
+  nexus to function). Running the optional \`nexus obsidian install\` helper downloads a curated set of
   community plugins and theme for human browsing of the knowledge graph (directly from their upstream GitHub releases,
   pinned in \`standard/obsidian/plugins.json\`):
 

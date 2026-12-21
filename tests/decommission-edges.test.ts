@@ -26,7 +26,7 @@ beforeAll(() => {
 });
 
 describe('a decommission row named like a decision', () => {
-  it.each(['accepted', 'declined', 'research'] as const)('leaves the decision as it was when marked %s', (mark) => {
+  it.each(['accepted', 'declined', 'revise'] as const)('leaves the decision as it was when marked %s', (mark) => {
     const { root } = finishedBuild();
     draftReport(root);
     const before = readLog(root, BUILD, 'decisions').entries.find((e) => e.name === 'relay-choice');

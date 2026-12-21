@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyPlan, describePlan, planInit } from '../core/init/init.ts';
+import { applyPlan, describePlan, GITIGNORE_LINES, planInit } from '../core/init/init.ts';
 import { answersText, EMPTY_ANSWERS, type InitAnswers } from '../core/init/answers.ts';
 import { checkVault } from '../core/vault/check.ts';
 import { tempDir, treeHash } from './helpers.ts';
@@ -25,10 +25,19 @@ describe('planInit on a fresh repo', () => {
       enabledPlugins: { 'nexus@nexus': true },
     });
     expect(readFileSync(join(root, 'CLAUDE.md'), 'utf8')).toBe(readFileSync(join(STANDARD, 'claude-block.md'), 'utf8'));
-    expect(readFileSync(join(root, '.gitignore'), 'utf8')).toBe('.scratch/\ndocs/.obsidian/workspace*.json\n');
+    expect(readFileSync(join(root, '.gitignore'), 'utf8')).toBe(`${GITIGNORE_LINES.join('\n')}\n`);
     expect(readFileSync(join(root, '.ignore'), 'utf8')).toBe('docs/governance/archive/\ndocs/superpowers/archive/\n');
-    expect(JSON.parse(readFileSync(join(root, 'docs/.obsidian/plugins/hearth/data.json'), 'utf8'))).toMatchObject({ title: 'acme-app' });
+    expect(JSON.parse(readFileSync(join(root, 'docs/.obsidian/community-plugins.json'), 'utf8'))).toEqual([]);
+    expect(existsSync(join(root, 'docs/.obsidian/plugins'))).toBe(false);
     expect(checkVault(root)).toMatchObject({ vault: true, notes: 0, findings: [] });
+  });
+  it('layers Obsidian pack configs (including Hearth with repo name) when includeObsidianPack is true', () => {
+    const root = tempDir('nexus-init-');
+    const plan = planInit(root, { ...opts(), includeObsidianPack: true });
+    expect(plan.problems).toEqual([]);
+    applyPlan(root, plan);
+    expect(JSON.parse(readFileSync(join(root, 'docs/.obsidian/plugins/hearth/data.json'), 'utf8'))).toMatchObject({ title: 'acme-app' });
+    expect(JSON.parse(readFileSync(join(root, 'docs/.obsidian/appearance.json'), 'utf8'))).toMatchObject({ cssTheme: 'Baseline' });
   });
   it('writes no notes, and lays out every class folder with a .gitkeep so the agent sees where notes go', () => {
     const root = tempDir('nexus-init-');
@@ -75,7 +84,7 @@ describe('planInit refusals', () => {
     mkdirSync(join(root, 'docs', 'dev', 'context'), { recursive: true });
     writeFileSync(join(root, 'docs/dev/context/notes.md'), '# mine\n');
     writeFileSync(join(root, 'docs/guide.md'), '# guide\n');
-    expect(planInit(root, opts()).problems).toEqual(['docs/ already holds dev/, guide.md: init sets up an empty vault, so move them out first and piece them in after (nothing was written)']);
+    expect(planInit(root, opts()).problems).toEqual(['docs/ already holds dev/, guide.md: init sets up an empty vault; for an existing repo use /nexus-install:convert (or `nexus convert scan`), or move docs/ out first (nothing was written)']);
     const fine = tempDir('nexus-init-');
     mkdirSync(join(fine, 'docs'));
     writeFileSync(join(fine, 'docs/.gitkeep'), '');
@@ -156,17 +165,21 @@ describe('describePlan', () => {
     const root = tempDir('nexus-init-');
     writeFileSync(join(root, 'CLAUDE.md'), '# Acme\n');
     const lines = describePlan(planInit(root, opts()));
-    expect(lines[0]).toMatch(/^ {2}create {3}docs\/_meta\/ \(27 files\)$/);
+    expect(lines[0]).toMatch(/^ {2}create {3}docs\/_meta\/ \(26 files\)$/);
     expect(lines).toContain('  add      CLAUDE.md');
     expect(lines).toContain('  create   .nexus/init-answers.json');
+    const paths = planInit(root, opts()).actions.map((a) => a.path);
+    expect(paths).not.toContain('docs/_meta/classes/decision.md');
+    expect(paths).not.toContain('docs/_meta/classes/issue.md');
+    expect(paths.some((p) => p.startsWith('docs/_meta/templates/alignment/'))).toBe(false);
   });
 });
 
 describe("the harness blocks", () => {
   it('every harness block names the repo record', () => {
-    for (const harness of ['claude', 'codex', 'antigravity']) {
-      const text = readFileSync(join(STANDARD, `${harness}-block.md`), 'utf8');
-      for (const s of ['docs/governance/decisions.json', 'issues.json', 'docs/governance/builds/']) expect(text, harness).toContain(s);
+    for (const file of ['claude-block.md', 'agents-block.md']) {
+      const text = readFileSync(join(STANDARD, file), 'utf8');
+      for (const s of ['docs/governance/decisions.json', 'issues.json', 'docs/governance/builds/']) expect(text, file).toContain(s);
     }
   });
 });

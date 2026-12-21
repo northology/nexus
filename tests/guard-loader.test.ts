@@ -67,6 +67,21 @@ describe('the guard loader', () => {
     const r = await runLoader(input(cwd, 'Write', { file_path: join(live, 'CLAUDE.md') }), deps(cwd));
     expect(r.code).toBe(2);
   });
+  it('loads the guard for Monitor shell calls even when cwd has no .build/', async () => {
+    const cwd = tempDir();
+    const live = exampleRepo();
+    let loaded = false;
+    const r = await runLoader(
+      input(cwd, 'Monitor', { command: `echo x > "${join(live, 'CLAUDE.md')}"` }),
+      deps(cwd, () => {
+        loaded = true;
+        return import('../scripts/guard-core.ts');
+      }),
+    );
+    expect(loaded).toBe(true);
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } });
+  });
   it.runIf(process.platform === 'win32')('loads the guard for msys, cygdrive and mnt spellings of a file in a repo with a build', async () => {
     const cwd = tempDir();
     const live = exampleRepo();
@@ -106,6 +121,27 @@ describe('the guard loader', () => {
     const r = await runLoader(input(live, 'Write', { file_path: 'x' }), deps(live, thrower));
     expect(r.code).toBe(2);
     expect(r.stderr).toMatch(/\(guard blew up\)/);
+  });
+  it('on crash while paused, allows ordinary files but still refuses answers, resumed, and change-queue writes', async () => {
+    const paused = exampleRepo();
+    const bFile = join(paused, '.build', 'relay-rebuild', 'build.json');
+    const b = JSON.parse(readFileSync(bFile, 'utf8')) as Record<string, unknown>;
+    writeFileSync(bFile, JSON.stringify({ ...b, paused: { gate: 'pause-replay-1', at: '2026-12-20T12:00:00Z' } }));
+    writeFileSync(join(paused, '.build', 'relay-rebuild', 'gates', 'pause-replay-1.json'), JSON.stringify({ name: 'pause-replay-1', type: 'approve', title: 'Pause', why: 'Pause', opened: '2026-12-20T12:00:00Z' }));
+    writeFileSync(join(paused, '.build', 'relay-rebuild', 'gates', 'pause-replay-1.answers.json'), JSON.stringify({ gate: 'pause-replay-1', decision: 'approve', submitted: '2026-12-20T12:00:00Z' }));
+
+    expect(buildInProgress(paused)).toBe(false);
+    const ok = await runLoader(input(paused, 'Write', { file_path: join(paused, 'src', 'app.ts') }), deps(paused));
+    expect(ok).toEqual({ code: 0, stdout: '', stderr: '' });
+    for (const target of ['pause-replay-1.answers.json', 'pause-replay-1.resumed.json', '../change-queue.json', '../build.json']) {
+      const r = await runLoader(input(paused, 'Write', { file_path: join(paused, '.build', 'relay-rebuild', 'gates', target) }), deps(paused));
+      expect(r.code, target).toBe(2);
+    }
+    // Once resumed marker exists, even ordinary files are refused on crash.
+    writeFileSync(join(paused, '.build', 'relay-rebuild', 'gates', 'pause-replay-1.resumed.json'), JSON.stringify({ gate: 'pause-replay-1', resumed: '2026-12-20T12:30:00Z' }));
+    expect(buildInProgress(paused)).toBe(true);
+    const afterResume = await runLoader(input(paused, 'Write', { file_path: join(paused, 'src', 'app.ts') }), deps(paused));
+    expect(afterResume.code).toBe(2);
   });
 });
 

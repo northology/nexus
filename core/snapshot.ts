@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkAnswers } from './answers.ts';
 import { NexusError } from './errors.ts';
+import { isGateRequestFile } from './gates.ts';
 import { deriveGuardrails } from './guardrails.ts';
 import { ruleFiles } from './rules.ts';
 import { duplicateNames } from './names.ts';
@@ -63,7 +64,7 @@ export function readSnapshot(root: string, name: string, opts: { progress?: bool
   const gates: GateView[] = [];
   const gatesDir = join(dir, 'gates');
   const requestFiles = existsSync(gatesDir)
-    ? readdirSync(gatesDir).filter((f) => f.endsWith('.json') && !f.endsWith('.answers.json')).sort()
+    ? readdirSync(gatesDir).filter(isGateRequestFile).sort()
     : [];
   for (const f of requestFiles) {
     const gate = f.slice(0, -'.json'.length);

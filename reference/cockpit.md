@@ -1,35 +1,39 @@
 # Cockpit
 
-The cockpit is a local web app served by `nexus serve` at `http://127.0.0.1:4410/`. If that port is taken, it
-uses the next free one and prints the address. It reads `.build/` and, in Repo mode, the repo's standing
-instructions, and writes nothing except the answers to gates and to reviews.
+The cockpit is a local web app served by `nexus serve` at `http://127.0.0.1:4410/` (recorded in `.nexus/server.json`
+so repeat invocations reuse the live server, and stopped with `nexus serve stop`). If that port is taken, it uses the
+next free one and prints the address. It reads `.build/`, `.scratch/design/`, and the repo's standing instructions,
+and writes only gate answers, review/maintenance answers, and staged Repo Change Queue directions.
 
 ## Navigation
 
-1. **Rail categories:** Gate, Plan, Phases, Logs, Concepts, Documents, Guidance. The **Build | Repo** switch in the
-   top bar swaps in the Repo rail ([Repo mode](#repo-mode)).
+1. **Rail categories:** Gate, Plan, Phases, Logs, Concepts, Documents, Guidance. The **Build | Repo | Design** switch
+   in the top bar moves between the active build, the repo's standing record ([Repo mode](#repo-mode)), and standalone
+   design studies under `.scratch/design/<slug>/`. Pressing `[` (or the navigation toggle beside **nexus**) collapses
+   or expands the left rail on desktop, and toggles the slide-over drawer below 768 px.
    Guidance is the guide for people using nexus, built into the cockpit from `reference/guide/`; it reads no build,
    so it has no count and stays reachable with no build, offline or while choosing a build (the rail then holds it
    alone). `?h=<heading slug>` scrolls to a heading; an unknown one shows the page from the top.
 2. **Sub-menu** along the top:
-   - Logs: `decisions`, `issues`, `changes`, `questions`.
+   - Logs: `decisions`, `issues`, `changes`, `questions`, `guardrails`.
    - Concepts: `proposed` (the default: concept rounds waiting for you, one at a time, and pages in no round) and
      `chosen` (one topic at a time: its pick, and the lineage of its rounds with what each kept and dropped, then
      its Refinements: log entries tagged with the topic, oldest first, within the selected phase). A topic shows
      under a phase when it has rounds or refinements there, so a concept chosen in one phase and refined in a later
      one shows under both; under the later phase its lineage holds none of its rounds, and "Show all phases" brings
      them back.
-   - Documents: `plans`, `specs`, `audits`, `reports`, `notes`.
+   - Documents: `plans`, `specs`, `briefs`, `audits`, `reports`, `notes`.
    - Guidance: `overview` (the default), `flow` (how a build runs), `commands`, `views` (how to declare a view).
 
-   **Compare.** A concept round, in Proposed or the Gate view, can show two options at once. Tick two (the
-   **Combine** box; **Compare** on an answered round) and press **Compare** in the bar above the frame. **Side by
-   side** puts the two pages at half width, each with its label, source and a **Pick** button (none on an answered
-   round); below 900px wide they stack. **Swipe** lays the first page over the second at the same size, cut off
-   at the edge the **Reveal** slider sets (arrow keys move it). The pages scroll separately: each is its own frame
-   on another origin. Combine, None of these and the note sit below the pages. Full view works while comparing.
-   **One at a time** or Esc returns to the single page (Esc leaves full view first), and so does unticking either
-   option.
+   **Compare & Design studio.** A concept round (in Proposed or Gate) or standalone Design study compares options in
+   `Single`, `Side by side`, or `Swipe` (with `Swap A/B` and keyboard-accessible Reveal slider) across virtual
+   viewports (`Fit | 1440 | 960 | 375` with CSS scaling), `postMessage` Light/Dark theme sync (`{ type: 'nexus-theme' }`
+   with `event.source` verification), `Open raw` (asset origin, or sandboxed `/api/design/<slug>/<path>` on single-port
+   fallback), and optional Track B metadata strips (`Idiom · Task · n · Source`). **Design mode** loads studies from
+   `.scratch/design/<slug>/` (with optional `study.json` manifest) live via `watchDesign`, and adds a read-only
+   **Canon** split pane (`DESIGN.md | PRODUCT.md`, frontmatter-stripped Markdown plus flat validated hex swatches,
+   docked right at `>=1600px` and collapsible below). **One at a time** or Esc returns to single view (Esc leaves full
+   view first).
 3. **View bar:** slice, view mode, search, status toggles, match count, copy this view.
 
 ## View links
@@ -54,6 +58,7 @@ The view lives in the URL hash, so a link opens the cockpit at exactly that plac
 | `round` | the concept round shown in Concepts › Proposed, by its gate name: open, or answered and shown read-only (default: the oldest open round) | `round=legend-1` |
 | `page` | a concept page in no round, shown in Concepts › Proposed, as a build-relative path | `page=concepts/scratch.html` |
 | `topic` | the topic shown in Concepts › Chosen (default: the most recently answered) | `topic=status-look` |
+| `file` | the study page open in Design mode (`#/design/<slug>?file=<path>`) | `file=option-a.html` |
 
 For example: `http://127.0.0.1:4410/#/logs/issues?show=open,addressed&q=replay`.
 
@@ -65,27 +70,29 @@ For example: `http://127.0.0.1:4410/#/logs/issues?show=open,addressed&q=replay`.
 | Plan | `plan.json` (tasks indexed at the plan gate, and the record kept at `nexus ledger import`); while a run is live, its ledger `.superpowers/sdd/*/progress.md` |
 | Phases | `phases.json`: the build's planned phases in order, each numbered by its place; a build without one shows how to add it |
 | Logs | `logs/decisions.json`, `logs/issues.json`, `logs/changes.json`, `logs/questions.json` |
-| Concepts | concept-pick gates (`gates/*.json`, `gates/*.answers.json`) and the pages in `concepts/**/*.html` (a page no gate names shows under "Not in a round"). Gates sharing a `topic` are rounds of one topic. Every concept page renders inside the cockpit in a sandboxed `<iframe>`, loaded from the asset origin (below) so the fonts, modules and data beside it load. The Concepts section and rounds open no new tab; a Markdown document's link to a concept page opens it in a new tab on the asset origin, sandboxed by that origin's CSP. |
+| Concepts | concept-pick gates (`gates/*.json`, `gates/*.answers.json`) and the pages in `concepts/**/*.html` (a page no gate names shows under "Not in a round"). Gates sharing a `topic` are rounds of one topic. Every concept page renders inside the cockpit in a sandboxed `<iframe>`, loaded from the asset origin (below) so the fonts, modules and data beside it load. Users can open a page directly via **Open raw** (`rel="noopener noreferrer"`), and a Markdown document's link to a concept page opens it in a new tab on the asset origin, sandboxed by that origin's CSP. |
 | Documents | `documents/**`, `notes/**`: Markdown, `.csv`, list-of-objects `.json` and images, each shown by type, with a folder's images as one gallery; a table over 5 MB is named, not fetched |
 
 ## Repo mode
 
-The **Build | Repo** switch in the top bar moves between the build's record and the repo's standing instructions: what
-an agent loads from the repo, the folders above it and the user's and managed settings to know how to work here. It is
-not everything a session loads (see [What the inventory doesn't list](#what-the-inventory-doesnt-list)). A checkout
-with no build opens on Repo › Overview. Each side keeps its own last route, and the open build travels with the
-switch, so a checkout with several builds skips the picker on the way back.
+The **Build | Repo | Design** switch in the top bar moves between the build's record, the repo's standing instructions
+(what an agent loads from the repo, the folders above it and the user's and managed settings to know how to work here),
+and standalone design studies under `.scratch/design/<slug>/`. It is not everything a session loads (see
+[What the inventory doesn't list](#what-the-inventory-doesnt-list)). A checkout with no build opens on Repo › Overview.
+Each space keeps its own last route, and the open build travels with the switch, so a checkout with several builds
+skips the picker on the way back.
 
 The Repo rail:
 - **Overview:** three counts (outside the record, recorded, this build) and every item, grouped by when it loads:
   always, path-scoped, on demand, or for this build; any item that couldn't be read, with its reason, above the rest;
   and a footnote naming what isn't listed. The rail counts the items outside the record.
-- **Decisions, Rules, Issues:** the vault's governance notes; Rules also holds the files generated from them in
-  `.claude/rules/nexus/`.
-- **Instructions:** `CLAUDE.md` and `AGENTS.md` files in the repo, the folders above it, the user's config folder and
-  the managed-policy folder, with the files they import; and `.claude/rules/` files in the repo, the user's config
-  folder and the folders above. An `AGENTS.md` that Claude Code won't load, because the repo or a folder above has a
-  `CLAUDE.md`, says so in its row and the reader.
+- **Decisions, Rules, Issues:** the vault's governance records (`docs/governance/decisions.json` and `issues.json`
+  indexed alongside legacy `.md` governance notes); Rules also holds generated rule files in `.claude/rules/nexus/` and
+  `.agents/rules/`.
+- **Instructions:** `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md` files in the repo, the folders above it, the user's
+  config folder and the managed-policy folder, with the files they import; and `.claude/rules/` files in the repo, the
+  user's config folder and the folders above. An `AGENTS.md` that Claude Code won't load, because the repo or a folder
+  above has a `CLAUDE.md`, says so in its row and the reader.
 - **Memory:** Claude Code's memory for sessions in this repo (or in the folder `autoMemoryDirectory` names, from any
   settings scope), and for sessions launched from each folder above it. Like Claude Code, it keys the repo's memory by
   its git repository: a worktree or a subfolder shares the main checkout's (found from `.git`, its `gitdir:` and
@@ -104,11 +111,14 @@ shows an error for what a repo hasn't set up. With no `docs/` vault, Overview, D
 to run `nexus init`, since views are notes in the vault; a vault with no declared views says how to declare one; an
 empty Memory or Guardrails section says what fills it, and any other empty section says it has nothing yet.
 
-While a review is open (gates.md, "Review gates"), a banner sits above every section but Views: what it asks, how
-many rows wait, any row whose item left the list ("No longer listed"), the note and Submit. Each item it names shows
-Keep, Adjust and Remove with a note, on its card and in the reader; both edit one draft. The marks lock while the
-answers are sent and once they are sent. A review that can't be read is named in a notice above the list; the rest
-still show.
+While a `review` or permit-free `maintain` gate is open (gates.md), a banner sits above every section but Views: what
+it asks, how many rows wait, any row whose item left the list ("No longer listed"), the note and Submit. Review rows
+show Keep, Revise and Remove with a note; Maintenance rows show Approve, Revise and Skip in the Maintenance panel
+without granting wall permits. Marks lock while answers are sent and once they are sent. A review that can't be read is
+named in a notice above the list; the rest still show. Quiet-by-default inline controls (`Revise`, `Remove`, and
+`+ Suggest`) also let you stage directions into the permit-free **Repo Change Queue**
+(`.build/<build>/change-queue.json` during a build, or gitignored `.nexus/change-queue.json` when idle) without ever
+mutating vault files directly.
 
 Changes show live: every 2 s, and at once on a file event under `docs/` or `.claude/`, the server compares the size and
 time of every item, every view's note and data, and each build's guardrail log and gate files. Files in folders below
@@ -160,31 +170,38 @@ gets 403.
 
 | Route | Returns |
 |---|---|
+| `GET /api/health` | `{ ok: true, root, pid }`: live server health and canonical checkout root |
+| `GET /api/design` | `{ studies, problems, canon }`: standalone design studies under `.scratch/design/<slug>/` plus read-only `DESIGN.md` / `PRODUCT.md` canon |
+| `GET /api/design/<slug>/<path>` | a standalone design study file, sandboxed on the cockpit origin (same-origin fallback when the asset port is unreachable) |
 | `GET /api/builds` | `{ root, builds: string[], assets: string or null }`: `assets` is the asset origin's base URL, ending in `/` |
 | `GET /api/builds/<build>` | the build's snapshot (below) |
-| `GET /api/builds/<build>/files/<path>` | the raw file, sandboxed (see below). Only under `documents/`, `notes/`, `files/`, `concepts/` and `decommission/` (a decommission's staged files); anything else gets 403. |
+| `GET /api/builds/<build>/files/<path>` | the raw file, sandboxed (see below). Only under `documents/`, `notes/`, `files/` and `concepts/`; anything else gets 403. |
 | `GET /api/rules/<index>` | a static rules file the repo's `.nexus/config.json` lists, by its position, sandboxed. Read-only; 404 for anything not listed. |
 | `POST /api/builds/<build>/gates/<gate>/answers` | `201 { ok, answers }`. 400 if invalid, 404 if there's no such gate, 409 if already answered. |
 | `GET /api/repo` | the repo snapshot: `{ inventory, views, problems }`, the standing instructions, the declared views and any view notes that can't be used |
 | `GET /api/repo/items/<id>` | `{ item, text }`: one standing instruction and its text, by its 12-character id; 404 for any other id |
 | `GET /api/repo/views/<name>` | `{ view, data, error }`: a declared view and its parsed data; a data problem is `error`, not a failure; 404 for an unknown view |
 | `GET /api/repo/views/<name>/files/<n>` | a gallery view's image by its position, sandboxed; 404 off the list, 413 over 10 MB |
+| `GET /api/queue` | `{ mode, build, file, queue }`: Repo Change Queue from `.build/<build>/change-queue.json` (build mode) or `.nexus/change-queue.json` (idle) |
+| `POST /api/queue` | `200 { ok, mode, build, file, queue }`: saves user-staged Repo Change Queue directions (CSRF token required; never grants wall permits) |
 | `GET /api/reviews` | `{ reviews, problems }`: each review's request, answers (or null), and opened and read times; `problems` names any review that can't be read |
 | `POST /api/reviews/<name>/answers` | `201 { ok, answers }`, as for gate answers. 400 if invalid, 404 for no such review, 409 if already answered. |
-| `GET /api/events` | Server-Sent Events: `event: change`, data `{ "build": string or null }` after a build changes, or `{ "repo": true }` after the repo's standing instructions, views or reviews do. Refetch that snapshot. |
+| `GET /api/events` | Server-Sent Events: `event: change`, data `{ "build": string or null }` after a build changes, `{ "repo": true }` after the repo's standing instructions, views, queue or reviews do, or `{ "design": true }` after `.scratch/design/` or canon files change. Refetch that snapshot. |
 
 Every `/api/repo` route only reads, and needs no build: any method but GET or HEAD gets 405 ("The repo view is
 read-only"). A view image is served from the file nexus checked, with `Content-Security-Policy: sandbox` and
 `X-Content-Type-Options: nosniff`.
 
-Reviews sit beside the repo routes, at `/api/reviews`, so `/api/repo` stays read-only. The one write is a review's
-answers, posted once, with the same checks as gate answers below. Nothing else on the Repo side writes: the Repo view
+Reviews and the Repo Change Queue sit beside `/api/repo`, at `/api/reviews` and `/api/queue`, so `/api/repo` stays
+read-only. Their only writes are review/maintenance answers (posted once, with the same checks as gate answers below)
+and staged change-queue directions (token-checked, permit-free). Nothing else on the Repo side writes: the Repo view
 and the Guardrails panel only read.
 
 A POST body over the server's limit gets 413, for gate answers and review answers alike.
 
-The answers body is `{ "marks": { "<item>": "accepted" | "research" | "declined" } }`, `{ "choice": "<option>" }`
-or `{ "decision": "approve" | "send-back" }`, plus an optional `"note"`. The server sets `gate` and `submitted`.
+The answers body is `{ "marks": { "<item>": "accepted" | "revise" | "declined" }, "notes"?: { "<item>": string } }`,
+`{ "choice": "<option>" }`, `{ "choices": ["<a1>", "<a2>", ...] }`, `{ "none": true, "note": string }`, or
+`{ "decision": "approve" | "send-back" }`, plus an optional `"note"`. The server sets `gate` and `submitted`.
 
 Only the cockpit can answer:
 - POSTs must be sent with `content-type: application/json` (otherwise 415);
@@ -195,16 +212,18 @@ Only the cockpit can answer:
   server served. The token changes each time the server starts (otherwise 403).
 
 The server also keeps other pages from acting as the cockpit:
-- **Build files are sandboxed.** Every `/api/builds/<build>/files/...` response (documents, notes, files, a
-  decommission's staged files, and concept pages when no asset origin is known) carries
+- **Build files are sandboxed.** Every `/api/builds/<build>/files/...` response (documents, notes, files, and concept
+  pages when no asset origin is known) carries
   `Content-Security-Policy: sandbox allow-scripts allow-popups allow-forms` and `X-Content-Type-Options: nosniff`.
   A script in one still runs, but in an opaque origin: it can't read the cockpit page or its token, and
   anything it POSTs carries `Origin: null`, which answers refuse.
-- **Concept pages have their own origin.** `nexus serve` also starts a files-only asset listener on a second,
-  free port of the same host, and names it as `assets` in `GET /api/builds`. It serves only
-  `<assets><build>/concepts/<path>` (GET or HEAD; any other area 403, any other method 405, a host other than
-  `127.0.0.1` or `localhost` 403, and a service worker's script request, `Service-Worker: script`, 403, so no page
-  can register a worker over the concept origin), with
+- **Concept and Design pages have their own origin.** `nexus serve` also starts a files-only asset listener on a
+  second, free port (or `--asset-port <n>` when pinned for tunnels) of the same host, and names it as `assets` in
+  `GET /api/builds`. It serves only `<assets><build>/concepts/<path>`, `<assets>_design/<slug>/<path>`, and
+  `GET /_ping` (with `Access-Control-Allow-Origin: *`, so the client falls back cleanly to same-origin sandboxed routes
+  when a single-port SSH tunnel or remote editor cannot reach the asset port; any other area 403, any other method 405,
+  a host other than `127.0.0.1` or `localhost` 403, and a service worker's script request, `Service-Worker: script`,
+  403, so no page can register a worker over the concept origin), with
   `Content-Security-Policy: sandbox allow-scripts allow-same-origin allow-forms allow-popups` and
   `X-Content-Type-Options: nosniff`. The cockpit loads concept pages from there, in
   `<iframe sandbox="allow-scripts allow-same-origin">`, so a page's fonts, `<script type="module">` imports and

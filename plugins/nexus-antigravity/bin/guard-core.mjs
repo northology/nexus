@@ -6881,7 +6881,7 @@ import { dirname as dirname5, join as join8, posix as posix2 } from "node:path";
 
 // core/config.ts
 import { existsSync as existsSync2 } from "node:fs";
-import { join as join2 } from "node:path";
+import { isAbsolute, join as join2 } from "node:path";
 
 // core/schemas.ts
 var import_ajv = __toESM(require_ajv(), 1);
@@ -6973,6 +6973,30 @@ var build_schema_default = {
           read: { anyOf: [{ $ref: "urn:nexus:schema:defs#/definitions/time" }, { type: "null" }] }
         }
       }
+    },
+    paused: {
+      type: "object",
+      required: ["gate", "at"],
+      additionalProperties: false,
+      description: "Present only while the build is paused via an approved pause-<phase>-<n> gate with no resumed marker.",
+      properties: {
+        gate: { $ref: "urn:nexus:schema:defs#/definitions/name" },
+        at: { $ref: "urn:nexus:schema:defs#/definitions/time" }
+      }
+    },
+    pauses: {
+      type: "array",
+      description: "Completed pause/resume history, in order.",
+      items: {
+        type: "object",
+        required: ["gate", "pausedAt", "resumedAt"],
+        additionalProperties: false,
+        properties: {
+          gate: { $ref: "urn:nexus:schema:defs#/definitions/name" },
+          pausedAt: { $ref: "urn:nexus:schema:defs#/definitions/time" },
+          resumedAt: { $ref: "urn:nexus:schema:defs#/definitions/time" }
+        }
+      }
     }
   }
 };
@@ -7044,7 +7068,7 @@ var changes_schema_default = {
 var questions_schema_default = {
   $id: "urn:nexus:schema:questions",
   title: "Open questions",
-  description: "logs/questions.json: items still exploring or under research. Planning items start here.",
+  description: "logs/questions.json: items still exploring or marked for revision. Planning items start here.",
   type: "object",
   required: ["entries"],
   additionalProperties: false,
@@ -7054,7 +7078,7 @@ var questions_schema_default = {
       items: {
         allOf: [
           { $ref: "urn:nexus:schema:log-entry" },
-          { properties: { status: { enum: ["exploring", "research", "answered"] } } }
+          { properties: { status: { enum: ["exploring", "revise", "answered"] } } }
         ]
       }
     }
@@ -7086,7 +7110,7 @@ var guardrails_schema_default = {
 var gate_request_schema_default = {
   $id: "urn:nexus:schema:gate-request",
   title: "Gate request",
-  description: "Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
+  description: "Written by the agent. mark-list, review and maintain need items, concept-pick needs options (2+), approve has neither.",
   type: "object",
   required: ["name", "type", "title", "why", "opened"],
   additionalProperties: false,
@@ -7097,7 +7121,7 @@ var gate_request_schema_default = {
       description: "Which standard step this gate is: one of a phase's five, or decommission, after a build's last phase. The cockpit files the gate under that tab; nexus checks the gate fits the step."
     },
     name: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "Same as the file name." },
-    type: { enum: ["mark-list", "concept-pick", "approve", "review"], description: "What the user does. A review lives in .nexus/reviews/ and opens with nexus review open." },
+    type: { enum: ["mark-list", "concept-pick", "approve", "review", "maintain"], description: "What the user does. review and maintain live in .nexus/reviews/ and open with nexus review open." },
     title: { type: "string", minLength: 1, description: "Shown as the gate's heading." },
     why: { type: "string", minLength: 1, description: "One line on what to do and why." },
     topic: {
@@ -7125,7 +7149,19 @@ var gate_request_schema_default = {
             description: "Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row."
           },
           item: { type: "string", pattern: "^[0-9a-f]{12}$", description: "review only: the inventory id of the item the row is about." },
-          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." },
+          target: { type: "string", minLength: 1, description: "review (required, exact inventory location) or maintain (optional repo path or anchored log id)." },
+          lens: { enum: ["issues", "decisions", "rules", "graph", "alignment", "queue"], description: "maintain only: which gardening lens produced this finding." },
+          action: {
+            enum: ["close-issue", "dedupe-issue", "retarget-issue", "supersede-decision", "dedupe-decision", "flag-conflict", "merge-rules", "retire-rule", "scope-rule", "resolve-conflict", "update-note", "retire-note", "add-note", "fix-links", "regenerate", "calibrate-doc", "apply-queue"],
+            description: "maintain only: the proposed maintenance action."
+          },
+          evidence: { type: "string", minLength: 1, description: "maintain only: concise file:line, commit hash, or quote backing the finding." },
+          group: {
+            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change"],
+            description: "decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety."
+          },
+          refBuild: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry." },
+          refName: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds." },
           retire: { const: true, description: "guardrails gates only: accepting the row retires the accepted guardrail it names." }
         }
       }
@@ -7141,11 +7177,23 @@ var gate_request_schema_default = {
         properties: {
           name: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "Unique within the gate." },
           label: { type: "string", minLength: 1, description: "The option's title." },
-          source: { enum: ["self", "impeccable", "superpowers"], description: "What produced the option." },
+          source: { enum: ["self", "design", "superpowers", "impeccable"], description: "What produced the option (design, superpowers, or self; impeccable kept for legacy gates)." },
           page: {
             type: "string",
             pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.html$",
             description: "The concept page, a path inside the build such as concepts/quiet-board.html."
+          },
+          meta: {
+            type: "object",
+            additionalProperties: false,
+            description: "Optional design or data-visualization study metadata (Track B idiom, task, sample size, data source).",
+            properties: {
+              track: { enum: ["ui", "viz"], description: "Which design studio track produced the option." },
+              idiom: { type: "string", minLength: 1, description: "Chart or layout idiom name (e.g. slope-chart, dot-plot)." },
+              task: { type: "string", minLength: 1, description: "Primary analytical or user task." },
+              n: { anyOf: [{ type: "string", minLength: 1 }, { type: "number" }], description: "Sample size or row count shown in the study." },
+              source: { type: "string", minLength: 1, description: "Dataset or sample source label." }
+            }
           }
         }
       }
@@ -7202,7 +7250,37 @@ var gate_request_schema_default = {
         properties: { items: { items: { required: ["item", "target"] } } },
         not: { anyOf: [{ required: ["options"] }, { required: ["step"] }, { required: ["log"] }, { required: ["permit"] }, { required: ["topic"] }, { required: ["document"] }] }
       },
-      else: { properties: { items: { items: { not: { anyOf: [{ required: ["item"] }, { required: ["target"] }] } } } } }
+      else: { properties: { items: { items: { not: { required: ["item"] } } } } }
+    },
+    {
+      if: { required: ["type"], properties: { type: { const: "maintain" } } },
+      then: {
+        required: ["items"],
+        properties: { items: { items: { required: ["lens", "action"], not: { required: ["retire"] } } } },
+        not: { anyOf: [{ required: ["options"] }, { required: ["step"] }, { required: ["log"] }, { required: ["permit"] }, { required: ["topic"] }, { required: ["document"] }] }
+      },
+      else: { properties: { items: { items: { not: { anyOf: [{ required: ["lens"] }, { required: ["action"] }, { required: ["evidence"] }] } } } } }
+    },
+    {
+      if: { not: { properties: { type: { enum: ["review", "maintain"] } } } },
+      then: { properties: { items: { items: { not: { required: ["target"] } } } } }
+    },
+    {
+      if: { not: { allOf: [{ required: ["step", "type"] }, { properties: { step: { const: "decommission" }, type: { const: "mark-list" } } }] } },
+      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
+    },
+    {
+      if: { required: ["items"] },
+      then: {
+        properties: {
+          items: {
+            items: {
+              if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
+              then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+            }
+          }
+        }
+      }
     }
   ]
 };
@@ -7222,7 +7300,7 @@ var gate_answers_schema_default = {
       type: "object",
       description: "mark-list: one mark per item name.",
       propertyNames: { $ref: "urn:nexus:schema:defs#/definitions/name" },
-      additionalProperties: { enum: ["accepted", "research", "declined"] }
+      additionalProperties: { enum: ["accepted", "revise", "declined"] }
     },
     choice: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "concept-pick: the option name." },
     choices: {
@@ -7401,12 +7479,28 @@ var config_schema_default = {
     staticRules: {
       type: "array",
       items: { type: "string", pattern: "^[^*?]+\\.[mM][dD]$" },
-      description: "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only; nexus never writes them."
+      description: "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only, and repo-local entries are protected by the wall during active builds."
     },
     protect: {
       type: "array",
       items: { type: "string", minLength: 1 },
       description: "Extra files to protect during a build: globs relative to the repo root, starting with ~/, or absolute. Added to the defaults; a repo can't remove a default."
+    },
+    harnesses: {
+      type: "array",
+      uniqueItems: true,
+      items: { type: "string", enum: ["claude-code", "codex", "antigravity"] },
+      description: "Agent harnesses configured in this repository. Used by docs generate and decommission to update every harness's generated rules."
+    },
+    auditIgnore: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Extra path globs ignored from uncovered-file coverage in nexus docs maintain (added to built-in lockfile and minified bundle ignores)."
+    },
+    designReferences: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
     }
   }
 };
@@ -7525,7 +7619,7 @@ var init_answers_schema_default = {
   description: "What nexus init was told when it set the repo up, kept as the record of setup.",
   type: "object",
   additionalProperties: false,
-  required: ["answers", "components", "tags", "seeding"],
+  required: ["answers", "components", "tags"],
   properties: {
     answers: { const: 1, description: "The answers file's format version." },
     components: { type: "array", uniqueItems: true, items: { type: "string", pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", not: { const: "shared" } }, description: "The repo's components, written to docs/_meta/components.md." },
@@ -7533,7 +7627,39 @@ var init_answers_schema_default = {
     seeding: {
       type: "array",
       items: { type: "object", additionalProperties: false, required: ["what", "where"], properties: { what: { type: "string", minLength: 1 }, where: { type: "string", minLength: 1 } } },
-      description: "What already exists that the vault should describe: each a what and a where. init never acts on it; /nexus:plan offers it to the repo's first build."
+      description: "What already exists that the vault should describe: each a what and a where. Optional; defaults to empty."
+    },
+    harnesses: {
+      type: "array",
+      minItems: 1,
+      uniqueItems: true,
+      items: { type: "string", enum: ["claude-code", "codex", "antigravity"] },
+      description: "Agent harnesses configured for this repository."
+    },
+    modules: {
+      type: "object",
+      additionalProperties: false,
+      description: "Optional repository foundation modules scaffolded during init.",
+      properties: {
+        obsidianPack: { type: "boolean" },
+        pythonUv: { type: "boolean" },
+        nodePnpm: { type: "boolean" },
+        githubCi: { type: "boolean" },
+        license: { type: "string", enum: ["FSL-1.1-ALv2", "MIT", "Apache-2.0", "proprietary"] },
+        hygiene: {
+          oneOf: [
+            { type: "boolean" },
+            {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                editorconfig: { type: "boolean" },
+                preCommit: { type: "boolean" }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 };
@@ -7587,6 +7713,48 @@ var obsidian_pins_schema_default = {
   }
 };
 
+// schemas/change-queue.schema.json
+var change_queue_schema_default = {
+  $id: "urn:nexus:schema:change-queue",
+  title: "Repo change queue",
+  description: "User-staged directions on Repo view items: stored in .build/<build>/change-queue.json during a build (walled) or gitignored .nexus/change-queue.json when idle. Never grants wall permits.",
+  type: "object",
+  required: ["version", "updated", "items"],
+  additionalProperties: false,
+  properties: {
+    version: { const: 1, description: "Queue schema version." },
+    updated: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the queue was last saved." },
+    items: {
+      type: "array",
+      description: "Queued user directions for the agent.",
+      items: { $ref: "#/definitions/queueItem" }
+    }
+  },
+  definitions: {
+    queueItem: {
+      type: "object",
+      required: ["id", "action", "section", "title", "note", "created"],
+      additionalProperties: false,
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Stable item identifier inside the queue." },
+        action: { enum: ["revise", "remove", "suggest"], description: "User direction on the item." },
+        section: { enum: ["decisions", "issues", "rules", "memory"], description: "Repo section this direction belongs to." },
+        targetId: { type: "string", pattern: "^[0-9a-f]{12}$", description: "Inventory id of an existing item (revise or remove)." },
+        location: { type: "string", minLength: 1, description: "Display location of an existing item (revise or remove)." },
+        title: { type: "string", minLength: 1, maxLength: 300, description: "Item title or suggested heading." },
+        note: { type: "string", maxLength: 2e3, description: "User direction (required for revise and suggest; optional for remove)." },
+        created: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the item was staged." }
+      },
+      allOf: [
+        {
+          if: { properties: { action: { enum: ["revise", "suggest"] } }, required: ["action"] },
+          then: { properties: { note: { type: "string", minLength: 1, maxLength: 2e3, pattern: "\\S" } } }
+        }
+      ]
+    }
+  }
+};
+
 // core/schema-files.ts
 var SCHEMA_FILES = {
   defs: defs_schema_default,
@@ -7608,7 +7776,8 @@ var SCHEMA_FILES = {
   contract: contract_schema_default,
   view: view_schema_default,
   "init-answers": init_answers_schema_default,
-  "obsidian-pins": obsidian_pins_schema_default
+  "obsidian-pins": obsidian_pins_schema_default,
+  "change-queue": change_queue_schema_default
 };
 function statusesOf(schema) {
   const s = schema;
@@ -7650,7 +7819,8 @@ function validators() {
     contract: ajv.compile(SCHEMA_FILES.contract),
     view: ajv.compile(SCHEMA_FILES.view),
     "init-answers": ajv.compile(SCHEMA_FILES["init-answers"]),
-    "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"])
+    "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"]),
+    "change-queue": ajv.compile(SCHEMA_FILES["change-queue"])
   };
   return compiled;
 }
@@ -7683,6 +7853,9 @@ var NexusError = class extends Error {
 };
 
 // core/store.ts
+function stripBom(text) {
+  return text.replace(/^\uFEFF/, "");
+}
 function readJson(file) {
   let text;
   try {
@@ -7691,7 +7864,7 @@ function readJson(file) {
     throw new NexusError(`${basename(file)} cannot be read: ${e.message}`, 404);
   }
   try {
-    return JSON.parse(text);
+    return JSON.parse(stripBom(text));
   } catch (e) {
     throw new NexusError(`${basename(file)} is not valid JSON: ${e.message}`);
   }
@@ -7699,34 +7872,92 @@ function readJson(file) {
 
 // core/config.ts
 var CONFIG_FILE = ".nexus/config.json";
+var KNOWN_KEYS = /* @__PURE__ */ new Set(["staticRules", "protect", "harnesses", "auditIgnore", "designReferences"]);
+function isUnsafeRepoRelPath(p) {
+  return /(^|[\\/])\.\.([\\/]|$)/.test(p) || isAbsolute(p) || /^[a-zA-Z]:/.test(p) || /^[/\\]/.test(p) || /^~[/\\]/.test(p);
+}
 function readConfig(root) {
   const empty = { staticRules: [], protect: [] };
   const file = join2(root, CONFIG_FILE);
   if (!existsSync2(file)) return { config: empty, problem: null };
   try {
     const data = readJson(file);
-    const errors = validate("config", data);
-    if (errors.length) return { config: empty, problem: errors.join("; ") };
-    const c = data;
-    const dotted = (c.protect ?? []).filter((p) => /(^|[\\/])\.\.([\\/]|$)/.test(p));
-    const protect = (c.protect ?? []).filter((p) => !dotted.includes(p));
-    const problem = dotted.length ? dotted.map((p) => `protect entries can't contain .. (${p}); it is ignored`).join("; ") : null;
-    return { config: { staticRules: c.staticRules ?? [], protect }, problem };
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+      return { config: empty, problem: "config must be a JSON object" };
+    }
+    const raw = data;
+    const problems = [];
+    const unknown = Object.keys(raw).filter((k) => !KNOWN_KEYS.has(k));
+    if (unknown.length) problems.push(`unknown config key(s): ${unknown.join(", ")} (ignored)`);
+    let staticRules = [];
+    if ("staticRules" in raw) {
+      const errs = validate("config", { staticRules: raw["staticRules"] });
+      if (errs.length) problems.push(...errs);
+      else staticRules = raw["staticRules"];
+    }
+    let protect = [];
+    if ("protect" in raw) {
+      const errs = validate("config", { protect: raw["protect"] });
+      if (errs.length) problems.push(...errs);
+      else {
+        const list = raw["protect"];
+        const dotted = list.filter((p) => /(^|[\\/])\.\.([\\/]|$)/.test(p));
+        protect = list.filter((p) => !dotted.includes(p));
+        for (const p of dotted) problems.push(`protect entries can't contain .. (${p}); it is ignored`);
+      }
+    }
+    let harnesses;
+    if ("harnesses" in raw) {
+      const errs = validate("config", { harnesses: raw["harnesses"] });
+      if (errs.length) problems.push(...errs);
+      else harnesses = raw["harnesses"];
+    }
+    let auditIgnore;
+    if ("auditIgnore" in raw) {
+      const errs = validate("config", { auditIgnore: raw["auditIgnore"] });
+      if (errs.length) problems.push(...errs);
+      else {
+        const list = raw["auditIgnore"];
+        const dotted = list.filter((p) => /(^|[\\/])\.\.([\\/]|$)/.test(p));
+        auditIgnore = list.filter((p) => !dotted.includes(p));
+        for (const p of dotted) problems.push(`auditIgnore entries can't contain .. (${p}); it is ignored`);
+      }
+    }
+    let designReferences;
+    if ("designReferences" in raw) {
+      const errs = validate("config", { designReferences: raw["designReferences"] });
+      if (errs.length) problems.push(...errs);
+      else {
+        const list = raw["designReferences"];
+        const unsafe = list.filter((p) => isUnsafeRepoRelPath(p));
+        designReferences = list.filter((p) => !unsafe.includes(p));
+        for (const p of unsafe) problems.push(`designReferences entries must stay inside the repo (${p}); it is ignored`);
+      }
+    }
+    const config = {
+      staticRules,
+      protect,
+      ...harnesses !== void 0 ? { harnesses } : {},
+      ...auditIgnore !== void 0 ? { auditIgnore } : {},
+      ...designReferences !== void 0 ? { designReferences } : {}
+    };
+    return { config, problem: problems.length ? problems.join("; ") : null };
   } catch (e) {
     return { config: empty, problem: e.message };
   }
 }
 
 // core/lifecycle.ts
-import { existsSync as existsSync5, readdirSync as readdirSync4, readFileSync as readFileSync3 } from "node:fs";
+import { cpSync, existsSync as existsSync5, mkdirSync as mkdirSync3, readdirSync as readdirSync4, readFileSync as readFileSync3, renameSync as renameSync2, rmSync as rmSync2 } from "node:fs";
 import { join as join5 } from "node:path";
 
 // core/answers.ts
 function checkAnswers(request, answers) {
   const out = [];
   if (answers.gate !== request.name) out.push(`answers are for gate "${answers.gate}", not "${request.name}"`);
+  const isMarked = request.type === "mark-list" || request.type === "review" || request.type === "maintain";
   if (answers.notes && Object.keys(answers.notes).length) {
-    if (request.type !== "mark-list" && request.type !== "review") out.push("row notes are only for mark-list and review gates");
+    if (!isMarked) out.push("row notes are only for mark-list, review and maintain gates");
     else {
       const rows = (request.items ?? []).map((i) => i.name);
       const unknown = Object.keys(answers.notes).filter((n) => !rows.includes(n));
@@ -7736,7 +7967,7 @@ function checkAnswers(request, answers) {
   if (request.type !== "concept-pick" && (answers.choices !== void 0 || answers.none !== void 0)) {
     out.push("choices and none are only for concept-pick gates");
   }
-  if (request.type === "mark-list" || request.type === "review") {
+  if (isMarked) {
     const marks = answers.marks;
     if (!marks) return [...out, `a ${request.type} gate needs marks`];
     const names = (request.items ?? []).map((i) => i.name);
@@ -7771,6 +8002,10 @@ function isReadableName(value) {
 function finishGatePattern(phase, ending = "") {
   const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`^finish-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
+}
+function pauseGatePattern(phase, ending = "") {
+  const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^pause-${escaped}-([1-9][0-9]*)${ending}$`);
 }
 
 // core/paths.ts
@@ -7862,28 +8097,53 @@ function readBuild(root, name) {
 function gatePath(root, build, gate, answers = false) {
   return buildPath(root, build, "gates", `${gate}${answers ? ".answers" : ""}.json`);
 }
+function isGateRequestFile(file) {
+  return file.endsWith(".json") && !file.endsWith(".answers.json") && !file.endsWith(".resumed.json");
+}
 
 // core/lifecycle.ts
 var ANSWERS_FILE = ".answers.json";
 var ANSWERS_ENDING = "\\.answers\\.json";
+var RESUMED_FILE = ".resumed.json";
 function readRaw(file) {
-  const data = JSON.parse(readFileSync3(file, "utf8"));
+  const data = JSON.parse(stripBom(readFileSync3(file, "utf8")));
   return typeof data === "object" && data !== null && !Array.isArray(data) ? data : null;
+}
+function rawPaused(root, name, build) {
+  if (!build || build["stage"] === "close-out") return false;
+  const paused = build["paused"];
+  if (typeof paused !== "object" || paused === null || Array.isArray(paused)) return false;
+  const gate = paused["gate"];
+  const at = paused["at"];
+  if (typeof gate !== "string" || typeof at !== "string") return false;
+  const phase = build["phase"] ?? name;
+  if (!isReadableName(phase) || !pauseGatePattern(phase).test(gate)) return false;
+  const gates = join5(root, BUILD_DIR, name, "gates");
+  if (existsSync5(join5(gates, `${gate}${RESUMED_FILE}`))) return false;
+  const request = readRaw(join5(gates, `${gate}.json`));
+  if (request?.["type"] !== "approve" || request["step"] !== void 0 || request["permit"] !== void 0) return false;
+  const answers = readRaw(join5(gates, `${gate}${ANSWERS_FILE}`));
+  return answers?.["gate"] === gate && answers["decision"] === "approve";
+}
+function rawFinished(root, name, build) {
+  if (build?.["stage"] !== "close-out") return false;
+  const phase = build["phase"] ?? name;
+  if (!isReadableName(phase)) return false;
+  const gates = join5(root, BUILD_DIR, name, "gates");
+  const pattern = finishGatePattern(phase, ANSWERS_ENDING);
+  return readdirSync4(gates).some((file) => {
+    if (!pattern.test(file)) return false;
+    const answers = readRaw(join5(gates, file));
+    return answers?.["gate"] === file.slice(0, -ANSWERS_FILE.length) && answers["decision"] === "approve";
+  });
 }
 function activeBuilds(root) {
   return listBuilds(root).filter((name) => {
     try {
       const build = readRaw(join5(root, BUILD_DIR, name, "build.json"));
-      if (build?.["stage"] !== "close-out") return true;
-      const phase = build["phase"] ?? name;
-      if (!isReadableName(phase)) return true;
-      const gates = join5(root, BUILD_DIR, name, "gates");
-      const pattern = finishGatePattern(phase, ANSWERS_ENDING);
-      return !readdirSync4(gates).some((file) => {
-        if (!pattern.test(file)) return false;
-        const answers = readRaw(join5(gates, file));
-        return answers?.["gate"] === file.slice(0, -ANSWERS_FILE.length) && answers["decision"] === "approve";
-      });
+      if (rawFinished(root, name, build)) return false;
+      if (rawPaused(root, name, build)) return false;
+      return true;
     } catch {
       return true;
     }
@@ -8011,8 +8271,8 @@ function reviewPermits(root, now) {
     if (now.getTime() >= until) continue;
     for (const row of request.items ?? []) {
       const mark = own(answers.marks, row.name);
-      if (mark !== "research" && mark !== "declined") continue;
-      const change = mark === "declined" ? `Remove (review "${name}", row ${row.name})` : `Adjust: ${own(answers.notes, row.name) ?? "see the row"} (review "${name}", row ${row.name})`;
+      if (mark !== "revise" && mark !== "declined") continue;
+      const change = mark === "declined" ? `Remove (review "${name}", row ${row.name})` : `Revise: ${own(answers.notes, row.name) ?? "see the row"} (review "${name}", row ${row.name})`;
       for (const target of own(answers.targets, row.name) ?? []) out.push({ build: "", gate: `review:${name}`, target, change, until: new Date(until).toISOString() });
     }
   }
@@ -8033,7 +8293,7 @@ function requests(root, build) {
     throw new NexusError(`Can't read ${dir}: ${e.message}`);
   }
   for (const f of files) {
-    if (!f.endsWith(".json") || f.endsWith(".answers.json")) continue;
+    if (!isGateRequestFile(f)) continue;
     try {
       const r = JSON.parse(readFileSync4(join7(dir, f), "utf8"));
       if (typeof r === "object" && r !== null && !Array.isArray(r)) out.push(r);
@@ -8076,6 +8336,8 @@ var DEFAULT_TARGETS = [
   { pattern: ".gemini/config/**", kind: "rules", base: "home" },
   { pattern: ".nexus/config.json", kind: "rules", base: "root" },
   { pattern: ".build/*/gates/*.answers.json", kind: "answers", base: "root" },
+  { pattern: ".build/*/gates/pause-*.resumed.json", kind: "answers", base: "root" },
+  { pattern: ".build/*/change-queue.json", kind: "answers", base: "root" },
   { pattern: ".nexus/reviews/*.answers.json", kind: "answers", base: "root" },
   { pattern: ".build/*/build.json", kind: "build", base: "root" },
   { pattern: ".build/*/plan.json", kind: "build", base: "root" },
@@ -8087,7 +8349,7 @@ var DEFAULT_TARGETS = [
   { pattern: "docs/governance/builds/**", kind: "record", base: "root" },
   { pattern: "docs/_meta/**", kind: "rules", base: "root" }
 ];
-var isAbsolute = (p) => /^[a-zA-Z]:\//.test(p) || p.startsWith("/");
+var isAbsolute2 = (p) => /^[a-zA-Z]:\//.test(p) || p.startsWith("/");
 var HOME_PREFIX = {
   posix: /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/,
   win: /^(?:~|\$home|\$\{home\}|\$env:userprofile|%userprofile%|\$userprofile)(?=\/|$)/i
@@ -8143,7 +8405,7 @@ function normalizePath(raw, ctx) {
       p = drive === cwdDrive(ctx) ? `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${rest}` : `${drive}:/${rest}`;
     }
   }
-  if (!isAbsolute(p)) p = `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${p}`;
+  if (!isAbsolute2(p)) p = `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${p}`;
   if (ctx.win) p = p.split("/").map((s) => s === "." || s === ".." ? s : s.replace(/[. ]+$/, "")).join("/");
   p = posix.normalize(p);
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
@@ -8203,9 +8465,28 @@ function configTargets(protect) {
   return protect.map((raw) => {
     const p = raw.replace(/\\/g, "/");
     if (p.startsWith("~/")) return { pattern: p.slice(2), kind: "rules", base: "home" };
-    if (isAbsolute(p)) return { pattern: p, kind: "rules", base: "absolute" };
+    if (isAbsolute2(p)) return { pattern: p, kind: "rules", base: "absolute" };
     return { pattern: p.replace(/^\.\//, ""), kind: "rules", base: "root" };
   });
+}
+var HAS_DOTDOT = /(^|\/)\.\.(\/|$)/;
+var DEFAULT_LITERALS = new Set(
+  DEFAULT_TARGETS.filter((t) => !/[*?[\]]/.test(t.pattern)).map((t) => t.pattern.replace(/^\.\//, "").toLowerCase())
+);
+function staticRuleTargets(staticRules) {
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const raw of staticRules) {
+    const p = raw.trim().replace(/\\/g, "/");
+    if (!p || p.startsWith("~/") || isAbsolute2(p) || /^[a-zA-Z]:/.test(p) || HAS_DOTDOT.test(p)) continue;
+    const clean = posix.normalize(p).replace(/^\.\//, "");
+    if (!clean || clean === "." || clean === ".." || HAS_DOTDOT.test(clean)) continue;
+    const key = clean.toLowerCase();
+    if (DEFAULT_LITERALS.has(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ pattern: escapeGlob(clean), kind: "rules", base: "root" });
+  }
+  return out;
 }
 function compileTargets(targets, ctx) {
   const fold2 = ctx.fold ?? ctx.win;
@@ -8693,7 +8974,9 @@ function postsGateAnswers(line) {
 // hooks/guard.ts
 var FILE_FIELDS = { Write: "file_path", Edit: "file_path", MultiEdit: "file_path", NotebookEdit: "notebook_path" };
 var SHELL_TOOLS = /* @__PURE__ */ new Set(["Bash", "PowerShell", "Monitor"]);
-var GATE_ANSWERS = DEFAULT_TARGETS.filter((t) => t.kind === "answers" && t.pattern.startsWith(`${BUILD_DIR}/`));
+var ALWAYS_WALLED_BUILD = DEFAULT_TARGETS.filter(
+  (t) => (t.kind === "answers" || t.pattern === `${BUILD_DIR}/*/build.json`) && t.pattern.startsWith(`${BUILD_DIR}/`)
+);
 function isFolder(path) {
   try {
     return statSync4(path).isDirectory();
@@ -8728,7 +9011,7 @@ function longestLiteral(pattern) {
 }
 var FALLBACK = [
   .../* @__PURE__ */ new Set([
-    ...["claude.md", "agents.md", ".claude/", "memory/", ".answers.json", "build.json", "plan.json", "docs/superpowers", ".nexus/"],
+    ...["claude.md", "agents.md", ".claude/", "memory/", ".answers.json", ".resumed.json", "change-queue.json", "build.json", "plan.json", "docs/superpowers", ".nexus/"],
     ...DEFAULT_TARGETS.map((t) => longestLiteral(t.pattern))
   ])
 ];
@@ -8737,12 +9020,19 @@ function fallbackTargets(cwd) {
   try {
     const root = typeof cwd === "string" && cwd ? findBuildRoot(cwd) : null;
     if (!root) return out;
-    const config = JSON.parse(readFileSync5(join8(root, CONFIG_FILE), "utf8"));
+    const config = JSON.parse(stripBom(readFileSync5(join8(root, CONFIG_FILE), "utf8")));
     const protect = typeof config === "object" && config !== null ? config["protect"] : null;
     if (Array.isArray(protect)) {
       for (const entry of protect) {
         const literal = typeof entry === "string" ? literalOf(entry) : "";
         if (literal) out.push(literal);
+      }
+    }
+    const staticRules = typeof config === "object" && config !== null ? config["staticRules"] : null;
+    if (Array.isArray(staticRules)) {
+      for (const target of staticRuleTargets(staticRules.filter((x) => typeof x === "string"))) {
+        const literal = target.pattern.replace(/\\([*?[\]\\])/g, "$1").toLowerCase();
+        if (/[a-z0-9]/.test(literal)) out.push(literal);
       }
     }
   } catch {
@@ -9025,7 +9315,10 @@ function runGuard(input, opts) {
       return deny("Only the user answers gates, in the cockpit. Never post answers or read the page token yourself: tell the user the gate is waiting.");
     }
     const cache = /* @__PURE__ */ new Map();
-    const protectedTargets = (root) => compileTargets([...DEFAULT_TARGETS, ...configTargets(readConfig(root).config.protect)], { root, home: opts.home, win: opts.win, fold: fold2 });
+    const protectedTargets = (root) => {
+      const cfg = readConfig(root).config;
+      return compileTargets([...DEFAULT_TARGETS, ...configTargets(cfg.protect), ...staticRuleTargets(cfg.staticRules)], { root, home: opts.home, win: opts.win, fold: fold2 });
+    };
     const rawInput = rawInputOf(input.tool_input);
     const stateOf = (root) => {
       const key = normalizePath(root, { ...ctx, cwd: "/" });
@@ -9149,9 +9442,11 @@ function runGuard(input, opts) {
           }
         }
         if (fileRoot && within(fileRoot)) {
-          const answers = compileTargets(GATE_ANSWERS, { root: fileRoot, home: opts.home, win: opts.win, fold: fold2 });
-          if (matchTarget(path, answers)) return deny(reason("answers", "", raw));
-          if (takes && matchAncestor(path, answers)) return deny(`${doing} ${raw} would take the build's gate answers with it. ${reason("answers", "", raw)}`);
+          const alwaysWalled = compileTargets(ALWAYS_WALLED_BUILD, { root: fileRoot, home: opts.home, win: opts.win, fold: fold2 });
+          const alwaysHit = matchTarget(path, alwaysWalled);
+          if (alwaysHit) return deny(reason(alwaysHit.kind, "", raw));
+          const alwaysHolder = takes ? matchAncestor(path, alwaysWalled) : null;
+          if (alwaysHolder) return deny(`${doing} ${raw} would take the build's gate answers or state with it. ${reason(alwaysHolder.kind, "", raw)}`);
         }
       }
     }

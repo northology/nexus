@@ -17,7 +17,7 @@ const ITEMS = [
   item({ id: '6', kind: 'generated', title: 'Stage', location: '.claude/rules/nexus/s.md', record: 'generated', source: 'docs/governance/rules/s.md' }),
   item({ id: '7', kind: 'rule-file', title: 'Web', location: '.claude/rules/web.md', scope: 'path-scoped', paths: ['web/**'] }),
 ];
-const REPO: RepoSnapshot = { inventory: { root: '/w/agent-infra', vault: true, items: ITEMS, problems: [], harness: 'claude-code', setting: { value: 'claude-md-or-agents-md', from: null } }, views: [], problems: [] };
+const REPO: RepoSnapshot = { inventory: { root: '/w/sample-repo', vault: true, items: ITEMS, problems: [], harness: 'claude-code', setting: { value: 'claude-md-or-agents-md', from: null } }, views: [], problems: [] };
 
 describe('repo sections', () => {
   it('falls back to the overview for an unknown section', () => {
@@ -39,10 +39,10 @@ describe('repo sections', () => {
 });
 
 describe('repoRailItems', () => {
-  it('puts the drift count on Overview and a cell per item, red when outside the record', () => {
+  it('puts the drift count on Overview and graphite cells per item with zero Signal Red for outside files (H9)', () => {
     const rail = repoRailItems(REPO);
     expect(rail.map((r) => [r.label, r.sub ?? null, r.count, r.needs])).toEqual([
-      ['Overview', 'overview', '3 out', true],
+      ['Overview', 'overview', '3 out', false],
       ['Decisions', 'decisions', '1', false],
       ['Rules', 'rules', '2', false],
       ['Issues', 'issues', '0', false],
@@ -52,10 +52,10 @@ describe('repoRailItems', () => {
       ['Views', 'views', '0', false],
       ['Guidance', null, '', false],
     ]);
-    expect(rail[4]?.cells).toEqual(['need', 'need']);
+    expect(rail[4]?.cells).toEqual(['on', 'on']);
   });
   it('names the repo by its folder', () => {
-    expect([repoName(REPO), repoName(null)]).toEqual(['agent-infra', 'Repo']);
+    expect([repoName(REPO), repoName(null)]).toEqual(['sample-repo', 'Repo']);
   });
 });
 

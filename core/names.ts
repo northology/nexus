@@ -36,6 +36,21 @@ export function finishGatePattern(phase: string, ending = ''): RegExp {
   return new RegExp(`^finish-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
 }
 
+/**
+ * A phase's pause gates: strictly numbered pause-<phase>-1, pause-<phase>-2, … (no unnumbered form, no leading zero).
+ * Shared between core/lifecycle.ts and scripts/guard-loader.ts so both checks stay in exact lockstep.
+ */
+export function pauseGatePattern(phase: string, ending = ''): RegExp {
+  const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^pause-${escaped}-([1-9][0-9]*)${ending}$`);
+}
+
+/** A build's abandon gates: abandon-<build>, or abandon-<build>-2, -3, … when reopened after a send-back. */
+export function abandonGatePattern(build: string, ending = ''): RegExp {
+  const escaped = build.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^abandon-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
+}
+
 /** A build's decommission gates are named decommission-<build> (decommission-<build>-99 when reopened), so a new
  * build's name leaves the same room. Builds named before the limit still load: only `nexus new` applies it. */
 export const MAX_BUILD_NAME = MAX_PHASE_NAME;

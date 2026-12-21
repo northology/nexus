@@ -6,9 +6,12 @@ import { readRegistry } from '../core/vault/registry.ts';
 import { checkNote } from '../core/vault/rules.ts';
 import { note, vaultRepo } from './vault-helpers.ts';
 
+const LEGACY_CLASSES = join(import.meta.dirname, 'fixtures', 'vaults', 'clean', 'docs', '_meta', 'classes');
 const META = {
   'docs/_meta/components.md': '---\ncomponents: [api]\n---\n',
   'docs/_meta/tags.md': '---\nvocabulary: [retrieval]\n---\n',
+  'docs/_meta/classes/decision.md': readFileSync(join(LEGACY_CLASSES, 'decision.md'), 'utf8'),
+  'docs/_meta/classes/issue.md': readFileSync(join(LEGACY_CLASSES, 'issue.md'), 'utf8'),
 };
 
 function check(rel: string, text: string, extra: Record<string, string> = {}) {

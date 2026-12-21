@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { rewriteSkill, userOnly } from './scripts/harness-wording.ts';
+import { rewriteInstallSkill, rewriteSkill, userOnly } from './scripts/harness-wording.ts';
 
 // The plugin must ship the real cockpit. Check before touching dist/, so a failed build leaves the last one alone.
 if (!existsSync('cockpit/dist/index.html')) {
@@ -8,12 +8,19 @@ if (!existsSync('cockpit/dist/index.html')) {
   process.exit(1);
 }
 
-// One package per harness, from the same source. Each bundle carries its harness as a build-time constant
-// (core/harness.ts); Claude Code's is left undefined, so its bundles are what they were before there were others.
+// Skills that live in Claude Code's hookless user-level installer (`nexus-install`).
+// `align` ships in BOTH `nexus-install` and `nexus` so Claude Code teammates without `nexus-install` can still run `/nexus:align`.
+// Codex and Antigravity keep all skills in their single unified package.
+const INSTALL_SKILLS = new Set(['init', 'align', 'convert']);
+const CLAUDE_INSTALL_ONLY = new Set(['init', 'convert']);
+
+// Four packages from one source: Claude Code splits user installer (`nexus-install`) + project plugin (`nexus`),
+// while Codex and Antigravity each ship one unified package.
 const PACKAGES = [
-  { harness: 'claude-code', out: 'dist/nexus' },
-  { harness: 'codex', out: 'dist/nexus-codex' },
-  { harness: 'antigravity', out: 'dist/nexus-antigravity' },
+  { harness: 'claude-code', pkg: 'nexus-install', out: 'dist/nexus-install', installOnly: true },
+  { harness: 'claude-code', pkg: 'claude-code', out: 'dist/nexus', installOnly: false },
+  { harness: 'codex', pkg: 'codex', out: 'dist/nexus-codex', installOnly: false },
+  { harness: 'antigravity', pkg: 'antigravity', out: 'dist/nexus-antigravity', installOnly: false },
 ];
 
 const common = {
@@ -28,21 +35,67 @@ const common = {
 const source = JSON.parse(readFileSync('.claude-plugin/plugin.json', 'utf8'));
 const json = (path, data) => writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
 
-for (const { harness, out } of PACKAGES) {
+for (const { harness, pkg, out, installOnly } of PACKAGES) {
   rmSync(out, { recursive: true, force: true });
-  const opts = harness === 'claude-code' ? common : { ...common, define: { __NEXUS_HARNESS__: JSON.stringify(harness) } };
+  const define = {
+    __NEXUS_VERSION__: JSON.stringify(source.version),
+    __NEXUS_PACKAGE__: JSON.stringify(pkg),
+    ...(harness === 'claude-code' ? {} : { __NEXUS_HARNESS__: JSON.stringify(harness) }),
+  };
+  const opts = { ...common, define };
+
   await build({ ...opts, entryPoints: ['scripts/bin.ts'], outfile: `${out}/bin/nexus.mjs` });
-  // The wall: a loader with no dependencies of its own (the PreToolUse entry), and the guard it loads at run time.
-  await build({ ...opts, entryPoints: ['scripts/guard-core.ts'], outfile: `${out}/bin/guard-core.mjs` });
-  await build({ ...opts, entryPoints: ['scripts/guard-loader.ts'], outfile: `${out}/bin/guard.mjs` });
-  // The docs vault checker, alone: the PostToolUse hook runs it, and repos can run it in pre-commit or CI.
+  // The docs vault checker, alone: used by PostToolUse hooks, CI, and standalone `doctor docs`.
   await build({ ...opts, entryPoints: ['scripts/docs-check-bin.ts'], outfile: `${out}/bin/docs-check.mjs` });
 
-  // standard/ is the baseline vault standard that phase-2's init copies into repos.
-  for (const dir of ['skills', 'reference', 'schemas', 'standard']) {
-    cpSync(dir, `${out}/${dir}`, { recursive: true });
+  if (!installOnly) {
+    // The wall: a loader with no dependencies of its own (the PreToolUse entry), and the guard it loads at run time.
+    await build({ ...opts, entryPoints: ['scripts/guard-core.ts'], outfile: `${out}/bin/guard-core.mjs` });
+    await build({ ...opts, entryPoints: ['scripts/guard-loader.ts'], outfile: `${out}/bin/guard.mjs` });
   }
-  for (const doc of ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(doc, `${out}/${doc}`);
+
+  if (installOnly) {
+    // Hookless installer only needs reference/superpowers.md (for `nexus doctor superpowers`), not cockpit/design refs.
+    mkdirSync(`${out}/reference`, { recursive: true });
+    cpSync('reference/superpowers.md', `${out}/reference/superpowers.md`);
+    for (const dir of ['schemas', 'standard']) cpSync(dir, `${out}/${dir}`, { recursive: true });
+  } else {
+    for (const dir of ['reference', 'schemas', 'standard']) {
+      cpSync(dir, `${out}/${dir}`, { recursive: true });
+    }
+  }
+  for (const doc of ['CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) cpSync(doc, `${out}/${doc}`);
+  // Rewrite repo-root relative asset/doc links inside package READMEs to GitHub links so bundled READMEs never break.
+  const pkgReadme = readFileSync('README.md', 'utf8')
+    .replaceAll('srcset="assets/', 'srcset="https://raw.githubusercontent.com/northology/nexus/main/assets/')
+    .replaceAll('src="assets/', 'src="https://raw.githubusercontent.com/northology/nexus/main/assets/')
+    .replaceAll('(INSTALL.md)', '(https://github.com/northology/nexus/blob/main/INSTALL.md)')
+    .replaceAll('(INSTALL.md#', '(https://github.com/northology/nexus/blob/main/INSTALL.md#')
+    .replaceAll('(SECURITY.md)', '(https://github.com/northology/nexus/blob/main/SECURITY.md)');
+  writeFileSync(`${out}/README.md`, pkgReadme);
+
+  const allSkills = readdirSync('skills').sort();
+  for (const skill of allSkills) {
+    if (installOnly && !INSTALL_SKILLS.has(skill)) continue;
+    if (!installOnly && harness === 'claude-code' && CLAUDE_INSTALL_ONLY.has(skill)) continue;
+    cpSync(`skills/${skill}`, `${out}/skills/${skill}`, { recursive: true });
+  }
+
+  if (installOnly) {
+    // Hookless, cockpit-free Claude Code user installer.
+    for (const skill of readdirSync(`${out}/skills`)) {
+      const file = `${out}/skills/${skill}/SKILL.md`;
+      writeFileSync(file, rewriteInstallSkill(readFileSync(file, 'utf8')));
+    }
+    mkdirSync(`${out}/.claude-plugin`, { recursive: true });
+    json(`${out}/.claude-plugin/plugin.json`, {
+      ...source,
+      name: 'nexus-install',
+      description: 'One-time user installer for nexus: environment pre-flight and repo bootstrap (/nexus-install:init, /nexus-install:convert, /nexus-install:align).',
+    });
+    continue;
+  }
+
   cpSync('cockpit/dist', `${out}/cockpit`, { recursive: true });
 
   if (harness === 'claude-code') {

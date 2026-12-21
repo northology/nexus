@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
-import { governanceInventory } from '../core/governance/inventory.ts';
+import { fullInventory, governanceInventory } from '../core/governance/inventory.ts';
 import { memoryKey } from '../core/governance/env.ts';
 import { walkSubfolders } from '../core/governance/subfolders.ts';
 import { splitGlobs } from '../core/governance/globs.ts';
@@ -54,6 +54,27 @@ describe('the Repo view under each harness', () => {
     expect(named.harness).toBe('claude-code');
     expect(named.setting).not.toBeNull();
     expect(instructionFiles(named)).toContain('CLAUDE.md');
+  });
+  it('indexes root and subfolder GEMINI.md under Antigravity only, never under Claude Code or Codex', () => {
+    const s = sandbox();
+    put(s.root, {
+      'CLAUDE.md': '# Claude\n',
+      'AGENTS.md': '# Shared\n',
+      'GEMINI.md': '# Gemini root\n',
+      'sub/GEMINI.md': '# Gemini sub\n',
+    });
+    const agy = fullInventory(s.root, s.env, { harness: 'antigravity' });
+    const agyRoot = agy.items.find((i) => slash(i.location) === 'GEMINI.md');
+    const agySub = agy.items.find((i) => slash(i.location) === 'sub/GEMINI.md');
+    expect(agyRoot).toMatchObject({ kind: 'instructions', scope: 'always' });
+    expect(agySub).toMatchObject({ kind: 'instructions', scope: 'on-demand', folder: 'sub' });
+    expect(agySub?.conditional).toMatch(/loads when Antigravity starts in sub\/ or below/);
+
+    const claude = fullInventory(s.root, s.env, { harness: 'claude-code' });
+    expect(instructionFiles(claude).some((f) => /GEMINI\.md$/i.test(f))).toBe(false);
+
+    const codex = fullInventory(s.root, s.env, { harness: 'codex' });
+    expect(instructionFiles(codex).some((f) => /GEMINI\.md$/i.test(f))).toBe(false);
   });
 });
 

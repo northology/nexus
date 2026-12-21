@@ -3,6 +3,9 @@ import type { ViewSummary } from './views/types.ts';
 export type Stage = 'planning' | 'plan' | 'build' | 'close-out';
 export interface GateRecord { opened: string; read: string | null }
 export interface PhaseRecord { name: string; branch: string; started: string; finished: string | null }
+export interface PauseState { gate: string; at: string }
+export interface PauseRecord { gate: string; pausedAt: string; resumedAt: string }
+export interface AbandonResult { archive: string; gate: string; renamedBranches: { from: string; to: string }[] }
 
 export interface Build {
   name: string;
@@ -13,6 +16,8 @@ export interface Build {
   gates: Record<string, GateRecord>;
   phase?: string;
   phases?: PhaseRecord[];
+  paused?: PauseState;
+  pauses?: PauseRecord[];
 }
 
 export type LogName = 'decisions' | 'issues' | 'changes' | 'questions' | 'guardrails';
@@ -35,7 +40,27 @@ export interface LogEntry {
 export interface LogFile { entries: LogEntry[] }
 
 export type GateStep = 'guardrails' | 'scope' | 'spec' | 'plan' | 'finish' | 'decommission';
-export type GateType = 'mark-list' | 'concept-pick' | 'approve' | 'review';
+export type GateType = 'mark-list' | 'concept-pick' | 'approve' | 'review' | 'maintain';
+export type MaintainLens = 'issues' | 'decisions' | 'rules' | 'graph' | 'alignment' | 'queue';
+export type MaintainAction =
+  | 'close-issue'
+  | 'dedupe-issue'
+  | 'retarget-issue'
+  | 'supersede-decision'
+  | 'dedupe-decision'
+  | 'flag-conflict'
+  | 'merge-rules'
+  | 'retire-rule'
+  | 'scope-rule'
+  | 'resolve-conflict'
+  | 'update-note'
+  | 'retire-note'
+  | 'add-note'
+  | 'fix-links'
+  | 'regenerate'
+  | 'calibrate-doc'
+  | 'apply-queue';
+export type DecommissionGroup = 'guardrail' | 'retire-guardrail' | 'close-issue' | 'supersede-decision' | 'repo-change';
 export interface GateItem {
   name: string;
   text: string;
@@ -44,13 +69,32 @@ export interface GateItem {
   conflicts?: string[];
   /** review only: the inventory id of the row's item. */
   item?: string;
-  /** review only: the item's location, as the inventory lists it. */
+  /** review (required, inventory location) or maintain (optional repo path or anchored log id). */
   target?: string;
+  /** maintain only: which gardening lens produced this finding. */
+  lens?: MaintainLens;
+  /** maintain only: the proposed maintenance action. */
+  action?: MaintainAction;
+  /** maintain only: concise file:line, commit hash, or quote backing the finding. */
+  evidence?: string;
+  /** decommission mark-list only: typed approval group. */
+  group?: DecommissionGroup;
+  /** decommission retire-guardrail / close-issue / supersede-decision rows: earlier build name. */
+  refBuild?: string;
+  /** decommission retire-guardrail / close-issue / supersede-decision rows: original entry slug. */
+  refName?: string;
   /** guardrails gates only: accepting the row retires the accepted guardrail it names. */
   retire?: true;
 }
-export type ConceptSource = 'self' | 'impeccable' | 'superpowers';
-export interface GateOption { name: string; label: string; page: string; source?: ConceptSource }
+export type ConceptSource = 'self' | 'design' | 'superpowers' | 'impeccable';
+export interface DesignMeta {
+  track?: 'ui' | 'viz';
+  idiom?: string;
+  task?: string;
+  n?: string | number;
+  source?: string;
+}
+export interface GateOption { name: string; label: string; page: string; source?: ConceptSource; meta?: DesignMeta }
 export interface GateRequest {
   phase?: string;
   step?: GateStep;
@@ -68,7 +112,7 @@ export interface GateRequest {
   /** Approve gates only; the server copies it into the answers file at submission. */
   permit?: StampedPermit;
 }
-export type Mark = 'accepted' | 'research' | 'declined';
+export type Mark = 'accepted' | 'revise' | 'declined';
 export interface GateAnswers {
   gate: string;
   submitted: string;
@@ -159,3 +203,37 @@ export interface Snapshot {
 
 /** What /api/repo answers: the inventory and the declared views. */
 export interface RepoSnapshot { inventory: Inventory; views: ViewSummary[]; problems: string[] }
+
+/** Standalone design studies under `.scratch/design/<slug>/` and read-only repo canon (browser-safe). */
+export interface DesignStudyFile { path: string; modified: string; label?: string; meta?: DesignMeta }
+export interface DesignStudy { slug: string; title?: string; track?: 'ui' | 'viz'; meta?: DesignMeta; files: DesignStudyFile[]; updated: string }
+export interface DesignSwatch { name: string; hex: string }
+export interface DesignCanonDoc { name: 'PRODUCT.md' | 'DESIGN.md'; text: string; swatches?: DesignSwatch[] }
+export interface DesignCanon { product: DesignCanonDoc | null; design: DesignCanonDoc | null }
+export interface DesignResponse { studies: DesignStudy[]; problems: string[]; canon: DesignCanon }
+
+/** Permit-free Repo Change Queue types (browser-safe). */
+export type QueueAction = 'revise' | 'remove' | 'suggest';
+export type QueueSection = 'decisions' | 'issues' | 'rules' | 'memory';
+export interface ChangeQueueItem {
+  id: string;
+  action: QueueAction;
+  section: QueueSection;
+  targetId?: string;
+  location?: string;
+  title: string;
+  note: string;
+  created: string;
+}
+export interface QueueItemInput {
+  id?: string;
+  action: QueueAction;
+  section: QueueSection;
+  targetId?: string;
+  location?: string;
+  title: string;
+  note?: string;
+  created?: string;
+}
+export interface ChangeQueue { version: 1; updated: string; items: ChangeQueueItem[] }
+export interface QueueState { mode: 'build' | 'idle'; build: string | null; file: string; queue: ChangeQueue }

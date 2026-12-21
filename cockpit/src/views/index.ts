@@ -9,8 +9,8 @@ import { PhasesView } from './PhasesView.tsx';
 import { PlanView } from './PlanView.tsx';
 import type { ViewProps } from './types.ts';
 
-/** The build side's views. Repo mode renders RepoView from App, before VIEWS is consulted. */
-export const VIEWS: Record<Exclude<Category, 'repo'>, ComponentType<ViewProps>> = {
+/** The build side's views. Repo and Design modes render from App, before VIEWS is consulted. */
+export const VIEWS: Record<Exclude<Category, 'repo' | 'design'>, ComponentType<ViewProps>> = {
   gate: GateView,
   plan: PlanView,
   phases: PhasesView,

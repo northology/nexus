@@ -1,13 +1,25 @@
 /* App frame: top bar across, rail on the left, main field. Ported from design/mockups/cockpit-swiss-v2.html. */
-.app { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: var(--top) minmax(0, 1fr); height: 100vh; }
+.app { display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr); grid-template-rows: var(--top-h) minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.app[data-rail-collapsed="true"] { --rail-w: 0px; }
 
 /* top bar */
 .top { grid-column: 1 / -1; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr) auto auto; align-items: center; border-bottom: 1px solid var(--rule); }
-.brand { padding: 0 var(--edge); font-size: var(--f-body); }
+.app[data-rail-collapsed="true"] .top { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 var(--edge); font-size: var(--f-body); }
+.brand-mark { width: calc(18 * var(--px)); height: calc(18 * var(--px)); flex: none; display: block; }
+.brand-mark .bm-frame { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.brand-mark .bm-ink { fill: var(--ink); }
+.brand-mark .bm-bar { fill: var(--g3); }
 .brand b { font-weight: 700; letter-spacing: -0.01em; }
+.rail-toggle { width: calc(28 * var(--px)); height: calc(28 * var(--px)); display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 2px; color: var(--g2); flex: none; }
+.rail-toggle:hover { border-color: var(--rule); color: var(--ink); }
+.rail-toggle svg { width: calc(15 * var(--px)); height: calc(13 * var(--px)); stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; }
+.rail-backdrop { display: none; }
 .build { display: flex; align-items: center; gap: 40px; padding-left: 32px; border-left: 1px solid var(--rule); height: 100%; min-width: 0; }
 .build-name { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.build-name strong { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.build-name strong { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; max-width: 100%; min-width: 0; display: inline-flex; align-items: baseline; gap: 8px; }
+.build-name .build-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paused-tag { flex: none; font-size: var(--f-label); font-weight: 400; color: var(--g2); border: 1px solid var(--rule); border-radius: 2px; padding: 1px 6px; line-height: 1.4; }
 .build-name .mono { font-size: var(--f-label); color: var(--g2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stages { position: relative; display: grid; grid-template-columns: repeat(4, calc(118 * var(--px))); align-self: stretch; align-items: start; flex: none; }
 .stages ol { display: contents; list-style: none; }
@@ -26,20 +38,22 @@
 .theme button { font-family: var(--mono); font-size: var(--f-label); padding: 5px 10px; color: var(--g2); }
 .theme button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
 .mode { display: flex; margin-right: 12px; border: 1px solid var(--rule); border-radius: 2px; }
-.mode button { font-family: var(--mono); font-size: var(--f-label); padding: 5px 12px; color: var(--g2); }
+.mode button { font-family: var(--mono); font-size: var(--f-label); padding: 5px 12px; color: var(--g2); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .mode button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+.mode-pip { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--signal); flex: none; }
 /* The stepper drops to numbered ticks (names stay for screen readers) before the build's subtitle would truncate:
-   with the Build | Repo switch, the full stepper needs more than 1280px. */
-@media (max-width: 1400px) {
+   with the Build | Repo | Design switch, the full stepper needs more than 1480px. */
+@media (max-width: 1480px) {
   .stages { grid-template-columns: repeat(4, 40px); }
   .stage .l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (max-width: 1200px) {
-  .build { gap: 24px; padding-left: 24px; }
+  .build { gap: 20px; padding-left: 20px; padding-right: 12px; }
 }
 
 /* rail */
 .rail { border-right: 1px solid var(--rule); padding: 24px 0; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.app[data-rail-collapsed="true"] .rail { width: 0; padding: 0; border-right: 0; overflow: hidden; visibility: hidden; }
 .rail nav { display: flex; flex-direction: column; }
 .rail a { display: grid; grid-template-columns: 1fr auto; row-gap: 7px; padding: 12px var(--edge); text-decoration: none; color: var(--g1); border-top: 1px solid transparent; position: relative; }
 .rail a + a { border-top-color: var(--rule-soft); }
@@ -56,7 +70,7 @@
 .rail .picker, .rail .zone { display: grid; gap: 6px; font-size: var(--f-label); color: var(--g3); }
 .rail .picker { padding: 0 var(--edge) 16px; }
 .rail .foot { margin-top: auto; padding: 16px var(--edge) 0; border-top: 1px solid var(--rule-soft); }
-.rail select { font-family: var(--mono); font-size: var(--f-label); color: var(--g1); background: var(--ground); border: 1px solid var(--rule); border-radius: 2px; padding: 5px 8px; width: 100%; }
+.rail select { appearance: none; font-family: var(--mono); font-size: var(--f-label); color: var(--g1); background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236c6e73' stroke-width='1.2' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat right 9px center; border: 1px solid var(--rule); border-radius: 2px; padding: 5px 26px 5px 8px; width: 100%; }
 
 /* main field */
 main { overflow: auto; min-width: 0; position: relative; }
@@ -64,6 +78,8 @@ main { overflow: auto; min-width: 0; position: relative; }
 .view.flush { padding: 0; max-width: none; }
 .view-body { padding: 32px var(--x) 64px; max-width: var(--view-max); }
 .view-body.wide { max-width: var(--view-max-wide); }
+.app[data-rail-collapsed="true"] .view:not(.flush),
+.app[data-rail-collapsed="true"] .view-body { margin-inline: auto; }
 .view-title { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; }
 .frame-msg { padding: 40px var(--x); color: var(--g2); }
 .offline { margin: 16px var(--x) 0; max-width: calc(var(--view-max) - 2 * var(--x)); padding: 10px 14px; border: 1px solid var(--rule); font-size: var(--f-label); color: var(--g1); }
@@ -113,5 +129,90 @@ main { overflow: auto; min-width: 0; position: relative; }
 
 /* Phase filter: a plain select in the view bar's line */
 .phase-select { display: inline-flex; align-items: center; gap: 8px; font-size: var(--f-label); color: var(--g2); margin-right: 12px; }
-.phase-select select { font: inherit; font-family: var(--mono); color: var(--ink); background: var(--ground); border: 1px solid var(--rule); border-radius: 2px; padding: 4px 8px; }
+.phase-select select { appearance: none; font: inherit; font-family: var(--mono); color: var(--ink); background: var(--ground) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236c6e73' stroke-width='1.2' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat right 9px center; border: 1px solid var(--rule); border-radius: 2px; padding: 4px 26px 4px 8px; }
 .docbar { padding: 12px 0; border-bottom: 1px solid var(--rule-soft); margin-bottom: 12px; }
+
+/* Calm 4-step idle hairline track on empty Build state (Align -> Ideate -> Design -> Plan). */
+.idle-track { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; margin-top: 28px; padding-top: 14px; border-top: 1px dashed var(--g3); max-width: 520px; }
+.idle-track li { position: relative; display: flex; flex-direction: column; gap: 2px; padding-top: 4px; }
+.idle-track .tick { position: absolute; left: 0; top: -18px; width: 1.5px; height: 10px; background: var(--g3); }
+.idle-track .n { font-size: var(--f-label); color: var(--g3); }
+.idle-track .l { font-size: var(--f-label); color: var(--g2); }
+
+/* Standalone Design space and single-port fallback notice. */
+.design-study { display: flex; flex-direction: column; gap: 16px; }
+.design-study .chead h1 { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.design-bar { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.single-port-note { font-size: var(--f-label); color: var(--g2); margin-bottom: 16px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 2px; display: inline-block; }
+
+/* Tablet / phone shell: 2-row TopBar (title + theme on row 1, full-width 3-space switch on row 2) and slide-over drawer. */
+@media (max-width: 768px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .top, .app[data-rail-collapsed="true"] .top {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 48px 40px;
+    height: var(--top-h);
+  }
+  .brand { gap: 8px; }
+  .build { padding-left: 12px; padding-right: 8px; gap: 10px; }
+  .build-name strong { font-size: var(--f-body); }
+  .stages { display: none; }
+  .theme { margin-right: var(--edge); }
+  .theme button { padding: 4px 8px; }
+  .mode {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-right: 0;
+    border: 0;
+    border-top: 1px solid var(--rule-soft);
+    border-radius: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: 40px;
+  }
+  .mode button { padding: 0 8px; height: 100%; }
+  .rail, .app[data-rail-collapsed="true"] .rail {
+    position: fixed;
+    top: var(--top-h);
+    left: 0;
+    bottom: 0;
+    width: min(280px, 84vw);
+    padding: 16px 0;
+    border-right: 1px solid var(--rule);
+    background: var(--ground);
+    z-index: 15;
+    overflow: auto;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform .22s var(--ease), visibility 0s linear .22s;
+  }
+  .app[data-mobile-rail="open"] .rail {
+    visibility: visible;
+    transform: translateX(0);
+    transition: transform .22s var(--ease), visibility 0s;
+  }
+  .app[data-mobile-rail="open"] .rail-backdrop {
+    display: block;
+    position: fixed;
+    top: var(--top-h);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 14;
+    background: color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+}
+
+/* Portrait phone (375px): tighter insets, horizontally scrollable runner, 16px inputs to prevent iOS zoom. */
+@media (max-width: 640px) {
+  .view { padding: 24px var(--x) 48px; }
+  .view-body { padding: 20px var(--x) 48px; }
+  .app > main > .empty { margin: 32px var(--x); }
+  .runner { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 0 20px; scrollbar-width: none; }
+  .runner::-webkit-scrollbar { display: none; }
+  .runner button { flex: none; white-space: nowrap; }
+  .head { grid-template-columns: 1fr; row-gap: 10px; padding-bottom: 18px; }
+  .idle-track { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+  .design-bar { margin-left: 0; width: 100%; flex-wrap: wrap; }
+  input, textarea, select, .rail select, .phase-select select, .search { font-size: 16px; }
+}

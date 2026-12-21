@@ -24,7 +24,7 @@ describe('gate state', () => {
     const review = gates.find((g) => g.name === 'spec-review')?.request;
     if (!scope || !look || !review) throw new Error('example gates missing');
     expect(awaiting(scope, {})).toBe(3);
-    expect(awaiting(scope, { 'replay-window': 'accepted', 'alerting-channel': 'research' })).toBe(1);
+    expect(awaiting(scope, { 'replay-window': 'accepted', 'alerting-channel': 'revise' })).toBe(1);
     expect(awaiting(look, {})).toBe(1);
     expect(awaiting(review, {})).toBe(1);
   });

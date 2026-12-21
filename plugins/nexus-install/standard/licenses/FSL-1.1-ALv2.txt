@@ -1,0 +1,10 @@
+Functional Source License, Version 1.1, Apache 2.0 Future License (FSL-1.1-ALv2)
+
+Copyright (c) <YEAR> <OWNER>
+
+Licensor: <OWNER>
+Software: <REPO>
+Change Date: Two years from each release date
+Change License: Apache License, Version 2.0
+
+Full license terms: https://fsl.software/

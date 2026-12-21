@@ -51,6 +51,15 @@ Nothing changes git before step 4, except a resume's checkout.
 6. `nexus new <build> --summary "<one line>" [--phase <phase>]`, or `nexus phase start <phase>`. If `nexus builds`
    listed no builds and `.nexus/init-answers.json` exists, offer its `seeding:` entries to the user as this build's
    seeding brief. A new build also writes `.build/.gitattributes`: commit it with the build folder.
+   - **Brief ingestion:** When the user supplies or references an ideation brief or concept doc (e.g.
+     `.scratch/ideation/<slug>.md` or any free-form spec), check basic coverage (goal, scope boundaries, rough phase
+     list — fill gaps briefly if needed), copy it verbatim into `.build/<build>/documents/briefs/<build>-brief.md`,
+     seed `.build/<build>/phases.json` from `## 4. Proposed Phases` if present, carry constraints into G1 drafting,
+     and pass the brief path + open questions to brainstorming. Keep `documents/briefs/` unwalled: leave Sections 1-7
+     untouched and append dated bullets under `## 8. Steering Appendix` whenever scope or phases shift.
+   - **Conversion handoff:** If `.nexus/convert-state.json` exists and its `build` is `null`, ask once whether this
+     build is the pending repo conversion; on Yes, set `"build": "<build>"` in `.nexus/convert-state.json` and follow
+     the **Conversion mode** section below. Ignore `.nexus/convert-state.json` when its `build` names another build.
 7. `nexus serve --open` in the background, and give the user the URL.
 
 ## 2. Guardrails (G1)
@@ -81,7 +90,7 @@ Invoke `superpowers:brainstorming` with these arguments, then the user's request
 
 > nexus build <build>, phase <phase>, is active. User instructions for this run:
 > - Log each open question with `nexus log add questions <name> --text "<one sentence>" --status exploring
->   --source "<where>"` (later `research` or `answered`), and each settled item the same way with
+>   --source "<where>"` (later `revise` or `answered`), and each settled item the same way with
 >   `nexus log add decisions <name> ... --status accepted` (or `declined`).
 > - New rules or guards go to `nexus guardrail propose`, never to memory, AGENTS.md or config: an accepted
 >   guardrail shows in `nexus governance list`; a memory shows only as outside the record.
@@ -100,6 +109,12 @@ Invoke `superpowers:brainstorming` with these arguments, then the user's request
 > - When the work splits into more than one phase, write them in order to `.build/<build>/phases.json`
 >   (`{ "phases": [{ "name": "<phase>", "description": "<what it delivers>" }] }`), and update it whenever a
 >   gate adds, splits, reorders or drops one. It is the one place the list is kept.
+> - If `.build/<build>/documents/briefs/` exists, keep Original Vision (Sections 1-7) untouched, append dated shifts
+>   under `## 8. Steering Appendix`, and include a 1-line check in spec/plan reviews to flag unlogged divergence or
+>   scope creep against the brief + Steering Appendix ("in spirit, not strict contract").
+> - If `.scratch/design/<slug>/` holds a winning visual direction or chart brief from `$nexus:design`, offer to ingest
+>   the brief into `.build/<build>/documents/briefs/` (and winning specimens into `concepts/`); for mid-build visual
+>   directions or data-viz comparisons, follow `$nexus:design` and open a `concept-pick` gate with `"source": "design"`.
 > - Before writing the spec, open the scope gate (G2, `scope-<phase>`) and wait for it.
 > - If the user skips the questions, or brainstorming sizes the work as small, the scope and spec gates still open:
 >   open the scope gate from what the request and the build's notes give, and write the spec as usual.
@@ -133,10 +148,12 @@ After G3 is approved, invoke `superpowers:writing-plans` with:
 Once G4 is approved, `nexus stage build`. Execution is Superpowers' own.
 
 ## 5. Finish (G5)
-With the full suite green on the build branch, open the finish gate:
+With the full suite green on the build branch, write a concise phase handoff note to `.build/<build>/notes/<phase>-handoff.md`
+(if one isn't already there) and open the finish gate with `"document"` attached:
 
 ```json
 { "name": "finish-<phase>", "step": "finish", "type": "approve", "title": "Finish <phase>",
+  "document": "notes/<phase>-handoff.md",
   "why": "Approving closes out the phase on <build branch>, where it stays: nothing merges into main until the build is decommissioned. Send back to keep working." }
 ```
 
@@ -155,13 +172,58 @@ When the user sends it back, the phase stays open: their note says what happens 
 Close-out is one-way: only `nexus phase start` leaves it. The build folder stays for the next phase, or for
 decommissioning, which the user starts with `$nexus:decommission <build>` once the build's last phase is closed.
 
+## Re-phasing mid-build
+- **Before G3 Spec (fluid):** If the phase expands past one cohesive slice, recommend splitting in chat; on approval,
+  update `.build/<build>/phases.json`, append a 1-line dated note to `## 8. Steering Appendix` in the brief (if any),
+  and lock the narrowed slice inside G2 Scope with zero change-order ceremony.
+- **After G3/G4 (explicit):** If execution hits a cleaner split boundary, propose deferring remaining tasks into a
+  new phase in `phases.json`. On user sign-off, log the decision, append a Steering Appendix note, close the trimmed
+  phase cleanly at G5 Finish with tests green, and start `$nexus:plan <build> <new-phase>` (no decommission needed).
+
+## Pause, resume & abandon
+- **Pause an active build:** If the user needs to step away for unrelated work without abandoning the build, open a
+  plain `approve` gate named `pause-<phase>-<n>` (no `step`, no `permit`; start at `-1`, then `-2` on subsequent pauses),
+  stop until they approve in the cockpit, then run `nexus gate apply pause-<phase>-<n>` and `nexus pause`. Pausing
+  relaxes the ordinary repo wall while keeping `build.json`, `gates/*.answers.json`, `pause-*.resumed.json`, and
+  `change-queue.json` walled.
+- **Resume a paused build:** Run `nexus resume` — it writes the walled `.resumed.json` anti-replay marker, logs the
+  pause cycle, and restores the full build wall immediately.
+- **Abandon a build cleanly:** Open a plain `approve` gate named `abandon-<build>` (reopen as `abandon-<build>-2` if
+  sent back), stop until approved in the cockpit, then run `nexus gate apply abandon-<build>` and
+  `nexus abandon <build>`. This moves `.build/<build>/` to gitignored `.nexus/abandoned/<build>-<date>/`, renames local
+  `build/<build>*` branches to `abandoned/<build>-<date>*`, and touches zero `docs/governance/` files.
+
+## Conversion mode (when bound to `.nexus/convert-state.json`)
+- **Propose conversion guardrails at G1:** `discard-by-default` (mine legacy docs into concise notes; discard stale
+  plans after Git preserves them), `checked-before-stated` (executing code/config is truth; end notes with a dated
+  `Checked against` citation; keep state notes ~80 lines and runbooks ~120 lines), `behaviour-unchanged` (log bugs
+  and tech debt via `nexus log add issues` instead of refactoring runtime code), and `no-env-dump` (read-only checks
+  never print shell environment or credentials).
+- **Capability-tiered subagent allocation:** Inspect the active harness's currently available models and recommend a
+  tiered allocation for user approval/override — **balanced/mid-tier** code explorers, **fast/lightweight** note
+  writers, **frontier/high-reasoning** review/audit — never hardcoding vendor model codenames.
+- **Gated conversion stages:**
+  1. **Conversion Setup Gate (G2):** Confirm components, `docs/` disposition, `discard-by-default` vs keep list,
+     target harnesses, and Tier 1 single-phase vs Tier 2 3-phase split (`phases.json`).
+  2. **Code-verified seeding:** Author concise vault notes from executing code/config, run `nexus docs generate` for
+     all configured harnesses, and verify `nexus docs check` returns `0 blocking, 0 warnings`.
+  3. **Disposition Ledger & Front-Door Gate:** Produce a 100%-coverage ledger (`mined` | `transferred` | `archived` |
+     `discarded`, `0 pending`) and open a cockpit approval gate **before** any `git rm`. Sanitize explicitly archived
+     legacy markdown with `nexus convert sanitize <src> <dest> --build <build>`, and batch front-door repoints across
+     repo charter files and `README.md`.
+  4. **Cold-agent sufficiency check:** Freeze 10-18 practical code-verified Q&A, dispatch a fresh lightweight
+     read-only subagent restricted strictly to `docs/` and generated rules, and pass at **>= 90%** within **max 2
+     rounds**. Re-verify baseline test IDs and empty runtime diff; remove `.nexus/convert-state.json` at close-out
+     (also auto-cleaned by `decommission apply`).
+
 ## While the phase is active
 - Permanent rules (AGENTS.md, AGENTS.override.md, `.codex/config.toml`,
-  `.nexus/config.json`, `docs/_meta/`, and other harnesses' rule files) are walled. If
+  `.nexus/config.json`, `docs/_meta/`, and other harnesses' rule files) and any `staticRules` in `.nexus/config.json` are walled. If
   the user asks for a change to one, open an approve gate with a `permit` naming the file and the change; its `why`
   says who proposed the change ("You asked…" only when the user did). Edit the file only after they approve, within
   30 minutes, then apply the gate.
 - The repo's permanent record (`docs/governance/decisions.json`, `issues.json` and `builds/`) is walled: log
   decisions and issues in the build (`nexus log add`), and decommission carries what lasts into it.
-- Only the cockpit writes `gates/*.answers.json`.
+- Only the cockpit writes `gates/*.answers.json` and `change-queue.json`; `pause-*.resumed.json` is written only by
+  `nexus resume`. All three stay walled until decommission.
 - Never answer a gate yourself by any means: only the user answers, in the cockpit.

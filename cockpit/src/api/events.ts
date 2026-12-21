@@ -1,7 +1,7 @@
 import type { Client } from './client.ts';
 
-/** What a server change event says changed: one build (null: everything under .build/), or the repo. */
-export type ChangeData = { build?: string | null; repo?: boolean } | null;
+/** What a server change event says changed: one build (null: everything under .build/), the repo, or design. */
+export type ChangeData = { build?: string | null; repo?: boolean; design?: boolean } | null;
 
 export interface EventListeners {
   /** A server change event, its data parsed (null when it isn't a JSON object). */
@@ -12,6 +12,10 @@ export interface EventListeners {
 
 export function isRepoChange(data: ChangeData): boolean {
   return data !== null && data.repo === true;
+}
+
+export function isDesignChange(data: ChangeData): boolean {
+  return data !== null && data.design === true;
 }
 
 interface Subscriber {

@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 // Bundled into bin/guard.mjs: pure functions whose only import is errors.ts, shared so the two checks can't drift.
-import { finishGatePattern, isReadableName } from '../core/names.ts';
+import { finishGatePattern, isReadableName, pauseGatePattern } from '../core/names.ts';
 import { currentHarness } from '../core/harness.ts';
 import { adapterFor } from '../hooks/adapters/index.ts';
 import { claudeCodeAdapter } from '../hooks/adapters/claude-code.ts';
@@ -18,7 +18,7 @@ interface Deps { cwd: string; load: () => Promise<{ runGuard: RunGuard }>; home:
 interface Result { code: 0 | 2; stdout: string; stderr: string }
 
 const FILE_FIELDS = ['file_path', 'notebook_path'];
-const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
+const SHELL_TOOLS = new Set(['Bash', 'PowerShell', 'Monitor']);
 const record = (v: unknown): Record<string, unknown> => (typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {});
 
 /** On Windows, the msys, Cygwin and WSL spellings of a drive (/c/x, /cygdrive/c/x, /mnt/c/x) as c:/x. */
@@ -58,26 +58,41 @@ export function hasBuildDir(folder: string): boolean {
   return false;
 }
 
-const readRaw = (file: string): Record<string, unknown> => record(JSON.parse(readFileSync(file, 'utf8')));
+const readRaw = (file: string): Record<string, unknown> => record(JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')));
+
+/** Files that stay walled even when a build is paused or in close-out (matches ALWAYS_WALLED_BUILD in hooks/guard.ts). */
+const ALWAYS_WALLED_LITERALS = ['.answers.json', '.resumed.json', 'change-queue.json', 'build.json'];
 
 /**
  * The same test as activeBuilds (core/lifecycle.ts), restated with Node built-ins so it works when the bundle doesn't:
- * a build is finished only at close-out with one of its phase's finish gates (finish-<phase> or a reopened
- * finish-<phase>-<n>) answered approve. Anything unreadable counts as in progress.
+ * a build holds the wall unless it is (a) at close-out with an approved finish gate, OR (b) validly paused via an
+ * approved plain-approve pause-<phase>-<n> gate with no .resumed.json marker. Anything unreadable counts as in progress.
  */
 function inProgress(builds: string, name: string): boolean {
   try {
     const build = readRaw(join(builds, name, 'build.json'));
-    if (build['stage'] !== 'close-out') return true;
     const phase = build['phase'] ?? name;
     if (!isReadableName(phase)) return true;
-    const finish = finishGatePattern(phase, '\\.answers\\.json');
     const gates = join(builds, name, 'gates');
-    return !readdirSync(gates).some((file) => {
-      if (!finish.test(file)) return false;
-      const answers = readRaw(join(gates, file));
-      return answers['gate'] === file.slice(0, -'.answers.json'.length) && answers['decision'] === 'approve';
-    });
+    if (build['stage'] === 'close-out') {
+      const finish = finishGatePattern(phase, '\\.answers\\.json');
+      return !readdirSync(gates).some((file) => {
+        if (!finish.test(file)) return false;
+        const answers = readRaw(join(gates, file));
+        return answers['gate'] === file.slice(0, -'.answers.json'.length) && answers['decision'] === 'approve';
+      });
+    }
+    const paused = record(build['paused']);
+    const gate = paused['gate'];
+    const at = paused['at'];
+    if (typeof gate === 'string' && typeof at === 'string' && pauseGatePattern(phase).test(gate)) {
+      if (existsSync(join(gates, `${gate}.resumed.json`))) return true;
+      const request = readRaw(join(gates, `${gate}.json`));
+      if (request['type'] !== 'approve' || request['step'] !== undefined || request['permit'] !== undefined) return true;
+      const answers = readRaw(join(gates, `${gate}.answers.json`));
+      if (answers['gate'] === gate && answers['decision'] === 'approve') return false;
+    }
+    return true;
   } catch {
     return true;
   }
@@ -140,7 +155,13 @@ export async function runLoader(raw: string | Error, deps: Deps): Promise<Result
     }
     return allow;
   } catch (e) {
-    return folders.some(buildInProgress) ? adapter.refusal(refusalMessage(e)) : allow;
+    if (folders.some(buildInProgress)) return adapter.refusal(refusalMessage(e));
+    // Even when a build is paused or in close-out, gate answers, resumed markers, and change-queue stay walled on crash.
+    const rawLower = typeof raw === 'string' ? raw.toLowerCase().replace(/\\\\/g, '/') : '';
+    if (folders.some(hasBuildDir) && ALWAYS_WALLED_LITERALS.some((lit) => rawLower.includes(lit))) {
+      return adapter.refusal(refusalMessage(e));
+    }
+    return allow;
   }
 }
 

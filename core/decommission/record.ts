@@ -2,12 +2,12 @@ import { realpathSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { readBuild } from '../build.ts';
 import { NexusError } from '../errors.ts';
-import { currentHarness, skillCommand, type Harness } from '../harness.ts';
+import { skillCommand, type Harness } from '../harness.ts';
 import { dirtyPaths, fileAddedCommit, git, gitTry, insideGit, revParse } from '../git.ts';
-import { activeBuilds, finishApproved } from '../lifecycle.ts';
+import { finishApproved, unfinishedBuilds } from '../lifecycle.ts';
 import { currentPhase } from '../phases.ts';
 import { readAnswers, readGate } from '../gates.ts';
-import { AGENTS_FILE, isGeneratedRule, ruleTarget } from '../vault/generate.ts';
+import { AGENTS_FILE, configuredHarnesses, isGeneratedRule, ruleTarget } from '../vault/generate.ts';
 import { isVault, readRegistry } from '../vault/registry.ts';
 import { CONTRACT_VERSION } from '../vault/types.ts';
 import type { Build } from '../types.ts';
@@ -60,8 +60,8 @@ function gateState(root: string, build: string, b: Build, gate: string): string[
  * are the notes the agent wrote for it, in docs/ and the generated rules folder. At both, the build folder holds no file
  * git ignores, and git doesn't ignore the folder the generated rule files go in.
  */
-/** `harness` decides where the generated rules land (unset: the one this package was built for). */
-export function decommissionProblems(root: string, build: string, stage: DecommissionStage, harness: Harness = currentHarness()): string[] {
+/** `harness` decides where the generated rules land (unset: configured harnesses in .nexus/config.json, else currentHarness()). */
+export function decommissionProblems(root: string, build: string, stage: DecommissionStage, harness?: Harness): string[] {
   let b: Build;
   try {
     b = readBuild(root, build);
@@ -69,11 +69,14 @@ export function decommissionProblems(root: string, build: string, stage: Decommi
     return [(e as Error).message];
   }
   const problems: string[] = [];
+  if (b.paused) {
+    problems.push(`build "${build}" is paused (${b.paused.gate}): resume and finish it before decommissioning, or abandon it with \`nexus abandon ${build}\``);
+  }
   if (b.stage !== 'close-out' || !finishApproved(root, build)) {
     problems.push(`build "${build}" isn't finished: its last phase (${currentPhase(b)}) must be in close-out, with its finish gate approved`);
   }
-  const others = activeBuilds(root).filter((n) => n !== build);
-  if (others.length) problems.push(`another build is still active here (${others.join(', ')}): decommission a build once no other is running`);
+  const others = unfinishedBuilds(root).filter((n) => n !== build);
+  if (others.length) problems.push(`another build is still active or paused here (${others.join(', ')}): decommission a build once no other is running`);
   const gate = currentDecommissionGate(Object.keys(b.gates), build);
   const unapplied = Object.entries(b.gates).filter(([n, g]) => !isDecommissionGate(n, build) && g.read === null).map(([n]) => n);
   if (unapplied.length) problems.push(`gates not applied yet: ${unapplied.join(', ')} (run \`nexus gate apply\` once the user answers each)`);
@@ -88,17 +91,20 @@ export function decommissionProblems(root: string, build: string, stage: Decommi
   if (!insideGit(root)) return [...problems, "this folder isn't a git repository; decommission lands its changes as one commit"];
   const top = gitTry(root, ['rev-parse', '--show-toplevel']);
   if (top.ok && !samePath(top.out, root)) return [...problems, `this folder isn't the repository root; decommission runs from ${top.out}`];
-  // Where generate writes this harness's rules. Codex's go into AGENTS.md, which must be clean so only nexus's change lands.
-  const target = ruleTarget(harness);
-  const rules = target === null ? null : target.prefix ? `${target.dir}/${target.prefix}*.md` : `${target.dir}/`;
+  // Where generate writes configured harnesses' rules. Codex's go into AGENTS.md, which must be clean so only nexus's change lands.
+  const harnesses = configuredHarnesses(root, harness);
+  const targets = harnesses.map((h) => ruleTarget(h)).filter((t): t is { dir: string; prefix: string } => t !== null);
+  const rulesLabel = targets.length
+    ? targets.map((t) => (t.prefix ? `${t.dir}/${t.prefix}*.md` : `${t.dir}/`)).join(', ')
+    : null;
   const mine = [`.build/${build}/`, BUILD_ATTRIBUTES, ...(stage === 'apply' ? ['docs/'] : [])];
-  const dirty = dirtyPaths(root, mine).filter((p) => !(stage === 'apply' && isGeneratedRule(harness, p))).sort();
+  const dirty = dirtyPaths(root, mine).filter((p) => !(stage === 'apply' && harnesses.some((h) => isGeneratedRule(h, p)))).sort();
   if (dirty.length) {
     problems.push(stage === 'check'
       ? `uncommitted changes outside .build/${build}/: ${dirty.join(', ')} (commit or move them first)`
-      : rules === null
+      : rulesLabel === null
         ? `uncommitted changes outside docs/ and .build/${build}/: ${dirty.join(', ')} (commit or move them first: the decommission commit takes only those, and ${AGENTS_FILE}'s nexus rules section)`
-        : `uncommitted changes outside docs/, ${rules} and .build/${build}/: ${dirty.join(', ')} (commit or move them first: the decommission commit takes only those three)`);
+        : `uncommitted changes outside docs/, ${rulesLabel} and .build/${build}/: ${dirty.join(', ')} (commit or move them first: the decommission commit takes only those three)`);
   }
   // The build folder goes in full at apply, and git status never shows an ignored file: nothing would bring one back.
   const ignored = git(root, ['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', `.build/${build}`], { env: { GIT_LITERAL_PATHSPECS: '1' } })
@@ -107,9 +113,14 @@ export function decommissionProblems(root: string, build: string, stage: Decommi
     problems.push(`git ignores these files in the build folder, so decommission would delete them for good: ${ignored.join(', ')}; move them out of the build folder, or stop ignoring them`);
   }
   // git add refuses a new file under an ignored folder, and apply adds the generated rule files there.
-  const written = target === null ? AGENTS_FILE : `${target.dir}/`;
-  if (gitTry(root, ['check-ignore', '-q', '--', written]).ok) {
-    problems.push(`git ignores ${written}, where decommission writes the generated rule files; stop ignoring it first`);
+  const writtenTargets = new Set(harnesses.map((h) => {
+    const t = ruleTarget(h);
+    return t === null ? AGENTS_FILE : `${t.dir}/`;
+  }));
+  for (const written of writtenTargets) {
+    if (gitTry(root, ['check-ignore', '-q', '--', written]).ok) {
+      problems.push(`git ignores ${written}, where decommission writes the generated rule files; stop ignoring it first`);
+    }
   }
   try {
     buildCommits(root, build);

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Page, Route } from '@playwright/test';
 import type { RepoSnapshot, Snapshot } from '../../core/types.ts';
 
-export const PORTS = { live: 4490, empty: 4491, broken: 4492, visual: 4493, watch: 4494, two: 4495, planning: 4497, gates: 4498, plan: 4499, concepts: 4489, repo: 4488, reviews: 4487, finished: 4486 } as const;
+export const PORTS = { live: 4490, empty: 4491, broken: 4492, visual: 4493, watch: 4494, two: 4495, planning: 4497, gates: 4498, plan: 4499, concepts: 4489, repo: 4488, reviews: 4487, finished: 4486, design: 4485 } as const;
 export type Fixture = keyof typeof PORTS;
 
 export function urlFor(fixture: Fixture, suffix = ''): string {

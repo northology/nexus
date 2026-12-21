@@ -44,7 +44,7 @@ Reviews of what the Repo view lists, with or without a build. They aren't commit
   `log`, `permit`, `topic` or `document`. Each row adds `item` (the inventory id `nexus governance list --json`
   prints) and `target` (that item's `location`, exactly as the inventory lists it).
 - `<name>.answers.json`: written only by the cockpit, once. `marks` takes the gate values: `accepted` is Keep,
-  `research` is Adjust, `declined` is Remove. The server stamps `targets`, the files each row's mark may
+  `revise` is Revise, `declined` is Remove. The server stamps `targets`, the files each row's mark may
   change, when at least one row still has a file to change (a row whose item left the list has none).
 - `index.json`: `{ "<name>": { "opened": time, "read": time or null } }`; `nexus review apply` sets `read`. `index`
   can't be a review's name.
@@ -65,6 +65,8 @@ The build's identity, stage and gate bookkeeping.
 | `phase` | readable name | no | The current phase. Builds made before phases have neither field and read as one phase named after the build. |
 | `phases` | list of object (fields below) | no | Every phase so far, in order. The stage belongs to the last one. |
 | `gates` | map of name → object (fields below) | yes | Every gate opened, by gate name. |
+| `paused` | object (fields below) | no | Present only while the build is paused via an approved pause-<phase>-<n> gate with no resumed marker. |
+| `pauses` | list of object (fields below) | no | Completed pause/resume history, in order. |
 
 Each `gates` entry holds `opened` (time) and `read` (time, or null until `gate apply` runs).
 
@@ -103,21 +105,21 @@ Statuses per log, for a build's own record. A docs vault's repo-level statuses a
 | `decisions` | `accepted` / `declined` |
 | `issues` | `open` / `addressed` / `closed` |
 | `changes` | `applied` / `reverted` |
-| `questions` | `exploring` / `research` / `answered` |
+| `questions` | `exploring` / `revise` / `answered` |
 | `guardrails` | `proposed` / `withdrawn` |
 
 Guardrails also require `raisedBy`. Whether one is accepted or declined is never stored: it comes from the answers of gates with `"log": "guardrails"` (see gates.md).
 
 ## gates/<gate>.json (written by the agent)
 
-Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.
+Written by the agent. mark-list, review and maintain need items, concept-pick needs options (2+), approve has neither.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `phase` | readable name | no | The phase it belongs to; nexus fills it in. |
 | `step` | `guardrails` / `scope` / `spec` / `plan` / `finish` / `decommission` | no | Which standard step this gate is: one of a phase's five, or decommission, after a build's last phase. The cockpit files the gate under that tab; nexus checks the gate fits the step. |
 | `name` | readable name | yes | Same as the file name. |
-| `type` | `mark-list` / `concept-pick` / `approve` / `review` | yes | What the user does. A review lives in .nexus/reviews/ and opens with nexus review open. |
+| `type` | `mark-list` / `concept-pick` / `approve` / `review` / `maintain` | yes | What the user does. review and maintain live in .nexus/reviews/ and open with nexus review open. |
 | `title` | string | yes | Shown as the gate's heading. |
 | `why` | string | yes | One line on what to do and why. |
 | `topic` | readable name | no | concept-pick only: the question this round belongs to. Gates with the same topic are its rounds, in the order they opened. |
@@ -138,7 +140,13 @@ Each item (mark-list, review):
 | `quote` | string | no | Shown when the user opens the row. |
 | `conflicts` | list of string | no | Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row. |
 | `item` | string | no | review only: the inventory id of the item the row is about. |
-| `target` | string | no | review only: the item's location, exactly as the inventory lists it. |
+| `target` | string | no | review (required, exact inventory location) or maintain (optional repo path or anchored log id). |
+| `lens` | `issues` / `decisions` / `rules` / `graph` / `alignment` / `queue` | no | maintain only: which gardening lens produced this finding. |
+| `action` | `close-issue` / `dedupe-issue` / `retarget-issue` / `supersede-decision` / `dedupe-decision` / `flag-conflict` / `merge-rules` / `retire-rule` / `scope-rule` / `resolve-conflict` / `update-note` / `retire-note` / `add-note` / `fix-links` / `regenerate` / `calibrate-doc` / `apply-queue` | no | maintain only: the proposed maintenance action. |
+| `evidence` | string | no | maintain only: concise file:line, commit hash, or quote backing the finding. |
+| `group` | `guardrail` / `retire-guardrail` / `close-issue` / `supersede-decision` / `repo-change` | no | decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety. |
+| `refBuild` | readable name | no | decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry. |
+| `refName` | readable name | no | decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds. |
 | `retire` | `true` | no | guardrails gates only: accepting the row retires the accepted guardrail it names. |
 
 Each option (concept-pick):
@@ -147,8 +155,19 @@ Each option (concept-pick):
 |---|---|---|---|
 | `name` | readable name | yes | Unique within the gate. |
 | `label` | string | yes | The option's title. |
-| `source` | `self` / `impeccable` / `superpowers` | no | What produced the option. |
+| `source` | `self` / `design` / `superpowers` / `impeccable` | no | What produced the option (design, superpowers, or self; impeccable kept for legacy gates). |
 | `page` | string | yes | The concept page, a path inside the build such as concepts/quiet-board.html. |
+| `meta` | object (fields below) | no | Optional design or data-visualization study metadata (Track B idiom, task, sample size, data source). |
+
+Option metadata (`meta`):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `track` | `ui` / `viz` | no | Which design studio track produced the option. |
+| `idiom` | string | no | Chart or layout idiom name (e.g. slope-chart, dot-plot). |
+| `task` | string | no | Primary analytical or user task. |
+| `n` | string or number | no | Sample size or row count shown in the study. |
+| `source` | string | no | Dataset or sample source label. |
 
 The permit (approve gates only):
 
@@ -165,7 +184,7 @@ Written only by the cockpit, once per gate. Exactly one of marks, choice, choice
 |---|---|---|---|
 | `gate` | readable name | yes | The gate answered. |
 | `submitted` | time | yes | Set by the server. |
-| `marks` | map of name → `accepted` / `research` / `declined` | no | mark-list: one mark per item name. |
+| `marks` | map of name → `accepted` / `revise` / `declined` | no | mark-list: one mark per item name. |
 | `choice` | readable name | no | concept-pick: the option name. |
 | `choices` | list of readable name | no | concept-pick: combine these options in the next round. |
 | `none` | `true` | no | concept-pick: none of these; the note says what was missing. |
@@ -263,8 +282,11 @@ Where the repo's standing rules live, and extra files to protect during a build.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `staticRules` | list of string | no | Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only; nexus never writes them. |
+| `staticRules` | list of string | no | Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only, and repo-local entries are protected by the wall during active builds. |
 | `protect` | list of string | no | Extra files to protect during a build: globs relative to the repo root, starting with ~/, or absolute. Added to the defaults; a repo can't remove a default. |
+| `harnesses` | list of `claude-code` / `codex` / `antigravity` | no | Agent harnesses configured in this repository. Used by docs generate and decommission to update every harness's generated rules. |
+| `auditIgnore` | list of string | no | Extra path globs ignored from uncovered-file coverage in nexus docs maintain (added to built-in lockfile and minified bundle ignores). |
+| `designReferences` | list of string | no | Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment. |
 
 ## .nexus/init-answers.json (written by nexus init)
 
@@ -275,7 +297,32 @@ What nexus init was told when it set the repo up, kept as the record of setup.
 | `answers` | `1` | yes | The answers file's format version. |
 | `components` | list of string | yes | The repo's components, written to docs/_meta/components.md. |
 | `tags` | list of string | yes | Starter tags, written to docs/_meta/tags.md. |
-| `seeding` | list of object (fields below) | yes | What already exists that the vault should describe: each a what and a where. init never acts on it; /nexus:plan offers it to the repo's first build. |
+| `seeding` | list of object (fields below) | no | What already exists that the vault should describe: each a what and a where. Optional; defaults to empty. |
+| `harnesses` | list of `claude-code` / `codex` / `antigravity` | no | Agent harnesses configured for this repository. |
+| `modules` | object (fields below) | no | Optional repository foundation modules scaffolded during init. |
+
+## change-queue.json (Repo Change Queue)
+
+User-staged directions on Repo view items: stored in .build/<build>/change-queue.json during a build (walled) or gitignored .nexus/change-queue.json when idle. Never grants wall permits.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `version` | `1` | yes | Queue schema version. |
+| `updated` | time | yes | When the queue was last saved. |
+| `items` | list of queue item (fields below) | yes | Queued user directions for the agent. |
+
+Each item in `items` (`note` required when `action` is `revise` or `suggest`):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | Stable item identifier inside the queue. |
+| `action` | `revise` / `remove` / `suggest` | yes | User direction on the item. |
+| `section` | `decisions` / `issues` / `rules` / `memory` | yes | Repo section this direction belongs to. |
+| `targetId` | string | no | Inventory id of an existing item (revise or remove). |
+| `location` | string | no | Display location of an existing item (revise or remove). |
+| `title` | string | yes | Item title or suggested heading. |
+| `note` | string | yes | User direction (required for revise and suggest; optional for remove). |
+| `created` | time | yes | When the item was staged. |
 
 ## docs/_meta/views/<name>.md (a declared view)
 

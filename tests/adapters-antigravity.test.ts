@@ -20,6 +20,11 @@ describe('the Antigravity adapter', () => {
     for (const name of ['write_to_file', 'replace_file_content', 'multi_replace_file_content']) {
       const [one] = agy.toGuardInputs({ workspacePaths: ['/w'], toolCall: { name, args: { Path: '/w/CLAUDE.md' } } });
       expect(one?.tool_input).toEqual({ file_path: '/w/CLAUDE.md' });
+      const [byTarget] = agy.toGuardInputs({ workspacePaths: ['/w'], toolCall: { name, args: { TargetFile: '/w/CLAUDE.md' } } });
+      expect(byTarget?.tool_name).toBe(name === 'write_to_file' ? 'Write' : 'Edit');
+      expect(byTarget?.tool_input).toEqual({ file_path: '/w/CLAUDE.md' });
+      const [emptyPathShadow] = agy.toGuardInputs({ workspacePaths: ['/w'], toolCall: { name, args: { Path: '', TargetFile: '/w/CLAUDE.md' } } });
+      expect(emptyPathShadow?.tool_input).toEqual({ file_path: '/w/CLAUDE.md' });
     }
   });
   it('maps run_command to the shell the agent writes for this platform', () => {
@@ -74,6 +79,11 @@ describe('the loader under Antigravity', () => {
     const r = await runLoader(raw, deps());
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout)).toMatchObject({ decision: 'deny' });
+
+    const targetRaw = JSON.stringify({ workspacePaths: [root], toolCall: { name: 'write_to_file', args: { TargetFile: join(root, 'CLAUDE.md'), CodeContent: 'x' } } });
+    const targetRes = await runLoader(targetRaw, deps());
+    expect(targetRes.code).toBe(0);
+    expect(JSON.parse(targetRes.stdout)).toMatchObject({ decision: 'deny' });
   });
   it('allows explicitly outside every build', async () => {
     const raw = JSON.stringify({ workspacePaths: [tempDir()], toolCall: { name: 'write_file', args: { Path: 'x.md' } } });

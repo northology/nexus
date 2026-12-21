@@ -23,7 +23,7 @@ function readValid<T>(file: string, kind: SchemaKind): T | null {
 
 /**
  * Permits the user approved in the cockpit that are still open: approved permit gates in builds, and answered reviews'
- * Adjust and Remove rows. Each holds while its gate or review is unapplied and the answer is under PERMIT_MINUTES old.
+ * Revise and Remove rows. Each holds while its gate or review is unapplied and the answer is under PERMIT_MINUTES old.
  * The target, the change and the time bound all come from the cockpit-written answers file (the server stamps the
  * permit there at submission), so nothing the agent writes afterwards can widen or redirect them. Anything unreadable
  * grants nothing.
@@ -71,7 +71,7 @@ function own<T>(record: Record<string, T> | undefined, key: string): T | undefin
 }
 
 /**
- * A review's permits: each Adjust (research) or Remove (declined) row's files, as the server stamped them in the
+ * A review's permits: each Revise (revise) or Remove (declined) row's files, as the server stamped them in the
  * answers file, open for PERMIT_MINUTES from submission until `nexus review apply` marks the review read. The request
  * file isn't walled, so nothing is taken from it but the row names checkAnswers matches the marks against.
  */
@@ -108,8 +108,8 @@ function reviewPermits(root: string, now: Date): OpenPermit[] {
     if (now.getTime() >= until) continue;
     for (const row of request.items ?? []) {
       const mark = own(answers.marks, row.name);
-      if (mark !== 'research' && mark !== 'declined') continue;
-      const change = mark === 'declined' ? `Remove (review "${name}", row ${row.name})` : `Adjust: ${own(answers.notes, row.name) ?? 'see the row'} (review "${name}", row ${row.name})`;
+      if (mark !== 'revise' && mark !== 'declined') continue;
+      const change = mark === 'declined' ? `Remove (review "${name}", row ${row.name})` : `Revise: ${own(answers.notes, row.name) ?? 'see the row'} (review "${name}", row ${row.name})`;
       for (const target of own(answers.targets, row.name) ?? []) out.push({ build: '', gate: `review:${name}`, target, change, until: new Date(until).toISOString() });
     }
   }

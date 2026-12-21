@@ -50,6 +50,11 @@ describe('view links', () => {
     const route = { category: 'repo' as const, sub: 'views', params: { view: 'a/b#c' } };
     expect(parseHash(formatHash(route))).toEqual(route);
   });
+  it('parses and formats design routes', () => {
+    expect(parseHash('#/design')).toEqual({ category: 'design', sub: null, params: {} });
+    expect(parseHash('#/design/card-study?file=sub/alt.html')).toEqual({ category: 'design', sub: 'card-study', params: { file: 'sub/alt.html' } });
+    expect(formatHash({ category: 'design', sub: 'card-study', params: { file: 'sub/alt.html' } })).toBe('#/design/card-study?file=sub/alt.html');
+  });
   it('carries only the build parameter between sections', () => {
     expect(keepBuild(parseHash('#/logs?q=x&build=second-build'))).toEqual({ build: 'second-build' });
     expect(keepBuild(parseHash('#/logs?q=x'))).toEqual({});

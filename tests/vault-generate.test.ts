@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyGenerate, expectedOutputs, planGenerate } from '../core/vault/generate.ts';
+import { applyGenerate, configuredHarnesses, expectedOutputs, planGenerate, planGenerateAll } from '../core/vault/generate.ts';
 import { readMarker, withMarker } from '../core/vault/generated.ts';
 import { checkVault } from '../core/vault/check.ts';
 import { tempDir } from './helpers.ts';
-import { note, vaultRepo } from './vault-helpers.ts';
+import { note, STANDARD, vaultRepo } from './vault-helpers.ts';
 
 const META = { 'docs/_meta/components.md': '---\ncomponents: [api, dashboard]\n---\n# Components\n' };
 const VAULT = {
@@ -65,6 +65,16 @@ describe('expectedOutputs', () => {
     expect([...out.keys()]).toEqual(['docs/dev/context/design.md']);
     expect(strip(out.get('docs/dev/context/design.md') ?? '')).toBe('---\nclass: hub\ncomponent: shared\n---\n# design\n\n## design-note\n\n- [[design/brand]]\n');
   });
+  it('writes docs/dev/context/shared.md on componented repos only when live non-rule component: shared notes exist (M4)', () => {
+    const withSharedNote = expectedOutputs(vaultRepo(VAULT));
+    expect(withSharedNote.has('docs/dev/context/shared.md')).toBe(true);
+    expect(strip(withSharedNote.get('docs/dev/context/shared.md') ?? '')).toContain('## dataset\n\n- [[data/datasets/events]]');
+
+    const rulesOnly: Record<string, string> = { ...VAULT };
+    delete rulesOnly['docs/data/datasets/events.md'];
+    const withoutShared = expectedOutputs(vaultRepo(rulesOnly));
+    expect(withoutShared.has('docs/dev/context/shared.md')).toBe(false);
+  });
   it('writes nothing outside a vault', () => {
     expect(expectedOutputs(tempDir()).size).toBe(0);
   });
@@ -74,7 +84,7 @@ describe('planGenerate and applyGenerate', () => {
   it('writes everything missing, and the result passes the checker and --check', () => {
     const root = vaultRepo(VAULT);
     const plan = planGenerate(root);
-    expect(plan.issues.map((i) => i.kind)).toEqual(['missing', 'missing', 'missing', 'missing']);
+    expect(plan.issues.map((i) => i.kind)).toEqual(['missing', 'missing', 'missing', 'missing', 'missing']);
     applyGenerate(root, plan);
     expect(planGenerate(root).issues).toEqual([]);
     expect(checkVault(root).findings.filter((f) => f.level === 'block')).toEqual([]);
@@ -144,5 +154,54 @@ describe('planGenerate and applyGenerate', () => {
     }
     expect(planGenerate(root).issues).toEqual([]);
     expect(checkVault(root).findings.filter((f) => f.rule === 'generated-modified')).toEqual([]);
+  });
+});
+
+describe('multi-harness planGenerateAll', () => {
+  it('writes Claude and Antigravity rule files without touching AGENTS.md rules markers when codex is not configured', () => {
+    const agentsBlock = readFileSync(join(STANDARD, 'agents-block.md'), 'utf8');
+    const root = vaultRepo({
+      '.nexus/config.json': JSON.stringify({ harnesses: ['claude-code', 'antigravity'] }),
+      'AGENTS.md': `# Shared\n\n${agentsBlock}`,
+      'docs/governance/rules/merge-loads.md': note({ class: 'rule', component: 'shared', status: 'active', tier: 'always' }, '# Always merge\n'),
+    });
+    const beforeAgents = readFileSync(join(root, 'AGENTS.md'), 'utf8');
+    expect(configuredHarnesses(root)).toEqual(['claude-code', 'antigravity']);
+    const plan = planGenerateAll(root);
+    expect(plan.refusals).toEqual([]);
+    expect(plan.section).toBeNull();
+    expect(plan.writes).toContain('.claude/rules/nexus/merge-loads.md');
+    expect(plan.writes).toContain('.agents/rules/nexus-merge-loads.md');
+    expect(plan.writes).not.toContain('AGENTS.md');
+    applyGenerate(root, plan);
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toBe(beforeAgents);
+    expect(planGenerateAll(root).issues).toEqual([]);
+  });
+
+  it('writes Claude, Antigravity, and Codex AGENTS.md rules section when all three harnesses are configured', () => {
+    const agentsBlock = readFileSync(join(STANDARD, 'agents-block.md'), 'utf8');
+    const root = vaultRepo({
+      '.nexus/config.json': JSON.stringify({ harnesses: ['claude-code', 'codex', 'antigravity'] }),
+      'AGENTS.md': `# Shared\n\n${agentsBlock}`,
+      'docs/governance/rules/merge-loads.md': note({ class: 'rule', component: 'shared', status: 'active', tier: 'always' }, '# Always merge\n'),
+    });
+    const plan = planGenerateAll(root);
+    expect(plan.refusals).toEqual([]);
+    expect(plan.section).not.toBeNull();
+    expect(plan.writes).toEqual(expect.arrayContaining(['.claude/rules/nexus/merge-loads.md', '.agents/rules/nexus-merge-loads.md', 'AGENTS.md']));
+    applyGenerate(root, plan);
+    expect(readFileSync(join(root, 'AGENTS.md'), 'utf8')).toContain('Always merge');
+    expect(planGenerateAll(root).issues).toEqual([]);
+  });
+
+  it('deduplicates invalid scoped-rule issues and refusals across configured harnesses', () => {
+    const root = vaultRepo({
+      '.nexus/config.json': JSON.stringify({ harnesses: ['claude-code', 'antigravity'] }),
+      'docs/governance/rules/no-paths.md': note({ class: 'rule', component: 'shared', status: 'active', tier: 'scoped' }, '# Scoped without paths\n'),
+    });
+    const plan = planGenerateAll(root);
+    expect(plan.issues.filter((i) => i.kind === 'invalid')).toEqual([{ file: 'docs/governance/rules/no-paths.md', kind: 'invalid' }]);
+    expect(plan.refusals).toHaveLength(1);
+    expect(plan.refusals[0]).toContain('docs/governance/rules/no-paths.md is a scoped rule with no paths');
   });
 });

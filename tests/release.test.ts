@@ -6,10 +6,17 @@ import { ARTIFACTS, readJsonFile } from './helpers.ts';
 // The nexus marketplace publishes the committed release in plugins/nexus/ (see README "Releasing").
 describe('the nexus marketplace and its release', () => {
   const source = () => readJsonFile(join(ARTIFACTS, '.claude-plugin', 'plugin.json')) as { name: string; version: string };
-  it('lists nexus from plugins/nexus, and nothing outside the nexus umbrella', () => {
+  it('lists nexus and nexus-install from plugins/, and nothing outside the nexus umbrella', () => {
     const market = readJsonFile(join(ARTIFACTS, '.claude-plugin', 'marketplace.json')) as { name: string; plugins: { name: string; source: string }[] };
     expect(market.name).toBe('nexus');
-    expect(market.plugins.map((p) => [p.name, p.source])).toEqual([['nexus', './plugins/nexus']]);
+    expect(market.plugins.map((p) => [p.name, p.source])).toEqual([
+      ['nexus', './plugins/nexus'],
+      ['nexus-install', './plugins/nexus-install'],
+    ]);
+    const installReleased = join(ARTIFACTS, 'plugins', 'nexus-install');
+    if (existsSync(installReleased)) {
+      expect(readJsonFile(join(installReleased, '.claude-plugin', 'plugin.json'))).toMatchObject({ name: 'nexus-install', version: source().version });
+    }
   });
   it('holds a release whose manifest matches the source, so a version bump and its release land together', () => {
     const released = join(ARTIFACTS, 'plugins', 'nexus');
@@ -29,9 +36,10 @@ describe('the nexus marketplace and its release', () => {
     const agents = readJsonFile(join(ARTIFACTS, '.agents', 'plugins', 'marketplace.json')) as { plugins: { name: string; source: { path: string } }[] };
     expect(agents.plugins.map((p) => [p.name, p.source.path])).toEqual([['nexus', './plugins/nexus-codex']]);
   });
-  it('is a 1.x release with its changelog entry', () => {
+  it('is a semver release with its changelog entry and root package.json version in parity', () => {
     const { version } = source();
-    expect(version).toMatch(/^1\.\d+\.\d+$/);
+    expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(readJsonFile(join(ARTIFACTS, 'package.json'))).toMatchObject({ version });
     expect(readFileSync(join(ARTIFACTS, 'CHANGELOG.md'), 'utf8')).toContain(`\n## ${version} `);
   });
 });

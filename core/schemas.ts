@@ -20,7 +20,8 @@ export type SchemaKind =
   | 'contract'
   | 'view'
   | 'init-answers'
-  | 'obsidian-pins';
+  | 'obsidian-pins'
+  | 'change-queue';
 
 const Ajv = AjvModule.default;
 let compiled: Record<SchemaKind, ValidateFunction> | null = null;
@@ -50,6 +51,7 @@ function validators(): Record<SchemaKind, ValidateFunction> {
     view: ajv.compile(SCHEMA_FILES.view),
     'init-answers': ajv.compile(SCHEMA_FILES['init-answers']),
     'obsidian-pins': ajv.compile(SCHEMA_FILES['obsidian-pins']),
+    'change-queue': ajv.compile(SCHEMA_FILES['change-queue']),
   };
   return compiled;
 }

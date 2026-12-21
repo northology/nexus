@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fenceStates } from '../fences.ts';
 
@@ -49,14 +49,22 @@ function linkPath(inner: string): string {
   return ((inner.split('|')[0] ?? '').split('#')[0] ?? '').trim();
 }
 
+function isRegularFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /**
- * The docs-relative files a link can point to: the note (target + .md) first, then the target as written when it looks
- * like a file name, since a note called nexus-1.0 and an asset called logo.svg both end in something like an extension.
+ * The docs-relative files a link can point to: the note (target + .md) first, then the target as written so both
+ * assets (`logo.svg`) and extensionless carried files (`plan-path`) resolve when they are regular files on disk.
  */
 export function linkFiles(inner: string): string[] {
   const target = linkPath(inner);
   if (target.toLowerCase().endsWith('.md')) return [target];
-  return /\.[A-Za-z0-9]+$/.test(target) ? [`${target}.md`, target] : [`${target}.md`];
+  return [`${target}.md`, target];
 }
 
 /** A link judged against the vault: links use the full path from docs/. A heading in the same note is fine. */
@@ -64,5 +72,5 @@ export function linkState(docs: string, inner: string): 'ok' | 'short' | 'unreso
   const target = linkPath(inner);
   if (target === '') return 'ok';
   if (!target.includes('/')) return 'short';
-  return linkFiles(inner).some((f) => existsSync(join(docs, f))) ? 'ok' : 'unresolved';
+  return linkFiles(inner).some((f) => isRegularFile(join(docs, f))) ? 'ok' : 'unresolved';
 }

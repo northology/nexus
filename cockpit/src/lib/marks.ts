@@ -1,7 +1,7 @@
 import type { LogName, Mark } from '../../../core/types.ts';
 
 /**
- * Line-form state: solid = accepted/live, dashed = exploring/pending, half = research, faint + struck = declined
+ * Line-form state: solid = accepted/live, dashed = exploring/pending, half = revise, faint + struck = declined
  * or settled. "needs" (signal red) is reserved for things waiting on the user and is never a log status.
  */
 export type MarkKind = 'solid' | 'half' | 'dashed' | 'faint' | 'needs';
@@ -19,7 +19,7 @@ export const LOG_STYLES: Record<LogName, StatusStyle[]> = {
   decisions: [s('accepted', 'solid', false, true), s('declined', 'faint', true, false)],
   issues: [s('open', 'dashed', false, true), s('addressed', 'half', false, false), s('closed', 'faint', false, false)],
   changes: [s('applied', 'solid', false, true), s('reverted', 'faint', true, false)],
-  questions: [s('exploring', 'dashed', false, true), s('research', 'half', false, true), s('answered', 'solid', false, false)],
+  questions: [s('exploring', 'dashed', false, true), s('revise', 'half', false, true), s('answered', 'solid', false, false)],
   guardrails: [s('proposed', 'dashed', false, true), s('withdrawn', 'faint', true, false)],
 };
 
@@ -31,10 +31,10 @@ export function defaultShown(log: LogName): string[] {
   return LOG_STYLES[log].filter((x) => x.shownByDefault).map((x) => x.status);
 }
 
-export const GATE_MARKS: readonly Mark[] = ['accepted', 'research', 'declined'];
+export const GATE_MARKS: readonly Mark[] = ['accepted', 'revise', 'declined'];
 
 /**
- * Whether marking a row opens its note: research and decline usually want a word of why (never required). On a
+ * Whether marking a row opens its note: revise and decline usually want a word of why (never required). On a
  * decommission gate a decline only leaves the guardrail with the build, so it doesn't.
  */
 export function opensNote(step: string | undefined, mark: Mark): boolean {

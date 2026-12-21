@@ -29,10 +29,10 @@ describe('guardrail state comes only from gate answers', () => {
     openGate(root, B, guardrailGate('build-guardrails', [NO_CALLS, READ_ONLY]), NOW);
     expect(stateOf(root, NO_CALLS.name)).toBe('proposed');
   });
-  it('follows the marks, and research keeps it proposed', () => {
+  it('follows the marks, and revise keeps it proposed', () => {
     const root = exampleRepo();
     openGate(root, B, guardrailGate('build-guardrails', [NO_CALLS, READ_ONLY]), NOW);
-    submitAnswers(root, B, 'build-guardrails', { marks: { [NO_CALLS.name]: 'accepted', [READ_ONLY.name]: 'research' } }, NOW);
+    submitAnswers(root, B, 'build-guardrails', { marks: { [NO_CALLS.name]: 'accepted', [READ_ONLY.name]: 'revise' } }, NOW);
     expect(stateOf(root, NO_CALLS.name)).toBe('accepted');
     expect(stateOf(root, READ_ONLY.name)).toBe('proposed');
   });

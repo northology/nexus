@@ -32,6 +32,19 @@ describe('the Codex adapter', () => {
     const [added] = codex.toGuardInputs({ cwd: '/w', tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Add File: docs/n.md\n+x\n*** End Patch' } });
     expect(added).toEqual({ cwd: '/w', tool_name: 'Write', tool_input: { file_path: join('/w', 'docs/n.md') } });
   });
+  it('maps Edit and Write calls to GuardInputs and toDocsInputs, resolving relative paths against cwd', () => {
+    expect(codex.toGuardInputs({ cwd: '/w', tool_name: 'Edit', tool_input: { file_path: '/w/CLAUDE.md' } })).toEqual([
+      { cwd: '/w', tool_name: 'Edit', tool_input: { file_path: '/w/CLAUDE.md' } },
+    ]);
+    expect(codex.toGuardInputs({ cwd: '/w', tool_name: 'Write', tool_input: { path: 'docs/note.md' } })).toEqual([
+      { cwd: '/w', tool_name: 'Write', tool_input: { file_path: join('/w', 'docs/note.md') } },
+    ]);
+    expect(codex.toGuardInputs({ cwd: '/w', tool_name: 'Edit', tool_input: { file_path: '', path: 'CLAUDE.md' } })).toEqual([
+      { cwd: '/w', tool_name: 'Edit', tool_input: { file_path: join('/w', 'CLAUDE.md') } },
+    ]);
+    const docsIn = codex.toDocsInputs(JSON.stringify({ cwd: '/w', tool_name: 'Write', tool_input: { file_path: 'docs/note.md' } })).map((r) => JSON.parse(r) as unknown);
+    expect(docsIn).toEqual([{ cwd: '/w', tool_name: 'Write', tool_input: { file_path: join('/w', 'docs/note.md') } }]);
+  });
   it('maps shell commands to the interpreter that runs them', () => {
     for (const name of ['shell-powershell', 'shell-cmd', 'shell-write']) {
       const f = fixture(name);
@@ -79,6 +92,14 @@ describe('the loader under Codex', () => {
     const out = JSON.parse(r.stdout) as { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } };
     expect(out.hookSpecificOutput.permissionDecision).toBe('deny');
     expect(out.hookSpecificOutput.permissionDecisionReason).toMatch(/CLAUDE\.md/);
+  });
+  it('denies Edit and Write calls to protected files during a build', async () => {
+    const root = exampleRepo();
+    for (const tool_name of ['Edit', 'Write']) {
+      const r = await runLoader(JSON.stringify({ cwd: root, tool_name, tool_input: { file_path: 'CLAUDE.md' } }), deps());
+      expect(r.code).toBe(0);
+      expect(JSON.parse(r.stdout)).toMatchObject({ hookSpecificOutput: { permissionDecision: 'deny' } });
+    }
   });
   it('allows a patch of ordinary files during a build', async () => {
     const root = exampleRepo();

@@ -16,6 +16,10 @@ function finishGatePattern(phase, ending = "") {
   const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return new RegExp(`^finish-${escaped}(?:-(?:[2-9]|[1-9][0-9]+))?${ending}$`);
 }
+function pauseGatePattern(phase, ending = "") {
+  const escaped = phase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`^pause-${escaped}-([1-9][0-9]*)${ending}$`);
+}
 
 // core/harness.ts
 var HARNESSES = ["claude-code", "codex", "antigravity"];
@@ -56,8 +60,8 @@ var antigravityAdapter = {
     if (typeof name !== "string") return [];
     const write = WRITE_TOOLS[name];
     if (write) {
-      const path = args["Path"];
-      return typeof path === "string" && path ? [{ cwd, tool_name: write, tool_input: { file_path: path } }] : [];
+      const paths = [...new Set([args["Path"], args["TargetFile"]].filter((p) => typeof p === "string" && p.length > 0))];
+      return paths.map((p) => ({ cwd, tool_name: write, tool_input: { file_path: p } }));
     }
     if (name === "run_command") {
       const command = args["CommandLine"];
@@ -157,6 +161,13 @@ function guardInputs(raw) {
     if (typeof patch !== "string") return [];
     return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute(f.path) ? join(cwd, f.path) : f.path } }));
   }
+  if (name === "Edit" || name === "Write") {
+    const rawPaths = [...new Set([input["file_path"], input["path"]].filter((p) => typeof p === "string" && p.length > 0))];
+    return rawPaths.map((rawPath) => {
+      const filePath = cwd && !isAbsolute(rawPath) ? join(cwd, rawPath) : rawPath;
+      return { cwd, tool_name: name, tool_input: { file_path: filePath } };
+    });
+  }
   if (typeof name === "string" && SHELL_TOOLS.has(name)) {
     const command = commandOf(input);
     const shell = process.platform === "win32" ? "PowerShell" : "Bash";
@@ -196,7 +207,7 @@ function adapterFor(h) {
 
 // scripts/guard-loader.ts
 var FILE_FIELDS = ["file_path", "notebook_path"];
-var SHELL_TOOLS2 = /* @__PURE__ */ new Set(["Bash", "PowerShell"]);
+var SHELL_TOOLS2 = /* @__PURE__ */ new Set(["Bash", "PowerShell", "Monitor"]);
 var record3 = (v) => typeof v === "object" && v !== null ? v : {};
 function driveSpelling(path, win) {
   if (!win) return path;
@@ -228,20 +239,33 @@ function hasBuildDir(folder) {
   for (const dir of foldersUp(folder)) if (existsSync(join2(dir, ".build"))) return true;
   return false;
 }
-var readRaw = (file) => record3(JSON.parse(readFileSync(file, "utf8")));
+var readRaw = (file) => record3(JSON.parse(readFileSync(file, "utf8").replace(/^\uFEFF/, "")));
+var ALWAYS_WALLED_LITERALS = [".answers.json", ".resumed.json", "change-queue.json", "build.json"];
 function inProgress(builds, name) {
   try {
     const build = readRaw(join2(builds, name, "build.json"));
-    if (build["stage"] !== "close-out") return true;
     const phase = build["phase"] ?? name;
     if (!isReadableName(phase)) return true;
-    const finish = finishGatePattern(phase, "\\.answers\\.json");
     const gates = join2(builds, name, "gates");
-    return !readdirSync(gates).some((file) => {
-      if (!finish.test(file)) return false;
-      const answers = readRaw(join2(gates, file));
-      return answers["gate"] === file.slice(0, -".answers.json".length) && answers["decision"] === "approve";
-    });
+    if (build["stage"] === "close-out") {
+      const finish = finishGatePattern(phase, "\\.answers\\.json");
+      return !readdirSync(gates).some((file) => {
+        if (!finish.test(file)) return false;
+        const answers = readRaw(join2(gates, file));
+        return answers["gate"] === file.slice(0, -".answers.json".length) && answers["decision"] === "approve";
+      });
+    }
+    const paused = record3(build["paused"]);
+    const gate = paused["gate"];
+    const at = paused["at"];
+    if (typeof gate === "string" && typeof at === "string" && pauseGatePattern(phase).test(gate)) {
+      if (existsSync(join2(gates, `${gate}.resumed.json`))) return true;
+      const request = readRaw(join2(gates, `${gate}.json`));
+      if (request["type"] !== "approve" || request["step"] !== void 0 || request["permit"] !== void 0) return true;
+      const answers = readRaw(join2(gates, `${gate}.answers.json`));
+      if (answers["gate"] === gate && answers["decision"] === "approve") return false;
+    }
+    return true;
   } catch {
     return true;
   }
@@ -299,7 +323,12 @@ async function runLoader(raw, deps) {
     }
     return allow;
   } catch (e) {
-    return folders.some(buildInProgress) ? adapter.refusal(refusalMessage(e)) : allow;
+    if (folders.some(buildInProgress)) return adapter.refusal(refusalMessage(e));
+    const rawLower = typeof raw === "string" ? raw.toLowerCase().replace(/\\\\/g, "/") : "";
+    if (folders.some(hasBuildDir) && ALWAYS_WALLED_LITERALS.some((lit) => rawLower.includes(lit))) {
+      return adapter.refusal(refusalMessage(e));
+    }
+    return allow;
   }
 }
 function readStdin() {

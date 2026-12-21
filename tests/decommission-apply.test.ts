@@ -45,7 +45,7 @@ describe('applyDecommission and the .build folder', () => {
 });
 
 describe('applyDecommission under Codex and Antigravity', () => {
-  const codexBlock = readFileSync(join(STANDARD, 'codex-block.md'), 'utf8');
+  const agentsBlock = () => readFileSync(join(STANDARD, 'agents-block.md'), 'utf8');
   it("commits Antigravity's generated rule files with the record, and nothing under .claude/", () => {
     const { root, env } = readyToApply(BOTH);
     applyDecommission(root, BUILD, { standard: STANDARD, env, harness: 'antigravity' });
@@ -55,7 +55,7 @@ describe('applyDecommission under Codex and Antigravity', () => {
   });
   it("commits Codex's rules section in AGENTS.md with the record", () => {
     const { root, env } = readyToApply(BOTH);
-    put(root, { 'AGENTS.md': `# Mine\n\n${codexBlock}` });
+    put(root, { 'AGENTS.md': `# Mine\n\n${agentsBlock()}` });
     git(root, ['add', 'AGENTS.md'], { env });
     git(root, ['commit', '-q', '-m', 'agents'], { env });
     applyDecommission(root, BUILD, { standard: STANDARD, env, harness: 'codex' });
@@ -65,8 +65,22 @@ describe('applyDecommission under Codex and Antigravity', () => {
   });
   it("under Codex refuses an AGENTS.md with uncommitted edits, so the user's own changes aren't swept into the commit", () => {
     const { root, env } = readyToApply(BOTH);
-    put(root, { 'AGENTS.md': `# Mine\n\n${codexBlock}` });
+    put(root, { 'AGENTS.md': `# Mine\n\n${agentsBlock()}` });
     expect(() => applyDecommission(root, BUILD, { standard: STANDARD, env, harness: 'codex' })).toThrow(/AGENTS\.md/);
+  });
+  it('commits all configured harnesses in .nexus/config.json in the single decommission commit', () => {
+    const { root, env } = readyToApply(BOTH);
+    put(root, {
+      '.nexus/config.json': JSON.stringify({ harnesses: ['claude-code', 'codex', 'antigravity'] }),
+      'AGENTS.md': `# Mine\n\n${agentsBlock()}`,
+    });
+    git(root, ['add', '.nexus/config.json', 'AGENTS.md'], { env });
+    git(root, ['commit', '-q', '-m', 'multi-harness config'], { env });
+    applyDecommission(root, BUILD, { standard: STANDARD, env });
+    expect(git(root, ['status', '--porcelain'])).toBe('');
+    expect(git(root, ['show', 'HEAD:.claude/rules/nexus/explicit-commits.md'])).toContain('Rule explicit-commits');
+    expect(git(root, ['show', 'HEAD:.agents/rules/nexus-explicit-commits.md'])).toContain('Rule explicit-commits');
+    expect(git(root, ['show', 'HEAD:AGENTS.md'])).toContain('Rule explicit-commits');
   });
 });
 
@@ -93,7 +107,7 @@ describe('applyDecommission', () => {
 
     expect(read(root, '.claude/rules/nexus/explicit-commits.md')).toContain('Rule explicit-commits');
     expect(existsSync(join(root, 'docs/governance/rules/no-network.md'))).toBe(false);
-    expect(read(root, 'docs/_meta/contract.md')).toMatch(/^contract: 3$/m);
+    expect(read(root, 'docs/_meta/contract.md')).toMatch(/^contract: 4$/m);
     expect(a.upgraded).toContain('docs/_meta/classes/report.md');
   });
 
@@ -229,8 +243,8 @@ describe('applyDecommission', () => {
     expect(git(root, ['rev-parse', 'HEAD^'])).toBe(before);
   });
 
-  it('needs no note for a row marked research or declined', () => {
-    const { root, env } = readyToApply({ 'explicit-commits': 'research', 'no-network': 'declined' });
+  it('needs no note for a row marked revise or declined', () => {
+    const { root, env } = readyToApply({ 'explicit-commits': 'revise', 'no-network': 'declined' });
     apply(root, env);
     expect(existsSync(join(root, '.claude/rules/nexus/explicit-commits.md'))).toBe(false);
   });
@@ -262,7 +276,7 @@ describe('applyDecommission refuses, committing nothing and keeping the build fo
   it('when an accepted row has no rule note', () => {
     const { root, env } = readyToApply(BOTH);
     rmSync(join(root, 'docs/governance/rules/explicit-commits.md'));
-    refused(root, env, /explicit-commits was accepted, but docs\/governance\/rules\/explicit-commits\.md doesn't exist/);
+    refused(root, env, /explicit-commits was accepted, but docs\/governance\/rules\/explicit-commits\.md \(or docs\/governance\/archive\/rules\/explicit-commits\.md\) doesn't exist/);
   });
 
   it('when the final report was never drafted', () => {
@@ -309,5 +323,39 @@ describe('applyDecommission refuses, committing nothing and keeping the build fo
     const { root, env } = readyToApply(BOTH);
     put(root, { [`.build/${BUILD}/documents/reports/audit.md`]: '# Another audit\n' });
     refused(root, env, /documents\/reports\/audit\.md and documents\/audits\/audit\.md would both archive to/, true);
+  });
+});
+
+describe('briefs archiving and convert-state cleanup', () => {
+  it('archives documents/briefs/*.md with class: brief and fences foreign frontmatter so checkVault stays green (H7)', () => {
+    const { root, env } = readyToApply(BOTH);
+    put(root, {
+      [`.build/${BUILD}/documents/briefs/${BUILD}-brief.md`]:
+        '---\ntags: [unregistered-tag]\nstatus: draft\n---\n# Initiative Brief\n\n## 8. Steering Appendix\n- 2026-12-20: Split phase-2\n',
+    });
+    const a = apply(root, env);
+    expect(a.archived).toContain(`${ARCHIVE}/${BUILD}-brief.md`);
+    const archived = read(root, `${ARCHIVE}/${BUILD}-brief.md`);
+    expect(readFrontmatter(archived).data).toEqual({ class: 'brief', component: 'shared', build: BUILD });
+    expect(archived).toContain('```yaml\ntags: [unregistered-tag]\nstatus: draft\n```');
+    expect(archived).toContain('## 8. Steering Appendix');
+  });
+
+  it('removes gitignored .nexus/convert-state.json when its build matches (or is null) and keeps it for another build', () => {
+    const { root, env } = readyToApply(BOTH);
+    put(root, { '.gitignore': '.nexus/convert-state.json\n' });
+    git(root, ['add', '.gitignore'], { env });
+    git(root, ['commit', '-q', '-m', 'ignore convert state'], { env });
+    put(root, { '.nexus/convert-state.json': JSON.stringify({ version: 1, build: BUILD, tier: 1 }) });
+    apply(root, env);
+    expect(existsSync(join(root, '.nexus/convert-state.json'))).toBe(false);
+
+    const other = readyToApply(BOTH);
+    put(other.root, { '.gitignore': '.nexus/convert-state.json\n' });
+    git(other.root, ['add', '.gitignore'], { env: other.env });
+    git(other.root, ['commit', '-q', '-m', 'ignore convert state'], { env: other.env });
+    put(other.root, { '.nexus/convert-state.json': JSON.stringify({ version: 1, build: 'other-build', tier: 1 }) });
+    apply(other.root, other.env);
+    expect(existsSync(join(other.root, '.nexus/convert-state.json'))).toBe(true);
   });
 });

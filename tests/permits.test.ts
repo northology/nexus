@@ -160,7 +160,7 @@ describe('active builds', () => {
 
 describe('review permits', () => {
   /** The example build (active) with a memory file, a rule file and a review of both plus CLAUDE.md, answered at NOW. */
-  function reviewed(marks: Record<string, 'accepted' | 'research' | 'declined'>) {
+  function reviewed(marks: Record<string, 'accepted' | 'revise' | 'declined'>) {
     const root = exampleRepo();
     const env = { ...isolatedEnv(tempDir('nexus-review-env-')), ceiling: dirname(root) };
     put(root, { 'CLAUDE.md': '# Repo\n', '.claude/rules/old.md': '# Old\n' });
@@ -181,12 +181,12 @@ describe('review permits', () => {
   }
   const reviewPermits = (root: string, at: Date) => openPermits(root, at).filter((p) => p.gate.startsWith('review:'));
 
-  it('open each Adjust or Remove row\'s file, and a memory file\'s index, for 30 minutes', () => {
-    const { root, memory } = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'research', 'old-rule': 'declined' });
+  it('open each Revise or Remove row\'s file, and a memory file\'s index, for 30 minutes', () => {
+    const { root, memory } = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'revise', 'old-rule': 'declined' });
     const until = '2026-10-02T20:30:00.000Z';
     expect(reviewPermits(root, minutesAfter(1))).toEqual([
-      { build: '', gate: 'review:tidy-up', target: `${memory}/tidy.md`, change: 'Adjust: Shorter (review "tidy-up", row tidy-file)', until },
-      { build: '', gate: 'review:tidy-up', target: `${memory}/MEMORY.md`, change: 'Adjust: Shorter (review "tidy-up", row tidy-file)', until },
+      { build: '', gate: 'review:tidy-up', target: `${memory}/tidy.md`, change: 'Revise: Shorter (review "tidy-up", row tidy-file)', until },
+      { build: '', gate: 'review:tidy-up', target: `${memory}/MEMORY.md`, change: 'Revise: Shorter (review "tidy-up", row tidy-file)', until },
       { build: '', gate: 'review:tidy-up', target: '.claude/rules/old.md', change: 'Remove (review "tidy-up", row old-rule)', until },
     ]);
     expect(reviewPermits(root, minutesAfter(30))).toEqual([]);
@@ -206,22 +206,45 @@ describe('review permits', () => {
     expect(reviewPermits(root, minutesAfter(1)).map((p) => p.target)).toEqual(['.claude/rules/old.md']);
   });
   it('grant nothing for an answers time still to come, or an unreadable answers file', () => {
-    const { root } = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'research', 'old-rule': 'declined' });
+    const { root } = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'revise', 'old-rule': 'declined' });
     expect(reviewPermits(root, minutesAfter(-1))).toEqual([]);
     writeFileSync(reviewPath(root, 'tidy-up', true), '{ nope');
     expect(reviewPermits(root, minutesAfter(1))).toEqual([]);
   });
   it('grant nothing once the index entry is gone, the index itself is gone, or its read time is not a time', () => {
     const index = (root: string) => join(dirname(reviewPath(root, 'tidy-up')), 'index.json');
-    const applied = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'research', 'old-rule': 'declined' });
+    const applied = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'revise', 'old-rule': 'declined' });
     applyReview(applied.root, 'tidy-up', NOW);
     rmSync(index(applied.root));
     expect(reviewPermits(applied.root, minutesAfter(1))).toEqual([]);
-    const unindexed = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'research', 'old-rule': 'declined' });
+    const unindexed = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'revise', 'old-rule': 'declined' });
     writeFileSync(index(unindexed.root), '{}');
     expect(reviewPermits(unindexed.root, minutesAfter(1))).toEqual([]);
-    const garbled = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'research', 'old-rule': 'declined' });
+    const garbled = reviewed({ 'repo-claude': 'accepted', 'tidy-file': 'revise', 'old-rule': 'declined' });
     writeFileSync(index(garbled.root), JSON.stringify({ 'tidy-up': { opened: NOW, read: 'not a time' } }));
     expect(reviewPermits(garbled.root, minutesAfter(1))).toEqual([]);
+  });
+  it('grants zero permits for type: maintain reviews even if targets are manually injected (Review Focus #3)', () => {
+    const root = exampleRepo();
+    const env = { ...isolatedEnv(tempDir('nexus-maintain-env-')), ceiling: dirname(root) };
+    openReview(root, {
+      name: 'maintain-check',
+      type: 'maintain',
+      title: 'Maintain',
+      why: 'Approve or skip',
+      items: [
+        { name: 'update-doc', text: 'Update CLAUDE.md', lens: 'alignment', action: 'calibrate-doc', target: 'CLAUDE.md', evidence: 'CLAUDE.md:1' },
+        { name: 'retire-old', text: 'Retire old rule', lens: 'rules', action: 'retire-rule', target: 'docs/governance/rules/old.md' },
+        { name: 'skip-it', text: 'Skip item', lens: 'issues', action: 'close-issue' },
+      ],
+    }, NOW, env);
+    submitReviewAnswers(root, 'maintain-check', {
+      marks: { 'update-doc': 'accepted', 'retire-old': 'revise', 'skip-it': 'declined' },
+    }, NOW, env);
+    // Forge a targets map directly into the answers file to verify openPermits ignores maintain unconditionally.
+    const ansFile = reviewPath(root, 'maintain-check', true);
+    const ans = JSON.parse(readFileSync(ansFile, 'utf8')) as Record<string, unknown>;
+    writeFileSync(ansFile, JSON.stringify({ ...ans, targets: { 'update-doc': ['CLAUDE.md'], 'retire-old': ['CLAUDE.md'], 'skip-it': ['CLAUDE.md'] } }));
+    expect(openPermits(root, minutesAfter(1))).toEqual([]);
   });
 });

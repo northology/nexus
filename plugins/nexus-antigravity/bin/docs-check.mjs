@@ -14212,7 +14212,7 @@ var require_ajv = __commonJS({
 
 // scripts/docs-check.ts
 import { parseArgs } from "node:util";
-import { existsSync as existsSync5 } from "node:fs";
+import { existsSync as existsSync4 } from "node:fs";
 import { isAbsolute as isAbsolute2, join as join8, relative as relative4, resolve as resolve5 } from "node:path";
 
 // core/vault/check.ts
@@ -14267,7 +14267,7 @@ function readMarker(text) {
 }
 
 // core/vault/links.ts
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
 
 // core/fences.ts
@@ -14329,20 +14329,27 @@ function typedLinkValues(value) {
 function linkPath(inner) {
   return ((inner.split("|")[0] ?? "").split("#")[0] ?? "").trim();
 }
+function isRegularFile(path) {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
 function linkFiles(inner) {
   const target = linkPath(inner);
   if (target.toLowerCase().endsWith(".md")) return [target];
-  return /\.[A-Za-z0-9]+$/.test(target) ? [`${target}.md`, target] : [`${target}.md`];
+  return [`${target}.md`, target];
 }
 function linkState(docs, inner) {
   const target = linkPath(inner);
   if (target === "") return "ok";
   if (!target.includes("/")) return "short";
-  return linkFiles(inner).some((f) => existsSync(join(docs, f))) ? "ok" : "unresolved";
+  return linkFiles(inner).some((f) => isRegularFile(join(docs, f))) ? "ok" : "unresolved";
 }
 
 // core/vault/registry.ts
-import { existsSync as existsSync2, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { join as join3 } from "node:path";
 
 // core/fs-guard.ts
@@ -14486,6 +14493,30 @@ var build_schema_default = {
           read: { anyOf: [{ $ref: "urn:nexus:schema:defs#/definitions/time" }, { type: "null" }] }
         }
       }
+    },
+    paused: {
+      type: "object",
+      required: ["gate", "at"],
+      additionalProperties: false,
+      description: "Present only while the build is paused via an approved pause-<phase>-<n> gate with no resumed marker.",
+      properties: {
+        gate: { $ref: "urn:nexus:schema:defs#/definitions/name" },
+        at: { $ref: "urn:nexus:schema:defs#/definitions/time" }
+      }
+    },
+    pauses: {
+      type: "array",
+      description: "Completed pause/resume history, in order.",
+      items: {
+        type: "object",
+        required: ["gate", "pausedAt", "resumedAt"],
+        additionalProperties: false,
+        properties: {
+          gate: { $ref: "urn:nexus:schema:defs#/definitions/name" },
+          pausedAt: { $ref: "urn:nexus:schema:defs#/definitions/time" },
+          resumedAt: { $ref: "urn:nexus:schema:defs#/definitions/time" }
+        }
+      }
     }
   }
 };
@@ -14557,7 +14588,7 @@ var changes_schema_default = {
 var questions_schema_default = {
   $id: "urn:nexus:schema:questions",
   title: "Open questions",
-  description: "logs/questions.json: items still exploring or under research. Planning items start here.",
+  description: "logs/questions.json: items still exploring or marked for revision. Planning items start here.",
   type: "object",
   required: ["entries"],
   additionalProperties: false,
@@ -14567,7 +14598,7 @@ var questions_schema_default = {
       items: {
         allOf: [
           { $ref: "urn:nexus:schema:log-entry" },
-          { properties: { status: { enum: ["exploring", "research", "answered"] } } }
+          { properties: { status: { enum: ["exploring", "revise", "answered"] } } }
         ]
       }
     }
@@ -14599,7 +14630,7 @@ var guardrails_schema_default = {
 var gate_request_schema_default = {
   $id: "urn:nexus:schema:gate-request",
   title: "Gate request",
-  description: "Written by the agent. mark-list and review need items, concept-pick needs options (2+), approve has neither.",
+  description: "Written by the agent. mark-list, review and maintain need items, concept-pick needs options (2+), approve has neither.",
   type: "object",
   required: ["name", "type", "title", "why", "opened"],
   additionalProperties: false,
@@ -14610,7 +14641,7 @@ var gate_request_schema_default = {
       description: "Which standard step this gate is: one of a phase's five, or decommission, after a build's last phase. The cockpit files the gate under that tab; nexus checks the gate fits the step."
     },
     name: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "Same as the file name." },
-    type: { enum: ["mark-list", "concept-pick", "approve", "review"], description: "What the user does. A review lives in .nexus/reviews/ and opens with nexus review open." },
+    type: { enum: ["mark-list", "concept-pick", "approve", "review", "maintain"], description: "What the user does. review and maintain live in .nexus/reviews/ and open with nexus review open." },
     title: { type: "string", minLength: 1, description: "Shown as the gate's heading." },
     why: { type: "string", minLength: 1, description: "One line on what to do and why." },
     topic: {
@@ -14638,7 +14669,19 @@ var gate_request_schema_default = {
             description: "Accepted items, guardrails or documents this row conflicts with. The cockpit shows them on the row."
           },
           item: { type: "string", pattern: "^[0-9a-f]{12}$", description: "review only: the inventory id of the item the row is about." },
-          target: { type: "string", minLength: 1, description: "review only: the item's location, exactly as the inventory lists it." },
+          target: { type: "string", minLength: 1, description: "review (required, exact inventory location) or maintain (optional repo path or anchored log id)." },
+          lens: { enum: ["issues", "decisions", "rules", "graph", "alignment", "queue"], description: "maintain only: which gardening lens produced this finding." },
+          action: {
+            enum: ["close-issue", "dedupe-issue", "retarget-issue", "supersede-decision", "dedupe-decision", "flag-conflict", "merge-rules", "retire-rule", "scope-rule", "resolve-conflict", "update-note", "retire-note", "add-note", "fix-links", "regenerate", "calibrate-doc", "apply-queue"],
+            description: "maintain only: the proposed maintenance action."
+          },
+          evidence: { type: "string", minLength: 1, description: "maintain only: concise file:line, commit hash, or quote backing the finding." },
+          group: {
+            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change"],
+            description: "decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety."
+          },
+          refBuild: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry." },
+          refName: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds." },
           retire: { const: true, description: "guardrails gates only: accepting the row retires the accepted guardrail it names." }
         }
       }
@@ -14654,11 +14697,23 @@ var gate_request_schema_default = {
         properties: {
           name: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "Unique within the gate." },
           label: { type: "string", minLength: 1, description: "The option's title." },
-          source: { enum: ["self", "impeccable", "superpowers"], description: "What produced the option." },
+          source: { enum: ["self", "design", "superpowers", "impeccable"], description: "What produced the option (design, superpowers, or self; impeccable kept for legacy gates)." },
           page: {
             type: "string",
             pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.html$",
             description: "The concept page, a path inside the build such as concepts/quiet-board.html."
+          },
+          meta: {
+            type: "object",
+            additionalProperties: false,
+            description: "Optional design or data-visualization study metadata (Track B idiom, task, sample size, data source).",
+            properties: {
+              track: { enum: ["ui", "viz"], description: "Which design studio track produced the option." },
+              idiom: { type: "string", minLength: 1, description: "Chart or layout idiom name (e.g. slope-chart, dot-plot)." },
+              task: { type: "string", minLength: 1, description: "Primary analytical or user task." },
+              n: { anyOf: [{ type: "string", minLength: 1 }, { type: "number" }], description: "Sample size or row count shown in the study." },
+              source: { type: "string", minLength: 1, description: "Dataset or sample source label." }
+            }
           }
         }
       }
@@ -14715,7 +14770,37 @@ var gate_request_schema_default = {
         properties: { items: { items: { required: ["item", "target"] } } },
         not: { anyOf: [{ required: ["options"] }, { required: ["step"] }, { required: ["log"] }, { required: ["permit"] }, { required: ["topic"] }, { required: ["document"] }] }
       },
-      else: { properties: { items: { items: { not: { anyOf: [{ required: ["item"] }, { required: ["target"] }] } } } } }
+      else: { properties: { items: { items: { not: { required: ["item"] } } } } }
+    },
+    {
+      if: { required: ["type"], properties: { type: { const: "maintain" } } },
+      then: {
+        required: ["items"],
+        properties: { items: { items: { required: ["lens", "action"], not: { required: ["retire"] } } } },
+        not: { anyOf: [{ required: ["options"] }, { required: ["step"] }, { required: ["log"] }, { required: ["permit"] }, { required: ["topic"] }, { required: ["document"] }] }
+      },
+      else: { properties: { items: { items: { not: { anyOf: [{ required: ["lens"] }, { required: ["action"] }, { required: ["evidence"] }] } } } } }
+    },
+    {
+      if: { not: { properties: { type: { enum: ["review", "maintain"] } } } },
+      then: { properties: { items: { items: { not: { required: ["target"] } } } } }
+    },
+    {
+      if: { not: { allOf: [{ required: ["step", "type"] }, { properties: { step: { const: "decommission" }, type: { const: "mark-list" } } }] } },
+      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
+    },
+    {
+      if: { required: ["items"] },
+      then: {
+        properties: {
+          items: {
+            items: {
+              if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
+              then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+            }
+          }
+        }
+      }
     }
   ]
 };
@@ -14735,7 +14820,7 @@ var gate_answers_schema_default = {
       type: "object",
       description: "mark-list: one mark per item name.",
       propertyNames: { $ref: "urn:nexus:schema:defs#/definitions/name" },
-      additionalProperties: { enum: ["accepted", "research", "declined"] }
+      additionalProperties: { enum: ["accepted", "revise", "declined"] }
     },
     choice: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "concept-pick: the option name." },
     choices: {
@@ -14914,12 +14999,28 @@ var config_schema_default = {
     staticRules: {
       type: "array",
       items: { type: "string", pattern: "^[^*?]+\\.[mM][dD]$" },
-      description: "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only; nexus never writes them."
+      description: "Markdown files holding the repo's and workspace's standing rules, relative to the repo root or absolute, no globs. The cockpit shows them read-only, and repo-local entries are protected by the wall during active builds."
     },
     protect: {
       type: "array",
       items: { type: "string", minLength: 1 },
       description: "Extra files to protect during a build: globs relative to the repo root, starting with ~/, or absolute. Added to the defaults; a repo can't remove a default."
+    },
+    harnesses: {
+      type: "array",
+      uniqueItems: true,
+      items: { type: "string", enum: ["claude-code", "codex", "antigravity"] },
+      description: "Agent harnesses configured in this repository. Used by docs generate and decommission to update every harness's generated rules."
+    },
+    auditIgnore: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Extra path globs ignored from uncovered-file coverage in nexus docs maintain (added to built-in lockfile and minified bundle ignores)."
+    },
+    designReferences: {
+      type: "array",
+      items: { type: "string", minLength: 1 },
+      description: "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
     }
   }
 };
@@ -15038,7 +15139,7 @@ var init_answers_schema_default = {
   description: "What nexus init was told when it set the repo up, kept as the record of setup.",
   type: "object",
   additionalProperties: false,
-  required: ["answers", "components", "tags", "seeding"],
+  required: ["answers", "components", "tags"],
   properties: {
     answers: { const: 1, description: "The answers file's format version." },
     components: { type: "array", uniqueItems: true, items: { type: "string", pattern: "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", not: { const: "shared" } }, description: "The repo's components, written to docs/_meta/components.md." },
@@ -15046,7 +15147,39 @@ var init_answers_schema_default = {
     seeding: {
       type: "array",
       items: { type: "object", additionalProperties: false, required: ["what", "where"], properties: { what: { type: "string", minLength: 1 }, where: { type: "string", minLength: 1 } } },
-      description: "What already exists that the vault should describe: each a what and a where. init never acts on it; /nexus:plan offers it to the repo's first build."
+      description: "What already exists that the vault should describe: each a what and a where. Optional; defaults to empty."
+    },
+    harnesses: {
+      type: "array",
+      minItems: 1,
+      uniqueItems: true,
+      items: { type: "string", enum: ["claude-code", "codex", "antigravity"] },
+      description: "Agent harnesses configured for this repository."
+    },
+    modules: {
+      type: "object",
+      additionalProperties: false,
+      description: "Optional repository foundation modules scaffolded during init.",
+      properties: {
+        obsidianPack: { type: "boolean" },
+        pythonUv: { type: "boolean" },
+        nodePnpm: { type: "boolean" },
+        githubCi: { type: "boolean" },
+        license: { type: "string", enum: ["FSL-1.1-ALv2", "MIT", "Apache-2.0", "proprietary"] },
+        hygiene: {
+          oneOf: [
+            { type: "boolean" },
+            {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                editorconfig: { type: "boolean" },
+                preCommit: { type: "boolean" }
+              }
+            }
+          ]
+        }
+      }
     }
   }
 };
@@ -15100,6 +15233,48 @@ var obsidian_pins_schema_default = {
   }
 };
 
+// schemas/change-queue.schema.json
+var change_queue_schema_default = {
+  $id: "urn:nexus:schema:change-queue",
+  title: "Repo change queue",
+  description: "User-staged directions on Repo view items: stored in .build/<build>/change-queue.json during a build (walled) or gitignored .nexus/change-queue.json when idle. Never grants wall permits.",
+  type: "object",
+  required: ["version", "updated", "items"],
+  additionalProperties: false,
+  properties: {
+    version: { const: 1, description: "Queue schema version." },
+    updated: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the queue was last saved." },
+    items: {
+      type: "array",
+      description: "Queued user directions for the agent.",
+      items: { $ref: "#/definitions/queueItem" }
+    }
+  },
+  definitions: {
+    queueItem: {
+      type: "object",
+      required: ["id", "action", "section", "title", "note", "created"],
+      additionalProperties: false,
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Stable item identifier inside the queue." },
+        action: { enum: ["revise", "remove", "suggest"], description: "User direction on the item." },
+        section: { enum: ["decisions", "issues", "rules", "memory"], description: "Repo section this direction belongs to." },
+        targetId: { type: "string", pattern: "^[0-9a-f]{12}$", description: "Inventory id of an existing item (revise or remove)." },
+        location: { type: "string", minLength: 1, description: "Display location of an existing item (revise or remove)." },
+        title: { type: "string", minLength: 1, maxLength: 300, description: "Item title or suggested heading." },
+        note: { type: "string", maxLength: 2e3, description: "User direction (required for revise and suggest; optional for remove)." },
+        created: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the item was staged." }
+      },
+      allOf: [
+        {
+          if: { properties: { action: { enum: ["revise", "suggest"] } }, required: ["action"] },
+          then: { properties: { note: { type: "string", minLength: 1, maxLength: 2e3, pattern: "\\S" } } }
+        }
+      ]
+    }
+  }
+};
+
 // core/schema-files.ts
 var SCHEMA_FILES = {
   defs: defs_schema_default,
@@ -15121,7 +15296,8 @@ var SCHEMA_FILES = {
   contract: contract_schema_default,
   view: view_schema_default,
   "init-answers": init_answers_schema_default,
-  "obsidian-pins": obsidian_pins_schema_default
+  "obsidian-pins": obsidian_pins_schema_default,
+  "change-queue": change_queue_schema_default
 };
 function statusesOf(schema) {
   const s = schema;
@@ -15163,7 +15339,8 @@ function validators() {
     contract: ajv.compile(SCHEMA_FILES.contract),
     view: ajv.compile(SCHEMA_FILES.view),
     "init-answers": ajv.compile(SCHEMA_FILES["init-answers"]),
-    "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"])
+    "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"]),
+    "change-queue": ajv.compile(SCHEMA_FILES["change-queue"])
   };
   return compiled;
 }
@@ -15182,12 +15359,12 @@ function describeErrors(errors) {
 }
 
 // core/text-cache.ts
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync as statSync2 } from "node:fs";
 import { resolve as resolve2 } from "node:path";
 var cache = /* @__PURE__ */ new Map();
 var MAX = 4096;
 function cachedText(file) {
-  const st = statSync(file);
+  const st = statSync2(file);
   const stamp = `${st.size}:${st.mtimeMs}:${st.ctimeMs}:${st.ino}`;
   const key = resolve2(file);
   const hit = cache.get(key);
@@ -15201,7 +15378,7 @@ var cachedRead = ((file) => cachedText(file));
 
 // core/vault/types.ts
 var DIVISIONS = ["dev", "data", "governance", "documentation", "design", "superpowers"];
-var CONTRACT_VERSION = 3;
+var CONTRACT_VERSION = 4;
 function finding(rule, level, file, message2, line2) {
   return line2 === void 0 ? { rule, level, file, message: message2 } : { rule, level, file, line: line2, message: message2 };
 }
@@ -15210,7 +15387,7 @@ function finding(rule, level, file, message2, line2) {
 var META = "_meta";
 var VIEWS_DIR = "views";
 function isVault(docs) {
-  return existsSync2(join3(docs, META, "classes"));
+  return existsSync(join3(docs, META, "classes"));
 }
 function archiveFolder(c) {
   const tail = c.folder === c.division ? "" : c.folder.slice(c.division.length + 1);
@@ -15237,7 +15414,7 @@ function readMetaFile(docs, name, kind, findings) {
     findings.push(finding("registry-invalid", "block", file, refusalText(refused), 1));
     return null;
   }
-  if (!existsSync2(path)) return null;
+  if (!existsSync(path)) return null;
   const fm = readFrontmatter(cachedText(path));
   if (fm.error || !fm.data) {
     findings.push(finding("registry-invalid", "block", file, `the frontmatter can't be read: ${fm.error ?? "it has none"}`, 1));
@@ -15271,7 +15448,7 @@ function readViews(docs, components, findings, read) {
     findings.push(finding("view-invalid", "block", `docs/${META}/${VIEWS_DIR}`, refusalText(refused), 1));
     return views;
   }
-  if (!existsSync2(dir)) return views;
+  if (!existsSync(dir)) return views;
   const names = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith(".md")).map((d) => d.name);
   for (const name of names.sort()) {
     const file = `docs/${META}/${VIEWS_DIR}/${name}`;
@@ -15314,7 +15491,7 @@ function readViews(docs, components, findings, read) {
     if (name !== `${def.name}.md`) findings.push(finding("view-file-name", "block", file, `the view is named "${def.name}", so its note is ${def.name}.md; rename the file`, 1));
     const refused2 = linkRefusal(join3(docs, ".."), join3(docs, "..", def.data));
     if (refused2 !== null) findings.push(finding("view-data-missing", "warn", file, `${def.data} ${refusalText(refused2)}; the view refuses it`, fm.keyLines.get("data")));
-    else if (!existsSync2(join3(docs, "..", def.data))) findings.push(finding("view-data-missing", "warn", file, `${def.data} doesn't exist yet; the view shows an empty state until it does`, fm.keyLines.get("data")));
+    else if (!existsSync(join3(docs, "..", def.data))) findings.push(finding("view-data-missing", "warn", file, `${def.data} doesn't exist yet; the view shows an empty state until it does`, fm.keyLines.get("data")));
   }
   return views;
 }
@@ -15366,7 +15543,7 @@ function readRegistry(docs, read = cachedRead) {
   const componentSet = new Set(components?.["components"] ?? []);
   const views = readViews(docs, componentSet, findings, read);
   let contract = null;
-  if (linkRefusal(docs, join3(docs, META, "contract.md")) === null && !existsSync2(join3(docs, META, "contract.md"))) {
+  if (linkRefusal(docs, join3(docs, META, "contract.md")) === null && !existsSync(join3(docs, META, "contract.md"))) {
     findings.push(finding("registry-invalid", "block", `docs/${META}/contract.md`, "docs/_meta/contract.md is missing; it names the contract version the vault follows"));
   } else {
     const c = readMetaFile(docs, "contract.md", "contract", findings);
@@ -15495,7 +15672,7 @@ function checkNote(n, reg, docs) {
 }
 
 // core/vault/stale.ts
-import { existsSync as existsSync3 } from "node:fs";
+import { existsSync as existsSync2 } from "node:fs";
 import { join as join4 } from "node:path";
 
 // core/git.ts
@@ -15545,7 +15722,7 @@ function staleFindings(root, notes, reg, time = gitCommitTime) {
   const out = [];
   for (const n of notes) {
     const source = n.fm.data?.["source"];
-    if (!noteClass(n, reg)?.thing || typeof source !== "string" || !existsSync3(join4(root, source))) continue;
+    if (!noteClass(n, reg)?.thing || typeof source !== "string" || !existsSync2(join4(root, source))) continue;
     const code = time(root, source);
     const written = time(root, n.file);
     if (code !== null && written !== null && code > written) {
@@ -15682,7 +15859,7 @@ function exitCode(r) {
 import { relative as relative3, resolve as resolve4 } from "node:path";
 
 // core/vault/paths.ts
-import { existsSync as existsSync4 } from "node:fs";
+import { existsSync as existsSync3 } from "node:fs";
 import { basename as basename2, dirname as dirname2, join as join6 } from "node:path";
 function driveSpelling(path, win) {
   if (!win) return path;
@@ -15693,7 +15870,7 @@ function driveSpelling(path, win) {
 function findVaultRoot(start) {
   let dir = start;
   for (; ; ) {
-    if (existsSync4(join6(dir, "docs", "_meta", "classes"))) return dir;
+    if (existsSync3(join6(dir, "docs", "_meta", "classes"))) return dir;
     const parent = dirname2(dir);
     if (parent === dir) return null;
     dir = parent;
@@ -15702,7 +15879,7 @@ function findVaultRoot(start) {
 function vaultRootOf(file) {
   let dir = dirname2(file);
   for (; ; ) {
-    if (basename2(dir) === "docs" && existsSync4(join6(dir, "_meta", "classes"))) return dirname2(dir);
+    if (basename2(dir) === "docs" && existsSync3(join6(dir, "_meta", "classes"))) return dirname2(dir);
     const parent = dirname2(dir);
     if (parent === dir) return null;
     dir = parent;
@@ -15779,8 +15956,8 @@ var antigravityAdapter = {
     if (typeof name !== "string") return [];
     const write = WRITE_TOOLS[name];
     if (write) {
-      const path = args["Path"];
-      return typeof path === "string" && path ? [{ cwd, tool_name: write, tool_input: { file_path: path } }] : [];
+      const paths = [...new Set([args["Path"], args["TargetFile"]].filter((p) => typeof p === "string" && p.length > 0))];
+      return paths.map((p) => ({ cwd, tool_name: write, tool_input: { file_path: p } }));
     }
     if (name === "run_command") {
       const command = args["CommandLine"];
@@ -15880,6 +16057,13 @@ function guardInputs(raw2) {
     if (typeof patch !== "string") return [];
     return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute(f.path) ? join7(cwd, f.path) : f.path } }));
   }
+  if (name === "Edit" || name === "Write") {
+    const rawPaths = [...new Set([input["file_path"], input["path"]].filter((p) => typeof p === "string" && p.length > 0))];
+    return rawPaths.map((rawPath) => {
+      const filePath = cwd && !isAbsolute(rawPath) ? join7(cwd, rawPath) : rawPath;
+      return { cwd, tool_name: name, tool_input: { file_path: filePath } };
+    });
+  }
   if (typeof name === "string" && SHELL_TOOLS.has(name)) {
     const command = commandOf(input);
     const shell = process.platform === "win32" ? "PowerShell" : "Bash";
@@ -15946,9 +16130,9 @@ ${DOCS_CHECK_USAGE}`);
   const opts = {};
   if (values.file !== void 0) {
     const fromCwd = resolve5(io.cwd, values.file);
-    const file = given && !existsSync5(fromCwd) ? resolve5(root, values.file) : fromCwd;
+    const file = given && !existsSync4(fromCwd) ? resolve5(root, values.file) : fromCwd;
     const inDocs = relative4(join8(root, "docs"), file);
-    if (!existsSync5(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute2(inDocs)) {
+    if (!existsSync4(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute2(inDocs)) {
       io.err(`nexus docs check: --file ${values.file} isn't a note in ${join8(root, "docs")}`);
       return 2;
     }

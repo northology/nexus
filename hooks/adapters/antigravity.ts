@@ -43,8 +43,8 @@ export const antigravityAdapter: HarnessAdapter = {
     if (typeof name !== 'string') return [];
     const write = WRITE_TOOLS[name];
     if (write) {
-      const path = args['Path'];
-      return typeof path === 'string' && path ? [{ cwd, tool_name: write, tool_input: { file_path: path } } as GuardInput] : [];
+      const paths = [...new Set([args['Path'], args['TargetFile']].filter((p): p is string => typeof p === 'string' && p.length > 0))];
+      return paths.map((p) => ({ cwd, tool_name: write, tool_input: { file_path: p } }) as GuardInput);
     }
     if (name === 'run_command') {
       const command = args['CommandLine'];

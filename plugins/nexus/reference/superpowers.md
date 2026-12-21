@@ -4,17 +4,17 @@ nexus runs planning through Superpowers (brainstorming, writing-plans, execution
 every point where nexus depends on Superpowers, so an update that moves one is caught. `nexus doctor superpowers`
 checks the anchors at the end of this file against the installed Superpowers. Run it after every Superpowers update.
 
-nexus supports Superpowers 6.4.1, 7.0.0, 7.0.1 and 7.0.2. Where their wording differs, the row below names each, and
+nexus supports Superpowers 7.0.0, 7.0.1 and 7.0.2. Where their wording differs, the row below names each, and
 the anchor lists each version's wording; the doctor says which one it found, and doesn't mind a passage that was only
-rewrapped. 6.4.1 support goes once nothing still runs it.
+rewrapped.
 
 ## How the two connect
 
 | Superpowers skill | What nexus relies on | What depends on it | What you see when it breaks |
 |---|---|---|---|
-| `brainstorming` | the spec location yields to the user: 6.4.1 "(User preferences for spec location override this default)", 7.0.0 "Your human partner's preferences override both." | `/nexus:plan` sends the spec to `documents/specs/<phase>/` | specs head for `docs/superpowers/specs/`, and the wall refuses them |
-| `brainstorming` | the companion is offered at a moment nexus can override: 6.4.1 "Offer the visual companion just-in-time", 7.0.0 "**Offer it just-in-time.**" (7.0.0 also offers it during playback and whenever seeing would help) | `/nexus:plan` treats the offer as made and declined, and shows real choices as concept-pick rounds | the companion may open its own tab again, and choices made there skip the build's record |
-| `brainstorming` | how the spec is checked before the user sees it: 6.4.1 the agent's own "**Spec Self-Review:**", 7.0.0 the "**Builder check:**" instruction, a fresh subagent with `builder-check-prompt.md` (7.0.2 "**Builder check** (for a project)": a small change's short design skips it) | `/nexus:plan`'s builder-check line: questions asked in chat and logged, then listed in the spec's Decisions to confirm for the spec gate | the spec reaches the gate unchecked, or the check's questions and the agent's calls skip the build's record |
+| `brainstorming` | the spec location yields to the user: "Your human partner's preferences override both." | `/nexus:plan` sends the spec to `documents/specs/<phase>/` | specs head for `docs/superpowers/specs/`, and the wall refuses them |
+| `brainstorming` | the companion is offered at a moment nexus can override: "**Offer it just-in-time.**" (also offered during playback and whenever seeing would help) | `/nexus:plan` treats the offer as made and declined, and shows real choices as concept-pick rounds | the companion may open its own tab again, and choices made there skip the build's record |
+| `brainstorming` | how the spec is checked before the user sees it: 7.0.0 "**Builder check:**" (a fresh subagent with `builder-check-prompt.md`), 7.0.2 "**Builder check** (for a project)" (a small change's short design skips it) | `/nexus:plan`'s builder-check line: questions asked in chat and logged, then listed in the spec's Decisions to confirm for the spec gate | the spec reaches the gate unchecked, or the check's questions and the agent's calls skip the build's record |
 | `writing-plans` | "(User preferences for plan location override this default)" | `/nexus:plan` sends the plan to `documents/plans/<phase>/` | plans head for `docs/superpowers/plans/`, and the wall refuses them |
 | `using-superpowers` | user instructions "take precedence over skills" | every nexus override is a user instruction | Superpowers may stop honouring the overrides |
 | `subagent-driven-development`, `executing-plans` | ledger lines "Ruling: <what you decided> …" and "minor (deferred)" | `nexus ledger import` | rulings and deferred minors stop reaching the logs |
@@ -79,6 +79,12 @@ rewrapped. 6.4.1 support goes once nothing still runs it.
   repos with a build in progress (a session or written file inside one) and stays silent otherwise, so finished and
   unrelated repos keep working. `nexus doctor guard` says why. A guard that hangs past the hook's 10-second timeout
   still lets the write through.
+- **Per-harness enforcement & pause/review boundaries:** On Claude Code, the wall fails closed while a build is
+  active. On **Codex**, hooks are a guardrail that runs only after you trust them in `/hooks` and fail open on any hook
+  error, exit code, or timeout (`codex-cli 0.162.0`). On **Antigravity**, failing hooks fail open (`agy 1.5.25+`), so
+  nexus relies on explicit deny (`exit 0`), and Antigravity has no post-write docs hook. While a build is paused,
+  `build.json`, `gates/*.answers.json`, `pause-*.resumed.json`, and `change-queue.json` remain walled while ordinary
+  repo files open up; between builds, `.nexus/reviews/` stays outside the active-build wall.
 - **Concept pages:** the refusal of an edit to an opened concept page shares the wall's path and shell parsing, so it
   has the same gaps (indirect writes, an interpreter or a script). It holds only while the page's own build is
   active, and it judges only pages a gate request names. If the build's `gates/` folder can't be read, writes to its
@@ -97,13 +103,13 @@ session's `cwd`.
 <!-- anchors:start -->
 ```json
 [
-  { "file": "skills/brainstorming/SKILL.md", "text": [{ "version": "6.4.1", "text": "(User preferences for spec location override this default)" }, { "version": "7.0.0", "text": "Your human partner's preferences override both." }], "breaks": "Specs head for docs/superpowers/specs/ instead of the build; the wall refuses them." },
-  { "file": "skills/brainstorming/SKILL.md", "text": [{ "version": "6.4.1", "text": "Offer the visual companion just-in-time" }, { "version": "7.0.0", "text": "**Offer it just-in-time.**" }], "breaks": "/nexus:plan's companion override may stop matching, and choices could be made outside the cockpit again." },
-  { "file": "skills/brainstorming/SKILL.md", "text": [{ "version": "6.4.1", "text": "**Spec Self-Review:**" }, { "version": "7.0.0", "text": "**Builder check:**" }, { "version": "7.0.2", "text": "**Builder check** (for a project)" }], "breaks": "/nexus:plan's builder-check line may stop matching, so the spec could reach the gate unchecked, or the check's questions could skip the build's record." },
+  { "file": "skills/brainstorming/SKILL.md", "text": "Your human partner's preferences override both.", "breaks": "Specs head for docs/superpowers/specs/ instead of the build; the wall refuses them." },
+  { "file": "skills/brainstorming/SKILL.md", "text": "**Offer it just-in-time.**", "breaks": "/nexus:plan's companion override may stop matching, and choices could be made outside the cockpit again." },
+  { "file": "skills/brainstorming/SKILL.md", "text": [{ "version": "7.0.0", "text": "**Builder check:**" }, { "version": "7.0.2", "text": "**Builder check** (for a project)" }], "breaks": "/nexus:plan's builder-check line may stop matching, so the spec could reach the gate unchecked, or the check's questions could skip the build's record." },
   { "file": "skills/writing-plans/SKILL.md", "text": "(User preferences for plan location override this default)", "breaks": "Plans head for docs/superpowers/plans/ instead of the build; the wall refuses them." },
   { "file": "skills/using-superpowers/SKILL.md", "text": "take precedence over skills", "breaks": "Superpowers may stop honouring nexus's overrides." },
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "Ruling: <what you decided>", "breaks": "nexus ledger import may stop finding rulings." },
-  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "6.4.1", "text": "minor (deferred)" }, { "version": "7.0.1", "text": "minor (deferred)", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "nexus ledger import may stop finding deferred minors." },
+  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "7.0.0", "text": "minor (deferred)" }, { "version": "7.0.1", "text": "minor (deferred)", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "nexus ledger import may stop finding deferred minors." },
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "progress.md", "breaks": "The ledger nexus imports may have moved." },
   { "file": "skills/executing-plans/SKILL.md", "text": "Ruling: <what you decided>", "breaks": "nexus ledger import may stop finding rulings from inline runs." },
   { "file": "skills/executing-plans/SKILL.md", "text": "minor (deferred)", "breaks": "nexus ledger import may stop finding deferred minors from inline runs." },
@@ -112,8 +118,8 @@ session's `cwd`.
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "# SDD ledger — plan:", "breaks": "The Plan section can't tell which plan a run's ledger executes, so its tasks stay pending." },
   { "file": "skills/subagent-driven-development/SKILL.md", "text": "Task <N>: complete (commits", "breaks": "The Plan section stops seeing tasks finish." },
   { "file": "skills/executing-plans/SKILL.md", "text": "Task <N>: complete (commits", "breaks": "The Plan section stops seeing tasks finish in inline runs." },
-  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "6.4.1", "text": "Task <N>: fix round <R>/5 (" }, { "version": "7.0.1", "text": "Task <N>: fix round <R>/5 (", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "The Plan section stops showing a task's fix rounds." },
-  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "6.4.1", "text": "Task <N>: parked —" }, { "version": "7.0.1", "text": "Task <N>: parked —", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "The Plan section stops counting a task's parked findings." },
+  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "7.0.0", "text": "Task <N>: fix round <R>/5 (" }, { "version": "7.0.1", "text": "Task <N>: fix round <R>/5 (", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "The Plan section stops showing a task's fix rounds." },
+  { "file": "skills/subagent-driven-development/SKILL.md", "text": [{ "version": "7.0.0", "text": "Task <N>: parked —" }, { "version": "7.0.1", "text": "Task <N>: parked —", "file": "skills/subagent-driven-development/references/fix-loop.md" }], "breaks": "The Plan section stops counting a task's parked findings." },
   { "file": "skills/finishing-a-development-branch/SKILL.md", "text": "name: finishing-a-development-branch", "breaks": "/nexus:plan's step-4 override names a skill that no longer exists." }
 ]
 ```

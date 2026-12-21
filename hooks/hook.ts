@@ -1,9 +1,12 @@
+import { readBuild } from '../core/build.ts';
 import { unreadAnswers, type Waiting } from '../core/gates.ts';
 import { skillCommand } from '../core/harness.ts';
-import { activeBuilds } from '../core/lifecycle.ts';
-import { findBuildRoot } from '../core/paths.ts';
+import { activeBuilds, isPausedBuild } from '../core/lifecycle.ts';
+import { abandonGatePattern, pauseGatePattern } from '../core/names.ts';
+import { findBuildRoot, listBuilds } from '../core/paths.ts';
 import { PERMIT_MINUTES } from '../core/permits.ts';
 import { currentPhase } from '../core/phases.ts';
+import { findIdleQueueRoot, readQueue } from '../core/queue.ts';
 import { findReviewsRoot, REVIEWS_DIR } from '../core/review-files.ts';
 import { unappliedReviews } from '../core/reviews.ts';
 import { readSnapshot } from '../core/snapshot.ts';
@@ -11,9 +14,9 @@ import { readSnapshot } from '../core/snapshot.ts';
 /** Sources `nexus ledger import` writes: "ruling" and "review", alone or followed by " · <where>". */
 const IMPORTED = /^(?:ruling|review)(?: ·|$)/;
 
-/** One line per active build, re-added every turn so it survives compaction. */
+/** One line per active or paused build, re-added every turn so it survives compaction. */
 export function reminderLines(root: string): string[] {
-  return activeBuilds(root).map((name) => {
+  const active = activeBuilds(root).map((name) => {
     let stage = 'unknown';
     let phase = name;
     let accepted = 0;
@@ -51,6 +54,18 @@ export function reminderLines(root: string): string[] {
     }
     return parts.join(' · ');
   });
+  const paused = listBuilds(root)
+    .filter((name) => isPausedBuild(root, name))
+    .map((name) => {
+      let gate = 'paused';
+      try {
+        gate = readBuild(root, name).paused?.gate ?? 'paused';
+      } catch {
+        // still report paused
+      }
+      return `nexus: build ${name} · paused (${gate}) · resume → nexus resume --build ${name}`;
+    });
+  return [...active, ...paused];
 }
 
 /** What to do with an approved permit: make the change while its window is open, otherwise only apply. */
@@ -76,8 +91,15 @@ function reviewLines(cwd: string, cli: string): string[] {
       ...waiting.map((s) => {
         const name = s.request.name;
         const file = [...REVIEWS_DIR, `${name}.answers.json`].join('/');
+        if (s.request.type === 'maintain') {
+          const vals = Object.values(s.answers?.marks ?? {});
+          const approved = vals.filter((m) => m === 'accepted').length;
+          const revise = vals.filter((m) => m === 'revise').length;
+          const skipped = vals.filter((m) => m === 'declined').length;
+          return `- maintain ${name} (submitted ${s.answers?.submitted ?? 'at an unknown time'}): ${approved} approved, ${revise} to revise, ${skipped} skipped. Apply with: node "${cli}" review apply ${name}, then carry out the approved actions`;
+        }
         // Applying closes the review's permits, so the changes come first.
-        return `- review ${name} (submitted ${s.answers?.submitted ?? 'at an unknown time'}): read ${file}, make the changes its Adjust and Remove rows ask for, then apply with: node "${cli}" review apply ${name}`;
+        return `- review ${name} (submitted ${s.answers?.submitted ?? 'at an unknown time'}): read ${file}, make the changes its Revise and Remove rows ask for, then apply with: node "${cli}" review apply ${name}`;
       }),
     ];
   } catch {
@@ -86,28 +108,61 @@ function reviewLines(cwd: string, cli: string): string[] {
 }
 
 /**
+ * Pending idle Repo Change Queue items in `.nexus/change-queue.json`: emitted ONLY when no un-decommissioned build
+ * exists in that repo (`listBuilds(root).length === 0`). Build-scoped queues surface at `decommission check` instead.
+ */
+function idleQueueLines(cwd: string, cli: string): string[] {
+  try {
+    const root = findIdleQueueRoot(cwd);
+    if (!root) return [];
+    if (listBuilds(root).length > 0) return [];
+    const state = readQueue(root, { idle: true });
+    const count = state.queue.items.length;
+    if (count === 0) return [];
+    return [
+      `nexus: ${count} pending Repo Change Queue ${count === 1 ? 'item' : 'items'} in .nexus/change-queue.json — read them, apply or discuss with the user, then clear with: node "${cli}" queue clear`,
+    ];
+  } catch {
+    return [];
+  }
+}
+
+/**
  * UserPromptSubmit hook. Runs on every prompt in every repo, so it must be fast, and silent where there is neither an
- * active build nor an answered review. Returns the hook's stdout ('' for nothing).
+ * active build nor an answered review nor an idle change queue. Returns the hook's stdout ('' for nothing).
  */
 export function runHook(input: { cwd?: unknown }, opts: { cli: string; now?: Date }): string {
   const now = opts.now ?? new Date();
   if (typeof input.cwd !== 'string' || !input.cwd) return '';
   const root = findBuildRoot(input.cwd);
   const reviews = reviewLines(input.cwd, opts.cli);
-  if (!root) return reviews.length ? context(reviews) : '';
+  const idleQueue = idleQueueLines(input.cwd, opts.cli);
+  if (!root) {
+    const out = [...reviews, ...idleQueue];
+    return out.length ? context(out) : '';
+  }
   const { waiting, problems } = unreadAnswers(root);
   const lines: string[] = [];
   if (waiting.length || problems.length) {
     lines.push('nexus: the user has submitted gate answers in the cockpit.');
     for (const w of waiting) {
       const apply = `node "${opts.cli}" gate apply ${w.gate} --build ${w.build}`;
-      // Applying closes a permit, so the change comes first.
-      const next = w.permit ? permitStep(w, apply, now) : `. Apply with: ${apply}`;
+      let next: string;
+      if (w.decision === 'approve' && w.phase && pauseGatePattern(w.phase).test(w.gate)) {
+        next = `. Pause with: node "${opts.cli}" pause --build ${w.build} --gate ${w.gate}`;
+      } else if (w.decision === 'approve' && abandonGatePattern(w.build).test(w.gate)) {
+        next = `. Abandon with: node "${opts.cli}" abandon ${w.build} --gate ${w.gate}`;
+      } else if (w.permit) {
+        // Applying closes a permit, so the change comes first.
+        next = permitStep(w, apply, now);
+      } else {
+        next = `. Apply with: ${apply}`;
+      }
       lines.push(`- ${w.build} / ${w.gate} (submitted ${w.submitted}): ${w.summary}${next}`);
     }
     for (const p of problems) lines.push(`- Could not read ${p.file}: ${p.message}`);
   }
-  lines.push(...reviews, ...reminderLines(root));
+  lines.push(...reviews, ...idleQueue, ...reminderLines(root));
   return lines.length ? context(lines) : '';
 }
 

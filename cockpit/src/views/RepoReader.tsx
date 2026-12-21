@@ -14,14 +14,23 @@ const RECORD_TEXT = { recorded: 'Recorded: a note in docs/', generated: 'Generat
 /** Repo Markdown resolves no wikilinks. */
 const NO_DOCS: string[] = [];
 
-interface RepoReaderProps { item: InventoryItem; client: Client; zone: string; theme: Theme; items: InventoryItem[]; route: Route; reviewSlot?: ReactNode }
+interface RepoReaderProps {
+  item: InventoryItem;
+  client: Client;
+  zone: string;
+  theme: Theme;
+  items: InventoryItem[];
+  route: Route;
+  reviewSlot?: ReactNode;
+  queueSlot?: ReactNode;
+}
 
 /**
  * One standing instruction beside the list: where it lives, when it loads, whether it is recorded, then its text.
  * The text is read again whenever the list's next read shows the item changed, keeping the last text on screen until
  * the new one arrives; a 404 means it went after the list was read.
  */
-export function RepoReader({ item, client, zone, theme, items, route, reviewSlot }: RepoReaderProps) {
+export function RepoReader({ item, client, zone, theme, items, route, reviewSlot, queueSlot }: RepoReaderProps) {
   const [read, setRead] = useState<ReaderState>({ id: item.id, kind: 'loading' });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -54,7 +63,10 @@ export function RepoReader({ item, client, zone, theme, items, route, reviewSlot
 
   return (
     <article className="repo-reader" aria-busy={busy && state.kind !== 'loading' ? true : undefined}>
-      <h2>{item.title}</h2>
+      <div className="repo-reader-head">
+        <h2>{item.title}</h2>
+        {queueSlot}
+      </div>
       {reviewSlot}
       <dl className="facts">
         <dt>Where</dt>

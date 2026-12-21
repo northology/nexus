@@ -28,12 +28,12 @@ export function deriveGuardrails(entries: LogEntry[], gates: Pick<GateView, 'nam
       if (!Object.hasOwn(a.marks, entry.name) || !Object.hasOwn(a.texts, entry.name) || a.texts[entry.name] !== entry.text) continue;
       const mark = a.marks[entry.name];
       if (!mark) continue;
-      // A retire row asks whether to retire it: accepted retires it; declined or research leaves it as it was.
+      // A retire row asks whether to retire it: accepted retires it; declined or revise leaves it as it was.
       if (a.retire.has(entry.name)) {
         if (mark === 'accepted') view = { entry, state: 'retired', gate: a.gate, decided: a.submitted };
         continue;
       }
-      view = { entry, state: mark === 'research' ? 'proposed' : mark, gate: a.gate, decided: a.submitted };
+      view = { entry, state: mark === 'revise' ? 'proposed' : mark, gate: a.gate, decided: a.submitted };
     }
     // A withdrawal takes back a proposal. It can't lift what the user accepted: only a later gate can.
     if (entry.status === 'withdrawn' && view.state !== 'accepted') return { entry, state: 'withdrawn', gate: null, decided: null };

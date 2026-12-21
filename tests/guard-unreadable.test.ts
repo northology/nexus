@@ -104,15 +104,15 @@ describe('a session inside a build nexus cannot read', () => {
   it('refuses a write to a path the repo config names, when the config reads only as raw JSON', () => {
     const repo = unreadableRepo();
     mkdirSync(join(repo, '.nexus'), { recursive: true });
-    // An unknown key fails the config schema, so readConfig gives no protect list; the raw JSON still names secrets/.
-    writeFileSync(join(repo, '.nexus', 'config.json'), JSON.stringify({ protect: ['secrets/**'], unknownKey: true }));
+    // A malformed protect array fails the config schema, so readConfig gives no protect list; the raw JSON still names secrets/.
+    writeFileSync(join(repo, '.nexus', 'config.json'), JSON.stringify({ protect: ['secrets/**', 123] }));
     const raw = join(repo, 'secrets', 'key.txt');
     expect(reasonOf(guard(repo, 'Write', { file_path: raw }))).toBe(`nexus can't read the build in this repo, so it refused a write that may touch a protected file (${raw}).`);
   });
   it('reads a bracket class in a raw config entry as the text before it', () => {
     const repo = unreadableRepo();
     mkdirSync(join(repo, '.nexus'), { recursive: true });
-    writeFileSync(join(repo, '.nexus', 'config.json'), JSON.stringify({ protect: ['vault[12]/**'], unknownKey: true }));
+    writeFileSync(join(repo, '.nexus', 'config.json'), JSON.stringify({ protect: ['vault[12]/**', 123] }));
     const command = `echo x > out.txt; python -c "open('vault1/x.md','w')"`;
     expect(reasonOf(guard(repo, 'Bash', { command }))).toBe(`nexus can't read the build in this repo, so it refused a write that may touch a protected file (out.txt).`);
   });

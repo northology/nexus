@@ -23,10 +23,11 @@ sequenceDiagram
 
 | Type | The user | Request needs | Answers hold |
 |---|---|---|---|
-| `mark-list` | marks every row accepted, research or declined | `items` (1+); optional `document`, shown above the rows | `marks`: one per item name |
+| `mark-list` | marks every row accepted, revise or declined | `items` (1+); optional `document`, shown above the rows | `marks`: one per item name |
 | `concept-pick` | opens each concept page in the cockpit and picks one, marks several to combine, or picks none of these with a note | `options` (2+), each with a `page` in `concepts/` and an optional `source`; optional `topic` | `choice` (an option name), `choices` (2+ distinct option names) or `none` |
 | `approve` | approves or sends back, optionally reading a document | optional `document` | `decision`: `approve` or `send-back` |
-| `review` | marks every row Keep, Adjust or Remove, on the Repo view's cards (see Review gates) | `items` (1+), each with `item` and `target` | `marks`: one per item name |
+| `review` | marks every row Keep, Revise or Remove, on the Repo view's cards (see Review gates) | `items` (1+), each with `item` and `target` | `marks`: one per item name |
+| `maintain` | marks every finding Approve, Revise or Skip in the Repo view's Maintenance panel (permit-free) | `items` (1+), each with `lens`, `action`, optional `target` and `evidence` | `marks`: one per item name |
 
 Any answers can carry a `note`. Mark-list answers can also carry `"notes"`, one per row name (1–2,000 characters each). Submit is refused until every mark-list row is marked.
 
@@ -51,8 +52,8 @@ tab, Decommission, shows only when the build has one.
 
 ## What applying does
 
-- **mark-list:** accepted and declined rows go to the decision log; research rows go to open questions. An accepted
-  or declined row closes an open question of the same name, and a research row reopens a decision of the same name
+- **mark-list:** accepted and declined rows go to the decision log; revise rows go to open questions. An accepted
+  or declined row closes an open question of the same name, and a revise row reopens a decision of the same name
   as a question; `nexus gate apply` lists both (`Closed questions:`, `Reopened as questions:`). A row's note becomes
   its log entry's `note`; `nexus gate apply` prints every row note.
 - **concept-pick:** records a decision named after the gate's title, then prints what to do next on a line
@@ -75,7 +76,7 @@ number of tasks, or why none were indexed. For a plan gate approved before nexus
 A concept-pick gate is one round. Its `topic` names the question being settled and defaults to the gate name. When a
 round doesn't settle the topic (a combine, or none of these), open the next round as a new gate on the same
 `topic`, with new pages: a page never changes after its round opens. `source` records where an option came from
-(`impeccable`, `superpowers` or `self`). `nexus gate open` refuses a round while an earlier round on its topic is
+(`design`, `superpowers` or `self`). `nexus gate open` refuses a round while an earlier round on its topic is
 still waiting: only the user closes a round, and decommission needs each one applied. When the user steers in chat
 instead, ask them to answer the waiting round in the cockpit ("None of these" with a note) before the next opens.
 
@@ -90,7 +91,7 @@ where the concept pages URL is the second line `nexus serve` prints. It changes 
   "title": "Pick a direction for the status page",
   "why": "Round 2: the warmer takes, after round 1's note.",
   "options": [
-    { "name": "quiet-board", "label": "Quiet board", "page": "concepts/status-look/quiet-board.html", "source": "impeccable" },
+    { "name": "quiet-board", "label": "Quiet board", "page": "concepts/status-look/quiet-board.html", "source": "design" },
     { "name": "split-view", "label": "Split view", "page": "concepts/status-look/split-view.html", "source": "self" }
   ]
 }
@@ -100,15 +101,15 @@ where the concept pages URL is the second line `nexus serve` prints. It changes 
 
 A mark-list gate with `"log": "guardrails"` decides guardrails. Each row must be a proposed guardrail, with its name
 and text exactly as `nexus guardrail propose` recorded them. The marks stay in the answers file and decide each
-guardrail's state: accepted, declined, or (for research) still proposed. Applying the gate changes no log. At
+guardrail's state: accepted, declined, or (for revise) still proposed. Applying the gate changes no log. At
 submission the server stamps `log: "guardrails"` and each row's text into the answers file; a mark counts only while
 the guardrail's text still matches its stamp, so rewording an accepted guardrail returns it to proposed.
 
 To retire an accepted guardrail, give it a row of its own with `"retire": true`, its name and text exactly as accepted.
-The cockpit tags the row "Retire" and asks in words: **Retire** (key X), **Keep** (key K) or research (key R), with
+The cockpit tags the row "Retire" and asks in words: **Retire** (key X), **Keep** (key K) or revise (key R), with
 the A and D keys off on that row; the tally counts Retire and Keep apart from Accepted and Declined. In the answers,
 Retire is `accepted` and Keep is `declined`. Accepting it retires the guardrail (state `retired`, out of
-`nexus guardrail list --accepted` and the governance list); declining it, or marking it research, leaves the guardrail
+`nexus guardrail list --accepted` and the governance list); declining it, or marking it revise, leaves the guardrail
 accepted. A retire row belongs only on a guardrails gate and only names an accepted guardrail; the gate is refused
 otherwise. A later row that accepts the guardrail again brings it back, since the latest answer wins. Never ask for a
 decline to retire one: an accept reads as agreeing to keep it. `nexus guardrail withdraw` takes back only a proposal
@@ -131,7 +132,7 @@ An approve gate can carry a `permit`. Approving it lets the agent change that on
 active, for 30 minutes from the answer, until the gate is applied. At submission the server copies the permit
 (target and change) into the answers file, and the wall reads the target from there, so editing the request
 afterwards changes nothing. Make the change before running `nexus gate apply`: applying closes the permit. A review
-row marked Adjust or Remove is a permit too (see Review gates).
+row marked Revise or Remove is a permit too (see Review gates).
 
 ```json
 { "name": "claude-rule", "type": "approve", "title": "Add the replay rule to CLAUDE.md", "why": "You asked for this in chat.",
@@ -154,24 +155,34 @@ it, and only `nexus phase start` begins the next phase.
 ## Decommission gates
 
 `/nexus:decommission <build>` opens `decommission-<build>` (`"step": "decommission"`) once the build is finished. Its
-rows are the build's accepted guardrails, every one of them: `nexus decommission apply` refuses a gate that leaves
-one out. The user decides which become rules for the repo.
+rows are the build's accepted guardrails, every one of them (`group: "guardrail"`: `nexus decommission apply` refuses
+a gate that leaves one out), plus optional grouped sweep rows (`retire-guardrail`, `close-issue`, `supersede-decision`,
+and `repo-change` from the build's Repo Change Queue).
 
-A build with no accepted guardrail has no rows, and is still asked: its gate is an approve gate on the final report.
-Approving moves the build as the report says (its decisions of note and the earlier builds' entries it settles).
-Sending it back keeps the build; the agent revises the report and opens `decommission-<build>-2` (then `-3`), and apply
-reads the latest round.
+A build with no accepted guardrail and no sweep rows has no rows, and is still asked: its gate is an approve gate on
+the final report. Approving moves the build as the report says. Sending it back keeps the build; the agent revises the
+report and opens `decommission-<build>-2` (then `-3`), and apply reads the latest round.
 
-- **Accepted** makes it a rule: the agent writes `docs/governance/rules/<name>.md` (`tier: always`, or `scoped` with
-  the paths a row note names).
-- **Declined** leaves it with the build. The final report says so, and its note box doesn't open unasked.
-- **Research** decides nothing yet: the final report records it as undecided, and nothing is written.
+- **Accepted** promotes a guardrail to `docs/governance/rules/<name>.md` (or `docs/governance/archive/rules/<name>.md`
+  if retired at the same decommission); for `close-issue` and `supersede-decision` rows, `nexus decommission apply`
+  writes `status: "closed"` / `closedBy` and `status: "superseded"` / `supersededBy` atomically in the repo logs.
+- **Declined** leaves a guardrail with the build (or skips a sweep row).
+- **Revise** decides nothing yet: the final report records it as undecided, and nothing is written.
 
-The `document` is the draft final report, `documents/reports/<build> final report.md`, shown above the rows.
-Decisions and issues have no rows: the decisions of note the report lists, and the open issues, go to the repo's logs
-at apply (see vault.md). Applying the gate writes one entry, named after the gate, to the build's decision log, listing
-each row's mark, so a row never touches a decision that shares its name; the answers file is what
+The `document` is the draft final report, `documents/reports/<build> final report.md`, shown above the rows (with a
+`Jump to marks` link in the cockpit). Applying the gate writes one entry, named after the gate, to the build's decision
+log, listing each row's mark, so a row never touches a decision that shares its name; the answers file is what
 `nexus decommission apply` reads, and the writes happen there.
+
+## Pause and abandon gates
+
+- `pause-<phase>-<n>` (plain `approve` gate, no `permit`, no `step`): once approved in the cockpit, `nexus pause`
+  records `build.paused` and lowers the normal build wall while keeping `.build/*/build.json`,
+  `.build/*/gates/*.answers.json`, `.build/*/gates/pause-*.resumed.json`, and `.build/*/change-queue.json` walled.
+  `nexus resume` writes the walled `<gate>.resumed.json` marker so the pause approval can never be replayed.
+- `abandon-<build>` (or `-2`, `-3`, …; plain `approve` gate, no `permit`, no `step`): once approved in the cockpit,
+  `nexus abandon` moves `.build/<build>/` to gitignored `.nexus/abandoned/<build>-<date>/`, leaves `docs/governance/`
+  untouched, and renames local `build/<build>*` branches to `abandoned/<build>-<date>*`.
 
 After apply, `/nexus:decommission` lands the build on `main` by fast-forward (`git fetch . HEAD:main`, which never
 switches branches), having first merged `main` into the build branch if another build landed meanwhile. When `main`
@@ -182,7 +193,7 @@ Only the user answers the gate, in the cockpit. A mark-list, once open or answer
 
 ## Review gates
 
-A review asks about items the Repo view lists: keep a memory, rule or instruction file, adjust it, or remove it.
+A review asks about items the Repo view lists: keep a memory, rule or instruction file, revise it, or remove it.
 The agent opens one with `nexus review open <request.json>`. It lives in `.nexus/reviews/`, works with or without a
 build, and isn't committed. Only the user answers it, in the cockpit.
 
@@ -195,16 +206,16 @@ build, and isn't committed. Only the user answers it, in the cockpit.
 - Each row's `item` is an id `nexus governance list --json` prints, and `target` is that item's `location`, exactly as
   that command prints it. A generated rule file and a guardrail can't be reviewed: the first changes through its
   source note, the second at a guardrails gate.
-- While a review is open, the Repo view shows a banner, and Keep, Adjust and Remove with a note on each named item's
-  card and in the reader. They're stored as `accepted`, `research` and `declined`; Submit needs every row marked. A
+- While a review is open, the Repo view shows a banner, and Keep, Revise and Remove with a note on each named item's
+  card and in the reader. They're stored as `accepted`, `revise` and `declined`; Submit needs every row marked. A
   row whose item left the list after the review opened shows under "No longer listed" and can still be marked. Marks
   and notes lock while the answers are sent and once they are sent.
 - On your next prompt the hook tells the agent the review was answered, with or without a build.
-  The agent reads the answers file and makes each change (Adjust follows the row's note; Remove deletes the file), then
-  runs `nexus review apply <name>`, which prints the counts and each Adjust or Remove row with its note, and marks
+  The agent reads the answers file and makes each change (Revise follows the row's note; Remove deletes the file), then
+  runs `nexus review apply <name>`, which prints the counts and each Revise or Remove row with its note, and marks
   the review read. Reviews log nothing.
   A review that can't be read is named in a notice on the Repo view, and the others still show.
-- During a build, each Adjust or Remove row is that file's permit for 30 minutes after the answer, until the review
+- During a build, each Revise or Remove row is that file's permit for 30 minutes after the answer, until the review
   is applied; a memory file's row also covers its folder's `MEMORY.md`. The wall refuses the agent's writes to
   `.nexus/reviews/*.answers.json` while a build is active, as it does gate answers.
 

@@ -27,7 +27,7 @@ test('marks rows from the keyboard and shows a quote', async ({ page }) => {
   await rows.nth(2).focus();
   await page.keyboard.press('d');
   await expect(rows.nth(0)).toHaveAttribute('data-state', 'accepted');
-  await expect(rows.nth(1)).toHaveAttribute('data-state', 'research');
+  await expect(rows.nth(1)).toHaveAttribute('data-state', 'revise');
   await expect(rows.nth(2)).toHaveAttribute('data-state', 'declined');
   await expect(page.locator('.figure')).toHaveText('0');
   await expect(page.locator('.figure')).toHaveClass(/calm/);
@@ -43,14 +43,14 @@ test('submits marks with a note, once', async ({ page }) => {
   await page.goto(urlFor('live', '#/gate/pause-scope'));
   const marks = [
     ['Per-source pause switch', 'Accept'],
-    ['Dry-run mode for replays', 'Needs research'],
+    ['Dry-run mode for replays', 'Revise / Research'],
     ['Lag thresholds set per source', 'Decline'],
   ] as const;
   for (const [row, label] of marks) await page.getByRole('group', { name: `Mark: ${row}` }).getByRole('button', { name: label }).click();
   await page.getByLabel('Note to the agent (optional)').fill('Lag thresholds can wait.');
   await page.getByRole('button', { name: 'Submit marks' }).click();
   await expect(page.getByRole('status')).toContainText('The agent applies it on your next message');
-  expect(answers('pause-scope')).toMatchObject({ marks: { 'pause-switch': 'accepted', 'dry-run': 'research', 'lag-thresholds': 'declined' }, note: 'Lag thresholds can wait.' });
+  expect(answers('pause-scope')).toMatchObject({ marks: { 'pause-switch': 'accepted', 'dry-run': 'revise', 'lag-thresholds': 'declined' }, note: 'Lag thresholds can wait.' });
   await expect(gateCount(page)).toHaveText('2');
   await expect(page.getByRole('group', { name: 'Mark: Dry-run mode for replays' }).getByRole('button', { name: 'Accept' })).toBeDisabled();
 });
@@ -77,7 +77,9 @@ test.describe('a concept round', () => {
     await expect(frame(page)).toHaveAttribute('src', /concepts\/quiet-board\.html$/);
     await expect(page.locator('.cround iframe')).toHaveCount(3);
     await expect(page.locator('.cround iframe:not([sandbox="allow-scripts allow-same-origin"])')).toHaveCount(0);
-    await expect(page.locator('.gate a[target="_blank"]')).toHaveCount(0);
+    const raw = page.locator('.gate a[target="_blank"]');
+    await expect(raw).toHaveCount(1);
+    await expect(raw).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
   test('steps through the strip with the arrow keys, stopping at the ends', async ({ page }) => {
@@ -441,7 +443,7 @@ test('shows the build status once nothing needs you', async ({ page }) => {
   await page.goto(urlFor('live', '#/logs'));
   const token = (await page.locator('meta[name="nexus-token"]').getAttribute('content')) ?? '';
   const open: [string, Record<string, unknown>][] = [
-    ['pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'research', 'lag-thresholds': 'declined' } }],
+    ['pause-scope', { marks: { 'pause-switch': 'accepted', 'dry-run': 'revise', 'lag-thresholds': 'declined' } }],
     ['spec-review', { decision: 'send-back', note: 'Not yet' }],
     ['look', { choice: 'quiet-board' }],
   ];
@@ -529,7 +531,7 @@ test('a retire row asks Retire or Keep in words, and counts each as such', async
   const keep = row.getByRole('button', { name: 'Keep', exact: true });
   await expect(retire).toHaveText('Retire');
   await expect(keep).toHaveText('Keep');
-  await expect(row.getByRole('button', { name: 'Needs research' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Revise / Research' })).toBeVisible();
   await expect(row.getByRole('button', { name: /^(Accept|Decline|Retire it)$/ })).toHaveCount(0);
   const tally = page.locator('.submit .tally');
   const text = row.locator('.stmt .t');
@@ -560,4 +562,21 @@ test('a retire row asks Retire or Keep in words, and counts each as such', async
   await expect(row).toHaveAttribute('aria-label', /marked keep$/);
   await page.keyboard.press('x');
   await expect(row).toHaveAttribute('aria-label', /marked retire$/);
+});
+
+test('J/K navigation stays anchored after pressing Escape inside a row note field', async ({ page }) => {
+  await page.goto(urlFor('visual', '#/gate/pause-scope'));
+  const rows = page.locator('li.row');
+  await expect(rows).toHaveCount(3);
+  await rows.nth(0).focus();
+  await page.keyboard.press('j');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('r');
+  const noteField = rows.nth(1).locator('.row-note-field');
+  await expect(noteField).toBeFocused();
+  await noteField.fill('Check edge case');
+  await page.keyboard.press('Escape');
+  await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('j');
+  await expect(rows.nth(2)).toBeFocused();
 });

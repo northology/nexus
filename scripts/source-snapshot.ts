@@ -8,7 +8,21 @@ import { dirname, join } from 'node:path';
 export const NAMES_FILE = '.publish/internal-names';
 
 /** Paths that stay private: a folder (ending in /) or one file, repo-relative. */
-export const PRIVATE = ['.build/', 'design/', 'docs/', '.claude/', '.nexus/', '.impeccable/', '.publish/', '.superpowers/', 'CLAUDE.md', 'PRODUCT.md', 'DESIGN.md'];
+export const PRIVATE = [
+  '.build/',
+  'design/',
+  'docs/',
+  '.claude/',
+  '.agents/rules/',
+  '.nexus/',
+  '.publish/',
+  '.superpowers/',
+  'CLAUDE.md',
+  'AGENTS.md',
+  'GEMINI.md',
+  'PRODUCT.md',
+  'DESIGN.md',
+];
 
 const git = (cwd: string, args: string[]): string => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 

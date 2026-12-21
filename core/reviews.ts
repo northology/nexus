@@ -10,7 +10,7 @@ import { assertReadableName, duplicateNames } from './names.ts';
 import { REVIEW_INDEX, readReviewIndex, reviewPath, reviewsDir, writeReviewIndex } from './review-files.ts';
 import { validate } from './schemas.ts';
 import { readJson, writeJson } from './store.ts';
-import type { GateAnswers, GateRequest, Mark, ReviewState } from './types.ts';
+import type { GateAnswers, GateItem, GateRequest, Mark, ReviewState } from './types.ts';
 
 export { REVIEWS_DIR, reviewPath } from './review-files.ts';
 export type { ReviewState } from './types.ts';
@@ -49,25 +49,30 @@ function readRequest(root: string, name: string): GateRequest {
   const errors = validate('gate-request', data);
   if (errors.length) throw new NexusError(`.nexus/reviews/${name}.json is invalid: ${errors.join('; ')}`);
   const request = data as GateRequest;
-  if (request.type !== 'review') throw new NexusError(`.nexus/reviews/${name}.json isn't a review`);
+  if (request.type !== 'review' && request.type !== 'maintain') throw new NexusError(`.nexus/reviews/${name}.json isn't a review or maintain gate`);
   return request;
 }
 
 export function openReview(root: string, input: GateInput, now: string, env: InventoryEnv): GateRequest {
-  if (input.type !== 'review') throw new NexusError(`A review is a gate of type "review"; a ${input.type} gate opens in a build with \`nexus gate open\`.`);
+  if (input.type !== 'review' && input.type !== 'maintain') throw new NexusError(`A review is a gate of type "review" or "maintain"; a ${input.type} gate opens in a build with \`nexus gate open\`.`);
   assertNotReserved(input.name);
   const request = { ...input, opened: input.opened ?? now } as GateRequest;
   const errors = validate('gate-request', request);
   if (errors.length) throw new NexusError(`Review request is invalid: ${errors.join('; ')}`);
   const dups = duplicateNames(request.items ?? []);
   if (dups.length) throw new NexusError(`Review rows must have unique names; repeated: ${dups.join(', ')}`);
-  const items = new Map(fullInventory(root, env).items.map((i) => [i.id, i]));
-  for (const row of request.items ?? []) {
-    const item = items.get(row.item ?? '');
-    if (!item) throw new NexusError(`Row "${row.name}" names no listed item (${row.item ?? 'no id'}). \`nexus governance list --json\` shows each item's id.`);
-    const refused = NOT_REVIEWABLE[item.kind];
-    if (refused) throw new NexusError(`Row "${row.name}" can't be reviewed: ${refused}.`);
-    if (row.target !== item.location) throw new NexusError(`Row "${row.name}": target must be the item's location, ${item.location}`);
+  if (request.type === 'review') {
+    const items = new Map(fullInventory(root, env).items.map((i) => [i.id, i]));
+    for (const row of request.items ?? []) {
+      const item = items.get(row.item ?? '');
+      if (!item) throw new NexusError(`Row "${row.name}" names no listed item (${row.item ?? 'no id'}). \`nexus governance list --json\` shows each item's id.`);
+      const refused = NOT_REVIEWABLE[item.kind];
+      if (refused) throw new NexusError(`Row "${row.name}" can't be reviewed: ${refused}.`);
+      if (item.location.includes('#')) {
+        throw new NexusError(`Row "${row.name}" can't be reviewed: anchored governance log entries (${item.location}) are steered via the Repo Change Queue, not permit-granting reviews.`);
+      }
+      if (row.target !== item.location) throw new NexusError(`Row "${row.name}": target must be the item's location, ${item.location}`);
+    }
   }
   if (existsSync(reviewPath(root, request.name, true))) throw new NexusError(`Review "${request.name}" was already answered. Open a new review with a new name.`, 409);
   if (existsSync(reviewPath(root, request.name))) throw new NexusError(`A review named "${request.name}" is already open in this repo`, 409);
@@ -94,20 +99,23 @@ export function submitReviewAnswers(root: string, name: string, body: unknown, n
   const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body as Record<string, unknown>;
   const answers: Record<string, unknown> = { ...supplied, gate: name, submitted: now };
   answers['texts'] = Object.fromEntries((request.items ?? []).map((i) => [i.name, i.text]));
-  const inventory = walk ? governanceInventory(root, env, { subfolders: walk.found, subfolderProblems: walk.problems }) : fullInventory(root, env);
-  const items = new Map(inventory.items.map((i) => [i.id, i]));
-  const targets: Record<string, string[]> = {};
-  for (const row of request.items ?? []) {
-    const item = items.get(row.item ?? '');
-    if (!item) continue; // gone since it opened: marked, but nothing opens for it
-    if (item.location !== row.target) {
-      throw new NexusError(`Row "${row.name}"'s target no longer matches its item (${item.location}). Open the review again.`, 409);
+  // Maintain gates are unconditionally permit-free: never stamp targets into their answers file.
+  if (request.type === 'review') {
+    const inventory = walk ? governanceInventory(root, env, { subfolders: walk.found, subfolderProblems: walk.problems }) : fullInventory(root, env);
+    const items = new Map(inventory.items.map((i) => [i.id, i]));
+    const targets: Record<string, string[]> = {};
+    for (const row of request.items ?? []) {
+      const item = items.get(row.item ?? '');
+      if (!item) continue; // gone since it opened: marked, but nothing opens for it
+      if (item.location !== row.target) {
+        throw new NexusError(`Row "${row.name}"'s target no longer matches its item (${item.location}). Open the review again.`, 409);
+      }
+      // A kind a review can't change, or an anchored governance JSON entry (only an edited request names one): marked, but nothing opens for it.
+      if (NOT_REVIEWABLE[item.kind] || item.location.includes('#')) continue;
+      targets[row.name] = filesFor(item);
     }
-    // A kind a review can't change (only an edited request names one): marked, but nothing opens for it.
-    if (NOT_REVIEWABLE[item.kind]) continue;
-    targets[row.name] = filesFor(item);
+    if (Object.keys(targets).length) answers['targets'] = targets;
   }
-  if (Object.keys(targets).length) answers['targets'] = targets;
   const errors = validate('gate-answers', answers);
   if (errors.length) throw new NexusError(`Answers are invalid: ${errors.join('; ')}`);
   const problems = checkAnswers(request, answers as unknown as GateAnswers);
@@ -159,7 +167,7 @@ export function unappliedReviews(root: string): ReviewState[] {
  * holds each row's file as stamped at submission; a row with none (its item was gone, or not a kind a review can
  * change) has nothing to change.
  */
-export function applyReview(root: string, name: string, now: string): { marks: Record<string, Mark>; notes: Record<string, string>; targets: Record<string, string> } {
+export function applyReview(root: string, name: string, now: string): { type: 'review' | 'maintain'; marks: Record<string, Mark>; notes: Record<string, string>; targets: Record<string, string>; items: GateItem[] } {
   const state = readReview(root, name);
   if (!state.answers?.marks) throw new NexusError(`Review "${name}" hasn't been answered yet`, 404);
   if (state.read !== null) throw new NexusError(`Review "${name}" was already applied`, 409);
@@ -167,9 +175,17 @@ export function applyReview(root: string, name: string, now: string): { marks: R
   index[name] = { opened: state.opened, read: now };
   writeReviewIndex(root, index);
   const targets: Record<string, string> = {};
-  for (const row of state.request.items ?? []) {
-    const file = own(state.answers.targets, row.name)?.[0];
-    if (file) targets[row.name] = file;
+  if (state.request.type === 'review') {
+    for (const row of state.request.items ?? []) {
+      const file = own(state.answers.targets, row.name)?.[0];
+      if (file) targets[row.name] = file;
+    }
   }
-  return { marks: state.answers.marks, notes: state.answers.notes ?? {}, targets };
+  return {
+    type: state.request.type === 'maintain' ? 'maintain' : 'review',
+    marks: state.answers.marks,
+    notes: state.answers.notes ?? {},
+    targets,
+    items: state.request.items ?? [],
+  };
 }

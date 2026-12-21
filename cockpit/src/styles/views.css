@@ -15,8 +15,8 @@
 /* .vtable .num would set the number column's header in mono at body size; it reads as a label like the others. */
 .phases-table th.num { text-align: right; font-family: inherit; font-size: var(--f-label); }
 .phases-table td:nth-child(2) { white-space: nowrap; }
-/* The view body is already inset by --x. */
-.view-body .problems { margin: 24px 0 0; }
+/* The view body and Design view are already inset by --x. */
+.view-body .problems, .design-view .problems { margin: 24px 0 0; }
 /* Charts: React draws the marks, d3 does the maths. */
 .chart-view { width: 100%; }
 .chart-frame { position: relative; outline-offset: 4px; }
@@ -44,3 +44,7 @@
 .gallery-large img { max-width: 88vw; max-height: 80vh; border: 1px solid var(--rule); background: var(--sheet); }
 .gallery-large p { font-size: var(--f-label); color: var(--g2); }
 .gallery-large .gallery-failed { aspect-ratio: auto; border: 1px solid var(--rule); background: var(--sheet); padding: 40px 60px; }
+
+@media (max-width: 640px) {
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+}

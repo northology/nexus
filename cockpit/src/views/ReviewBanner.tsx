@@ -5,7 +5,7 @@ import { SubmitBar, Tally } from '../components/MarkParts.tsx';
 import { ReviewMarks } from '../components/ReviewMarks.tsx';
 import type { ReviewDraft } from '../hooks/useReviewDraft.ts';
 import type { ReviewSubmit } from '../hooks/useReviewSubmit.ts';
-import { goneRows, REVIEW_LABEL, reviewPhase, unmarked } from '../lib/reviews.ts';
+import { goneRows, groupMaintainRows, MAINTAIN_LABEL, MAINTAIN_MARKS, REVIEW_LABEL, reviewPhase, unmarked } from '../lib/reviews.ts';
 import { formatTime } from '../lib/time.ts';
 
 interface ReviewBannerProps {
@@ -104,5 +104,126 @@ export function ReviewSubmitBar({ review, draft, sending, submit }: { review: Re
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Permit-free Maintenance gate panel (`type: 'maintain'`): groups findings by lens with worded Approve / Revise / Skip
+ * controls, inline target and evidence citations, and zero wall permits.
+ */
+export function MaintainPanel({ review, draft, readOnly, sending, submit, zone }: Omit<ReviewBannerProps, 'items'>) {
+  const { send, error } = submit;
+  const phase = reviewPhase(review);
+  const rows = review.request.items ?? [];
+  const groups = groupMaintainRows(rows);
+  const left = unmarked(review, draft.marks);
+  const saved = review.answers;
+
+  return (
+    <section className="review-banner maintain-panel" aria-labelledby="maintain-title" data-state={phase}>
+      <header className="maintain-head">
+        <div>
+          <h2 id="maintain-title">{review.request.title}</h2>
+          <p>{review.request.why}</p>
+        </div>
+        <p className="review-status mono">
+          {saved ? (
+            <>
+              Sent <span data-volatile>{formatTime(saved.submitted, zone)}</span> · permit-free
+            </>
+          ) : readOnly ? (
+            'Sent · permit-free'
+          ) : sending ? (
+            'Sending…'
+          ) : left > 0 ? (
+            <span className="needs">
+              {left} of {rows.length} to mark
+            </span>
+          ) : (
+            'Every finding marked; ready to submit'
+          )}
+        </p>
+      </header>
+      <div className="maintain-groups">
+        {groups.map((g) => (
+          <div key={g.lens} className="maintain-group" data-lens={g.lens}>
+            <h3 className="maintain-group-title">
+              {g.title}
+              <span className="mono"> {g.items.length}</span>
+            </h3>
+            <ul className="maintain-rows">
+              {g.items.map((row) => {
+                const mark = (saved?.marks ?? draft.marks)[row.name];
+                const savedNote = saved ? saved.notes?.[row.name] : (draft.notes[row.name] ?? '').trim();
+                return (
+                  <li key={row.name} className="maintain-row" data-state={mark ?? 'unmarked'}>
+                    <div className="maintain-row-main">
+                      <div className="maintain-row-meta mono">
+                        {row.action && <span className="maintain-action">{row.action}</span>}
+                        {row.target && <span className="maintain-target">{row.target}</span>}
+                      </div>
+                      <p className="maintain-text">{row.text}</p>
+                      {row.evidence && <small className="maintain-evidence mono">evidence: {row.evidence}</small>}
+                      {readOnly ? (
+                        savedNote ? <small className="row-note">Note: {savedNote}</small> : null
+                      ) : draft.open[row.name] ? (
+                        <textarea
+                          className="row-note-field"
+                          aria-label={`Note on: ${row.text}`}
+                          rows={2}
+                          maxLength={2000}
+                          autoFocus
+                          value={draft.notes[row.name] ?? ''}
+                          onChange={(e) => draft.setNote(row.name, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') e.currentTarget.blur();
+                          }}
+                        />
+                      ) : (
+                        <button type="button" className="note-link" aria-label={`Add note on: ${row.text}`} onClick={() => draft.openNote(row.name)}>
+                          add note
+                        </button>
+                      )}
+                    </div>
+                    <span className="review-acts" role="group" aria-label={`Maintain: ${row.text}`}>
+                      {MAINTAIN_MARKS.map(({ mark: m, label }) => (
+                        <button
+                          key={m}
+                          type="button"
+                          className="review-act"
+                          aria-pressed={mark === m}
+                          disabled={readOnly || sending}
+                          onClick={() => draft.mark(row.name, m)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      {error && (
+        <p className="gate-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!readOnly && (
+        <SubmitBar
+          left={<Tally items={rows} marks={draft.marks} labels={MAINTAIN_LABEL} />}
+          hint={left > 0 ? 'Mark every finding to submit' : 'Ready to submit'}
+          note={draft.note}
+          onNote={draft.setPanelNote}
+          disabled={sending}
+        >
+          <button type="button" className="btn" disabled={left > 0 || sending} onClick={() => void send()}>
+            Submit maintenance
+          </button>
+        </SubmitBar>
+      )}
+    </section>
   );
 }

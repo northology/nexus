@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { readConfig } from '../config.ts';
 import { NexusError } from '../errors.ts';
 import { currentHarness, type Harness } from '../harness.ts';
 import { BLOCK_END, BLOCK_START, RULES_END, RULES_START } from '../init/shared.ts';
@@ -105,7 +106,7 @@ function ruleHead(harness: Harness, paths: string[]): string[] {
  * scoped rule carries its paths. Two notes that would write the same file, or a scoped rule with no usable paths, are
  * refused rather than dropped or loaded everywhere.
  */
-function ruleFiles(docs: Doc[], g: Outputs, harness: Harness): void {
+function ruleFiles(docs: Doc[], g: Outputs, harness: Harness, seenInvalid: Set<string>): void {
   const target = ruleTarget(harness);
   const sources = new Map<string, string>();
   for (const n of docs) {
@@ -116,8 +117,11 @@ function ruleFiles(docs: Doc[], g: Outputs, harness: Harness): void {
     const file = target === null ? source : `${target.dir}/${target.prefix}${name}.md`;
     const paths = Array.isArray(d['paths']) ? d['paths'].filter((p): p is string => typeof p === 'string' && p !== '') : [];
     if (d['tier'] === 'scoped' && paths.length === 0) {
-      g.issues.push({ file: source, kind: 'invalid' });
-      g.refusals.push(`${source} is a scoped rule with no paths, so it would load everywhere; give it paths: (nexus docs check names the problem)`);
+      if (!seenInvalid.has(source)) {
+        seenInvalid.add(source);
+        g.issues.push({ file: source, kind: 'invalid' });
+        g.refusals.push(`${source} is a scoped rule with no paths, so it would load everywhere; give it paths: (nexus docs check names the problem)`);
+      }
       continue;
     }
     const earlier = sources.get(file);
@@ -241,6 +245,12 @@ function hubFiles(docs: Doc[], components: string[], out: Map<string, string>, d
   const groups = components.length
     ? components.map((c) => ({ name: c, component: c, notes: live.filter((n) => n.fm.data?.['component'] === c) }))
     : DIVISIONS.map((d) => ({ name: d as string, component: 'shared', notes: live.filter((n) => n.rel.startsWith(`${d}/`)) }));
+  // On componented repos, also emit docs/dev/context/shared.md when live non-rule component: shared notes exist (M4).
+  if (components.length && !components.includes('shared')) {
+    const sharedNotes = live.filter((n) => n.fm.data?.['component'] === 'shared');
+    const hasNonRuleShared = sharedNotes.some((n) => n.fm.data?.['class'] !== 'rule' && !isRecord(n));
+    if (hasNonRuleShared) groups.push({ name: 'shared', component: 'shared', notes: sharedNotes });
+  }
   for (const g of groups) {
     const builds = components.length
       ? records.filter((r) => { const c = r.fm.data?.['components']; return (Array.isArray(c) ? c : [c]).includes(g.component); })
@@ -272,13 +282,21 @@ function hubFiles(docs: Doc[], components: string[], out: Map<string, string>, d
   }
 }
 
-function outputs(root: string, harness: Harness): Outputs {
+/** Harnesses to generate for: an explicit override if given, else `.nexus/config.json` harnesses, else currentHarness(). */
+export function configuredHarnesses(root: string, explicit?: Harness): Harness[] {
+  if (explicit !== undefined) return [explicit];
+  const configured = readConfig(root).config.harnesses;
+  return configured && configured.length ? [...configured] : [currentHarness()];
+}
+
+function outputsFor(root: string, harnesses: Harness[]): Outputs {
   const g: Outputs = { out: new Map(), issues: [], refusals: [], rules: [] };
   const docsDir = join(root, 'docs');
   if (!isVault(docsDir)) return g;
   const { registry } = readRegistry(docsDir);
   const docs: Doc[] = walkVault(docsDir).notes.map((rel) => ({ rel, fm: readFrontmatter(readFileSync(join(docsDir, rel), 'utf8')) }));
-  ruleFiles(docs, g, harness);
+  const seenInvalid = new Set<string>();
+  for (const h of harnesses) ruleFiles(docs, g, h, seenInvalid);
   hubFiles(docs, [...registry.components].sort(), g.out, docsDir);
   return g;
 }
@@ -288,14 +306,16 @@ function outputs(root: string, harness: Harness): Outputs {
  * one this package was built for) decides where rule files go; Codex's section isn't a file, so it isn't here.
  */
 export function expectedOutputs(root: string, harness: Harness = currentHarness()): Map<string, string> {
-  return outputs(root, harness).out;
+  return outputsFor(root, [harness]).out;
 }
 
-/** What generate would change, read-only. Comparisons are on LF text, so a CRLF checkout reads as current. */
-export function planGenerate(root: string, harness: Harness = currentHarness()): GeneratePlan {
-  const g = outputs(root, harness);
+/** What generate would change for one or more harnesses, read-only. Comparisons are on LF text. */
+export function planGenerateAll(root: string, harnesses?: Harness[]): GeneratePlan {
+  const targets = harnesses && harnesses.length ? [...new Set(harnesses)] : configuredHarnesses(root);
+  const g = outputsFor(root, targets);
   const vault = isVault(join(root, 'docs'));
-  const section = vault && harness === 'codex' ? codexSection(g.rules) : null;
+  const hasCodex = targets.includes('codex');
+  const section = vault && hasCodex ? codexSection(g.rules) : null;
   const plan: GeneratePlan = { expected: g.out, writes: [], removes: [], issues: [...g.issues], refusals: [...g.refusals], section, warnings: [] };
   if (!vault) return plan;
   for (const [file, text] of [...plan.expected].sort(([a], [b]) => a.localeCompare(b))) {
@@ -320,9 +340,14 @@ export function planGenerate(root: string, harness: Harness = currentHarness()):
     const warning = agentsMdCap(root, section, g.rules);
     if (warning) plan.warnings.push(warning);
   }
-  if (harness === 'antigravity') plan.warnings.push(...agyCapWarnings(plan.expected));
-  const target = ruleTarget(harness);
-  for (const { dir, prefix } of [...(target ? [target] : []), { dir: HUBS_DIR, prefix: '' }]) {
+  if (targets.includes('antigravity')) plan.warnings.push(...agyCapWarnings(plan.expected));
+  const scanDirs: { dir: string; prefix: string }[] = [];
+  for (const h of targets) {
+    const t = ruleTarget(h);
+    if (t && !scanDirs.some((d) => d.dir === t.dir && d.prefix === t.prefix)) scanDirs.push(t);
+  }
+  scanDirs.push({ dir: HUBS_DIR, prefix: '' });
+  for (const { dir, prefix } of scanDirs) {
     const abs = join(root, dir);
     if (!existsSync(abs)) continue;
     for (const e of readdirSync(abs, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -337,6 +362,11 @@ export function planGenerate(root: string, harness: Harness = currentHarness()):
     }
   }
   return plan;
+}
+
+/** What generate would change for a single harness, read-only. Kept for single-harness callers and tests. */
+export function planGenerate(root: string, harness: Harness = currentHarness()): GeneratePlan {
+  return planGenerateAll(root, [harness]);
 }
 
 /** Writes and removes what the plan says. An unmarked file, or anything it refuses, stops it before anything is touched. */

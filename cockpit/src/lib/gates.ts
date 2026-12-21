@@ -1,4 +1,4 @@
-import type { GateItem, GateRequest, GateView, GuardrailView, Mark } from '../../../core/types.ts';
+import type { DecommissionGroup, GateItem, GateRequest, GateView, GuardrailView, Mark } from '../../../core/types.ts';
 import { inPhase } from './phases.ts';
 import { raisedByLabel } from './raised-by.ts';
 
@@ -71,6 +71,104 @@ export function tabGates(gates: GateView[], tab: GateTab, phase: string | null, 
 /** A tab's count: what the tab lists. */
 export function tabCount(gates: GateView[], tab: GateTab, phase: string | null): number {
   return tabGates(gates, tab, phase, null).length;
+}
+
+export const DECOMMISSION_GROUPS: readonly DecommissionGroup[] = [
+  'guardrail',
+  'retire-guardrail',
+  'close-issue',
+  'supersede-decision',
+  'repo-change',
+];
+
+export const DECOMMISSION_GROUP_TITLE: Record<DecommissionGroup, string> = {
+  guardrail: 'Guardrails to promote',
+  'retire-guardrail': 'Existing rules to retire',
+  'close-issue': 'Earlier-build issues to close',
+  'supersede-decision': 'Earlier-build decisions to supersede',
+  'repo-change': 'Queued repo changes',
+};
+
+export interface RowActionSpec {
+  labels: Record<Mark, string>;
+  /** Keyboard shortcut per mark; null disables keyboard marking (click-only closure/destructive safety). */
+  keys: Record<Mark, string | null>;
+  /** Render worded buttons instead of icon buttons for accept/decline. */
+  worded: boolean;
+  /** Strikethrough on accepted (retire/close/supersede semantics). */
+  strikeOnAccept: boolean;
+}
+
+const DEFAULT_ACTIONS: RowActionSpec = {
+  labels: { accepted: 'Accept', revise: 'Revise / Research', declined: 'Decline' },
+  keys: { accepted: 'A', revise: 'R', declined: 'D' },
+  worded: false,
+  strikeOnAccept: false,
+};
+
+const RETIRE_GUARDRAIL_ROW_ACTIONS: RowActionSpec = {
+  labels: { accepted: 'Retire', revise: 'Revise / Research', declined: 'Keep' },
+  keys: { accepted: 'X', revise: 'R', declined: 'K' },
+  worded: true,
+  strikeOnAccept: true,
+};
+
+const GROUP_ACTIONS: Record<DecommissionGroup, RowActionSpec> = {
+  guardrail: {
+    labels: { accepted: 'Promote', revise: 'Revise / Research', declined: 'Leave' },
+    keys: { accepted: 'A', revise: 'R', declined: 'D' },
+    worded: true,
+    strikeOnAccept: false,
+  },
+  'retire-guardrail': {
+    labels: { accepted: 'Retire', revise: 'Revise / Research', declined: 'Keep' },
+    keys: { accepted: null, revise: 'R', declined: null },
+    worded: true,
+    strikeOnAccept: true,
+  },
+  'close-issue': {
+    labels: { accepted: 'Close', revise: 'Revise / Research', declined: 'Leave open' },
+    keys: { accepted: null, revise: 'R', declined: null },
+    worded: true,
+    strikeOnAccept: true,
+  },
+  'supersede-decision': {
+    labels: { accepted: 'Supersede', revise: 'Revise / Research', declined: 'Keep active' },
+    keys: { accepted: null, revise: 'R', declined: null },
+    worded: true,
+    strikeOnAccept: true,
+  },
+  'repo-change': {
+    labels: { accepted: 'Apply', revise: 'Revise / Research', declined: 'Skip' },
+    keys: { accepted: null, revise: 'R', declined: null },
+    worded: true,
+    strikeOnAccept: false,
+  },
+};
+
+export function rowActionSpec(item: GateItem): RowActionSpec {
+  if (item.group) return GROUP_ACTIONS[item.group];
+  if (item.retire) return RETIRE_GUARDRAIL_ROW_ACTIONS;
+  return DEFAULT_ACTIONS;
+}
+
+export function isGroupedMarkList(items: GateItem[]): boolean {
+  return items.some((i) => i.group !== undefined);
+}
+
+export interface GroupedSection { group: DecommissionGroup; title: string; items: GateItem[] }
+
+export function groupRows(items: GateItem[]): GroupedSection[] {
+  const buckets = new Map<DecommissionGroup, GateItem[]>();
+  for (const g of DECOMMISSION_GROUPS) buckets.set(g, []);
+  for (const item of items) {
+    const g = item.group ?? 'guardrail';
+    buckets.get(g)?.push(item);
+  }
+  return DECOMMISSION_GROUPS.flatMap((group) => {
+    const list = buckets.get(group) ?? [];
+    return list.length ? [{ group, title: DECOMMISSION_GROUP_TITLE[group], items: list }] : [];
+  });
 }
 
 /**

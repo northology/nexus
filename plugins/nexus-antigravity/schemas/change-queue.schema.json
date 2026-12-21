@@ -1,0 +1,40 @@
+{
+  "$id": "urn:nexus:schema:change-queue",
+  "title": "Repo change queue",
+  "description": "User-staged directions on Repo view items: stored in .build/<build>/change-queue.json during a build (walled) or gitignored .nexus/change-queue.json when idle. Never grants wall permits.",
+  "type": "object",
+  "required": ["version", "updated", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1, "description": "Queue schema version." },
+    "updated": { "$ref": "urn:nexus:schema:defs#/definitions/time", "description": "When the queue was last saved." },
+    "items": {
+      "type": "array",
+      "description": "Queued user directions for the agent.",
+      "items": { "$ref": "#/definitions/queueItem" }
+    }
+  },
+  "definitions": {
+    "queueItem": {
+      "type": "object",
+      "required": ["id", "action", "section", "title", "note", "created"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Stable item identifier inside the queue." },
+        "action": { "enum": ["revise", "remove", "suggest"], "description": "User direction on the item." },
+        "section": { "enum": ["decisions", "issues", "rules", "memory"], "description": "Repo section this direction belongs to." },
+        "targetId": { "type": "string", "pattern": "^[0-9a-f]{12}$", "description": "Inventory id of an existing item (revise or remove)." },
+        "location": { "type": "string", "minLength": 1, "description": "Display location of an existing item (revise or remove)." },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Item title or suggested heading." },
+        "note": { "type": "string", "maxLength": 2000, "description": "User direction (required for revise and suggest; optional for remove)." },
+        "created": { "$ref": "urn:nexus:schema:defs#/definitions/time", "description": "When the item was staged." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "enum": ["revise", "suggest"] } }, "required": ["action"] },
+          "then": { "properties": { "note": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" } } }
+        }
+      ]
+    }
+  }
+}

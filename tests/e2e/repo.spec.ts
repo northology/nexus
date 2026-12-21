@@ -196,7 +196,7 @@ test('with no vault but other instructions, the overview lists them under a one-
   );
   await page.goto(urlFor('repo', '#/repo/overview'));
   await expect(page.locator('.repo-item')).toHaveCount(5);
-  await expect(page.locator('.repo-hint')).toHaveText('No vault yet. Run nexus init or /nexus:init to set the repo up; decisions, rules and issues then live in docs/governance/.');
+  await expect(page.locator('.repo-hint')).toHaveText('No vault yet. Run nexus init or /nexus-install:init to set the repo up; decisions, rules and issues then live in docs/governance/.');
   await expect(page.locator('.empty')).toHaveCount(0);
   // With a vault there is no hint.
   await page.unroute(/\/api\/repo$/);
@@ -232,8 +232,8 @@ test('a search with no hits says so, with a live count, and no empty state', asy
   await expect(page.locator('.empty')).toHaveCount(0);
 });
 
-test('the card numbers are ink, and only a non-zero Outside count is signal red', async ({ page }) => {
-  // gate.css's page-wide .num is grey; the cards set their own colour.
+test('the card numbers are calm ink — Signal Red is never used on Outside counts', async ({ page }) => {
+  // gate.css's page-wide .num is grey; the cards set their own colour (Signal Red reclaimed for open gates only).
   const colours = async () =>
     page.locator('.repo-cards .num').evaluateAll((els) => {
       const resolve = (token: string) => {
@@ -253,7 +253,7 @@ test('the card numbers are ink, and only a non-zero Outside count is signal red'
     });
   await page.goto(urlFor('repo', '#/repo/overview'));
   await expect(page.locator('.repo-cards .num')).toHaveText(['4', '3', '1']);
-  expect(await colours()).toEqual(['signal', 'ink', 'ink']);
+  expect(await colours()).toEqual(['ink', 'ink', 'ink']);
   await expect(page.locator('.repo-cards .num').first()).toHaveClass(/\bout\b/);
   await page.goto(urlFor('empty', '#/repo/overview'));
   await expect(page.locator('.repo-cards .num')).toHaveText(['0', '0', '0']);
@@ -280,7 +280,7 @@ test('the reader shows where an item lives, when it loads, whether it is recorde
   await page.goto(urlFor('repo', '#/repo/instructions'));
   await page.locator('.repo-item', { hasText: 'Web rules' }).click();
   const reader = page.locator('.repo-reader');
-  await expect(reader.locator(':scope > h2')).toHaveText('Web rules');
+  await expect(reader.locator('.repo-reader-head > h2')).toHaveText('Web rules');
   await expect(reader.locator('.facts')).toContainText('.claude/rules/web.md');
   await expect(reader.locator('.facts')).toContainText('Path-scoped: web/**');
   await expect(reader.locator('.facts')).toContainText('Outside the record');
@@ -300,7 +300,7 @@ test('a vault note shows its frontmatter as facts', async ({ page }) => {
   await expect(reader.locator('.fm')).toContainText('tier');
   await expect(reader.locator('.fm')).toContainText('always');
   // The note's own first heading repeats the reader's title, so the body leaves it out.
-  await expect(reader.locator(':scope > h2')).toHaveText('Stage explicit paths only');
+  await expect(reader.locator('.repo-reader-head > h2')).toHaveText('Stage explicit paths only');
   await expect(reader.locator('.md h1')).toHaveCount(0);
   await expect(reader.locator('.md')).toContainText('Never');
 });
@@ -378,7 +378,7 @@ async function watchReader(page: Page) {
     const record = () => {
       const r = document.querySelector('.repo-reader');
       if (!r) return;
-      w.frames_.push({ title: r.querySelector(':scope > h2')?.textContent ?? '', body: r.querySelector('.md')?.textContent ?? '', loading: (r.textContent ?? '').includes('Loading…') });
+      w.frames_.push({ title: r.querySelector('.repo-reader-head > h2')?.textContent ?? '', body: r.querySelector('.md')?.textContent ?? '', loading: (r.textContent ?? '').includes('Loading…') });
     };
     new MutationObserver(record).observe(document.body, { childList: true, subtree: true, characterData: true });
   });
@@ -661,8 +661,8 @@ test('a review row on a subfolder file keeps its marks inside the folder group',
   const folder = page.locator('.repo-list .repo-folder', { has: page.getByRole('heading', { name: 'In packages/web/' }) });
   await expect(folder.locator('li.reviewed')).toHaveCount(1);
   const marks = folder.getByRole('group', { name: 'Review: Web rules: still needed?' });
-  await marks.getByRole('button', { name: 'Adjust' }).click();
-  await expect(marks.getByRole('button', { name: 'Adjust' })).toHaveAttribute('aria-pressed', 'true');
+  await marks.getByRole('button', { name: 'Revise' }).click();
+  await expect(marks.getByRole('button', { name: 'Revise' })).toHaveAttribute('aria-pressed', 'true');
   // A row at the root still has its marks, outside any folder.
   await expect(page.locator('.repo-list .repo-scope > ul').getByRole('group', { name: 'Review: CLAUDE.md: the working agreement' })).toBeVisible();
 });

@@ -12,6 +12,7 @@ import { formatTime } from '../lib/time.ts';
 import type { ViewProps } from './types.ts';
 
 const DOC_TITLES: Record<DocTab, { tab: string; empty: string }> = {
+  briefs: { tab: 'Briefs', empty: 'Initiative briefs land in documents/briefs/ and appear here.' },
   plans: { tab: 'Plans', empty: 'Plans and task breakdowns land in documents/plans/ and appear here.' },
   specs: { tab: 'Specs', empty: 'Designs to review land in documents/specs/ and appear here.' },
   audits: { tab: 'Audits', empty: 'Reviews of finished pieces land in documents/audits/ and appear here.' },

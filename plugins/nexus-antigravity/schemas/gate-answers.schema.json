@@ -12,7 +12,7 @@
       "type": "object",
       "description": "mark-list: one mark per item name.",
       "propertyNames": { "$ref": "urn:nexus:schema:defs#/definitions/name" },
-      "additionalProperties": { "enum": ["accepted", "research", "declined"] }
+      "additionalProperties": { "enum": ["accepted", "revise", "declined"] }
     },
     "choice": { "$ref": "urn:nexus:schema:defs#/definitions/name", "description": "concept-pick: the option name." },
     "choices": {

@@ -103,10 +103,20 @@ describe('schemas reject bad input', () => {
   describe('concept rounds', () => {
     const look = () => readJsonFile(join(EX, 'gates', 'look.json')) as { options: Record<string, unknown>[] };
     const sub = '2026-10-02T11:55:00-06:00';
-    it('accepts a topic and option sources on a concept-pick', () => {
+    it('accepts a topic and option sources (design, superpowers, self, legacy impeccable) plus optional Track B meta on a concept-pick', () => {
       const base = look();
-      const options = base.options.map((o) => ({ ...o, source: 'impeccable' }));
+      const options = base.options.map((o, i) => ({
+        ...o,
+        source: i === 0 ? 'design' : 'impeccable',
+        meta: { track: 'viz', idiom: 'slope-chart', task: 'rank-change', n: i === 0 ? 42 : '42 stations', source: 'sample.csv' },
+      }));
       expect(validate('gate-request', { ...base, topic: 'status-look', options })).toEqual([]);
+      expect(
+        validate('gate-request', {
+          ...base,
+          options: base.options.map((o) => ({ ...o, source: 'design', meta: { track: 'viz', unknownField: true } })),
+        }),
+      ).not.toEqual([]);
     });
     it('rejects a topic on a mark-list or approve request', () => {
       const approve = { name: 'approve-ok', type: 'approve', title: 'T', why: 'W', opened: sub };
@@ -211,7 +221,7 @@ describe('single sources of truth', () => {
       decisions: ['accepted', 'declined'],
       issues: ['open', 'addressed', 'closed'],
       changes: ['applied', 'reverted'],
-      questions: ['exploring', 'research', 'answered'],
+      questions: ['exploring', 'revise', 'answered'],
       guardrails: ['proposed', 'withdrawn'],
     });
   });

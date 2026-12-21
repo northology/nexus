@@ -21,7 +21,9 @@
      (rail, top bar, stage steps, row columns, marks, icons) are written as calc(n * var(--px)). Hairlines stay 1px. */
   --px: calc(var(--f-body) / 14);
   --rail: calc(232 * var(--px));
+  --rail-w: var(--rail);
   --top: calc(64 * var(--px));
+  --top-h: var(--top);
   /* Content width: 1180px up to a 1920px window, then using the width up to 1800px at 2560. */
   --view-max: clamp(1180px, calc(1180px + (100vw - 1920px) * 0.96875), 1800px);
   --view-max-wide: clamp(1240px, calc(1240px + (100vw - 1920px) * 0.875), 1800px);
@@ -38,6 +40,22 @@
     --rail: 176px;
     --x: 32px;
     --edge: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --rail-w: 0px;
+    --top-h: 88px;
+    --x: 20px;
+    --edge: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --x: 16px;
+    --edge: 12px;
   }
 }
 

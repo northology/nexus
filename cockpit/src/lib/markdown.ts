@@ -187,6 +187,7 @@ function entries(files: FileEntry[]): DocEntry[] {
 export function docLists(files: Snapshot['files']): Record<DocTab, DocEntry[]> {
   const inFolder = (prefix: string) => entries(files.documents.filter((f) => f.path.startsWith(prefix)));
   return {
+    briefs: inFolder('documents/briefs/'),
     plans: inFolder('documents/plans/'),
     specs: inFolder('documents/specs/'),
     audits: inFolder('documents/audits/'),

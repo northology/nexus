@@ -8,6 +8,7 @@ import { REGISTRY_ENTRIES } from '../core/init/standard.ts';
 import { testStandard } from './init-helpers.ts';
 
 let plugin = '';
+let installPkg = '';
 let codexPkg = '';
 let agyPkg = '';
 const node = (args: string[], cwd: string, input?: string) =>
@@ -27,22 +28,86 @@ beforeAll(() => {
   // Copy outside the repo so no node_modules can be found above it.
   plugin = join(tempDir('nexus-dist-'), 'nexus');
   cpSync(join(ARTIFACTS, 'dist', 'nexus'), plugin, { recursive: true });
+  installPkg = join(tempDir('nexus-dist-'), 'nexus-install');
+  cpSync(join(ARTIFACTS, 'dist', 'nexus-install'), installPkg, { recursive: true });
   codexPkg = join(tempDir('nexus-dist-'), 'nexus-codex');
   cpSync(join(ARTIFACTS, 'dist', 'nexus-codex'), codexPkg, { recursive: true });
   agyPkg = join(tempDir('nexus-dist-'), 'nexus-antigravity');
   cpSync(join(ARTIFACTS, 'dist', 'nexus-antigravity'), agyPkg, { recursive: true });
 }, 180_000);
 
-const USER_ONLY = ['adhoc', 'audit', 'decommission', 'grill-me', 'init', 'plan'];
+const USER_ONLY = ['adhoc', 'align', 'convert', 'decommission', 'design', 'grill-me', 'ideate', 'init', 'maintain', 'plan'];
+const CLAUDE_CORE_SKILLS = ['adhoc', 'dataviz-craft', 'decommission', 'design', 'grill-me', 'ideate', 'maintain', 'nexus', 'plan', 'ui-craft'];
 const VERSION = (readJsonFile(join(ARTIFACTS, '.claude-plugin', 'plugin.json')) as { version: string }).version;
 type Hook = { type: string; command: string; commandWindows?: string; args?: unknown; timeout: number };
 
 describe('the Claude Code package', () => {
-  it('ships the skills as they are written, and names its harness', () => {
-    for (const s of [...USER_ONLY, 'nexus']) {
+  it('ships core skills (including ideate, without installer skills), names its harness, and prints harness-tagged --version', () => {
+    for (const s of CLAUDE_CORE_SKILLS) {
       expect(readFileSync(join(plugin, 'skills', s, 'SKILL.md'), 'utf8')).toBe(readFileSync(join(ARTIFACTS, 'skills', s, 'SKILL.md'), 'utf8'));
     }
+    for (const removed of ['init', 'convert', 'audit']) {
+      expect(existsSync(join(plugin, 'skills', removed)), removed).toBe(false);
+    }
+    expect(existsSync(join(plugin, 'skills', 'align', 'SKILL.md'))).toBe(true);
     expect(node(['doctor', 'guard'], tempDir()).stdout).toMatch(/^Harness: Claude Code\. /);
+    expect(node(['--version'], tempDir()).stdout.trim()).toBe(`nexus ${VERSION} (claude-code)`);
+  });
+});
+
+describe('the Claude Code hookless installer package (dist/nexus-install)', () => {
+  it('ships manifest, CLI, docs-check, reference/superpowers.md, schemas, standard, and init/align/convert skills with zero hooks or cockpit', () => {
+    expect(readJsonFile(join(installPkg, '.claude-plugin', 'plugin.json'))).toMatchObject({ name: 'nexus-install', version: VERSION });
+    for (const p of [
+      'bin/nexus.mjs',
+      'bin/docs-check.mjs',
+      'reference/superpowers.md',
+      'schemas/init-answers.schema.json',
+      'standard/contract.md',
+      'standard/templates/alignment/product-template.md',
+      'skills/init/SKILL.md',
+      'skills/align/SKILL.md',
+      'skills/convert/SKILL.md',
+    ]) {
+      expect(existsSync(join(installPkg, p)), p).toBe(true);
+    }
+    for (const absent of ['hooks', 'cockpit', 'bin/guard.mjs', 'bin/guard-core.mjs', 'skills/nexus', 'skills/plan', 'skills/ideate', 'skills/design', 'skills/ui-craft', 'skills/dataviz-craft', 'reference/design', 'reference/cockpit.md']) {
+      expect(existsSync(join(installPkg, absent)), absent).toBe(false);
+    }
+    expect(files(join(installPkg, 'reference'))).toEqual(['superpowers.md']);
+    for (const s of ['init', 'align', 'convert']) {
+      const text = readFileSync(join(installPkg, 'skills', s, 'SKILL.md'), 'utf8');
+      expect(text, s).toMatch(/^disable-model-invocation: true$/m);
+      expect(text, s).toContain(`/nexus-install:${s}`);
+    }
+  });
+
+  it('runs --version, doctor env --json, and doctor --json cleanly from an isolated temp directory (Review Focus #5)', () => {
+    const cwd = tempDir('nexus-install-iso-');
+    const emptyCfg = tempDir('nexus-install-cfg-');
+    const env = { ...process.env, CLAUDE_CONFIG_DIR: emptyCfg };
+    const ver = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), '--version'], { cwd, encoding: 'utf8', env });
+    expect(ver.status, ver.stderr).toBe(0);
+    expect(ver.stdout.trim()).toBe(`nexus ${VERSION} (nexus-install)`);
+
+    const envRes = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'doctor', 'env', '--json'], { cwd, encoding: 'utf8', env });
+    expect(envRes.status, envRes.stderr).toBe(0);
+    const envJson = JSON.parse(envRes.stdout) as { ok: boolean; harness: string; checks: { group: string; status: string }[] };
+    expect(envJson.ok).toBe(true);
+    expect(envJson.harness).toBe('nexus-install');
+
+    const docRes = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'doctor', '--json'], { cwd, encoding: 'utf8', env });
+    expect(docRes.status, docRes.stderr).toBe(0);
+    const docJson = JSON.parse(docRes.stdout) as { ok: boolean; checks: { group: string; status: string; message: string }[] };
+    expect(docJson.ok).toBe(true);
+    expect(docJson.checks.find((c) => c.group === 'guard')).toMatchObject({ status: 'ok', message: expect.stringMatching(/hookless/i) });
+
+    // Vault-backed `doctor docs` on nexus-install reports hookless by design (never Antigravity's copy).
+    const initRes = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'init', '--no-plugins'], { cwd, encoding: 'utf8', env });
+    expect(initRes.status, initRes.stderr).toBe(0);
+    const docsDoc = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'doctor', 'docs'], { cwd, encoding: 'utf8', env });
+    expect(docsDoc.status, docsDoc.stderr).toBe(0);
+    expect(docsDoc.stdout).toContain('hookless by design (nexus-install has no docs hook)');
   });
 });
 
@@ -66,7 +131,9 @@ describe('the Codex package', () => {
   });
   it('marks each user-only skill with agents/openai.yaml, and no other', () => {
     for (const s of USER_ONLY) expect(readFileSync(join(codexPkg, 'skills', s, 'agents', 'openai.yaml'), 'utf8')).toMatch(/^policy:\n {2}allow_implicit_invocation: false$/m);
-    expect(existsSync(join(codexPkg, 'skills', 'nexus', 'agents'))).toBe(false);
+    for (const agentCallable of ['nexus', 'ui-craft', 'dataviz-craft']) {
+      expect(existsSync(join(codexPkg, 'skills', agentCallable, 'agents')), agentCallable).toBe(false);
+    }
   });
   it('rewrites the skills: no ${CLAUDE_PLUGIN_ROOT}, the CLI by a relative path, skills named as Codex starts them', () => {
     for (const f of files(join(codexPkg, 'skills')).filter((f) => f.endsWith('.md'))) {
@@ -136,9 +203,11 @@ describe('every package', () => {
   it('carries the same bin, reference, schemas, standard, cockpit, README, CHANGELOG, LICENSE and notices', () => {
     for (const pkg of [codexPkg, agyPkg]) {
       for (const dir of ['reference', 'schemas', 'standard', 'cockpit']) expect(files(join(pkg, dir)), `${pkg} ${dir}`).toEqual(files(join(plugin, dir)));
+      expect(existsSync(join(pkg, 'reference', 'design', 'design-process.md')), pkg).toBe(true);
       for (const f of ['README.md', 'CHANGELOG.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md']) expect(readFileSync(join(pkg, f), 'utf8')).toBe(readFileSync(join(plugin, f), 'utf8'));
       expect(files(join(pkg, 'bin'))).toEqual(files(join(plugin, 'bin')));
     }
+    expect(existsSync(join(plugin, 'reference', 'design', 'design-process.md'))).toBe(true);
   });
 });
 
@@ -309,13 +378,15 @@ describe('compiled plugin', () => {
     const r = node(['doctor', 'docs'], vault());
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout).toMatch(/ok {4}the docs-check bundle runs/);
-    expect(r.stdout).toMatch(/ok {4}the registry reads: 24 classes, contract 3/);
+    expect(r.stdout).toMatch(/ok {4}the registry reads: 24 classes, contract 4/);
   });
   it('ships the baseline standard', () => {
-    for (const p of ['standard/contract.md', 'standard/tags.md', 'standard/components.md', 'standard/classes/decision.md']) {
+    for (const p of ['standard/contract.md', 'standard/tags.md', 'standard/components.md', 'standard/classes/rule.md']) {
       expect(existsSync(join(plugin, p)), p).toBe(true);
     }
-    expect(readdirSync(join(plugin, 'standard', 'classes'))).toHaveLength(24);
+    expect(existsSync(join(plugin, 'standard', 'classes', 'decision.md'))).toBe(false);
+    expect(existsSync(join(plugin, 'standard', 'classes', 'issue.md'))).toBe(false);
+    expect(readdirSync(join(plugin, 'standard', 'classes'))).toHaveLength(22);
   });
   it('runs init from the built plugin in an empty folder, then obsidian install from a mirror', () => {
     const repo = tempDir('nexus-dist-init-');
@@ -329,10 +400,10 @@ describe('compiled plugin', () => {
       env: { ...process.env, NEXUS_STANDARD_DIR: s.standard, NEXUS_OBSIDIAN_MIRROR: s.mirror },
     });
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout.trim().split('\n').at(-1)).toBe('0 pinned files in place, 4 downloaded');
+    expect(r.stdout.trim().split('\n').at(-1)).toMatch(/^0 pinned files in place, 4 downloaded, \d+ pack config files? updated$/);
   });
   it('ships the Obsidian baseline, the pinned list and the CLAUDE.md block', () => {
-    for (const p of ['standard/claude-block.md', 'standard/obsidian/plugins.json', 'standard/obsidian/vault/app.json', 'standard/obsidian/vault/plugins/dataview/data.json']) {
+    for (const p of ['standard/claude-block.md', 'standard/obsidian/plugins.json', 'standard/obsidian/base/app.json', 'standard/obsidian/pack/plugins/dataview/data.json']) {
       expect(existsSync(join(plugin, p)), p).toBe(true);
     }
   });

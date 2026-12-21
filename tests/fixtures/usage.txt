@@ -1,4 +1,4 @@
-nexus: a temporary cockpit for one build
+nexus: governed build cockpit, docs vault, and workflow CLI
 Usage: node nexus.mjs <command> [options]
 
   builds                                             list this checkout's builds: phase, stage, active or finished, branch
@@ -6,12 +6,17 @@ Usage: node nexus.mjs <command> [options]
   phase start <name> [--branch <b>] [--check]        start the next phase once the current one is in close-out; --check only validates
   phase status [--build <b>]                         the current phase's gates, and the /nexus:plan step to resume at
   stage <planning|plan|build|close-out>              set the build's stage
+  pause [--build <b>] [--gate <name>]                pause an active build after an approved pause-<phase>-<n> gate
+  resume [--build <b>]                               resume a paused build and seal its pause gate against replay
+  abandon <build> [--gate <name>]                    abandon a build after an approved abandon-<build> gate
   decommission check <build>                         check that a finished build can be decommissioned
   decommission apply <build>                         move a finished build into the repo's record, in one commit
-  init [root] [--answers <file>] [--no-plugins] [--check]   set a repo up once: docs/ vault, Obsidian, nexus enabled
+  init [root] [--answers <file>] [--with-obsidian-plugins] [--no-plugins] [--add-harness <harness>] [--check]   set a repo up once: docs/ vault, Obsidian, nexus enabled
+  convert scan [root] [--json]                       pre-flight scan of an existing repo before converting it to nexus
+  convert sanitize <src> <dest> --build <name> [--json]   sanitize legacy markdown files for vault archival during repo conversion
   obsidian install [root] [--check]                  download the pinned Obsidian plugins and theme that are missing
   docs generate [root] [--check]                     write the vault's rules where the agent reads them, and the vault hubs; --check reports drift
-  docs upgrade [root] [--check]                      add the standard classes a vault lacks and raise its contract
+  docs upgrade [root] [--check] [--sync-blocks]      add missing standard classes/templates, raise contract, optionally sync managed charter blocks
   governance list [root] [--json] [--outside]        list the standing instructions an agent loads here, recorded or not
   log add <log> <name> --text <t> --status <s> --source <src> [--note <n>] [--quote <q>] [--commit <c>] [--topic <t>]
   log status <log> <name> <status>                   change an entry's status
@@ -20,6 +25,8 @@ Usage: node nexus.mjs <command> [options]
   guardrail list [--accepted]                        guardrails and their state, which comes from gate answers
   gate open <request.json>                           validate a gate request and open it
   gate apply <gate>                                  fold the user's answers into the logs and mark them read
+  queue list [--build <name>] [--idle] [--json]      list user-staged Repo Change Queue directions
+  queue clear                                        clear the idle Repo Change Queue (.nexus/change-queue.json)
   review open <request.json>                         open a review of listed instructions in the Repo view
   review apply <name>                                mark a review applied once its changes are made
   review list                                        list this repo's reviews and their state
@@ -27,15 +34,18 @@ Usage: node nexus.mjs <command> [options]
   ledger import <progress.md>                        add a run's rulings and minors to the logs and keep its task record
   plan [--phase <name>]                              the phase's plan: each task by title, with its progress
   plan index <gate>                                  index the tasks of a plan gate approved before nexus tracked them
+  doctor [--json]                                    run all environment, wall, vault and repo hygiene checks
+  doctor env [--json] [--path <dir>]                 pre-flight check: Node 20+, git, Superpowers, Obsidian and plugin parity
   doctor guard                                       check that the wall's guard bundle loads
   doctor superpowers [--path <dir>]                  check the Superpowers anchors nexus relies on
   doctor docs                                        check the docs vault machinery: bundle, hook, registry
   docs check [root] [--file <p>] [--stale] [--json]  check the docs/ vault against its registry
   docs touched [root] [--since <ref>] [--json]       list the vault notes whose code changed, and the changes no note covers
-  docs audit [root] [--json]                         lay the vault against the repo: drift, coverage, open issues, rules
-  serve [--port <n>] [--open] [--cockpit <dir>]      start the cockpit (127.0.0.1, default port 4410)
+  docs maintain [root] [--json]                      gather five-lens repo hygiene: notes, issues, decisions, rules, alignment, queue
+  serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]   start or reuse the cockpit (127.0.0.1, default port 4410)
+  serve stop                                         stop the running cockpit recorded for this checkout
   hook                                               UserPromptSubmit hook (reads the hook JSON on stdin)
   guard                                              PreToolUse hook: the wall (reads the hook JSON on stdin)
 
   --build <name> picks the build when a checkout holds more than one.
-  Logs and statuses: decisions (accepted, declined) · questions (exploring, research, answered) · issues (open, addressed, closed) · changes (applied, reverted)
+  Logs and statuses: decisions (accepted, declined) · questions (exploring, revise, answered) · issues (open, addressed, closed) · changes (applied, reverted)

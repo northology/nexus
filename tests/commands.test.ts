@@ -42,4 +42,11 @@ describe('the command table', () => {
     expect(COMMANDS.map(commandName)).toContain('new');
     expect(COMMANDS.map(commandName)).toContain('plan index');
   });
+  it('documents v2 opt-in Obsidian pack, --add-harness, and template upgrades accurately', () => {
+    const init = COMMANDS.find((c) => commandName(c) === 'init');
+    expect(init?.detail).toContain('--with-obsidian-plugins');
+    expect(init?.detail).toContain('--add-harness');
+    const upgrade = COMMANDS.find((c) => commandName(c) === 'docs upgrade');
+    expect(upgrade?.detail).toContain('templates');
+  });
 });

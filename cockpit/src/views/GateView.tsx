@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { topicOf, topicsOf } from '../../../core/concept-text.ts';
 import type { GateItem, GateType, GateView as Gate, Mark as MarkValue } from '../../../core/types.ts';
 import type { AnswerBody } from '../api/client.ts';
@@ -10,7 +10,7 @@ import { MarkIcon } from '../components/Icons.tsx';
 import { Reader } from '../components/Reader.tsx';
 import { Runner } from '../components/Runner.tsx';
 import { useAnswer } from '../hooks/useAnswer.ts';
-import { awaiting, displayRows, GATE_TAB_LABEL, gateState, gateTab, isGateTab, orderGates, tabCount, tabGates, visibleTabs, type GateState, type GateTab } from '../lib/gates.ts';
+import { awaiting, displayRows, GATE_TAB_LABEL, gateState, gateTab, groupRows, isGateTab, isGroupedMarkList, orderGates, rowActionSpec, tabCount, tabGates, visibleTabs, type GateState, type GateTab } from '../lib/gates.ts';
 import { filledNotes } from '../lib/reviews.ts';
 import { ALL_PHASES, inPhase, phaseInfo, selectedPhase } from '../lib/phases.ts';
 import { GATE_MARKS, opensNote } from '../lib/marks.ts';
@@ -21,15 +21,6 @@ import { formatTime } from '../lib/time.ts';
 import type { ViewProps } from './types.ts';
 
 const STATE_LABEL: Record<GateState, string> = { open: 'open', answered: 'sent', applied: 'applied' };
-const KEY_TO_MARK: Record<string, MarkValue> = { a: 'accepted', r: 'research', d: 'declined' };
-const MARK_LABEL: Record<MarkValue, string> = { accepted: 'Accept', research: 'Needs research', declined: 'Decline' };
-const MARK_KEY: Record<MarkValue, string> = { accepted: 'A', research: 'R', declined: 'D' };
-// A retire row asks a different question, so it has its own words and keys: accepting it retires the guardrail and
-// declining keeps it. A and D are dead there, so a habit of "A means agree" can't retire one by accident.
-const RETIRE_KEY_TO_MARK: Record<string, MarkValue> = { x: 'accepted', r: 'research', k: 'declined' };
-const RETIRE_LABEL: Record<MarkValue, string> = { accepted: 'Retire', research: 'Needs research', declined: 'Keep' };
-const RETIRE_KEY: Record<MarkValue, string> = { accepted: 'X', research: 'R', declined: 'K' };
-const RETIRE_STATE: Record<MarkValue, string> = { accepted: 'retire', research: 'research', declined: 'keep' };
 
 export function GateView(props: ViewProps) {
   const { snapshot, route, navigate, zone } = props;
@@ -166,21 +157,89 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
   const [note, setNote] = useState('');
   const [rowNotes, setRowNotes] = useState<Record<string, string>>({});
   const [noteOpen, setNoteOpen] = useState<Record<string, boolean>>({});
+  const [focusNote, setFocusNote] = useState<string | null>(null);
+  const rowRefs = useRef<Record<string, HTMLLIElement | null>>({});
 
   const answered: Gate = gate.answers || !sent ? gate : { ...gate, answers: sent };
   // Once answered, show the permit the server stamped: that is what the wall uses, whatever the request says now.
   const permit = answered.answers?.permit ?? req.permit;
   const shownMarks = gate.answers?.marks ?? marks;
-  const rows = displayRows(req, snapshot.guardrails);
+  const rawRows = displayRows(req, snapshot.guardrails);
+  const grouped = isGroupedMarkList(rawRows);
+  const sections = grouped ? groupRows(rawRows) : null;
+  // Flat order matching visual render so J/K navigation and auto-advance step cleanly across groups.
+  const rows = sections ? sections.flatMap((s) => s.items) : rawRows;
+  const marksRef = useRef<HTMLDivElement | null>(null);
   const savedNotes = answered.answers?.notes ?? {};
-  const markRow = (name: string, m: MarkValue) => {
-    setMarks((prev) => ({ ...prev, [name]: m }));
-    if (opensNote(req.step, m) && !(rowNotes[name] ?? '').trim()) setNoteOpen((prev) => ({ ...prev, [name]: true }));
+  const markRow = (name: string, m: MarkValue, fromKeyboard = false) => {
+    const nextMarks = { ...marks, [name]: m };
+    setMarks(nextMarks);
+    if (opensNote(req.step, m)) {
+      if (!(rowNotes[name] ?? '').trim()) setNoteOpen((prev) => ({ ...prev, [name]: true }));
+      if (m === 'revise') {
+        setFocusNote(name);
+        return;
+      }
+    }
+    if (fromKeyboard && m !== 'revise') {
+      const idx = rows.findIndex((r) => r.name === name);
+      const nextUnmarked = rows.slice(idx + 1).find((r) => !nextMarks[r.name]) ?? rows.slice(0, idx).find((r) => !nextMarks[r.name]);
+      if (nextUnmarked) rowRefs.current[nextUnmarked.name]?.focus();
+    }
   };
   const count = readOnly ? 0 : awaiting(req, marks);
   // The panel note goes on a body that has no note of its own (a concept round carries its own).
   const withNote = (body: AnswerBody): AnswerBody => ('note' in body || !note.trim() ? body : { ...body, note: note.trim() });
   const submit = (body: AnswerBody) => send(withNote(body));
+  const submitMarkList = () => {
+    const notes = filledNotes(rowNotes);
+    void submit(Object.keys(notes).length ? { marks, notes } : { marks });
+  };
+
+  // Instrument-grade keyboard flow: J/K navigates rows outside editable inputs; Cmd/Ctrl+Enter submits complete mark-list gates only (never auto-approves high-trust approve gates).
+  useEffect(() => {
+    if (readOnly || sending) return;
+    const isEditable = (t: EventTarget | null): boolean =>
+      t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        if (req.type === 'mark-list' && count === 0) {
+          e.preventDefault();
+          submitMarkList();
+        }
+        return;
+      }
+      if (e.defaultPrevented || req.type !== 'mark-list' || e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'j' && k !== 'k') return;
+      e.preventDefault();
+      const focusedIdx = rows.findIndex((r) => {
+        const el = rowRefs.current[r.name];
+        return el !== null && el !== undefined && el.contains(document.activeElement);
+      });
+      const nextIdx =
+        focusedIdx < 0
+          ? 0
+          : Math.max(0, Math.min(rows.length - 1, focusedIdx + (k === 'j' ? 1 : -1)));
+      const target = rows[nextIdx];
+      if (target) {
+        const el = rowRefs.current[target.name];
+        el?.focus();
+        el?.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const jumpFirstUnmarked = () => {
+    if (readOnly || req.type !== 'mark-list' || count === 0) return;
+    const first = rows.find((r) => !marks[r.name]);
+    if (!first) return;
+    const el = rowRefs.current[first.name];
+    el?.focus();
+    el?.scrollIntoView({ block: 'center' });
+  };
 
   // A later round links back to its topic's earlier rounds in Concepts › Chosen.
   const topic = req.type === 'concept-pick' ? topicsOf(snapshot.gates).find((t) => t.name === topicOf(req)) : undefined;
@@ -192,9 +251,15 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
   return (
     <div className={`gate gate-${req.type}`} data-state={state}>
       <header className="head">
-        <span className={`figure${count > 0 ? '' : ' calm'}`} aria-hidden="true">
-          {String(count)}
-        </span>
+        {req.type === 'mark-list' && count > 0 ? (
+          <button type="button" className="figure figure-jump" aria-label={`Jump to first unmarked row (${count} remaining)`} title="Jump to first unmarked row" onClick={jumpFirstUnmarked}>
+            {String(count)}
+          </button>
+        ) : (
+          <span className={`figure${count > 0 ? '' : ' calm'}`} aria-hidden="true">
+            {String(count)}
+          </span>
+        )}
         <div>
           <h1 id="gate-title">{req.title}</h1>
           <p>{req.why}</p>
@@ -215,31 +280,51 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
         <>
           {/* What the rows are about, read first; the count of rows to mark stays in the head above it. */}
           {req.document && (
-            <div className="gate-doc">
-              <Reader key={`${req.document}@${docEntry?.modified ?? ''}`} build={build} path={req.document} modified={docEntry?.modified ?? null} client={client} zone={zone} theme={theme} docs={docs} />
-            </div>
+            <>
+              <div className="jump-bar">
+                <button
+                  type="button"
+                  className="jump-marks mono"
+                  onClick={() => {
+                    if (count > 0) jumpFirstUnmarked();
+                    else marksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                >
+                  Jump to marks ↓{count > 0 ? ` (${count})` : ''}
+                </button>
+              </div>
+              <div className="gate-doc">
+                <Reader key={`${req.document}@${docEntry?.modified ?? ''}`} build={build} path={req.document} modified={docEntry?.modified ?? null} client={client} zone={zone} theme={theme} docs={docs} />
+              </div>
+            </>
           )}
-          <MarkList
-            items={rows}
-            marks={shownMarks}
-            readOnly={readOnly || sending}
-            onMark={markRow}
-            notes={rowNotes}
-            saved={savedNotes}
-            noteOpen={noteOpen}
-            onNote={(name, text) => setRowNotes((prev) => ({ ...prev, [name]: text }))}
-            onOpenNote={(name) => setNoteOpen((prev) => ({ ...prev, [name]: true }))}
-          />
+          <div id="gate-marks" ref={marksRef}>
+            <MarkList
+              items={rows}
+              sections={sections}
+              marks={shownMarks}
+              readOnly={readOnly || sending}
+              onMark={markRow}
+              rowRefs={rowRefs}
+              notes={rowNotes}
+              saved={savedNotes}
+              noteOpen={noteOpen}
+              focusNote={focusNote}
+              onFocusNoteHandled={() => setFocusNote(null)}
+              onNote={(name, text) => setRowNotes((prev) => ({ ...prev, [name]: text }))}
+              onOpenNote={(name) => {
+                setNoteOpen((prev) => ({ ...prev, [name]: true }));
+                setFocusNote(name);
+              }}
+            />
+          </div>
           {state === 'open' && (
             <SubmitBar left={<Tally items={rows} marks={marks} />} hint={count > 0 ? 'Mark every row to submit' : 'Ready to submit'} note={note} onNote={setNote} disabled={sending}>
               <button
                 type="button"
                 className="btn"
                 disabled={count > 0 || sending}
-                onClick={() => {
-                  const notes = filledNotes(rowNotes);
-                  void submit(Object.keys(notes).length ? { marks, notes } : { marks });
-                }}
+                onClick={submitMarkList}
               >
                 Submit marks
               </button>
@@ -259,6 +344,7 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
           gate={answered}
           pages={new Set(snapshot.files.concepts.map((f) => f.path))}
           client={client}
+          theme={theme}
           readOnly={readOnly}
           sending={sending}
           onSubmit={(b) => void submit(b)}
@@ -278,6 +364,26 @@ function GatePanel({ gate, build, snapshot, route, client, zone, theme, refresh 
             <div className="gate-doc">
               <Reader key={`${req.document}@${docEntry?.modified ?? ''}`} build={build} path={req.document} modified={docEntry?.modified ?? null} client={client} zone={zone} theme={theme} docs={docs} />
             </div>
+          )}
+          {!req.document && req.step === 'finish' && (
+            <dl className="finish-facts" aria-label="Phase summary">
+              <div>
+                <dt>Phase</dt>
+                <dd className="mono">{snapshot.build?.phase ?? snapshot.build?.name ?? build}</dd>
+              </div>
+              <div>
+                <dt>Branch</dt>
+                <dd className="mono">{snapshot.build?.branch ?? '—'}</dd>
+              </div>
+              <div>
+                <dt>Accepted guardrails</dt>
+                <dd className="mono">{snapshot.logs.guardrails.filter((g) => g.status === 'accepted').length}</dd>
+              </div>
+              <div>
+                <dt>Open issues</dt>
+                <dd className="mono">{snapshot.logs.issues.filter((i) => i.status === 'open').length}</dd>
+              </div>
+            </dl>
           )}
           {state === 'open' && (
             <SubmitBar hint="Approve, or send it back with a note" note={note} onNote={setNote} disabled={sending}>
@@ -337,92 +443,164 @@ interface RowNoteProps {
   notes: Record<string, string>;
   saved: Record<string, string>;
   noteOpen: Record<string, boolean>;
+  focusNote: string | null;
+  onFocusNoteHandled: () => void;
   onNote: (name: string, text: string) => void;
   onOpenNote: (name: string) => void;
 }
 
-function MarkList({ items, marks, readOnly, onMark, notes, saved, noteOpen, onNote, onOpenNote }: { items: GateItem[]; marks: Record<string, MarkValue>; readOnly: boolean; onMark: (name: string, m: MarkValue) => void } & RowNoteProps) {
+function MarkList({ items, sections, marks, readOnly, onMark, rowRefs, notes, saved, noteOpen, focusNote, onFocusNoteHandled, onNote, onOpenNote }: { items: GateItem[]; sections: { group: string; title: string; items: GateItem[] }[] | null; marks: Record<string, MarkValue>; readOnly: boolean; onMark: (name: string, m: MarkValue, fromKeyboard?: boolean) => void; rowRefs: React.MutableRefObject<Record<string, HTMLLIElement | null>> } & RowNoteProps) {
   const [openRow, setOpenRow] = useState<string | null>(null);
-  // Retire and Keep are words, so a gate with a retire row widens its mark column on every row to keep them aligned.
-  const retiring = items.some((i) => i.retire);
+  const noteRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  useEffect(() => {
+    if (!focusNote) return;
+    const el = noteRefs.current[focusNote];
+    if (el) {
+      el.focus();
+      onFocusNoteHandled();
+    }
+  }, [focusNote, noteOpen, onFocusNoteHandled]);
+  const wide = items.some((i) => rowActionSpec(i).worded);
+  let rowIndex = 0;
+
+  const renderRow = (item: GateItem) => {
+    const num = ++rowIndex;
+    const mark = marks[item.name];
+    const isOpen = openRow === item.name;
+    const spec = rowActionSpec(item);
+    const sourceText = item.source ?? (item.refBuild ? `from ${item.refBuild}` : '');
+    const keyMap: Record<string, MarkValue> = {};
+    for (const m of GATE_MARKS) {
+      const k = spec.keys[m];
+      if (k) keyMap[k.toLowerCase()] = m;
+    }
+    return (
+      <li
+        key={item.name}
+        ref={(el) => {
+          rowRefs.current[item.name] = el;
+        }}
+        className={`row${isOpen ? ' open' : ''}`}
+        data-state={mark ?? 'unmarked'}
+        data-retire={spec.strikeOnAccept ? '' : undefined}
+        data-group={item.group}
+        tabIndex={readOnly ? -1 : 0}
+        aria-label={`${item.text}, ${mark ? `marked ${spec.labels[mark].toLowerCase()}` : 'not marked'}`}
+        onKeyDown={(e) => {
+          if (readOnly || e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
+          const m = keyMap[e.key.toLowerCase()];
+          if (m) {
+            e.preventDefault();
+            onMark(item.name, m, true);
+          }
+        }}
+      >
+        <span className="mark" aria-hidden="true">
+          <svg viewBox="0 0 14 20">
+            <line className="dash" x1="7" y1="0" x2="7" y2="20" />
+            <line className="solid" x1="7" y1="0" x2="7" y2="20" />
+          </svg>
+        </span>
+        <span className="num mono" aria-hidden="true">
+          {String(num)}
+        </span>
+        <div className="stmt">
+          {item.retire && <span className="retire-tag mono">Retire</span>}
+          {item.quote ? (
+            <button type="button" className="t" aria-expanded={isOpen} onClick={() => setOpenRow(isOpen ? null : item.name)}>
+              {item.text}
+            </button>
+          ) : (
+            <span className="t">{item.text}</span>
+          )}
+          {isOpen && item.quote && <blockquote className="q">{item.quote}</blockquote>}
+          {item.conflicts && item.conflicts.length > 0 && <span className="conflicts">conflicts with {item.conflicts.join(', ')}</span>}
+          {readOnly ? (
+            saved[item.name] ? <small className="row-note">Note: {saved[item.name]}</small> : null
+          ) : noteOpen[item.name] ? (
+            <textarea
+              ref={(el) => {
+                noteRefs.current[item.name] = el;
+              }}
+              className="row-note-field"
+              aria-label={`Note on: ${item.text}`}
+              rows={2}
+              maxLength={2000}
+              value={notes[item.name] ?? ''}
+              onChange={(e) => onNote(item.name, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  const rowEl = rowRefs.current[item.name];
+                  if (rowEl) rowEl.focus();
+                  else e.currentTarget.blur();
+                }
+              }}
+            />
+          ) : (
+            <button type="button" className="note-link" aria-label={`Add note on: ${item.text}`} onClick={() => onOpenNote(item.name)}>
+              add note
+            </button>
+          )}
+        </div>
+        <span className="src mono">{sourceText}</span>
+        <span className="acts" role="group" aria-label={`Mark: ${item.text}`}>
+          {GATE_MARKS.map((m) => {
+            const label = spec.labels[m];
+            const key = spec.keys[m];
+            const worded = spec.worded && m !== 'revise';
+            return (
+              <button
+                key={m}
+                type="button"
+                className={worded ? 'act word' : 'act'}
+                aria-pressed={mark === m}
+                aria-label={label}
+                title={key ? `${label} (${key})` : label}
+                disabled={readOnly}
+                onClick={() => onMark(item.name, m)}
+              >
+                {worded ? label : <MarkIcon kind={m} />}
+              </button>
+            );
+          })}
+        </span>
+      </li>
+    );
+  };
+
+  if (sections) {
+    return (
+      <div className="gate-groups">
+        {sections.map((section) => (
+          <section key={section.group} className="gate-group" data-group={section.group} aria-labelledby={`group-${section.group}`}>
+            <h2 id={`group-${section.group}`} className="gate-group-title">
+              {section.title}
+              <span className="mono"> {section.items.length}</span>
+            </h2>
+            <div className="cols grouped" aria-hidden="true">
+              <span />
+              <span>Row</span>
+              <span>Statement</span>
+              <span>Source</span>
+              <span>Your mark</span>
+            </div>
+            <ol className="rows grouped">{section.items.map(renderRow)}</ol>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <>
-      <div className={retiring ? 'cols retiring' : 'cols'} aria-hidden="true">
+      <div className={wide ? 'cols retiring' : 'cols'} aria-hidden="true">
         <span />
         <span>Row</span>
         <span>Statement</span>
         <span>Source</span>
         <span>Your mark</span>
       </div>
-      <ol className={retiring ? 'rows retiring' : 'rows'}>
-        {items.map((item, i) => {
-          const mark = marks[item.name];
-          const isOpen = openRow === item.name;
-          return (
-            <li
-              key={item.name}
-              className={`row${isOpen ? ' open' : ''}`}
-              data-state={mark ?? 'unmarked'}
-              data-retire={item.retire ? '' : undefined}
-              tabIndex={readOnly ? -1 : 0}
-              aria-label={`${item.text}, ${mark ? `marked ${item.retire ? RETIRE_STATE[mark] : mark}` : 'not marked'}`}
-              onKeyDown={(e) => {
-                if (readOnly || e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
-                const m = (item.retire ? RETIRE_KEY_TO_MARK : KEY_TO_MARK)[e.key.toLowerCase()];
-                if (m) {
-                  e.preventDefault();
-                  onMark(item.name, m);
-                }
-              }}
-            >
-              <span className="mark" aria-hidden="true">
-                <svg viewBox="0 0 14 20">
-                  <line className="dash" x1="7" y1="0" x2="7" y2="20" />
-                  <line className="solid" x1="7" y1="0" x2="7" y2="20" />
-                </svg>
-              </span>
-              <span className="num mono" aria-hidden="true">
-                {String(i + 1)}
-              </span>
-              <div className="stmt">
-                {item.retire && <span className="retire-tag mono">Retire</span>}
-                {item.quote ? (
-                  <button type="button" className="t" aria-expanded={isOpen} onClick={() => setOpenRow(isOpen ? null : item.name)}>
-                    {item.text}
-                  </button>
-                ) : (
-                  <span className="t">{item.text}</span>
-                )}
-                {isOpen && item.quote && <blockquote className="q">{item.quote}</blockquote>}
-                {item.conflicts && item.conflicts.length > 0 && <span className="conflicts">conflicts with {item.conflicts.join(', ')}</span>}
-                {readOnly ? (
-                  saved[item.name] ? <small className="row-note">Note: {saved[item.name]}</small> : null
-                ) : noteOpen[item.name] ? (
-                  <textarea className="row-note-field" aria-label={`Note on: ${item.text}`} rows={2} maxLength={2000} value={notes[item.name] ?? ''} onChange={(e) => onNote(item.name, e.target.value)} />
-                ) : (
-                  <button type="button" className="note-link" aria-label={`Add note on: ${item.text}`} onClick={() => onOpenNote(item.name)}>
-                    add note
-                  </button>
-                )}
-              </div>
-              <span className="src mono">{item.source ?? ''}</span>
-              <span className="acts" role="group" aria-label={`Mark: ${item.text}`}>
-                {GATE_MARKS.map((m) => {
-                  // A retire row spells out Retire and Keep; research keeps its icon.
-                  const label = item.retire ? RETIRE_LABEL[m] : MARK_LABEL[m];
-                  const key = item.retire ? RETIRE_KEY[m] : MARK_KEY[m];
-                  const worded = item.retire && m !== 'research';
-                  return (
-                    <button key={m} type="button" className={worded ? 'act word' : 'act'} aria-pressed={mark === m} aria-label={label} title={`${label} (${key})`} disabled={readOnly} onClick={() => onMark(item.name, m)}>
-                      {worded ? label : <MarkIcon kind={m} />}
-                    </button>
-                  );
-                })}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      <ol className={wide ? 'rows retiring' : 'rows'}>{items.map(renderRow)}</ol>
     </>
   );
 }
@@ -430,8 +608,11 @@ function MarkList({ items, marks, readOnly, onMark, notes, saved, noteOpen, onNo
 function BuildStatus({ snapshot, zone }: ViewProps) {
   const sent = snapshot.gates.filter((g) => gateState(g) === 'answered').length;
   const l = snapshot.logs;
+  const stageText = snapshot.build?.paused
+    ? `${snapshot.build.stage} · paused (${snapshot.build.paused.gate})`
+    : (snapshot.build?.stage ?? 'unknown');
   const facts: [string, string][] = [
-    ['Stage', snapshot.build?.stage ?? 'unknown'],
+    ['Stage', stageText],
     ['Decisions', String(l.decisions.length)],
     ['Open questions', String(l.questions.filter((e) => e.status !== 'answered').length)],
     ['Open issues', String(l.issues.filter((e) => e.status === 'open').length)],

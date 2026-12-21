@@ -38,8 +38,9 @@ export function fileInPhase(path: string, selected: string | null, names: string
 }
 
 /** "phase dashboard · 2 of 3" (just "phase ghost" when the phase is not in the list), or null when the only phase is named after the build and adds nothing. */
-export function phaseLabel(info: PhaseInfo, buildName: string): string | null {
-  if (!info.current || (info.names.length <= 1 && info.current === buildName)) return null;
+export function phaseLabel(info: PhaseInfo, buildName: string, plannedCount?: number): string | null {
+  const total = Math.max(info.names.length, plannedCount ?? 0);
+  if (!info.current || (total <= 1 && info.current === buildName)) return null;
   const at = info.names.indexOf(info.current);
-  return at < 0 ? `phase ${info.current}` : `phase ${info.current} · ${at + 1} of ${info.names.length}`;
+  return at < 0 ? `phase ${info.current}` : `phase ${info.current} · ${at + 1} of ${total}`;
 }

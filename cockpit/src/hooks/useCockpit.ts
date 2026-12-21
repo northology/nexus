@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Snapshot } from '../../../core/types.ts';
 import { ApiError, type Client } from '../api/client.ts';
-import { isRepoChange, subscribeEvents } from '../api/events.ts';
+import { isDesignChange, isRepoChange, subscribeEvents } from '../api/events.ts';
 
 export type Load =
   | { state: 'loading' }
@@ -60,7 +60,7 @@ export function useCockpit(client: Client, requested: string | null): { load: Lo
     () =>
       subscribeEvents(client, {
         change: (data) => {
-          if (!isRepoChange(data)) refresh();
+          if (!isRepoChange(data) && !isDesignChange(data)) refresh();
         },
         open: refresh,
       }),

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="nexus">
+  <title>nexus</title>
+  <style>
+    .bg { fill: #F5F5F3; stroke: #111111; }
+    .ink { fill: #111111; }
+    .sig { fill: #E63B2E; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #141414; stroke: #EDEDEA; }
+      .ink { fill: #EDEDEA; }
+      .sig { fill: #FF5A4B; }
+    }
+  </style>
+  <rect class="bg" x="1.5" y="1.5" width="29" height="29" rx="2.5" stroke-width="1.5"/>
+  <rect class="ink" x="8" y="14.5" width="8" height="3"/>
+  <rect class="sig" x="16" y="14.5" width="8.5" height="3"/>
+  <rect class="ink" x="6.5" y="6.5" width="2.6" height="19"/>
+  <rect class="ink" x="22.9" y="6.5" width="2.6" height="19"/>
+  <polygon class="ink" points="6.5,6.5 9.1,6.5 25.5,22.9 25.5,25.5 22.9,25.5 6.5,9.1"/>
+</svg>

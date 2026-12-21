@@ -4,10 +4,11 @@ import { stringify } from 'yaml';
 import { NexusError } from '../errors.ts';
 import { buildPath } from '../paths.ts';
 import { readFrontmatter } from '../vault/frontmatter.ts';
+import { sanitizeArchivedMarkdown } from '../vault/sanitize.ts';
 import { archiveDir, reportDraft } from './paths.ts';
 
 /** The build's document folders and the class each one's notes take in the archive. */
-const KINDS: [folder: string, cls: string][] = [['specs', 'spec'], ['plans', 'plan'], ['reports', 'report'], ['audits', 'report']];
+const KINDS: [folder: string, cls: string][] = [['briefs', 'brief'], ['specs', 'spec'], ['plans', 'plan'], ['reports', 'report'], ['audits', 'report']];
 
 /** Every file below `dir`, as paths relative to it; names starting with a dot are passed over. */
 export function filesBelow(dir: string, rel = ''): string[] {
@@ -27,8 +28,8 @@ function archivedNote(text: string, cls: string, build: string, from: string): s
 }
 
 /**
- * Copies the build's specs, plans, reports and audits into the vault's archive, keeping each one's path below its
- * folder (so a phase's documents stay together), with the files beside them. Returns the repo paths written.
+ * Copies the build's briefs, specs, plans, reports and audits into the vault's archive, keeping each one's path below
+ * its folder (so a phase's documents stay together), with the files beside them. Returns the repo paths written.
  */
 export function archiveDocuments(root: string, build: string): string[] {
   const from = new Map<string, string>();
@@ -46,11 +47,24 @@ export function archiveDocuments(root: string, build: string): string[] {
   }
   return jobs.map(({ source, rel, cls }) => {
     const path = `${archiveDir(build)}/${rel}`;
-    const abs = join(root, path);
     const file = buildPath(root, build, ...source.split('/'));
+    if (rel.toLowerCase().endsWith('.md')) {
+      const raw = readFileSync(file, 'utf8');
+      if (cls === 'brief') {
+        const sanitized = sanitizeArchivedMarkdown(raw, { cls: 'brief', build, dest: path });
+        const abs = join(root, sanitized.dest);
+        mkdirSync(dirname(abs), { recursive: true });
+        writeFileSync(abs, sanitized.text);
+        return sanitized.dest;
+      }
+      const abs = join(root, path);
+      mkdirSync(dirname(abs), { recursive: true });
+      writeFileSync(abs, archivedNote(raw, cls, build, source));
+      return path;
+    }
+    const abs = join(root, path);
     mkdirSync(dirname(abs), { recursive: true });
-    if (rel.toLowerCase().endsWith('.md')) writeFileSync(abs, archivedNote(readFileSync(file, 'utf8'), cls, build, source));
-    else copyFileSync(file, abs);
+    copyFileSync(file, abs);
     return path;
   });
 }

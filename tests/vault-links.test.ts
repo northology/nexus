@@ -49,7 +49,12 @@ describe('typedLinkValues', () => {
 });
 
 describe('linkState and linkFiles', () => {
-  const docs = join(vaultRepo({ 'docs/dev/systems/a.md': '# A\n', 'docs/dev/systems/nexus-1.0.md': '# N\n', 'docs/design/assets/logo.svg': '<svg/>' }), 'docs');
+  const docs = join(vaultRepo({
+    'docs/dev/systems/a.md': '# A\n',
+    'docs/dev/systems/nexus-1.0.md': '# N\n',
+    'docs/design/assets/logo.svg': '<svg/>',
+    'docs/superpowers/archive/b/_carried/superpowers/run/plan-path': '.build/b/documents/plans/p/plan.md\n',
+  }), 'docs');
   it.each([
     ['dev/systems/a', 'ok'],
     ['dev/systems/nexus-1.0', 'ok'],
@@ -57,14 +62,16 @@ describe('linkState and linkFiles', () => {
     ['dev/systems/a#Heading', 'ok'],
     ['dev/systems/a.md', 'ok'],
     ['design/assets/logo.svg', 'ok'],
+    ['superpowers/archive/b/_carried/superpowers/run/plan-path', 'ok'],
+    ['dev/systems', 'unresolved'],
     ['#Heading in this note', 'ok'],
     ['a', 'short'],
     ['dev/systems/missing', 'unresolved'],
   ])('[[%s]] is %s', (inner, state) => {
     expect(linkState(docs, inner)).toBe(state);
   });
-  it('names the files a link can point to: the note first, then the target as written when it looks like a file', () => {
-    expect(linkFiles('governance/decisions/x|X')).toEqual(['governance/decisions/x.md']);
+  it('names the files a link can point to: the note first, then the target as written for assets and extensionless files', () => {
+    expect(linkFiles('governance/decisions/x|X')).toEqual(['governance/decisions/x.md', 'governance/decisions/x']);
     expect(linkFiles('dev/systems/nexus-1.0')).toEqual(['dev/systems/nexus-1.0.md', 'dev/systems/nexus-1.0']);
     expect(linkFiles('design/assets/logo.svg')).toEqual(['design/assets/logo.svg.md', 'design/assets/logo.svg']);
     expect(linkFiles('dev/systems/a.md')).toEqual(['dev/systems/a.md']);

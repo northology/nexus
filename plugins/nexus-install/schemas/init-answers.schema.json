@@ -1,0 +1,50 @@
+{
+  "$id": "urn:nexus:schema:init-answers",
+  "title": "Init answers",
+  "description": "What nexus init was told when it set the repo up, kept as the record of setup.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["answers", "components", "tags"],
+  "properties": {
+    "answers": { "const": 1, "description": "The answers file's format version." },
+    "components": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "not": { "const": "shared" } }, "description": "The repo's components, written to docs/_meta/components.md." },
+    "tags": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[a-z0-9]+([-_/][a-z0-9]+)*$" }, "description": "Starter tags, written to docs/_meta/tags.md." },
+    "seeding": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["what", "where"], "properties": { "what": { "type": "string", "minLength": 1 }, "where": { "type": "string", "minLength": 1 } } },
+      "description": "What already exists that the vault should describe: each a what and a where. Optional; defaults to empty."
+    },
+    "harnesses": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "enum": ["claude-code", "codex", "antigravity"] },
+      "description": "Agent harnesses configured for this repository."
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional repository foundation modules scaffolded during init.",
+      "properties": {
+        "obsidianPack": { "type": "boolean" },
+        "pythonUv": { "type": "boolean" },
+        "nodePnpm": { "type": "boolean" },
+        "githubCi": { "type": "boolean" },
+        "license": { "type": "string", "enum": ["FSL-1.1-ALv2", "MIT", "Apache-2.0", "proprietary"] },
+        "hygiene": {
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "editorconfig": { "type": "boolean" },
+                "preCommit": { "type": "boolean" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

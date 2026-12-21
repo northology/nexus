@@ -8,9 +8,15 @@ export const RESOLVE_LINE = 'Paths in this skill that start with `../../` are re
 
 /** The static rules /nexus:plan offers: each harness's own instruction files (it reads no CLAUDE.md). */
 const OFFER = '(offer `CLAUDE.md` and any `.claude/rules/*`)';
-/** init's stop on a set-up repo: in Codex and Antigravity init adds that harness to it instead (core/init/init.ts). */
-const SET_UP = 'If `docs/_meta/` exists, the repo is already set up:\n   say so and stop.';
-const ADD_HARNESS = 'If `docs/_meta/` exists, the repo is already set up,\n   perhaps from another harness: run `nexus init` with no questions, which adds only this harness\'s `AGENTS.md` block,\n   then report what it wrote (or that it was already there) and stop.';
+/** Claude Code's dist/nexus drops init/convert (kept in nexus-install), while keeping align for teammates too. */
+const FALLBACK_CLAUDE = '(align, ideate, design, plan, adhoc, maintain, decommission, grill-me)';
+const FALLBACK_UNIFIED = '(init, align, convert, ideate, design, plan, adhoc, maintain, decommission, grill-me)';
+/** Claude Code needs /reload-plugins after init/convert writes .claude/settings.json; Codex/Antigravity stay on one package. */
+const RELOAD_CLAUDE = 'run\n   `/reload-plugins` and `nexus doctor` to verify the project plugin and environment are healthy.';
+const RELOAD_OTHER = 'run `nexus doctor` to verify the plugin and environment are healthy.';
+const RELOAD_CONVERT_CLAUDE =
+  'run\n   `/reload-plugins` so the project nexus plugin activates with hooks and cockpit, and then run `/nexus:plan <build>`';
+const RELOAD_CONVERT_OTHER = 'then run `/nexus:plan <build>`';
 
 /** The wall's list of permanent rules, in the nexus skill and in /nexus:plan, as each harness's own files. */
 const WALL_NEXUS = '(CLAUDE.md, CLAUDE.local.md, AGENTS.md,\n`.claude/settings*`, `.claude/rules/`, memory, `.nexus/config.json`, `docs/_meta/`)';
@@ -23,11 +29,13 @@ const CODEX_WALL = 'AGENTS.md, AGENTS.override.md, `.codex/config.toml`';
 const SHARED: [string, string][] = [
   ['${CLAUDE_PLUGIN_ROOT}/', '../../'],
   [OFFER, ''],
-  [SET_UP, ADD_HARNESS],
-  ['`CLAUDE.md`, `.claude/settings.json`,\n   `.gitignore`', '`AGENTS.md`,\n   `.gitignore`'],
+  [FALLBACK_CLAUDE, FALLBACK_UNIFIED],
+  [RELOAD_CLAUDE, RELOAD_OTHER],
+  [RELOAD_CONVERT_CLAUDE, RELOAD_CONVERT_OTHER],
   ['(not output styles or\n   hook context; `/context` shows what this session loaded)', '(not hook context)'],
   ['(a memory, or a CLAUDE.md or rules file', '(a memory, or an AGENTS.md or rules file'],
   ['--raised-by claude`', '--raised-by agent`'],
+  ['--raised-by <user|claude|agent>', '--raised-by <user|agent>'],
   ['background: false\n', ''],
   ['> - When offering execution approaches, also offer a Workflow (the Workflow tool), used only if the user asks for it.\n', ''],
 ];
@@ -44,7 +52,7 @@ export const WORDING: Record<Harness, [string, string][]> = {
     ["it, and git doesn't ignore `.claude/rules/nexus/`.", 'it.'],
     ["never write `.claude/rules/nexus/`, the archive, the build's record or\n  this build's entries in the two logs: apply does all five.", "never write the archive, the build's record or\n  this build's entries in the two logs: apply does all four."],
   ]),
-  antigravity: own('(offer `AGENTS.md` and any `.agents/rules/*.md`)', [
+  antigravity: own('(offer `AGENTS.md`, `GEMINI.md`, and any `.agents/rules/*.md`)', [
     ['memory, CLAUDE.md or settings', 'memory, AGENTS.md or `.agents/rules/`'],
     [WALL_NEXUS, wall(AGY_WALL, '')],
     [WALL_PLAN, wall(AGY_WALL, '  ')],
@@ -58,6 +66,15 @@ export const WORDING: Record<Harness, [string, string][]> = {
 /** Whether a skill is for the user to start only (disable-model-invocation), in an LF or CRLF checkout. */
 export function userOnly(text: string): boolean {
   return /^disable-model-invocation: true\r?$/m.test(text);
+}
+
+/** Rewrites installer skills shipped in Claude Code's `dist/nexus-install` package. */
+export function rewriteInstallSkill(text: string): string {
+  return text
+    .replace(/\r\n/g, '\n')
+    .replaceAll('/nexus:init', '/nexus-install:init')
+    .replaceAll('/nexus:align', '/nexus-install:align')
+    .replaceAll('/nexus:convert', '/nexus-install:convert');
 }
 
 /** A skill's text for the harness: the table's substitutions, then the line saying how to read a relative path. */

@@ -22,9 +22,9 @@ const item = (id: string): InventoryItem =>
   ({ id, kind: 'memory', title: id, location: `memory/${id}.md`, scope: 'on-demand', record: 'outside', size: 10, changed: '2026-10-10T15:00:00Z' }) as InventoryItem;
 
 describe('review marks', () => {
-  it('label the three gate marks Keep, Adjust and Remove, in that order', () => {
-    expect(REVIEW_MARKS.map((m) => `${m.mark}:${m.label}`)).toEqual(['accepted:Keep', 'research:Adjust', 'declined:Remove']);
-    expect(REVIEW_LABEL).toEqual({ accepted: 'Keep', research: 'Adjust', declined: 'Remove' });
+  it('label the three gate marks Keep, Revise and Remove, in that order', () => {
+    expect(REVIEW_MARKS.map((m) => `${m.mark}:${m.label}`)).toEqual(['accepted:Keep', 'revise:Revise', 'declined:Remove']);
+    expect(REVIEW_LABEL).toEqual({ accepted: 'Keep', revise: 'Revise', declined: 'Remove' });
   });
 });
 
@@ -59,7 +59,7 @@ describe('rows and items', () => {
   });
   it('counts unmarked rows, and keeps only notes with words in them', () => {
     expect(unmarked(r, {})).toBe(2);
-    expect(unmarked(r, { 'one-row': 'research' })).toBe(1);
+    expect(unmarked(r, { 'one-row': 'revise' })).toBe(1);
     expect(filledNotes({ 'one-row': '  shorter  ', 'two-row': '   ' })).toEqual({ 'one-row': 'shorter' });
   });
 });
@@ -72,7 +72,7 @@ describe('drafts, one per review', () => {
   });
   it('keeps review A’s marks and notes while review B is the one showing, and B starts empty', () => {
     let drafts: Drafts = {};
-    drafts = changeDraft(drafts, 'a', markRow('one-row', 'research'));
+    drafts = changeDraft(drafts, 'a', markRow('one-row', 'revise'));
     drafts = changeDraft(drafts, 'a', noteRow('one-row', 'shorter'));
     drafts = changeDraft(drafts, 'a', panelNote('See the vault first.'));
     // B opens: it is blank, and marking it leaves A alone.
@@ -82,14 +82,14 @@ describe('drafts, one per review', () => {
     expect(draftOf(drafts, 'b').notes).toEqual({});
     expect(draftOf(drafts, 'b').note).toBe('');
     // B is applied and A shows again, as it was left.
-    expect(draftOf(drafts, 'a')).toEqual({ marks: { 'one-row': 'research' }, notes: { 'one-row': 'shorter' }, open: { 'one-row': true }, note: 'See the vault first.' });
+    expect(draftOf(drafts, 'a')).toEqual({ marks: { 'one-row': 'revise' }, notes: { 'one-row': 'shorter' }, open: { 'one-row': true }, note: 'See the vault first.' });
   });
   it('holds nothing while no review shows', () => {
     expect(changeDraft({}, null, markRow('one-row', 'accepted'))).toEqual({});
   });
-  it('opens a row’s note on Adjust or Remove unless it already has words, and never on Keep', () => {
+  it('opens a row’s note on Revise or Remove unless it already has words, and never on Keep', () => {
     expect(markRow('r', 'accepted')(BLANK).open).toEqual({});
-    expect(markRow('r', 'research')(BLANK).open).toEqual({ r: true });
+    expect(markRow('r', 'revise')(BLANK).open).toEqual({ r: true });
     expect(markRow('r', 'declined')(BLANK).open).toEqual({ r: true });
     expect(markRow('r', 'declined')({ ...BLANK, notes: { r: 'why' } }).open).toEqual({});
     expect(openRowNote('r')(BLANK).open).toEqual({ r: true });
