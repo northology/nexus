@@ -1,6 +1,7 @@
 import type { Round, Topic } from '../../../core/concept-text.ts';
 import type { FileEntry, GateView, LogEntry, LogName, Snapshot } from '../../../core/types.ts';
 import { inPhase } from './phases.ts';
+import { isImagePath } from './studio.ts';
 
 /** Topics with a round in the phase. An open round needs the user whatever the phase, so its topic always shows. */
 export function topicsInPhase(topics: Topic[], phase: string | null): Topic[] {
@@ -17,10 +18,18 @@ export function chosenTopics(topics: Topic[]): Topic[] {
   return topics.filter((t) => t.rounds.some((r) => r.outcome.kind !== 'open'));
 }
 
-/** Concept pages that no gate's options name. */
+const HELPER_ARTWORK_DIR = /(?:^|\/)(?:art|assets|img|images)\//i;
+
+/** Concept HTML and standalone raster pages that no gate's options name (excluding helper artwork folders). */
 export function unusedPages(pages: FileEntry[], gates: GateView[]): FileEntry[] {
   const used = new Set(gates.flatMap((g) => (g.request.options ?? []).map((o) => o.page)));
-  return pages.filter((f) => /\.html$/i.test(f.path) && !used.has(f.path));
+  return pages.filter((f) => {
+    if (used.has(f.path)) return false;
+    if (/\.html$/i.test(f.path)) return true;
+    if (!isImagePath(f.path)) return false;
+    const rel = f.path.replace(/^concepts\//i, '');
+    return !HELPER_ARTWORK_DIR.test(rel);
+  });
 }
 
 /**

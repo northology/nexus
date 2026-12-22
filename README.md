@@ -17,10 +17,13 @@ stale the week after shipping, and agents drift across standing rules or re-liti
 nexus closes that loop inside the repository itself:
 
 - **Three-space browser cockpit (`Build | Repo | Design`):** Steer multi-phase builds through explicit browser gates
-  (`Gate`, `Plan`, `Phases`, `Logs`, `Concepts`, `Documents`), inspect standing rules and stage permit-free Repo Change
-  Queue adjustments (`Repo`), and compare interactive UI or live-data visualisation studies beside a read-only `Canon`
-  pane (`Design`) — responsive from `375px` portrait mobile (over SSH tunnel / remote editor) to `1440p` monitors with
-  a collapsible left rail (`[`).
+  (`Gate`, `Plan`, `Phases`, `Logs`, `Documents`), inspect standing rules and stage permit-free Repo Change Queue
+  adjustments (`Repo`), and run a unified **Design** studio combining active-build concept rounds (`This build`) with
+  stage-aware mixed-media standalone studies (`Standalone`: native rasters & HTML across `Single | Side by side |
+  Swipe | Light × Dark | Matrix | Sheet`, `PlatesTray`, scroll-anchored visual pins, craft telemetry, 7-tab read-only
+  **Living Canon Workbench** with W3C DTCG 2025.10 tokens & WCAG 2.1 contrast matrix, and Target-vs-Live verification
+  with a read-only graphite Critic ledger) — responsive from `375px` portrait mobile to `1440p` monitors with a
+  collapsible left rail (`[`).
 - **A self-maintaining knowledge graph (`docs/`):** Finished builds automatically fold lasting rules, curated
   decisions, open issues, and build records into a typed Markdown/Obsidian vault (contract 4) in one atomic commit.
   Component navigation hubs (`docs/dev/context/`, including `shared.md`) and harness-specific rule files regenerate
@@ -38,21 +41,24 @@ Every piece of work follows one continuous lifecycle that keeps code, design can
    `/nexus-install:init` (or `/nexus:init` on Antigravity / `$nexus:init` on Codex) for modular Core + Optional Menu
    scaffolding (`docs/` vault, base Obsidian config, multi-harness charters, optional Obsidian viewer pack, stack,
    licence, and offline GitHub CI). On an existing repo, `/nexus-install:convert` mines legacy docs against live code
-   and seeds a verified vault. `/nexus-install:align` optionally creates living `PRODUCT.md`, `DESIGN.md`, and
-   `SECURITY.md` baselines walled via `staticRules`.
+   and seeds a verified vault. `/nexus-install:align` optionally creates living `PRODUCT.md`, `DESIGN.md` (with managed
+   `nexus design cover` indexing into `docs/design/`), and `SECURITY.md` baselines walled via `staticRules`.
 2. **Frame and explore before committing (`/nexus:ideate`, `/nexus:design`, `/nexus:grill-me`):** Use `/nexus:ideate`
    to draft a whole-initiative brief in `.scratch/ideation/` that seeds `phases.json` and travels in
-   `documents/briefs/`. Use `/nexus:design` for standalone Track A UI or Track B live-data visualisation studies in the
-   Cockpit `Design` space.
+   `documents/briefs/`. Use `/nexus:design` for the 5-Beat Creative Work Breakdown Structure (CWBS) across Track A UI
+   and Track B live-data visualisation studies (`Frame & Anti-Rut` without boilerplate `DESIGN.md` → `Divergent World
+   Shotgun` → `Separated Plates + Living Primitive Kit + Structural Proof` → `Target-vs-Live Kitchen Pass` → `Distill &
+   Evolve Living Canon`), reviewed directly in the Cockpit `Design` space with scroll-anchored visual pins.
 3. **Plan and build in phases (`/nexus:plan <build> [phase]`):** Creates a phase branch and `.build/<build>/`
    workspace, launches or reuses the local cockpit (`http://127.0.0.1:4410`), and drives each phase through five
-   browser gates: **Guardrails → Scope → Spec → Plan → Finish** (with visual **Concept** rounds whenever choices are
-   clearer shown than told, and cockpit-authorised **Pause** / **Abandon** escape hatches if a build must pause or
-   stop cleanly). Any fresh session resumes seamlessly via `nexus phase status`.
+   browser gates: **Guardrails → Scope → Spec → Plan → Finish** (with visual **Concept** rounds in `Design › This
+   build`, Beat 4 `nexus design verify` + fresh unanchored Critic checkpoints when a design target exists, and
+   cockpit-authorised **Pause** / **Abandon** escape hatches). Any fresh session resumes via `nexus phase status`.
 4. **Roll knowledge into the repo (`/nexus:decommission <build>`):** Once a build's final phase closes, one grouped
-   decommission gate promotes chosen guardrails into permanent repo rules, closes resolved earlier-build issues,
-   supersedes replaced decisions, applies queued Repo adjustments, archives briefs/specs/plans/audits/reports, removes
-   `.build/<build>/`, and lands on `main` (or prepares a local branch for a protected-`main` PR).
+   decommission gate promotes chosen guardrails into permanent repo rules, promotes approved Living Design Canon updates
+   (`canon-update` into `docs/design/`), closes resolved earlier-build issues, supersedes replaced decisions, applies
+   queued Repo adjustments, archives briefs/specs/plans/audits/reports, removes `.build/<build>/`, and lands on `main`
+   (or prepares a local branch for a protected-`main` PR).
 5. **Keep the graph alive between builds (`/nexus:adhoc` and `/nexus:maintain`):** `/nexus:adhoc` syncs vault notes
    and monthly change entries after standalone fixes. `/nexus:maintain` runs a five-lens gardening pass across notes,
    open issues, active decisions, rules, alignment docs, and idle queued changes, opening a permit-free Maintenance
@@ -89,7 +95,7 @@ scope and Antigravity), or `$nexus:<skill>` in Codex. Passive `nexus` loads work
 | `/nexus-install:convert` *(Antigravity: `/nexus:convert`, Codex: `$nexus:convert`)* | `nexus-install` | Scan, scaffold, and seed a verified `docs/` vault for an existing repository |
 | `/nexus-install:align` / `/nexus:align` *(Codex: `$nexus:align`)* | `nexus-install` + `nexus` | Interview-guided bootstrap or calibration for `PRODUCT.md`, `DESIGN.md`, and `SECURITY.md` |
 | `/nexus:ideate` | `nexus` | Draft a whole-initiative brief in `.scratch/ideation/` before starting `/nexus:plan` |
-| `/nexus:design` | `nexus` | Run Track A UI or Track B live-data visualisation studies in the Cockpit `Design` space |
+| `/nexus:design` | `nexus` | Run the 5-Beat CWBS Track A UI or Track B live-data studio (plates, kit, pins, target-vs-live verify) |
 | `/nexus:plan <build> [phase]` | `nexus` | Start, resume, or add a phase to a tracked build through all five gates |
 | `/nexus:decommission <build>` | `nexus` | Fold a finished build's rules, decisions, issues, and archive into `docs/` and land on `main` |
 | `/nexus:adhoc` | `nexus` | Sync affected vault notes and change logs after standalone work outside a build |
@@ -111,6 +117,8 @@ Common CLI commands (run by the agent or directly via `node <plugin>/bin/nexus.m
 | `nexus queue list` / `nexus queue clear` | Inspect active/idle Repo Change Queue items or clear idle `.nexus/change-queue.json` |
 | `nexus review list` | List Repo-view reviews and Maintenance gates |
 | `nexus convert scan` / `nexus convert sanitize` | Pre-flight scan an existing repo or sanitize legacy Markdown frontmatter for archival |
+| `nexus design cover` | Sync root `DESIGN.md`'s managed cover/index block from `docs/design/` Living Canon (`--check` supported) |
+| `nexus design verify` | Deterministically verify `visual-evidence.json` SHA-256 hashes, checks, and sibling `critic.json` (`--json`) |
 | `nexus docs generate` | Rebuild component hubs (`docs/dev/context/`) and rule files for all configured harnesses |
 | `nexus docs check` | Validate vault note schemas, links, views, and generated-file freshness |
 | `nexus docs touched` | List vault notes whose backing source paths changed since the last change entry |
@@ -194,7 +202,12 @@ Optional `.nexus/config.json` (set up before starting a build, since the guard p
   "staticRules": ["CLAUDE.md", "PRODUCT.md", "DESIGN.md"],
   "protect": ["docs/decisions/**", "~/.config/tool/settings.json"],
   "auditIgnore": ["generated/**", "*.snap"],
-  "designReferences": ["docs/design/tokens.md"]
+  "designReferences": ["docs/design/tokens.md"],
+  "designCanon": {
+    "kit": "docs/design/kit/kit.html",
+    "tokens": "docs/design/tokens.json",
+    "plates": "docs/design/plates"
+  }
 }
 ```
 
@@ -204,6 +217,8 @@ Optional `.nexus/config.json` (set up before starting a build, since the guard p
 - `auditIgnore`: extra repo-relative globs skipped by `nexus docs maintain` uncovered-file checks.
 - `designReferences`: optional repo-relative design reference docs loaded by `/nexus:design`, `ui-craft`, and
   `dataviz-craft`.
+- `designCanon`: optional repo-relative overrides for Living Canon `kit`, DTCG `tokens`, and `plates` (when omitted,
+  nexus discovers `docs/design/` automatically).
 
 ## Health checks and troubleshooting
 
@@ -223,6 +238,7 @@ Optional `.nexus/config.json` (set up before starting a build, since the guard p
 | "The guard couldn't run" | Run `nexus doctor guard`, then reinstall or rebuild the plugin. |
 | Cockpit can't reach server or port is locked | Run `nexus serve stop` then `nexus serve --open`; the browser reconnects automatically. |
 | Concept or Design iframe blank over SSH tunnel / remote editor | The cockpit automatically falls back to a sandboxed same-origin route; pass `--asset-port <n>` if forwarding a second port for live relative data fetches. |
+| `5 Verify` shows `Stale hash` or blank `Live server` | Source files changed after capture — recapture renders and update `visual-evidence.json`, then confirm with `nexus design verify <slug>`. If `Live server` is blank, the dev server's `X-Frame-Options`/CSP blocked framing: use `Open raw` or captured renders. |
 | Problems banner in cockpit | Run `nexus check` to list schema errors by file. |
 | Specs/plans blocked in `docs/superpowers/` | Active build docs belong in `.build/<build>/documents/`. Run `nexus doctor superpowers`. |
 | `/nexus:plan` won't resume | Clean or commit your working tree first, then re-run `/nexus:plan <build>`. |
@@ -239,8 +255,8 @@ Optional `.nexus/config.json` (set up before starting a build, since the guard p
 | `skills/` | Skills: `nexus`, `/nexus:init`, `/nexus:align`, `/nexus:convert`, `/nexus:ideate`, `/nexus:design`, `ui-craft`, `dataviz-craft`, `/nexus:plan`, `/nexus:adhoc`, `/nexus:maintain`, `/nexus:decommission`, and `grill-me` |
 | `standard/` | Baseline `docs/` vault schema (contract 4), templates, Obsidian `base/` + `pack/`, and alignment templates |
 | `actions/` | Zero-dependency composite GitHub Action (`actions/docs-check/action.yml`) |
-| `reference/` | Agent references, distilled design cards (`reference/design/`), and cockpit **Guidance** (`reference/guide/`) |
-| `schemas/` | JSON Schemas for build, config, queue, and gate files |
+| `reference/` | Agent references, five distilled design cards (`reference/design/`), and cockpit **Guidance** (`reference/guide/`) |
+| `schemas/` | JSON Schemas for build, config, queue, gate, design-feedback, visual-evidence, and design-critic files |
 | `tests/` | Vitest unit/integration suites and Playwright end-to-end and visual tests |
 
 Requires Node.js 22.18+ and pnpm 11 for development:

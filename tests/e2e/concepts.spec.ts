@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { buildDir, rootOf, serveSnapshot, signalUses, urlFor } from './fixtures';
+import { buildDir, rootOf, seedRasterConceptRound, serveSnapshot, signalUses, urlFor } from './fixtures';
 
 // The concepts fixture: status-look settled over three rounds (none, combine, pick) in phase replay and refined there
 // and in dashboard, the current phase; legend-1 (replay) and the example's look (no phase) open; and
@@ -772,5 +772,97 @@ test.describe('the Gate view handoff card', () => {
     await expect(page.locator('.crumb')).toHaveCount(0);
     await page.goto(urlFor('concepts', '#/gate/status-look-2'));
     await expect(page.locator('.crumb')).toHaveText(`Earlier rounds: ${STATUS_TITLE}`);
+  });
+});
+
+test.describe('Active-build raster concept-pick round', () => {
+  test('renders raster thumbnails in Gate, supports pinning and voting in ~round, and opens full-view raster in ~chosen', async ({ page }) => {
+    const cleanup = seedRasterConceptRound(rootOf('concepts'), 'relay-rebuild', 'worlds-1');
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    try {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+
+      // 1. Build › Gate renders <img> thumbnails inside ConceptGateCard with zero <iframe>.
+      await page.goto(urlFor('concepts', '#/gate/worlds-1'));
+      const card = page.locator('.cgate-card');
+      await expect(card).toBeVisible();
+      await expect(card.locator('img.cthumb-img')).toHaveCount(2);
+      await expect(card.locator('iframe')).toHaveCount(0);
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll<HTMLImageElement>('.cgate-card img.cthumb-img')).every(
+          (img) => img.complete && img.naturalWidth === 1200 && img.naturalHeight === 750,
+        ),
+      );
+
+      // 2. Design › ~round renders raster options natively via <img>, allows pinning and voting.
+      await card.getByRole('link', { name: 'Open in Design Studio →' }).click();
+      await expect(page).toHaveURL(/#\/design\/~round\?.*round=worlds-1/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Pick a visual world' })).toBeVisible();
+
+      const stage = page.locator('.studio-stage');
+      await expect(stage.locator('.cframe-img-wrap img.cframe-img')).toBeVisible();
+      await expect(stage.locator('iframe')).toHaveCount(0);
+      await expect(roundStrip(page).locator('img.cthumb-img')).toHaveCount(2);
+      await expect(roundStrip(page).locator('iframe')).toHaveCount(0);
+      await expect.poll(() =>
+        stage.locator('img.cframe-img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 1200 && el.naturalHeight === 750),
+      ).toBe(true);
+      await expect(stageModes(page).getByRole('button', { name: 'Light × Dark' })).toBeDisabled();
+      await expect(stageModes(page).getByRole('button', { name: 'Matrix' })).toBeDisabled();
+      await expect(stageModes(page).getByRole('button', { name: 'Sheet' })).toBeEnabled();
+
+      // Drop a pin on World A and vote for World B.
+      await page.getByRole('button', { name: 'Pin', exact: true }).click();
+      const overlay = page.locator('.pin-overlay');
+      await expect(overlay).toHaveAttribute('data-mode', 'pin');
+      const ovBox = await overlay.boundingBox();
+      expect(ovBox).not.toBeNull();
+      await overlay.click({ position: { x: Math.round(ovBox!.width * 0.4), y: Math.round(ovBox!.height * 0.35) } });
+      const composer = page.locator('.pin-composer');
+      await expect(composer).toBeVisible();
+      await expect(composer.locator('.pin-composer-meta')).not.toContainText('viewport-locked');
+      await composer.getByLabel('Pin note').fill('Brighten horizon contrast');
+      await composer.getByRole('button', { name: 'Save pin' }).click();
+      await expect(page.locator('.round-pins-summary')).toHaveText('1 visual pin will be attached to this vote');
+
+      await roundStrip(page).getByRole('button', { name: 'World B', exact: true }).click();
+      await page.getByRole('button', { name: 'Pick this' }).click();
+      await expect(page.locator('.cpanel .coutcome')).toHaveText('Picked World B');
+      expect(answers('worlds-1')).toMatchObject({
+        choice: 'world-b',
+        pins: [{ page: 'concepts/worlds/world-a.png', note: 'Brighten horizon contrast' }],
+      });
+
+      // 3. Design › Chosen renders chosen raster thumbnails cleanly and opens full-view <img> overlay.
+      await page.getByRole('link', { name: 'See it in Chosen' }).click();
+      await expect(page.locator('.cpick .cpick-label')).toHaveText('World B');
+      await expect(page.locator('.cpick img.cthumb-img')).toHaveCount(1);
+      await expect(page.locator('.cpick iframe')).toHaveCount(0);
+      await expect(lineage(page).locator('img.cthumb-img')).toHaveCount(2);
+      await expect(lineage(page).locator('iframe')).toHaveCount(0);
+
+      await clickThumb(page, page.locator('.cpick .cthumb-box'));
+      const full = page.locator('.cfull');
+      await expect(full).toBeVisible();
+      await expect(full.locator('img.cframe-img')).toBeVisible();
+      await expect(full.locator('iframe')).toHaveCount(0);
+      await expect.poll(() =>
+        full.locator('img.cframe-img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 1200 && el.naturalHeight === 750),
+      ).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(full).toHaveCount(0);
+
+      expect(await signalUses(page, '.view')).toEqual([]);
+      expect(pageErrors).toEqual([]);
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      cleanup();
+    }
   });
 });

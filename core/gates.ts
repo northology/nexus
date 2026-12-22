@@ -57,6 +57,9 @@ export function isGateRequestFile(file: string): boolean {
   return file.endsWith('.json') && !file.endsWith('.answers.json') && !file.endsWith('.resumed.json');
 }
 
+/** Ordered phase steps: a later step cannot open while an earlier gate in the same phase is still open or unapplied. */
+const PHASE_STEP_ORDER = ['guardrails', 'scope', 'spec', 'plan', 'finish'] as const;
+
 /** A standard step must look like that step, so the cockpit's tabs can trust it. Returns the problem, or null. */
 function stepProblem(request: GateRequest): string | null {
   switch (request.step) {
@@ -156,6 +159,46 @@ export function openGate(root: string, build: string, input: GateInput, now: str
       const earlier = readJson(gatePath(root, build, name)) as GateRequest;
       if (earlier.type === 'concept-pick' && topicOf(earlier) === topic) {
         throw new NexusError(`Round "${name}" on topic "${topic}" is still waiting for the user: ask them to answer it in the cockpit first ("None of these" with a note steers the next round). Every round stays in the record, and decommission needs each one applied.`, 409);
+      }
+    }
+  }
+  // Standard phase gates cannot stack: refuse opening scope/spec/plan/finish while an earlier phase gate is open or unapplied.
+  if (request.step && request.step !== 'guardrails' && request.step !== 'decommission') {
+    const targetIdx = PHASE_STEP_ORDER.indexOf(request.step);
+    const reqPhase = request.phase ?? phase;
+    for (const name of Object.keys(b.gates).sort()) {
+      const reqFile = gatePath(root, build, name);
+      if (!existsSync(reqFile)) continue;
+      let earlier: GateRequest;
+      try {
+        earlier = readJson(reqFile) as GateRequest;
+      } catch {
+        continue;
+      }
+      if (!earlier.step || earlier.step === 'decommission') continue;
+      const earlierIdx = PHASE_STEP_ORDER.indexOf(earlier.step);
+      if (earlierIdx < 0 || earlierIdx >= targetIdx) continue;
+      if ((earlier.phase ?? phase) !== reqPhase) continue;
+      const ansFile = gatePath(root, build, name, true);
+      if (!existsSync(ansFile)) {
+        throw new NexusError(
+          `Cannot open "${request.name}" (${request.step}) while earlier ${earlier.step} gate "${name}" is still open. Wait for it to be answered and run \`nexus gate apply ${name}\` first.`,
+          409,
+        );
+      }
+      const read = b.gates[name]?.read ?? null;
+      let submitted: string | null = null;
+      try {
+        const parsed = readJson(ansFile) as { submitted?: unknown };
+        if (typeof parsed.submitted === 'string') submitted = parsed.submitted;
+      } catch {
+        // Malformed answers file still blocks stacking until inspected/applied.
+      }
+      if (read === null || (submitted !== null && Date.parse(submitted) > Date.parse(read))) {
+        throw new NexusError(
+          `Cannot open "${request.name}" (${request.step}) while earlier ${earlier.step} gate "${name}" is answered but not yet applied. Run \`nexus gate apply ${name}\` first.`,
+          409,
+        );
       }
     }
   }

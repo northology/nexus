@@ -4,6 +4,7 @@ import {
   buildSwatchEntries,
   canonTabsOf,
   canonTokensOf,
+  canonTokenSourceOf,
   formatContrastRatio,
   formatCssVar,
   groupSwatches,
@@ -118,7 +119,106 @@ describe('canonTokensOf, canonTabsOf, and hasCanonContent', () => {
       references: [{ path: 'refs/grid.md', label: 'refs/grid', text: '# Grid' }],
     };
     expect(canonTokensOf(full)?.colors).toHaveLength(1);
+    expect(canonTokenSourceOf(full)).toEqual({ source: 'design-md', path: 'DESIGN.md' });
     expect(canonTabsOf(full, [brief])).toEqual(['tokens', 'design', 'product', 'brief', 'refs']);
     expect(hasCanonContent(full, [brief])).toBe(true);
+  });
+
+  it('prefers DTCG tokens over DESIGN.md tokens and reports DTCG source metadata', () => {
+    const dtcgCanon: DesignCanon = {
+      product: null,
+      design: {
+        name: 'DESIGN.md',
+        text: '# Design',
+        tokens: {
+          colors: [{ name: 'legacy', hex: '#222222' }],
+          typography: [],
+          spacing: [],
+          rounded: [],
+        },
+      },
+      tokens: {
+        path: 'docs/design/tokens.json',
+        modified: '2026-12-21T00:00:00Z',
+        tokens: {
+          colors: [{ name: 'ink', hex: '#111111', aliasOf: 'primitive.stone.900' }],
+          typography: [],
+          spacing: [],
+          rounded: [],
+          source: 'dtcg',
+          sourcePath: 'docs/design/tokens.json',
+        },
+      },
+    };
+    expect(canonTokensOf(dtcgCanon)?.colors[0]?.name).toBe('ink');
+    expect(canonTokenSourceOf(dtcgCanon)).toEqual({ source: 'dtcg', path: 'docs/design/tokens.json' });
+  });
+
+  it('falls back to DESIGN.md tokens when DTCG tokens are empty and returns null when neither has tokens', () => {
+    const emptyDtcg: DesignCanon = {
+      product: null,
+      design: {
+        name: 'DESIGN.md',
+        text: '# Design',
+        tokens: {
+          colors: [{ name: 'fallback', hex: '#333333' }],
+          typography: [],
+          spacing: [],
+          rounded: [],
+        },
+      },
+      tokens: {
+        path: 'docs/design/tokens.json',
+        modified: '2026-12-21T00:00:00Z',
+        tokens: { colors: [], typography: [], spacing: [], rounded: [] },
+      },
+    };
+    expect(canonTokensOf(emptyDtcg)?.colors[0]?.name).toBe('fallback');
+    expect(canonTokenSourceOf(emptyDtcg)).toEqual({ source: 'design-md', path: 'DESIGN.md' });
+
+    const neither: DesignCanon = { product: null, design: { name: 'DESIGN.md', text: '# Design' } };
+    expect(canonTokensOf(neither)).toBeNull();
+    expect(canonTokenSourceOf(neither)).toBeNull();
+  });
+
+  it('orders Tokens | Kit | Plates | DESIGN.md | PRODUCT.md | Brief | Refs and hides absent Living Canon tabs', () => {
+    const fullLiving: DesignCanon = {
+      product: { name: 'PRODUCT.md', text: '# Product' },
+      design: { name: 'DESIGN.md', text: '# Design' },
+      tokens: {
+        path: 'docs/design/tokens.json',
+        modified: '2026-12-21T00:00:00Z',
+        tokens: {
+          colors: [{ name: 'ink', hex: '#111111' }],
+          typography: [],
+          spacing: [],
+          rounded: [],
+        },
+      },
+      kit: { path: 'docs/design/kit/kit.html', entry: 'kit.html', modified: '2026-12-21T00:00:00Z' },
+      plates: [
+        { path: 'hero.png', modified: '2026-12-21T00:00:00Z', kind: 'cutout', bytes: 512 },
+      ],
+      platesDir: 'docs/design/plates',
+      references: [{ path: 'refs/grid.md', label: 'refs/grid', text: '# Grid' }],
+    };
+    expect(canonTabsOf(fullLiving, [brief])).toEqual(['tokens', 'kit', 'plates', 'design', 'product', 'brief', 'refs']);
+
+    const kitOnly: DesignCanon = {
+      product: null,
+      design: null,
+      kit: { path: 'docs/design/kit/kit.html', entry: 'kit.html', modified: '2026-12-21T00:00:00Z' },
+      plates: [],
+    };
+    expect(canonTabsOf(kitOnly)).toEqual(['kit']);
+    expect(hasCanonContent(kitOnly)).toBe(true);
+
+    const platesOnly: DesignCanon = {
+      product: null,
+      design: null,
+      plates: [{ path: 'grain.webp', modified: '2026-12-21T00:00:00Z', kind: 'texture', bytes: 256 }],
+    };
+    expect(canonTabsOf(platesOnly)).toEqual(['plates']);
+    expect(hasCanonContent(platesOnly)).toBe(true);
   });
 });

@@ -9,8 +9,11 @@ import { checkNewBuild, createBuild, readBuild } from '../core/build.ts';
 import { sanitizeForConvert } from '../core/convert/sanitize.ts';
 import { formatScan, scanRepo } from '../core/convert/scan.ts';
 import { applyDecommission } from '../core/decommission/apply.ts';
+import { canonCandidateLines, detectCanonCandidates } from '../core/decommission/canon.ts';
 import { buildCommits, commitLines, decommissionProblems } from '../core/decommission/record.ts';
 import { sweepEarlierBuilds, sweepLines } from '../core/decommission/sweep.ts';
+import { applyDesignCover } from '../core/design-cover.ts';
+import { runDesignVerify } from '../core/visual-evidence.ts';
 import { anchorTexts, checkAnchors, findSuperpowers, readAnchors, superpowersWhere, wallStrength, type AnchorText } from '../core/doctor.ts';
 import { doctorAll, doctorEnv, formatDoctor } from '../core/doctor-env.ts';
 import { isInstallPackage, versionLine } from '../core/version.ts';
@@ -80,10 +83,21 @@ ${COMMANDS.map(usageLine).join('\n')}
 /** Commands shipped in the hookless user installer package (`nexus-install`). */
 const INSTALL_PACKAGE_COMMANDS = new Set(['init', 'convert', 'obsidian', 'docs', 'doctor', 'governance']);
 
+export function isInstallCommandAllowed(cmd: string | undefined, sub: string | undefined): boolean {
+  if (!cmd) return false;
+  if (INSTALL_PACKAGE_COMMANDS.has(cmd)) return true;
+  return cmd === 'design' && sub === 'cover';
+}
+
+function isInstallCommandSpec(usage: string): boolean {
+  const [cmd, sub] = usage.split(' ');
+  return isInstallCommandAllowed(cmd, sub);
+}
+
 export const INSTALL_USAGE = `nexus-install: one-time environment check and repo onboarding CLI
 Usage: node nexus.mjs <command> [options]
 
-${COMMANDS.filter((c) => INSTALL_PACKAGE_COMMANDS.has(c.usage.split(' ')[0] ?? '')).map(usageLine).join('\n')}
+${COMMANDS.filter((c) => isInstallCommandSpec(c.usage)).map(usageLine).join('\n')}
 
   Project-scoped build, gate, and cockpit commands live in nexus@nexus (enabled by init/convert).`;
 
@@ -192,9 +206,10 @@ export function strayFlag(words: string[], flags: string[]): string | null {
 
 async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
   const [cmd, ...rest] = p;
-  if (isInstallPackage() && cmd && !INSTALL_PACKAGE_COMMANDS.has(cmd)) {
+  if (isInstallPackage() && cmd && !isInstallCommandAllowed(cmd, rest[0])) {
+    const label = cmd === 'design' && rest[0] ? `${cmd} ${rest[0]}` : cmd;
     throw new NexusError(
-      `Command "${cmd}" is not included in the hookless nexus-install package. Enable project-scoped nexus@nexus (via /nexus-install:init or /nexus-install:convert) and run /reload-plugins.`,
+      `Command "${label}" is not included in the hookless nexus-install package. Enable project-scoped nexus@nexus (via /nexus-install:init or /nexus-install:convert) and run /reload-plugins.`,
     );
   }
   const stray = strayFlag(p, Object.keys(o).filter((k) => o[k as keyof Opts] !== undefined));
@@ -599,6 +614,29 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
     return runDocsCheck(args, { cwd: io.cwd, out: io.out, err: io.err, readStdin: io.readStdin });
   }
 
+  if (cmd === 'design') {
+    if (rest[0] === 'cover') {
+      const targetRoot = rest[1] ? resolve(io.cwd, rest[1]) : findRepoRoot(io.cwd);
+      const result = applyDesignCover(targetRoot, { check: Boolean(o.check), now: new Date(io.now()) });
+      if (result.status === 'missing' || result.status === 'conflict') io.err(`nexus: ${result.message}`);
+      else io.out(result.message);
+      return result.exitCode;
+    }
+    if (rest[0] === 'verify') {
+      const targetArg = need(rest[1], 'a study slug or visual-evidence.json path');
+      const root = findRepoRoot(io.cwd);
+      const result = runDesignVerify(root, targetArg, io.cwd);
+      if (o.json) {
+        io.out(JSON.stringify({ ok: result.ok, root: result.root, evidence: result.evidence, critic: result.critic }, null, 2));
+      } else {
+        if (result.text) io.out(result.text);
+        if (result.stderr) io.err(result.stderr);
+      }
+      return result.exitCode;
+    }
+    throw new NexusError('Use `nexus design cover [root] [--check]` or `nexus design verify <study-or-file> [--json]`');
+  }
+
   if (cmd === 'doctor') {
     const anchorsFile = fileURLToPath(new URL('../reference/superpowers.md', import.meta.url));
     if (rest.length === 0) {
@@ -735,6 +773,7 @@ async function run(p: string[], o: Opts, io: CliIO): Promise<number> {
       io.out(`Queued repo changes (${queued.length}):`);
       for (const l of formatQueueLines(queued)) io.out(l);
     }
+    for (const l of canonCandidateLines(detectCanonCandidates(root, build, commits))) io.out(l);
     io.out(`nexus decommission check: "${build}" can be decommissioned`);
     return 0;
   }

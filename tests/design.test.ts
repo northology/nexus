@@ -1,10 +1,65 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { listDesignStudies, parseDesignSwatches, parseDesignTokens, readDesignCanon, readDesignPayload, resolveDesignReferences } from '../core/design.ts';
+import {
+  DESIGN_BEATS,
+  PLATE_EXTS,
+  listDesignStudies,
+  parseDesignSwatches,
+  parseDesignTokens,
+  readDesignCanon,
+  readDesignPayload,
+  resolveDesignCanonPaths,
+  resolveDesignReferences,
+} from '../core/design.ts';
+import { readConfig } from '../core/config.ts';
+import { validate } from '../core/schemas.ts';
 import { writeDesignFeedback } from '../core/design-feedback.ts';
+import { sha256Buffer } from '../core/visual-evidence.ts';
 import { designSignature, watchDesign } from '../server/events.ts';
 import { NOW, tempDir } from './helpers.ts';
+
+function pngBytes(width: number, height: number): Buffer {
+  const buf = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buf, 0);
+  buf.writeUInt32BE(13, 8);
+  buf.write('IHDR', 12, 'ascii');
+  buf.writeUInt32BE(width, 16);
+  buf.writeUInt32BE(height, 20);
+  return buf;
+}
+
+function jpegBytes(width: number, height: number): Buffer {
+  const buf = Buffer.alloc(15);
+  buf[0] = 0xff;
+  buf[1] = 0xd8;
+  buf[2] = 0xff;
+  buf[3] = 0xc0;
+  buf.writeUInt16BE(9, 4);
+  buf[6] = 8;
+  buf.writeUInt16BE(height, 7);
+  buf.writeUInt16BE(width, 9);
+  buf[11] = 3;
+  buf[12] = 1;
+  buf[13] = 0xff;
+  buf[14] = 0xd9;
+  return buf;
+}
+
+function webpBytes(width: number, height: number): Buffer {
+  const buf = Buffer.alloc(30);
+  buf.write('RIFF', 0, 'ascii');
+  buf.writeUInt32LE(22, 4);
+  buf.write('WEBP', 8, 'ascii');
+  buf.write('VP8 ', 12, 'ascii');
+  buf.writeUInt32LE(10, 16);
+  buf[23] = 0x9d;
+  buf[24] = 0x01;
+  buf[25] = 0x2a;
+  buf.writeUInt16LE(width & 0x3fff, 26);
+  buf.writeUInt16LE(height & 0x3fff, 28);
+  return buf;
+}
 
 const stops: (() => void)[] = [];
 afterEach(() => {
@@ -347,6 +402,8 @@ describe('readDesignCanon & strict hex swatch validation', () => {
         { name: 'sm', value: '2px' },
         { name: 'zero', value: '0' },
       ],
+      source: 'design-md',
+      sourcePath: 'DESIGN.md',
     });
 
     const fallback = parseDesignTokens(
@@ -380,6 +437,8 @@ describe('readDesignCanon & strict hex swatch validation', () => {
       typography: [],
       spacing: [],
       rounded: [],
+      source: 'design-md',
+      sourcePath: 'DESIGN.md',
     });
 
     expect(parseDesignTokens({ colors: { bad: 'red' } }, '--should-not-fallback: #123456;')).toBeUndefined();
@@ -601,5 +660,1019 @@ describe('watchDesign & designSignature', () => {
     expect('unresolvedPins' in (bySlug.get('clean-pins') ?? {})).toBe(false);
     expect(bySlug.get('resolved-pins')?.unresolvedPins).toBeUndefined();
     expect('unresolvedPins' in (bySlug.get('resolved-pins') ?? {})).toBe(false);
+  });
+});
+
+describe('stage-aware mixed-media study discovery', () => {
+  it('keeps legacy flat studies with art/ helper folders and thumb.png completely unchanged', () => {
+    const root = tempDir();
+    const dir = join(root, '.scratch', 'design', 'legacy-flat');
+    mkdirSync(join(dir, 'art'), { recursive: true });
+    mkdirSync(join(dir, 'assets'), { recursive: true });
+    writeFileSync(join(dir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(join(dir, 'b.html'), '<h1>B</h1>');
+    writeFileSync(join(dir, 'art', 'helper.jpg'), jpegBytes(600, 400));
+    writeFileSync(join(dir, 'assets', 'bg.png'), pngBytes(800, 600));
+    writeFileSync(join(dir, 'thumb.png'), pngBytes(320, 200));
+    writeFileSync(join(dir, 'logo.svg'), '<svg width="64" height="64"></svg>');
+    writeFileSync(
+      join(dir, 'study.json'),
+      JSON.stringify({
+        title: 'Legacy Study',
+        pages: { 'a.html': { label: 'Alpha', thumb: 'thumb.png' } },
+      }),
+    );
+
+    const res = listDesignStudies(root);
+    expect(res.problems).toEqual([]);
+    expect(res.studies).toHaveLength(1);
+    const study = res.studies[0]!;
+    expect(study.files.map((f) => f.path)).toEqual(['a.html', 'b.html']);
+    expect('stage' in study).toBe(false);
+    expect('plates' in study).toBe(false);
+    for (const f of study.files) {
+      expect('media' in f).toBe(false);
+      expect('beat' in f).toBe(false);
+      expect('width' in f).toBe(false);
+      expect('height' in f).toBe(false);
+      expect('bytes' in f).toBe(false);
+    }
+    expect(study.files[0]?.thumb).toBe('thumb.png');
+  });
+
+  it('discovers all 5 beats, plates/, kit.html, image dimensions, and updates study.updated from plates', () => {
+    expect(DESIGN_BEATS).toEqual(['brief', 'worlds', 'kit', 'proof', 'verify']);
+
+    const root = tempDir();
+    const dir = join(root, '.scratch', 'design', 'full-pipeline');
+    mkdirSync(join(dir, 'worlds'), { recursive: true });
+    mkdirSync(join(dir, 'plates'), { recursive: true });
+    mkdirSync(join(dir, 'proofs'), { recursive: true });
+    mkdirSync(join(dir, 'surfaces'), { recursive: true });
+    mkdirSync(join(dir, 'verify'), { recursive: true });
+    mkdirSync(join(dir, 'art'), { recursive: true });
+
+    const png1440 = pngBytes(1440, 900);
+    const png640 = pngBytes(640, 480);
+    const jpg512 = jpegBytes(512, 512);
+    const webp800 = webpBytes(800, 600);
+    const svg120 = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"></svg>';
+
+    writeFileSync(join(dir, 'brief.md'), '# Brief\n');
+    writeFileSync(join(dir, 'worlds', 'w1.png'), png1440);
+    writeFileSync(join(dir, 'worlds', 'w2.html'), '<h1>World 2</h1>');
+    writeFileSync(join(dir, 'kit.html'), '<h1>Kit</h1>');
+    writeFileSync(join(dir, 'plates', 'hero-cutout.png'), png640);
+    writeFileSync(join(dir, 'plates', 'paper-grain.jpg'), jpg512);
+    writeFileSync(join(dir, 'plates', 'card-photo.webp'), webp800);
+    writeFileSync(join(dir, 'plates', 'icon-badge.svg'), svg120);
+    writeFileSync(join(dir, 'proofs', 'surface-a.html'), '<h1>Proof A</h1>');
+    writeFileSync(join(dir, 'surfaces', 'surface-b.html'), '<h1>Surface B</h1>');
+    writeFileSync(join(dir, 'verify', 'check-01.png'), png1440);
+    writeFileSync(join(dir, 'art', 'ignored.png'), png640);
+
+    const futureDate = new Date('2030-01-15T12:00:00.000Z');
+    utimesSync(join(dir, 'plates', 'hero-cutout.png'), futureDate, futureDate);
+
+    const res = listDesignStudies(root);
+    expect(res.problems).toEqual([]);
+    const study = res.studies[0]!;
+    expect(study.stage).toEqual({
+      active: 'verify',
+      beats: ['brief', 'worlds', 'kit', 'proof', 'verify'],
+      kit: 'kit.html',
+    });
+    expect(study.updated).toBe(futureDate.toISOString());
+
+    const byPath = new Map(study.files.map((f) => [f.path, f]));
+    expect([...byPath.keys()]).toEqual([
+      'kit.html',
+      'proofs/surface-a.html',
+      'surfaces/surface-b.html',
+      'verify/check-01.png',
+      'worlds/w1.png',
+      'worlds/w2.html',
+    ]);
+    expect(byPath.get('kit.html')?.beat).toBe('kit');
+    expect(byPath.get('proofs/surface-a.html')?.beat).toBe('proof');
+    expect(byPath.get('surfaces/surface-b.html')?.beat).toBe('proof');
+    expect(byPath.get('worlds/w2.html')?.beat).toBe('worlds');
+    expect(byPath.get('worlds/w1.png')).toMatchObject({
+      media: 'image',
+      beat: 'worlds',
+      width: 1440,
+      height: 900,
+      bytes: png1440.length,
+    });
+    expect(byPath.get('verify/check-01.png')).toMatchObject({
+      media: 'image',
+      beat: 'verify',
+      width: 1440,
+      height: 900,
+      bytes: png1440.length,
+    });
+
+    expect(study.plates?.map((p) => p.path)).toEqual([
+      'plates/card-photo.webp',
+      'plates/hero-cutout.png',
+      'plates/icon-badge.svg',
+      'plates/paper-grain.jpg',
+    ]);
+    expect(study.plates).toMatchObject([
+      { path: 'plates/card-photo.webp', kind: 'plate', bgHint: 'light', width: 800, height: 600, bytes: webp800.length },
+      { path: 'plates/hero-cutout.png', kind: 'cutout', bgHint: 'check', width: 640, height: 480, bytes: png640.length },
+      { path: 'plates/icon-badge.svg', kind: 'cutout', bgHint: 'check', width: 120, height: 120, bytes: Buffer.byteLength(svg120) },
+      { path: 'plates/paper-grain.jpg', kind: 'texture', bgHint: 'light', width: 512, height: 512, bytes: jpg512.length },
+    ]);
+  });
+
+  it('includes unreferenced root rasters without forcing stage chrome on flat studies, and defaults beat when stage-aware', () => {
+    const root = tempDir();
+    const flatDir = join(root, '.scratch', 'design', 'root-raster-flat');
+    mkdirSync(flatDir, { recursive: true });
+    const img = pngBytes(1024, 768);
+    writeFileSync(join(flatDir, 'index.html'), '<h1>Index</h1>');
+    writeFileSync(join(flatDir, 'mood.png'), img);
+
+    const stagedDir = join(root, '.scratch', 'design', 'root-raster-staged');
+    mkdirSync(stagedDir, { recursive: true });
+    writeFileSync(join(stagedDir, 'kit.html'), '<h1>Kit</h1>');
+    writeFileSync(join(stagedDir, 'extra.html'), '<h1>Extra</h1>');
+    writeFileSync(join(stagedDir, 'sketch.png'), img);
+
+    const res = listDesignStudies(root);
+    expect(res.problems).toEqual([]);
+    const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
+
+    const flat = bySlug.get('root-raster-flat')!;
+    expect('stage' in flat).toBe(false);
+    expect('plates' in flat).toBe(false);
+    expect(flat.files.find((f) => f.path === 'mood.png')).toMatchObject({
+      media: 'image',
+      width: 1024,
+      height: 768,
+      bytes: img.length,
+    });
+    expect('beat' in flat.files.find((f) => f.path === 'mood.png')!).toBe(false);
+
+    const staged = bySlug.get('root-raster-staged')!;
+    expect(staged.stage).toEqual({ active: 'proof', beats: [...DESIGN_BEATS], kit: 'kit.html' });
+    expect(staged.files.find((f) => f.path === 'sketch.png')?.beat).toBe('worlds');
+    expect(staged.files.find((f) => f.path === 'extra.html')?.beat).toBe('proof');
+    expect(staged.files.find((f) => f.path === 'kit.html')?.beat).toBe('kit');
+  });
+
+  it('applies explicit study.json stage, kit, pages, and plates overrides and reports invalid or escaping entries', () => {
+    const root = tempDir();
+    const dir = join(root, '.scratch', 'design', 'overrides');
+    mkdirSync(join(dir, 'custom'), { recursive: true });
+    mkdirSync(join(dir, 'art'), { recursive: true });
+    mkdirSync(join(dir, 'verify'), { recursive: true });
+    writeFileSync(join(dir, 'custom', 'primitives.html'), '<h1>Primitives</h1>');
+    writeFileSync(join(dir, 'art', 'hero.png'), pngBytes(1200, 800));
+    writeFileSync(join(dir, 'custom', 'grain.png'), pngBytes(256, 256));
+    writeFileSync(join(dir, 'verify', 'shot.png'), pngBytes(1440, 900));
+    writeFileSync(
+      join(dir, 'study.json'),
+      JSON.stringify({
+        stage: 'kit',
+        kit: 'custom/primitives.html',
+        pages: {
+          'art/hero.png': { label: 'Hero frame', beat: 'proof' },
+        },
+        plates: {
+          'custom/grain.png': {
+            label: 'Film grain',
+            kind: 'texture',
+            provenance: 'Captured 35mm scan',
+            bgHint: 'dark',
+          },
+        },
+      }),
+    );
+
+    const badDir = join(root, '.scratch', 'design', 'invalid-manifest');
+    mkdirSync(join(badDir, 'worlds'), { recursive: true });
+    writeFileSync(join(root, '.scratch', 'design', 'outside.html'), '<h1>Out</h1>');
+    writeFileSync(join(root, '.scratch', 'design', 'outside.png'), pngBytes(10, 10));
+    writeFileSync(join(badDir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(join(badDir, 'worlds', 'ok.png'), pngBytes(400, 300));
+    writeFileSync(join(badDir, 'worlds', 'vector.svg'), '<svg width="100" height="100"></svg>');
+    writeFileSync(
+      join(badDir, 'study.json'),
+      JSON.stringify({
+        stage: 'bogus',
+        kit: '../outside.html',
+        pages: {
+          'a.html': { beat: 'nope' },
+          'worlds/vector.svg': { label: 'SVG page should fail' },
+        },
+        plates: {
+          '../outside.png': { label: 'Escape' },
+          'a.html': { label: 'Not an image' },
+          'plates/missing.png': { label: 'Missing' },
+          'worlds/ok.png': { kind: 'badkind', bgHint: 'neon', provenance: 'x'.repeat(241) },
+        },
+      }),
+    );
+
+    const res = listDesignStudies(root);
+    const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
+
+    const ok = bySlug.get('overrides')!;
+    expect(ok.stage).toEqual({
+      active: 'kit',
+      beats: [...DESIGN_BEATS],
+      kit: 'custom/primitives.html',
+    });
+    expect(ok.files.find((f) => f.path === 'art/hero.png')).toMatchObject({
+      media: 'image',
+      label: 'Hero frame',
+      beat: 'proof',
+      width: 1200,
+      height: 800,
+    });
+    expect(ok.files.find((f) => f.path === 'custom/primitives.html')?.beat).toBe('kit');
+    expect(ok.files.some((f) => f.path === 'custom/grain.png')).toBe(false);
+    expect(ok.plates).toMatchObject([
+      {
+        path: 'custom/grain.png',
+        label: 'Film grain',
+        kind: 'texture',
+        provenance: 'Captured 35mm scan',
+        bgHint: 'dark',
+        width: 256,
+        height: 256,
+      },
+    ]);
+
+    const bad = bySlug.get('invalid-manifest')!;
+    expect(bad.files.some((f) => f.path === 'worlds/vector.svg')).toBe(false);
+    expect(res.problems.some((p) => p.includes('invalid-manifest/study.json') && p.includes('stage'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('invalid-manifest/study.json') && p.includes('kit'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('worlds/vector.svg'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('a.html') && p.includes('beat'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('../outside.png'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('plates/missing.png'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('provenance'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('kind'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('bgHint'))).toBe(true);
+  });
+
+  it('allows .svg inside plates/, rejects .svg outside plates/, and enforces symlink containment', () => {
+    const root = tempDir();
+    const outside = tempDir();
+    const dir = join(root, '.scratch', 'design', 'svg-and-links');
+    mkdirSync(join(dir, 'plates'), { recursive: true });
+    mkdirSync(join(dir, 'worlds'), { recursive: true });
+
+    writeFileSync(join(dir, 'plates', 'mark.svg'), '<svg width="48" height="48"></svg>');
+    writeFileSync(join(dir, 'worlds', 'diagram.svg'), '<svg width="300" height="200"></svg>');
+    writeFileSync(join(dir, 'root.svg'), '<svg width="100" height="100"></svg>');
+    writeFileSync(join(outside, 'secret.png'), pngBytes(99, 99));
+    writeFileSync(join(outside, 'secret.html'), '<h1>Secret Kit</h1>');
+
+    let hasSymlink = true;
+    try {
+      symlinkSync(join(outside, 'secret.png'), join(dir, 'plates', 'escape.png'), 'file');
+      symlinkSync(join(outside, 'secret.png'), join(dir, 'worlds', 'escape.png'), 'file');
+      symlinkSync(join(outside, 'secret.html'), join(dir, 'kit-escape.html'), 'file');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EPERM') hasSymlink = false;
+      else throw e;
+    }
+    if (hasSymlink) {
+      writeFileSync(
+        join(dir, 'study.json'),
+        JSON.stringify({
+          kit: 'kit-escape.html',
+          plates: { 'plates/escape.png': { label: 'Escaped' } },
+        }),
+      );
+    }
+
+    const res = listDesignStudies(root);
+    const study = res.studies[0]!;
+    expect(study.files).toEqual([]);
+    expect(study.plates?.map((p) => p.path)).toEqual(['plates/mark.svg']);
+    expect(study.plates?.[0]).toMatchObject({ kind: 'cutout', bgHint: 'check', width: 48, height: 48 });
+    expect(study.stage).toEqual({ active: 'kit', beats: [...DESIGN_BEATS] });
+    if (hasSymlink) {
+      expect(res.problems.some((p) => p.includes('kit-escape.html'))).toBe(true);
+      expect(res.problems.some((p) => p.includes('plates/escape.png'))).toBe(true);
+    }
+  });
+
+  it('rejects dotfile segments in study.json thumb/kit/plates paths', () => {
+    const root = tempDir();
+    const dir = join(root, '.scratch', 'design', 'dot-study');
+    mkdirSync(join(dir, '.hidden'), { recursive: true });
+    writeFileSync(join(dir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(join(dir, '.secret.html'), '<h1>Secret</h1>');
+    writeFileSync(join(dir, '.hidden', 'thumb.png'), pngBytes(100, 100));
+    writeFileSync(
+      join(dir, 'study.json'),
+      JSON.stringify({
+        kit: '.secret.html',
+        pages: { 'a.html': { thumb: '.hidden/thumb.png' } },
+      }),
+    );
+    const res = listDesignStudies(root);
+    expect(res.studies[0]?.files[0]?.thumb).toBeUndefined();
+    expect(res.studies[0]?.stage?.kit).toBeUndefined();
+    expect(res.problems.some((p) => p.includes('.secret.html'))).toBe(true);
+    expect(res.problems.some((p) => p.includes('.hidden/thumb.png'))).toBe(true);
+  });
+});
+
+describe('designCanon repo config, docs/design discovery, and SSE watch', () => {
+  it('validates designCanon in config.schema.json and drops unsafe fields while preserving valid siblings', () => {
+    expect(
+      validate('config', {
+        designCanon: {
+          kit: 'docs/design/kit/kit.html',
+          tokens: 'docs/design/tokens.json',
+          plates: 'docs/design/plates',
+        },
+      }),
+    ).toEqual([]);
+    expect(validate('config', { designCanon: { unknown: 'x' } })).not.toEqual([]);
+    expect(validate('config', { designCanon: { kit: '' } })).not.toEqual([]);
+
+    const root = tempDir();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({
+        protect: ['secrets/**'],
+        staticRules: ['DESIGN.md'],
+        designCanon: {
+          kit: 'custom/kit.html',
+          tokens: '../outside.json',
+          plates: '/etc/plates',
+        },
+      }),
+    );
+    const res = readConfig(root);
+    expect(res.config).toEqual({
+      protect: ['secrets/**'],
+      staticRules: ['DESIGN.md'],
+      designCanon: { kit: 'custom/kit.html' },
+    });
+    expect(res.problem).toMatch(/designCanon\.tokens/);
+    expect(res.problem).toMatch(/designCanon\.plates/);
+  });
+
+  it('stays completely silent on legacy repos with no docs/design and hides empty docs/design/assets', () => {
+    expect(PLATE_EXTS.has('.png')).toBe(true);
+    expect(PLATE_EXTS.has('.svg')).toBe(true);
+    expect(PLATE_EXTS.has('.html')).toBe(false);
+
+    const empty = tempDir();
+    const problems: string[] = [];
+    expect(resolveDesignCanonPaths(empty, {}, problems)).toEqual({ tokens: null, kit: null, plates: null });
+    expect(problems).toEqual([]);
+    expect(readDesignCanon(empty)).toEqual({ canon: { product: null, design: null }, problems: [] });
+    expect(existsSync(join(empty, 'docs', 'design'))).toBe(false);
+
+    const onlyGitkeep = tempDir();
+    mkdirSync(join(onlyGitkeep, 'docs', 'design', 'assets'), { recursive: true });
+    writeFileSync(join(onlyGitkeep, 'docs', 'design', 'assets', '.gitkeep'), '');
+    const p2: string[] = [];
+    expect(resolveDesignCanonPaths(onlyGitkeep, {}, p2)).toEqual({ tokens: null, kit: null, plates: null });
+    expect(p2).toEqual([]);
+  });
+
+  it('discovers docs/design tokens.json (DTCG + BOM), kit/kit.html, and plates/ with nested plates.json', () => {
+    const root = tempDir();
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates', 'textures'), { recursive: true });
+
+    const dtcg = {
+      primitive: {
+        stone: {
+          $type: 'color',
+          900: { $value: '#1c1917' },
+          50: { $value: '#fafaf9' },
+        },
+      },
+      color: {
+        $type: 'color',
+        light: { ground: { $value: '{primitive.stone.50}' } },
+        dark: { ground: { $value: '{primitive.stone.900}' } },
+      },
+    };
+    writeFileSync(join(root, 'docs', 'design', 'tokens.json'), `\uFEFF${JSON.stringify(dtcg)}`);
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<!doctype html><html><body>Kit</body></html>');
+    const hero = pngBytes(640, 480);
+    const grain = webpBytes(256, 256);
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'hero-cutout.png'), hero);
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'textures', 'paper-grain.webp'), grain);
+    writeFileSync(
+      join(root, 'docs', 'design', 'plates', 'plates.json'),
+      JSON.stringify({
+        plates: {
+          'hero-cutout.png': { label: 'Hero silhouette', kind: 'cutout', provenance: 'Studio render', bgHint: 'check' },
+          'textures/paper-grain.webp': { label: 'Paper grain', bgHint: 'dark' },
+        },
+      }),
+    );
+
+    const problems: string[] = [];
+    const resolved = resolveDesignCanonPaths(root, {}, problems);
+    expect(problems).toEqual([]);
+    expect(resolved.tokens?.rel).toBe('docs/design/tokens.json');
+    expect(resolved.kit).toMatchObject({
+      rel: 'docs/design/kit/kit.html',
+      entry: 'kit.html',
+      singleFileOnly: false,
+      inDocsDesign: false,
+    });
+    expect(resolved.plates?.rel).toBe('docs/design/plates');
+    expect(resolved.plates?.manifestReal).toBeTruthy();
+
+    const payload = readDesignPayload(root);
+    expect(payload.problems).toEqual([]);
+    expect(payload.canon.tokens?.path).toBe('docs/design/tokens.json');
+    expect(payload.canon.tokens?.tokens.source).toBe('dtcg');
+    expect(payload.canon.tokens?.tokens.sourcePath).toBe('docs/design/tokens.json');
+    expect(payload.canon.tokens?.tokens.colors.some((c) => c.name === 'ground (light)' && c.aliasOf === 'primitive.stone.50')).toBe(true);
+    expect(payload.canon.kit).toMatchObject({ path: 'docs/design/kit/kit.html', entry: 'kit.html' });
+    expect(payload.canon.platesDir).toBe('docs/design/plates');
+    expect(payload.canon.plates).toMatchObject([
+      { path: 'hero-cutout.png', label: 'Hero silhouette', kind: 'cutout', provenance: 'Studio render', bgHint: 'check', width: 640, height: 480, bytes: hero.length },
+      { path: 'textures/paper-grain.webp', label: 'Paper grain', kind: 'texture', bgHint: 'dark', width: 256, height: 256, bytes: grain.length },
+    ]);
+  });
+
+  it('supports fallback docs/design/kit.html, docs/design/plates.json (flat), and docs/design/assets/ when populated', () => {
+    const root = tempDir();
+    mkdirSync(join(root, 'docs', 'design', 'plates'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'design', 'kit.html'), '<h1>Root Docs Kit</h1>');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'mark.svg'), '<svg viewBox="0 0 64 64"></svg>');
+    writeFileSync(
+      join(root, 'docs', 'design', 'plates.json'),
+      JSON.stringify({ 'mark.svg': { label: 'Brand mark', kind: 'cutout', bgHint: 'light' } }),
+    );
+
+    const problems: string[] = [];
+    const resolved = resolveDesignCanonPaths(root, {}, problems);
+    expect(problems).toEqual([]);
+    expect(resolved.kit).toMatchObject({
+      rel: 'docs/design/kit.html',
+      entry: 'kit.html',
+      singleFileOnly: false,
+      inDocsDesign: true,
+    });
+    expect(resolved.plates?.manifestReal).toBeTruthy();
+    const { canon } = readDesignCanon(root);
+    expect(canon.plates?.[0]).toMatchObject({ path: 'mark.svg', label: 'Brand mark', kind: 'cutout', bgHint: 'light', width: 64, height: 64 });
+
+    const assetRoot = tempDir();
+    mkdirSync(join(assetRoot, 'docs', 'design', 'assets'), { recursive: true });
+    writeFileSync(join(assetRoot, 'docs', 'design', 'assets', 'photo.jpg'), jpegBytes(800, 600));
+    const assetCanon = readDesignCanon(assetRoot);
+    expect(assetCanon.problems).toEqual([]);
+    expect(assetCanon.canon.platesDir).toBe('docs/design/assets');
+    expect(assetCanon.canon.plates?.[0]).toMatchObject({ path: 'photo.jpg', kind: 'plate', bgHint: 'light', width: 800, height: 600 });
+  });
+
+  it('honours explicit designCanon overrides, never falls back silently on invalid override, and enforces singleFileOnly and symlink containment', () => {
+    const root = tempDir();
+    const outside = tempDir();
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'design', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#111111' } } }));
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<h1>Default Kit</h1>');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'default.png'), pngBytes(100, 100));
+    writeFileSync(join(root, 'kit.html'), '<h1>Repo Root Kit</h1>');
+    writeFileSync(join(outside, 'secret.json'), '{"color":{"$type":"color","x":{"$value":"#000000"}}}');
+
+    // Explicit repo-root kit sets singleFileOnly: true; missing tokens and repo-root plates fail without falling back.
+    const problems: string[] = [];
+    const resolved = resolveDesignCanonPaths(
+      root,
+      {
+        designCanon: {
+          kit: 'kit.html',
+          tokens: 'custom/missing-tokens.json',
+          plates: '.',
+        },
+      },
+      problems,
+    );
+    expect(resolved.kit).toMatchObject({
+      rel: 'kit.html',
+      entry: 'kit.html',
+      singleFileOnly: true,
+      inDocsDesign: false,
+    });
+    expect(resolved.tokens).toBeNull();
+    expect(resolved.plates).toBeNull();
+    expect(problems.some((p) => p.includes('missing-tokens.json'))).toBe(true);
+    expect(problems.some((p) => p.includes('plates'))).toBe(true);
+
+    // Symlink escape refusal on explicit tokens override
+    let hasSymlink = true;
+    try {
+      symlinkSync(join(outside, 'secret.json'), join(root, 'escape-tokens.json'), 'file');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EPERM') hasSymlink = false;
+      else throw e;
+    }
+    if (hasSymlink) {
+      const linkProblems: string[] = [];
+      const linkResolved = resolveDesignCanonPaths(root, { designCanon: { tokens: 'escape-tokens.json' } }, linkProblems);
+      expect(linkResolved.tokens).toBeNull();
+      expect(linkProblems.some((p) => p.includes('escape-tokens.json'))).toBe(true);
+    }
+  });
+
+  it('never falls back to docs/design when .nexus/config.json sets unsafe, whitespace, or schema-empty designCanon slots while keeping valid siblings', () => {
+    const root = tempDir();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates'), { recursive: true });
+    mkdirSync(join(root, 'custom', 'plates'), { recursive: true });
+
+    // Populate all three docs/design defaults on disk
+    writeFileSync(join(root, 'docs', 'design', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#111111' } } }));
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<h1>Default Docs Kit</h1>');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'default.png'), pngBytes(100, 100));
+    writeFileSync(join(root, 'custom', 'plates', 'custom.png'), pngBytes(200, 150));
+
+    // Unsafe tokens + empty kit + valid sibling plates
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({
+        designCanon: {
+          tokens: '../outside.json',
+          kit: '',
+          plates: 'custom/plates',
+        },
+      }),
+    );
+
+    const cfg = readConfig(root);
+    expect(cfg.config.designCanon).toEqual({ plates: 'custom/plates' });
+    expect(cfg.problem).toMatch(/designCanon\.tokens/);
+    expect(cfg.problem).toMatch(/kit/);
+
+    const payload = readDesignPayload(root);
+    expect(payload.canon.tokens).toBeUndefined();
+    expect(payload.canon.kit).toBeUndefined();
+    expect(payload.canon.platesDir).toBe('custom/plates');
+    expect(payload.canon.plates?.map((p) => p.path)).toEqual(['custom.png']);
+    expect(payload.problems.some((p) => p.includes('designCanon.tokens'))).toBe(true);
+
+    // Absolute kit + whitespace plates -> neither falls back to docs/design
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({
+        designCanon: {
+          kit: '/abs/kit.html',
+          plates: '   ',
+        },
+      }),
+    );
+    const canon2 = readDesignCanon(root);
+    expect(canon2.canon.kit).toBeUndefined();
+    expect(canon2.canon.plates).toBeUndefined();
+    expect(canon2.canon.platesDir).toBeUndefined();
+    // Unconfigured tokens slot still uses docs/design default
+    expect(canon2.canon.tokens?.path).toBe('docs/design/tokens.json');
+    expect(canon2.problems.some((p) => p.includes('designCanon.kit'))).toBe(true);
+    expect(canon2.problems.some((p) => p.includes('designCanon.plates'))).toBe(true);
+  });
+
+  it('rejects dot-segment designCanon overrides (.nexus/kit.html, .hidden.html, .hidden/tokens.json, .hidden/plates) without falling back to docs/design', () => {
+    const root = tempDir();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    mkdirSync(join(root, '.hidden', 'plates'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates'), { recursive: true });
+
+    // Valid defaults under docs/design/ that MUST NOT be fallen back to when dot-segment overrides are configured
+    writeFileSync(join(root, 'docs', 'design', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#111111' } } }));
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<h1>Default Kit</h1>');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'default.png'), pngBytes(100, 100));
+
+    // Real files on disk at dot-prefixed paths
+    writeFileSync(join(root, '.nexus', 'kit.html'), '<h1>Hidden Nexus Kit</h1>');
+    writeFileSync(join(root, '.hidden.html'), '<h1>Hidden Root Kit</h1>');
+    writeFileSync(join(root, '.hidden', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#222222' } } }));
+    writeFileSync(join(root, '.hidden', 'plates', 'secret.png'), pngBytes(100, 100));
+    writeFileSync(join(root, 'kit.html'), '<h1>Allowed Root Kit</h1>');
+
+    // Direct resolveDesignCanonPaths checks
+    const p1: string[] = [];
+    const r1 = resolveDesignCanonPaths(
+      root,
+      {
+        designCanon: {
+          kit: '.nexus/kit.html',
+          tokens: '.hidden/tokens.json',
+          plates: '.hidden/plates',
+        },
+      },
+      p1,
+    );
+    expect(r1).toEqual({ tokens: null, kit: null, plates: null });
+    expect(p1.some((p) => p.includes('designCanon.kit') && p.includes('.nexus/kit.html'))).toBe(true);
+    expect(p1.some((p) => p.includes('designCanon.tokens') && p.includes('.hidden/tokens.json'))).toBe(true);
+    expect(p1.some((p) => p.includes('designCanon.plates') && p.includes('.hidden/plates'))).toBe(true);
+
+    // Leading ./ dot-prefixed file (.hidden.html) is also rejected, while ./kit.html is accepted
+    const p2: string[] = [];
+    const r2 = resolveDesignCanonPaths(root, { designCanon: { kit: './.hidden.html' } }, p2);
+    expect(r2.kit).toBeNull();
+    expect(p2.some((p) => p.includes('designCanon.kit') && p.includes('.hidden.html'))).toBe(true);
+
+    const p3: string[] = [];
+    const r3 = resolveDesignCanonPaths(root, { designCanon: { kit: './kit.html' } }, p3);
+    expect(p3).toEqual([]);
+    expect(r3.kit?.rel).toBe('kit.html');
+
+    // End-to-end via .nexus/config.json and readDesignPayload: zero fallback to docs/design/
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({
+        designCanon: {
+          kit: '.hidden.html',
+          tokens: '.hidden/tokens.json',
+          plates: '.hidden/plates',
+        },
+      }),
+    );
+    const payload = readDesignPayload(root);
+    expect(payload.canon.kit).toBeUndefined();
+    expect(payload.canon.tokens).toBeUndefined();
+    expect(payload.canon.plates).toBeUndefined();
+    expect(payload.canon.platesDir).toBeUndefined();
+    expect(payload.problems.some((p) => p.includes('designCanon.kit'))).toBe(true);
+    expect(payload.problems.some((p) => p.includes('designCanon.tokens'))).toBe(true);
+    expect(payload.problems.some((p) => p.includes('designCanon.plates'))).toBe(true);
+  });
+
+  it('tracks docs/design changes in designSignature and watchDesign without creating docs/design', async () => {
+    const root = tempDir();
+    const sig0 = designSignature(root);
+    expect(sig0).toBe('PRODUCT.md:-|DESIGN.md:-');
+    expect(existsSync(join(root, 'docs', 'design'))).toBe(false);
+
+    let fires = 0;
+    const stop = watchDesign(root, () => {
+      fires += 1;
+    }, { pollMs: 40, debounceMs: 20, fsCoalesceMs: 10 });
+    stops.push(stop);
+
+    await new Promise((r) => setTimeout(r, 80));
+    expect(fires).toBe(0);
+    expect(existsSync(join(root, 'docs', 'design'))).toBe(false);
+
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'design', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#111111' } } }));
+    const sig1 = designSignature(root);
+    expect(sig1).not.toBe(sig0);
+
+    await new Promise((r) => setTimeout(r, 150));
+    expect(fires).toBeGreaterThanOrEqual(1);
+    const afterTokens = fires;
+
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<h1>Kit v1</h1>');
+    const sig2 = designSignature(root);
+    expect(sig2).not.toBe(sig1);
+
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'style.css'), 'body { color: #111; }');
+    const sig3 = designSignature(root);
+    expect(sig3).not.toBe(sig2);
+
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'hero.png'), pngBytes(320, 240));
+    const sig4 = designSignature(root);
+    expect(sig4).not.toBe(sig3);
+
+    await new Promise((r) => setTimeout(r, 150));
+    expect(fires).toBeGreaterThan(afterTokens);
+  });
+});
+
+describe('study verify config and read-only verification payload', () => {
+  it('parses valid study.json verify config and rejects non-object, bad target, and non-loopback or credentialed liveUrl', () => {
+    const root = tempDir();
+    const okDir = join(root, '.scratch', 'design', 'verify-ok');
+    mkdirSync(join(okDir, 'proofs'), { recursive: true });
+    writeFileSync(join(okDir, 'proofs', 'hero.html'), '<h1>Hero</h1>');
+    writeFileSync(
+      join(okDir, 'study.json'),
+      JSON.stringify({
+        verify: {
+          target: 'proofs/hero.html',
+          liveUrl: 'http://127.0.0.1:5173/app',
+        },
+      }),
+    );
+
+    const badUrlDir = join(root, '.scratch', 'design', 'verify-bad-url');
+    mkdirSync(join(badUrlDir, 'proofs'), { recursive: true });
+    writeFileSync(join(badUrlDir, 'proofs', 'hero.html'), '<h1>Hero</h1>');
+    writeFileSync(
+      join(badUrlDir, 'study.json'),
+      JSON.stringify({
+        verify: {
+          target: 'proofs/hero.html',
+          liveUrl: 'https://example.com/app',
+        },
+      }),
+    );
+
+    const credUrlDir = join(root, '.scratch', 'design', 'verify-cred-url');
+    mkdirSync(credUrlDir, { recursive: true });
+    writeFileSync(join(credUrlDir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(
+      join(credUrlDir, 'study.json'),
+      JSON.stringify({
+        verify: {
+          liveUrl: 'http://user:pass@localhost:3000/app',
+        },
+      }),
+    );
+
+    const nonObjDir = join(root, '.scratch', 'design', 'verify-non-obj');
+    mkdirSync(nonObjDir, { recursive: true });
+    writeFileSync(join(nonObjDir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(join(nonObjDir, 'study.json'), JSON.stringify({ verify: ['not-an-object'] }));
+
+    const badTargetDir = join(root, '.scratch', 'design', 'verify-bad-target');
+    mkdirSync(join(badTargetDir, 'plates'), { recursive: true });
+    writeFileSync(join(badTargetDir, 'plates', 'logo.svg'), '<svg/>');
+    writeFileSync(
+      join(badTargetDir, 'study.json'),
+      JSON.stringify({
+        verify: {
+          target: 'plates/logo.svg',
+          liveUrl: 'http://localhost:4173/preview',
+        },
+      }),
+    );
+
+    const res = listDesignStudies(root);
+    const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
+
+    expect(bySlug.get('verify-ok')?.verify).toEqual({
+      target: 'proofs/hero.html',
+      liveUrl: 'http://127.0.0.1:5173/app',
+    });
+    expect(bySlug.get('verify-ok')?.stage?.active).toBe('verify');
+
+    expect(bySlug.get('verify-bad-url')?.verify).toEqual({ target: 'proofs/hero.html' });
+    expect(res.problems.some((p) => p.includes('verify-bad-url/study.json') && p.includes('verify.liveUrl'))).toBe(true);
+
+    const credStudy = bySlug.get('verify-cred-url')!;
+    expect(credStudy.verify).toBeUndefined();
+    expect('verify' in credStudy).toBe(false);
+    expect(credStudy.stage).toBeUndefined();
+    expect(res.problems.some((p) => p.includes('verify-cred-url/study.json') && p.includes('verify.liveUrl'))).toBe(true);
+
+    const nonObjStudy = bySlug.get('verify-non-obj')!;
+    expect(nonObjStudy.verify).toBeUndefined();
+    expect('verify' in nonObjStudy).toBe(false);
+    expect(res.problems.some((p) => p.includes('verify-non-obj/study.json') && p.includes('verify'))).toBe(true);
+
+    expect(bySlug.get('verify-bad-target')?.verify).toEqual({ liveUrl: 'http://localhost:4173/preview' });
+    expect(res.problems.some((p) => p.includes('verify-bad-target/study.json') && p.includes('verify.target'))).toBe(true);
+  });
+
+  it('rejects study.json verify.target pointing to a missing file or path traversal without throwing', () => {
+    const root = tempDir();
+    const designRoot = join(root, '.scratch', 'design');
+    mkdirSync(designRoot, { recursive: true });
+    writeFileSync(join(designRoot, 'secret.png'), pngBytes(320, 240));
+
+    const missingDir = join(designRoot, 'verify-missing-target');
+    mkdirSync(missingDir, { recursive: true });
+    writeFileSync(join(missingDir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(join(missingDir, 'study.json'), JSON.stringify({ verify: { target: 'proofs/missing.png' } }));
+
+    const travDir = join(designRoot, 'verify-traversal-target');
+    mkdirSync(travDir, { recursive: true });
+    writeFileSync(join(travDir, 'a.html'), '<h1>A</h1>');
+    writeFileSync(join(travDir, 'study.json'), JSON.stringify({ verify: { target: '../secret.png' } }));
+
+    const res = listDesignStudies(root);
+    const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
+
+    const missingStudy = bySlug.get('verify-missing-target')!;
+    expect(missingStudy.verify).toBeUndefined();
+    expect(missingStudy.files.map((f) => f.path)).toEqual(['a.html']);
+    expect(res.problems.some((p) => p.includes('verify-missing-target/study.json') && p.includes('verify.target'))).toBe(true);
+
+    const travStudy = bySlug.get('verify-traversal-target')!;
+    expect(travStudy.verify).toBeUndefined();
+    expect(travStudy.files.map((f) => f.path)).toEqual(['a.html']);
+    expect(res.problems.some((p) => p.includes('verify-traversal-target/study.json') && p.includes('verify.target'))).toBe(true);
+  });
+
+  it('includes declared raster targets under proofs/ and surfaces/ while ignoring undeclared sibling rasters', () => {
+    const root = tempDir();
+    const heroImg = pngBytes(1280, 720);
+    const dashImg = pngBytes(1440, 900);
+    const unusedImg = pngBytes(640, 480);
+    const capImg = pngBytes(1440, 900);
+    const srcBytes = Buffer.from('body { color: #111; }\n', 'utf8');
+
+    mkdirSync(join(root, 'src'), { recursive: true });
+    writeFileSync(join(root, 'src', 'app.css'), srcBytes);
+
+    // Study 1: declared via study.json verify.target under proofs/
+    const s1Dir = join(root, '.scratch', 'design', 'raster-manifest-target');
+    mkdirSync(join(s1Dir, 'proofs'), { recursive: true });
+    writeFileSync(join(s1Dir, 'proofs', 'hero.png'), heroImg);
+    writeFileSync(join(s1Dir, 'proofs', 'unused.png'), unusedImg);
+    writeFileSync(
+      join(s1Dir, 'study.json'),
+      JSON.stringify({
+        verify: { target: 'proofs/hero.png' },
+      }),
+    );
+
+    // Study 2: declared via visual-evidence.json target.path under surfaces/
+    const s2Dir = join(root, '.scratch', 'design', 'raster-evidence-target');
+    mkdirSync(join(s2Dir, 'surfaces'), { recursive: true });
+    mkdirSync(join(s2Dir, 'verify'), { recursive: true });
+    writeFileSync(join(s2Dir, 'surfaces', 'dash.png'), dashImg);
+    writeFileSync(join(s2Dir, 'surfaces', 'unused.png'), unusedImg);
+    writeFileSync(join(s2Dir, 'verify', 'live.png'), capImg);
+    writeFileSync(
+      join(s2Dir, 'visual-evidence.json'),
+      JSON.stringify({
+        version: 1,
+        capturedAt: NOW,
+        target: {
+          path: '.scratch/design/raster-evidence-target/surfaces/dash.png',
+          sha256: sha256Buffer(dashImg),
+        },
+        sources: [{ path: 'src/app.css', sha256: sha256Buffer(srcBytes) }],
+        captures: [{ path: '.scratch/design/raster-evidence-target/verify/live.png', sha256: sha256Buffer(capImg) }],
+      }),
+    );
+
+    const res = listDesignStudies(root);
+    expect(res.problems).toEqual([]);
+    const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
+
+    const s1 = bySlug.get('raster-manifest-target')!;
+    expect(s1.files.map((f) => f.path)).toEqual(['proofs/hero.png']);
+    expect(s1.files[0]).toMatchObject({
+      path: 'proofs/hero.png',
+      media: 'image',
+      beat: 'proof',
+      width: 1280,
+      height: 720,
+      bytes: heroImg.length,
+    });
+
+    const s2 = bySlug.get('raster-evidence-target')!;
+    expect(s2.files.map((f) => f.path)).toEqual(['surfaces/dash.png', 'verify/live.png']);
+    expect(s2.files.find((f) => f.path === 'surfaces/dash.png')).toMatchObject({
+      path: 'surfaces/dash.png',
+      media: 'image',
+      beat: 'proof',
+      width: 1440,
+      height: 900,
+      bytes: dashImg.length,
+    });
+    expect(s2.files.some((f) => f.path === 'surfaces/unused.png')).toBe(false);
+  });
+
+  it('activates stage, attaches verification (evidence + critic), updates study.updated, and keeps legacy flat studies untouched', () => {
+    const root = tempDir();
+    mkdirSync(join(root, 'src'), { recursive: true });
+    const srcBuf = Buffer.from('.app { display: grid; }\n', 'utf8');
+    const capBuf = pngBytes(1440, 900);
+    writeFileSync(join(root, 'src', 'layout.css'), srcBuf);
+
+    // Study with visual-evidence.json + critic.json on a flat folder (no worlds/verify subdirs)
+    const evDir = join(root, '.scratch', 'design', 'ev-and-critic');
+    mkdirSync(evDir, { recursive: true });
+    writeFileSync(join(evDir, 'index.html'), '<h1>Index</h1>');
+    writeFileSync(join(evDir, 'capture.png'), capBuf);
+    const receiptJson = JSON.stringify({
+      version: 1,
+      capturedAt: NOW,
+      sources: [{ path: 'src/layout.css', sha256: sha256Buffer(srcBuf) }],
+      captures: [{ path: '.scratch/design/ev-and-critic/capture.png', sha256: sha256Buffer(capBuf) }],
+      checks: [{ id: 'desktop', kind: 'visual', status: 'pass' }],
+    });
+    const receiptPath = join(evDir, 'visual-evidence.json');
+    writeFileSync(receiptPath, receiptJson);
+    const criticPath = join(evDir, 'critic.json');
+    writeFileSync(
+      criticPath,
+      JSON.stringify({
+        version: 1,
+        reviewedAt: NOW,
+        disposition: 'fix',
+        summary: 'Tighten header spacing.',
+        evidenceSha256: sha256Buffer(Buffer.from(receiptJson, 'utf8')),
+        axes: {
+          type: { status: 'pass', note: 'Clear hierarchy' },
+          material: { status: 'drift', note: 'Rule contrast soft' },
+          ground: { status: 'pass', note: 'Crisp surface' },
+        },
+        findings: [
+          { id: 'f1', severity: 2, category: 'layout', title: 'Header gap', detail: 'Reduce top gap by 4px' },
+        ],
+        keep: [{ title: 'Tabular numerals' }],
+      }),
+    );
+
+    const criticFuture = new Date('2031-04-10T08:30:00.000Z');
+    utimesSync(criticPath, criticFuture, criticFuture);
+
+    // Study with only visual-evidence.json (future mtime)
+    const evOnlyDir = join(root, '.scratch', 'design', 'ev-only');
+    mkdirSync(evOnlyDir, { recursive: true });
+    writeFileSync(join(evOnlyDir, 'a.html'), '<h1>A</h1>');
+    const evOnlyPath = join(evOnlyDir, 'visual-evidence.json');
+    writeFileSync(
+      evOnlyPath,
+      JSON.stringify({
+        version: 1,
+        capturedAt: NOW,
+        sources: [{ path: 'src/layout.css', sha256: sha256Buffer(srcBuf) }],
+        captures: [{ path: '.scratch/design/ev-only/a.html', sha256: sha256Buffer(Buffer.from('<h1>A</h1>', 'utf8')) }],
+      }),
+    );
+    const evFuture = new Date('2032-06-15T12:00:00.000Z');
+    utimesSync(evOnlyPath, evFuture, evFuture);
+
+    // Legacy flat study without verify, visual-evidence.json, or critic.json
+    const flatDir = join(root, '.scratch', 'design', 'plain-flat');
+    mkdirSync(flatDir, { recursive: true });
+    writeFileSync(join(flatDir, 'a.html'), '<h1>Flat</h1>');
+
+    const res = listDesignStudies(root);
+    expect(res.problems).toEqual([]);
+    const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
+
+    const evStudy = bySlug.get('ev-and-critic')!;
+    expect(evStudy.stage).toEqual({ active: 'verify', beats: [...DESIGN_BEATS] });
+    expect(evStudy.verification?.evidence?.status).toBe('valid');
+    expect(evStudy.verification?.critic?.valid).toBe(true);
+    expect(evStudy.verification?.critic?.disposition).toBe('fix');
+    expect(evStudy.verification?.critic?.staleAgainstEvidence).toBe(false);
+    expect(evStudy.updated).toBe(criticFuture.toISOString());
+
+    const evOnlyStudy = bySlug.get('ev-only')!;
+    expect(evOnlyStudy.stage).toEqual({ active: 'verify', beats: [...DESIGN_BEATS] });
+    expect(evOnlyStudy.verification?.evidence?.status).toBe('valid');
+    expect(evOnlyStudy.verification?.critic).toBeUndefined();
+    expect(evOnlyStudy.updated).toBe(evFuture.toISOString());
+
+    const flat = bySlug.get('plain-flat')!;
+    expect(flat.stage).toBeUndefined();
+    expect(flat.verify).toBeUndefined();
+    expect(flat.verification).toBeUndefined();
+    expect('stage' in flat).toBe(false);
+    expect('verify' in flat).toBe(false);
+    expect('verification' in flat).toBe(false);
+  });
+
+  it('triggers watchDesign when an external hashed source file declared in visual-evidence.json changes', async () => {
+    const root = tempDir();
+    mkdirSync(join(root, 'src'), { recursive: true });
+    const studyDir = join(root, '.scratch', 'design', 'watch-ev');
+    mkdirSync(join(studyDir, 'verify'), { recursive: true });
+    const srcFile = join(root, 'src', 'theme.css');
+    const srcBuf = Buffer.from(':root { --gap: 8px; }\n', 'utf8');
+    const capBuf = pngBytes(800, 600);
+    writeFileSync(srcFile, srcBuf);
+    writeFileSync(join(studyDir, 'verify', 'shot.png'), capBuf);
+    writeFileSync(
+      join(studyDir, 'visual-evidence.json'),
+      JSON.stringify({
+        version: 1,
+        capturedAt: NOW,
+        sources: [{ path: 'src/theme.css', sha256: sha256Buffer(srcBuf) }],
+        captures: [{ path: '.scratch/design/watch-ev/verify/shot.png', sha256: sha256Buffer(capBuf) }],
+      }),
+    );
+
+    let fires = 0;
+    const stop = watchDesign(
+      root,
+      () => {
+        fires += 1;
+      },
+      { pollMs: 40, debounceMs: 20, fsCoalesceMs: 10 },
+    );
+    stops.push(stop);
+
+    await new Promise((r) => setTimeout(r, 90));
+    const baseline = fires;
+    writeFileSync(srcFile, ':root { --gap: 16px; --ink: #111; }\n');
+    await new Promise((r) => setTimeout(r, 180));
+    expect(fires).toBeGreaterThan(baseline);
   });
 });

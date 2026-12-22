@@ -150,6 +150,14 @@ export const COMMANDS: readonly CommandSpec[] = [
     example: 'nexus docs upgrade --sync-blocks --check',
   },
   {
+    usage: 'design cover [root] [--check]',
+    summary: 'sync the managed Living Design Canon index block in root DESIGN.md; --check reports drift',
+    group: 'Repo setup',
+    detail: 'Updates or appends the <!-- nexus:design:start --> ... <!-- nexus:design:end --> Living Design Canon index block in root DESIGN.md from the repo\'s W3C DTCG tokens, Living Primitive Kit, permanent plates, and design notes under docs/design/ (or configured designCanon paths), preserving BOM, line endings, and all prose outside the markers. Refuses to create a bare DESIGN.md (author it first via /nexus:align), refuses malformed markers, and honours the active-build wall and open permits during builds. --check writes nothing and exits 1 on drift, missing DESIGN.md, or malformed markers.',
+    when: 'After promoting Living Design Canon assets into docs/design/, or during /nexus:align to keep root DESIGN.md pointing into docs/design/.',
+    example: 'nexus design cover --check',
+  },
+  {
     usage: 'governance list [root] [--json] [--outside]',
     summary: 'list the standing instructions an agent loads here, recorded or not',
     group: 'Repo setup',
@@ -348,6 +356,14 @@ export const COMMANDS: readonly CommandSpec[] = [
     detail: 'Gathers the five-lens repository maintenance report read-only: each thing note vs its source and git history, uncovered files (excluding built-in lockfiles/minified bundles and .nexus/config.json auditIgnore globs), open issues and active decisions across both JSON logs and legacy notes with duplicate hints, active rules with zero-match and overlap hints, root alignment docs (PRODUCT.md, DESIGN.md, SECURITY.md), unresolved links, generated drift, and any pending idle Repo Change Queue items. Replaces docs audit.',
     when: 'As a routine repository gardening pass; /nexus:maintain runs it, reviews each lens, and opens a permit-free Maintenance gate.',
     example: 'nexus docs maintain --json',
+  },
+  {
+    usage: 'design verify <study-or-file> [--json]',
+    summary: 'verify SHA-256 visual-evidence receipt and sibling critic findings',
+    group: 'Diagnostics',
+    detail: 'Verifies a hash-locked visual-evidence.json receipt deterministically using pure-Node SHA-256 hashing without executing commands or spawning browsers. Accepts either a standalone study slug under .scratch/design/<slug>/ or any repo-contained path to visual-evidence.json, checks every declared target, source, and capture file inside the repository, reports missing files, symlink escapes, hash mismatches, and failed or blocked checks honestly, and validates any sibling critic.json alongside it. Exits 0 only when the receipt is valid with every hash matching, zero failed or blocked checks, and any sibling critic.json structurally valid.',
+    when: 'After capturing live renders or before opening a review gate, to verify source, target, and capture integrity.',
+    example: 'nexus design verify hero-study --json',
   },
   {
     usage: 'serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]',

@@ -45,12 +45,13 @@ design choice is clearer seen than described. The **scope gate** lists the major
 conflicts marked on the row they affect; once you've marked them, the phase moves to the plan stage. The agent writes
 the spec and asks you to approve it at the **spec gate**, then writes the implementation plan for the **plan gate**.
 
-After the plan is approved the phase moves to the build stage, and the agent executes the plan. The run's rulings and
-deferred findings are imported into the logs before it ends. At the **finish gate** you approve the phase's end: nexus
-moves it to close-out and the work stays on its branch. The next phase branches from there, and the build reaches
-`main` only when it's decommissioned (or via a protected-`main` PR). Sending a gate back, with a note, returns the work
-to the step before it, and the agent reopens the gate as `-2`, then `-3`, when it's ready again. If a build must pause
-or stop mid-flight, a cockpit-approved `pause-<phase>-<n>` or `abandon-<build>` gate handles it safely.
+After the plan is approved the phase moves to the build stage, and the agent executes the plan (running Beat 4
+Target-vs-Live `nexus design verify` and fresh unanchored Critic checkpoints when a design target exists). The run's
+rulings and deferred findings are imported into the logs before it ends. At the **finish gate** you approve the phase's
+end: nexus moves it to close-out and the work stays on its branch. The next phase branches from there, and the build
+reaches `main` only when it's decommissioned (or via a protected-`main` PR). Sending a gate back, with a note, returns
+the work to the step before it, and the agent reopens the gate as `-2`, then `-3`, when it's ready again. If a build
+must pause or stop mid-flight, a cockpit-approved `pause-<phase>-<n>` or `abandon-<build>` gate handles it safely.
 
 ## A gate's round trip
 
@@ -96,14 +97,15 @@ flowchart TD
 ```
 
 Some questions are easier to answer by looking. When the agent reaches one, it names a topic for the question, writes
-each option as a small page, and opens a concept-pick gate: one round. The cockpit shows each page live, one at a
-time or two compared side by side or with a swipe across virtual viewports (`Fit | 1440 | 960 | 375`), with where each
-option came from.
+each option as a small HTML page or raster image, and opens a concept-pick gate: one round inside **Design › This
+build** (with a quiet handoff card under `Build › Gate`). The cockpit shows each option live across `Single`, `Side by
+side`, `Swipe`, `Light × Dark`, `Matrix` or `Sheet` and virtual viewports (`Fit | 1440 | 960 | 375 | More ▾`), with
+where each option came from and optional visual pins attached to your vote.
 
 If you pick one, the topic is settled and the pick goes into the decision log. If you'd rather combine several, or
-none of them is right, your note goes into the next round, which brings new pages on the same topic. Pages never
-change once their round opens: the wall refuses edits to them, so what you saw is what was recorded. The Concepts
-section keeps every round of a topic, with what was kept and what was dropped.
+none of them is right, your note and any pins go into the next round, which brings new pages on the same topic. Pages
+never change once their round opens: the wall refuses edits to them, so what you saw is what was recorded. **Design ›
+Chosen** keeps every round of a topic, with what was kept and what was dropped.
 
 ## The wall
 

@@ -11,19 +11,22 @@ Most of the time the agent runs them for you as a build moves along; the ones yo
 - **`/nexus-install:convert`** *(or `/nexus:convert` / `$nexus:convert`)* scans an existing repo, scaffolds nexus, and
   guides a cockpit-gated conversion build to seed a verified `docs/` vault from live code.
 - **`/nexus-install:align`** *(or `/nexus:align` / `$nexus:align`)* runs focused interviews to create or calibrate
-  living `PRODUCT.md`, `DESIGN.md`, and `SECURITY.md` baselines walled via `staticRules`.
+  living `PRODUCT.md`, `DESIGN.md` (with managed `nexus design cover` indexing into `docs/design/`), and `SECURITY.md`
+  baselines walled via `staticRules`.
 - **`/nexus:ideate [topic]`** drafts a whole-initiative brief in `.scratch/ideation/` to seed `phases.json` and travel
   in `documents/briefs/` before `/nexus:plan` starts.
-- **`/nexus:design [ui|viz] [topic]`** opens standalone Track A UI or Track B live-data visualisation studies under
-  `.scratch/design/` for comparison in the Cockpit `Design` space. Agent-callable `ui-craft` and `dataviz-craft` lenses
-  carry those standards into implementation.
+- **`/nexus:design [ui|viz] [topic]`** runs the 5-Beat CWBS studio across Track A UI and Track B live-data studies
+  under `.scratch/design/` (mixed-media rasters & HTML, `PlatesTray`, Living Primitive Kit + DTCG tokens,
+  scroll-anchored visual pins, Target-vs-Live `nexus design verify`, and fresh unanchored Critic reviews) in the
+  Cockpit `Design` space. Agent-callable `ui-craft` and `dataviz-craft` lenses carry those standards into
+  implementation.
 - **`/nexus:plan <build> [phase]`** is a slash command you type in the agent's chat. It starts a build, or picks an
   existing one back up, and walks it through planning: guardrails, brainstorm and scope, spec, plan, execution and
   finish, with a gate for you at each step.
 - **`/nexus:decommission <build>`** is a slash command too. Once a build's last phase is closed, the agent drafts
   the build's final report and opens one grouped gate on it: you mark which guardrails become repo rules, approve any
-  earlier-build closures, supersessions or queued repo changes, or approve the report when there are no rows. Then
-  everything lands in the repo's `docs/` in one commit.
+  earlier-build closures, supersessions, queued repo changes or Living Design Canon (`canon-update`) promotions, or
+  approve the report when there are no rows. Then everything lands in the repo's `docs/` in one commit.
 - **`/nexus:adhoc`** brings the `docs/` vault up to date after work done outside a build: the agent updates the notes
   whose code changed (from `docs touched`) and the month's change entries, then shows you the diff.
 - **`/nexus:maintain`** is a five-lens repository gardener (replacing `/nexus:audit`). From `docs maintain`, the agent
@@ -34,8 +37,9 @@ Most of the time the agent runs them for you as a build moves along; the ones yo
 - **`/nexus:grill-me`** stress-tests an idea, design, or plan before committing to it.
 - **The UserPromptSubmit hook** runs before each of your prompts reaches the agent, and adds the active build's state:
   its phase and stage, how many guardrails are accepted, and any gates you've answered. With or without a build, it
-  also names each review you've answered that the agent hasn't applied. When idle, it also surfaces pending Repo Change
-  Queue items. It never blocks a prompt.
+  also names each review you've answered that the agent hasn't applied. It also surfaces any unresolved standalone
+  design pins in `.scratch/design/<slug>/feedback.json`, and when idle surfaces pending Repo Change Queue items. It
+  never blocks a prompt.
 - **The PreToolUse hook** is the wall. It runs before each of the agent's writes and shell commands, and refuses writes
   to protected files while a build is active, a review's answers and `staticRules` files among them. A build's gate
   answers stay refused until decommission removes the build. A permit you approve at a gate lets through one change to
@@ -47,11 +51,11 @@ The project plugin registers all three hooks; `nexus-install` ships hookless by 
 
 <!-- generated:commands:start -->
 - **Builds and phases:** [builds](#/guidance/commands?h=builds) · [new](#/guidance/commands?h=new) · [phase start](#/guidance/commands?h=phase-start) · [phase status](#/guidance/commands?h=phase-status) · [stage](#/guidance/commands?h=stage) · [pause](#/guidance/commands?h=pause) · [resume](#/guidance/commands?h=resume) · [abandon](#/guidance/commands?h=abandon) · [decommission check](#/guidance/commands?h=decommission-check) · [decommission apply](#/guidance/commands?h=decommission-apply)
-- **Repo setup:** [init](#/guidance/commands?h=init) · [convert scan](#/guidance/commands?h=convert-scan) · [convert sanitize](#/guidance/commands?h=convert-sanitize) · [obsidian install](#/guidance/commands?h=obsidian-install) · [docs generate](#/guidance/commands?h=docs-generate) · [docs upgrade](#/guidance/commands?h=docs-upgrade) · [governance list](#/guidance/commands?h=governance-list)
+- **Repo setup:** [init](#/guidance/commands?h=init) · [convert scan](#/guidance/commands?h=convert-scan) · [convert sanitize](#/guidance/commands?h=convert-sanitize) · [obsidian install](#/guidance/commands?h=obsidian-install) · [docs generate](#/guidance/commands?h=docs-generate) · [docs upgrade](#/guidance/commands?h=docs-upgrade) · [design cover](#/guidance/commands?h=design-cover) · [governance list](#/guidance/commands?h=governance-list)
 - **Logs and guardrails:** [log add](#/guidance/commands?h=log-add) · [log status](#/guidance/commands?h=log-status) · [guardrail propose](#/guidance/commands?h=guardrail-propose) · [guardrail withdraw](#/guidance/commands?h=guardrail-withdraw) · [guardrail list](#/guidance/commands?h=guardrail-list)
 - **Gates:** [gate open](#/guidance/commands?h=gate-open) · [gate apply](#/guidance/commands?h=gate-apply) · [queue list](#/guidance/commands?h=queue-list) · [queue clear](#/guidance/commands?h=queue-clear) · [review open](#/guidance/commands?h=review-open) · [review apply](#/guidance/commands?h=review-apply) · [review list](#/guidance/commands?h=review-list)
 - **Plans and ledgers:** [ledger import](#/guidance/commands?h=ledger-import) · [plan](#/guidance/commands?h=plan) · [plan index](#/guidance/commands?h=plan-index)
-- **Diagnostics:** [check](#/guidance/commands?h=check) · [doctor](#/guidance/commands?h=doctor) · [doctor env](#/guidance/commands?h=doctor-env) · [doctor guard](#/guidance/commands?h=doctor-guard) · [doctor superpowers](#/guidance/commands?h=doctor-superpowers) · [doctor docs](#/guidance/commands?h=doctor-docs) · [docs check](#/guidance/commands?h=docs-check) · [docs touched](#/guidance/commands?h=docs-touched) · [docs maintain](#/guidance/commands?h=docs-maintain)
+- **Diagnostics:** [check](#/guidance/commands?h=check) · [doctor](#/guidance/commands?h=doctor) · [doctor env](#/guidance/commands?h=doctor-env) · [doctor guard](#/guidance/commands?h=doctor-guard) · [doctor superpowers](#/guidance/commands?h=doctor-superpowers) · [doctor docs](#/guidance/commands?h=doctor-docs) · [docs check](#/guidance/commands?h=docs-check) · [docs touched](#/guidance/commands?h=docs-touched) · [docs maintain](#/guidance/commands?h=docs-maintain) · [design verify](#/guidance/commands?h=design-verify)
 - **Serving and hooks:** [serve](#/guidance/commands?h=serve) · [serve stop](#/guidance/commands?h=serve-stop) · [hook](#/guidance/commands?h=hook) · [guard](#/guidance/commands?h=guard)
 
 ## Builds and phases
@@ -312,6 +316,22 @@ Brings a vault set up by an older nexus up to the contract this nexus supports: 
 
 ```bash
 nexus docs upgrade --sync-blocks --check
+```
+
+### design cover
+
+```
+nexus design cover [root] [--check]
+```
+
+Updates or appends the <!-- nexus:design:start --> ... <!-- nexus:design:end --> Living Design Canon index block in root DESIGN.md from the repo's W3C DTCG tokens, Living Primitive Kit, permanent plates, and design notes under docs/design/ (or configured designCanon paths), preserving BOM, line endings, and all prose outside the markers. Refuses to create a bare DESIGN.md (author it first via /nexus:align), refuses malformed markers, and honours the active-build wall and open permits during builds. --check writes nothing and exits 1 on drift, missing DESIGN.md, or malformed markers.
+
+**When:** After promoting Living Design Canon assets into docs/design/, or during /nexus:align to keep root DESIGN.md pointing into docs/design/.
+
+**Example:**
+
+```bash
+nexus design cover --check
 ```
 
 ### governance list
@@ -720,6 +740,22 @@ Gathers the five-lens repository maintenance report read-only: each thing note v
 
 ```bash
 nexus docs maintain --json
+```
+
+### design verify
+
+```
+nexus design verify <study-or-file> [--json]
+```
+
+Verifies a hash-locked visual-evidence.json receipt deterministically using pure-Node SHA-256 hashing without executing commands or spawning browsers. Accepts either a standalone study slug under .scratch/design/<slug>/ or any repo-contained path to visual-evidence.json, checks every declared target, source, and capture file inside the repository, reports missing files, symlink escapes, hash mismatches, and failed or blocked checks honestly, and validates any sibling critic.json alongside it. Exits 0 only when the receipt is valid with every hash matching, zero failed or blocked checks, and any sibling critic.json structurally valid.
+
+**When:** After capturing live renders or before opening a review gate, to verify source, target, and capture integrity.
+
+**Example:**
+
+```bash
+nexus design verify hero-study --json
 ```
 
 ## Serving and hooks

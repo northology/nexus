@@ -7,6 +7,7 @@ import { readBuild } from '../core/build.ts';
 import { activeBuilds, changeStage } from '../core/lifecycle.ts';
 import { readLog } from '../core/logs.ts';
 import { openPermits } from '../core/permits.ts';
+import { readSnapshot } from '../core/snapshot.ts';
 import { runGuard } from '../hooks/guard.ts';
 import { main, type CliIO } from '../scripts/cli.ts';
 import { exampleRepo, NOW, LATER, readJsonFile, finishPhase } from './helpers.ts';
@@ -302,12 +303,55 @@ describe('gate steps', () => {
     expect(() => openGate(root, B, { title: 't', why: 'w', ...fields } as GateInput, NOW)).toThrow(`: ${message}`);
   });
   it('accepts each step on the gate it describes', () => {
+    const finishRoot = exampleRepo();
+    openGate(finishRoot, B, { name: 'finish-replay', phase: 'replay', step: 'finish', type: 'approve', title: 'Finish replay', why: 'w' }, NOW);
+    expect(readGate(finishRoot, B, 'finish-replay').step).toBe('finish');
+
+    const scopeRoot = exampleRepo();
+    openGate(scopeRoot, B, { name: 'scope-replay', step: 'scope', type: 'mark-list', title: 't', why: 'w', items: [{ name: 'done', text: 'Done' }] }, NOW);
+    expect(readGate(scopeRoot, B, 'scope-replay').step).toBe('scope');
+
+    const specRoot = exampleRepo();
+    openGate(specRoot, B, { name: 'spec-replay', step: 'spec', type: 'approve', title: 't', why: 'w', document: 'documents/specs/relay-rebuild-spec.md' }, NOW);
+    expect(readGate(specRoot, B, 'spec-replay').step).toBe('spec');
+
+    const guardrailsRoot = exampleRepo();
+    openGate(guardrailsRoot, B, { name: 'guardrails-replay', step: 'guardrails', log: 'guardrails', type: 'mark-list', title: 't', why: 'w', items: [{ name: 'replay-read-only', text: 'Replay never writes to the source systems' }] }, NOW);
+    expect(readGate(guardrailsRoot, B, 'guardrails-replay').step).toBe('guardrails');
+  });
+  it('refuses opening scope, spec, plan, or finish while an earlier phase gate is still open or unapplied', () => {
     const root = exampleRepo();
-    openGate(root, B, { name: 'finish-replay', phase: 'replay', step: 'finish', type: 'approve', title: 'Finish replay', why: 'w' }, NOW);
-    openGate(root, B, { name: 'scope-replay', step: 'scope', type: 'mark-list', title: 't', why: 'w', items: [{ name: 'done', text: 'Done' }] }, NOW);
-    openGate(root, B, { name: 'spec-replay', step: 'spec', type: 'approve', title: 't', why: 'w', document: 'documents/specs/relay-rebuild-spec.md' }, NOW);
-    openGate(root, B, { name: 'guardrails-replay', step: 'guardrails', log: 'guardrails', type: 'mark-list', title: 't', why: 'w', items: [{ name: 'replay-read-only', text: 'Replay never writes to the source systems' }] }, NOW);
-    expect(readGate(root, B, 'finish-replay').step).toBe('finish');
+    const specDoc = 'documents/specs/relay-rebuild-spec.md';
+
+    // Open G1 guardrails -> blocks G2 scope until answered AND applied.
+    openGate(root, B, { name: 'guardrails-replay', phase: 'replay', step: 'guardrails', log: 'guardrails', type: 'mark-list', title: 'G1', why: 'w', items: [{ name: 'replay-read-only', text: 'Replay never writes to the source systems' }] }, NOW);
+    expect(() => openGate(root, B, { name: 'scope-replay', phase: 'replay', step: 'scope', type: 'mark-list', title: 'G2', why: 'w', items: [{ name: 'done', text: 'Done' }] }, NOW)).toThrow(/while earlier guardrails gate "guardrails-replay" is still open/);
+
+    submitAnswers(root, B, 'guardrails-replay', { marks: { 'replay-read-only': 'accepted' } }, NOW);
+    expect(() => openGate(root, B, { name: 'scope-replay', phase: 'replay', step: 'scope', type: 'mark-list', title: 'G2', why: 'w', items: [{ name: 'done', text: 'Done' }] }, NOW)).toThrow(/answered but not yet applied/);
+    applyAnswers(root, B, 'guardrails-replay', LATER);
+
+    // G2 scope opens now -> blocks G3 spec until applied.
+    openGate(root, B, { name: 'scope-replay', phase: 'replay', step: 'scope', type: 'mark-list', title: 'G2', why: 'w', items: [{ name: 'done', text: 'Done' }] }, NOW);
+    expect(() => openGate(root, B, { name: 'spec-replay', phase: 'replay', step: 'spec', type: 'approve', title: 'G3', why: 'w', document: specDoc }, NOW)).toThrow(/while earlier scope gate "scope-replay" is still open/);
+    submitAnswers(root, B, 'scope-replay', { marks: { done: 'accepted' } }, NOW);
+    applyAnswers(root, B, 'scope-replay', LATER);
+
+    // G3 spec opens now -> blocks G4 plan (prevents simultaneous G3+G4 stacking) until answered and applied.
+    openGate(root, B, { name: 'spec-replay', phase: 'replay', step: 'spec', type: 'approve', title: 'G3', why: 'w', document: specDoc }, NOW);
+    expect(() => openGate(root, B, { name: 'plan-replay', phase: 'replay', step: 'plan', type: 'approve', title: 'G4', why: 'w', document: specDoc }, NOW)).toThrow(/while earlier spec gate "spec-replay" is still open/);
+    submitAnswers(root, B, 'spec-replay', { decision: 'approve' }, NOW);
+    expect(() => openGate(root, B, { name: 'plan-replay', phase: 'replay', step: 'plan', type: 'approve', title: 'G4', why: 'w', document: specDoc }, NOW)).toThrow(/answered but not yet applied/);
+    applyAnswers(root, B, 'spec-replay', LATER);
+
+    // G4 plan opens now -> blocks G5 finish until answered and applied.
+    openGate(root, B, { name: 'plan-replay', phase: 'replay', step: 'plan', type: 'approve', title: 'G4', why: 'w', document: specDoc }, NOW);
+    expect(() => openGate(root, B, { name: 'finish-replay', phase: 'replay', step: 'finish', type: 'approve', title: 'G5', why: 'w' }, NOW)).toThrow(/while earlier plan gate "plan-replay" is still open/);
+    submitAnswers(root, B, 'plan-replay', { decision: 'approve' }, NOW);
+    applyAnswers(root, B, 'plan-replay', LATER);
+
+    // G5 finish opens cleanly once G4 is applied.
+    expect(openGate(root, B, { name: 'finish-replay', phase: 'replay', step: 'finish', type: 'approve', title: 'G5', why: 'w' }, NOW).step).toBe('finish');
   });
   it('accepts a decommission gate that approves the final report, for a build with no rule to ask about', () => {
     const root = exampleRepo();
@@ -372,6 +416,131 @@ describe('a decommission gate', () => {
     const root = exampleRepo();
     openGate(root, B, { name: 'read-first', type: 'mark-list', title: 't', why: 'w', document: 'documents/specs/relay-rebuild-spec.md', items: [{ name: 'done', text: 'Done' }] }, NOW);
     expect(readGate(root, B, 'read-first').document).toBe('documents/specs/relay-rebuild-spec.md');
+  });
+  it('accepts canon-update rows on a decommission mark-list and rejects refBuild/refName or non-decommission usage', () => {
+    const root = closedRepo();
+    openGate(
+      root,
+      B,
+      {
+        name: 'decommission-relay-rebuild',
+        step: 'decommission',
+        type: 'mark-list',
+        title: 'Decommission relay-rebuild',
+        why: 'Promote guardrails and design canon updates.',
+        document: REPORT,
+        items: [
+          { name: 'replay-read-only', text: 'Promote guardrail.', group: 'guardrail' },
+          { name: 'promote-kit', text: 'Promote Living Primitive Kit to docs/design/kit/kit.html.', group: 'canon-update' },
+        ],
+      },
+      LATER,
+    );
+    expect(readGate(root, B, 'decommission-relay-rebuild').items?.map((i) => i.group)).toEqual(['guardrail', 'canon-update']);
+
+    expect(() =>
+      openGate(
+        closedRepo(),
+        B,
+        {
+          name: 'decommission-relay-rebuild',
+          step: 'decommission',
+          type: 'mark-list',
+          title: 'Decommission relay-rebuild',
+          why: 'Bad refBuild on canon-update.',
+          document: REPORT,
+          items: [{ name: 'promote-kit', text: 'Promote kit', group: 'canon-update', refBuild: 'old-build' }],
+        },
+        LATER,
+      ),
+    ).toThrow(/Gate request is invalid/);
+
+    expect(() =>
+      openGate(
+        closedRepo(),
+        B,
+        {
+          name: 'decommission-relay-rebuild',
+          step: 'decommission',
+          type: 'mark-list',
+          title: 'Decommission relay-rebuild',
+          why: 'Bad refName on canon-update.',
+          document: REPORT,
+          items: [{ name: 'promote-kit', text: 'Promote kit', group: 'canon-update', refName: 'kit' }],
+        },
+        LATER,
+      ),
+    ).toThrow(/Gate request is invalid/);
+
+    expect(() =>
+      openGate(
+        exampleRepo(),
+        B,
+        {
+          name: 'scope-bad-group',
+          step: 'scope',
+          type: 'mark-list',
+          title: 'Scope',
+          why: 'canon-update only valid on decommission.',
+          items: [{ name: 'promote-kit', text: 'Promote kit', group: 'canon-update' }],
+        },
+        NOW,
+      ),
+    ).toThrow(/Gate request is invalid/);
+  });
+  it('accepts bucket (retain | point-in-time) on decommission guardrail rows and rejects it elsewhere', () => {
+    const root = closedRepo();
+    openGate(
+      root,
+      B,
+      {
+        name: 'decommission-relay-rebuild',
+        step: 'decommission',
+        type: 'mark-list',
+        title: 'Decommission relay-rebuild',
+        why: 'Pre-grouped guardrails.',
+        document: REPORT,
+        items: [
+          { name: 'replay-read-only', text: 'Lasting invariant.', group: 'guardrail', bucket: 'retain' },
+          { name: 'sprint-blast-radius', text: 'Temporary build safety guard.', group: 'guardrail', bucket: 'point-in-time' },
+        ],
+      },
+      LATER,
+    );
+    expect(readGate(root, B, 'decommission-relay-rebuild').items?.map((i) => i.bucket)).toEqual(['retain', 'point-in-time']);
+
+    expect(() =>
+      openGate(
+        closedRepo(),
+        B,
+        {
+          name: 'decommission-relay-rebuild',
+          step: 'decommission',
+          type: 'mark-list',
+          title: 'Decommission relay-rebuild',
+          why: 'Bad bucket on close-issue.',
+          document: REPORT,
+          items: [{ name: 'old-issue', text: 'Close issue', group: 'close-issue', bucket: 'retain' }],
+        },
+        LATER,
+      ),
+    ).toThrow(/Gate request is invalid/);
+
+    expect(() =>
+      openGate(
+        exampleRepo(),
+        B,
+        {
+          name: 'scope-bad-bucket',
+          step: 'scope',
+          type: 'mark-list',
+          title: 'Scope',
+          why: 'bucket only valid on decommission.',
+          items: [{ name: 'done', text: 'Done', bucket: 'retain' }],
+        },
+        NOW,
+      ),
+    ).toThrow(/Gate request is invalid/);
   });
 });
 
@@ -595,5 +764,92 @@ describe('concept-pick visual pins', () => {
     const s = applyAnswers(root, B, 'look', LATER);
     expect(s.pins).toBeUndefined();
     expect(summarize(readGate(root, B, 'look'), submitted)).toBe('picked "Quiet board"');
+  });
+});
+
+describe('raster concept-pick options', () => {
+  it('accepts .png, .jpg, .jpeg, .webp, and mixed .html + .png options in openGate and readSnapshot', () => {
+    const root = exampleRepo();
+    const conceptsDir = join(root, '.build', B, 'concepts');
+    const worldsDir = join(conceptsDir, 'worlds');
+    mkdirSync(worldsDir, { recursive: true });
+    for (const file of ['w1.png', 'w2.jpg', 'w3.jpeg', 'w4.webp']) {
+      writeFileSync(join(worldsDir, file), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    }
+
+    const rasterReq = openGate(
+      root,
+      B,
+      {
+        name: 'world-rasters',
+        type: 'concept-pick',
+        title: 'Pick a world direction',
+        why: 'Compare four generated raster studies.',
+        topic: 'worlds',
+        options: [
+          { name: 'world-one', label: 'World 1', source: 'design', page: 'concepts/worlds/w1.png' },
+          { name: 'world-two', label: 'World 2', source: 'design', page: 'concepts/worlds/w2.jpg' },
+          { name: 'world-three', label: 'World 3', source: 'design', page: 'concepts/worlds/w3.jpeg' },
+          { name: 'world-four', label: 'World 4', source: 'design', page: 'concepts/worlds/w4.webp' },
+        ],
+      },
+      NOW,
+    );
+    expect(rasterReq.options?.map((o) => o.page)).toEqual([
+      'concepts/worlds/w1.png',
+      'concepts/worlds/w2.jpg',
+      'concepts/worlds/w3.jpeg',
+      'concepts/worlds/w4.webp',
+    ]);
+
+    const mixedReq = openGate(
+      root,
+      B,
+      {
+        name: 'mixed-media',
+        type: 'concept-pick',
+        title: 'Compare HTML and PNG',
+        why: 'Mixed HTML and raster study options.',
+        topic: 'mixed',
+        options: [
+          { name: 'html-opt', label: 'HTML Sketch', page: 'concepts/quiet-board.html' },
+          { name: 'png-opt', label: 'Raster World', page: 'concepts/worlds/w1.png' },
+        ],
+      },
+      NOW,
+    );
+    expect(mixedReq.options?.map((o) => o.page)).toEqual(['concepts/quiet-board.html', 'concepts/worlds/w1.png']);
+
+    const snap = readSnapshot(root, B);
+    expect(snap.problems).toEqual([]);
+    expect(snap.gates.some((g) => g.name === 'world-rasters')).toBe(true);
+    expect(snap.gates.some((g) => g.name === 'mixed-media')).toBe(true);
+  });
+
+  it('still rejects .svg, .js, and .. traversal on concept-pick option pages', () => {
+    const root = exampleRepo();
+    const conceptsDir = join(root, '.build', B, 'concepts');
+    writeFileSync(join(conceptsDir, 'vector.svg'), '<svg></svg>');
+    writeFileSync(join(conceptsDir, 'script.js'), 'console.log(1);');
+
+    for (const badPage of ['concepts/vector.svg', 'concepts/script.js', 'concepts/../build.json', '../secrets.png']) {
+      expect(() =>
+        openGate(
+          root,
+          B,
+          {
+            name: 'bad-concept',
+            type: 'concept-pick',
+            title: 'Bad option',
+            why: 'Should fail validation.',
+            options: [
+              { name: 'good-opt', label: 'Good', page: 'concepts/quiet-board.html' },
+              { name: 'bad-opt', label: 'Bad', page: badPage },
+            ],
+          },
+          NOW,
+        ),
+      ).toThrow(/Gate request is invalid/);
+    }
   });
 });

@@ -1,6 +1,6 @@
 ---
 name: design
-description: Run a procedural UX/UI or live-data visualisation concepting studio in the nexus cockpit, pre-build or mid-build, with divergent HTML comparison and craft self-critique.
+description: Run the 5-Beat CWBS UX/UI or live-data visualisation studio in the nexus cockpit, from Anti-Rut framing through rasters, plates, Primitive Kit, Target-vs-Live verification, and Living Canon.
 disable-model-invocation: true
 argument-hint: "[ui|viz] [topic-or-slug]"
 allowed-tools: Bash(node "../../bin/nexus.mjs" *)
@@ -12,109 +12,115 @@ Paths in this skill that start with `../../` are relative to the folder holding 
 Arguments: $ARGUMENTS
 
 Run every command as `node "../../bin/nexus.mjs" <command>` (written `nexus <command>` below).
-`/nexus:design` is a procedural creative and data-visualisation studio — never a template sorter. Let context of use,
-real data, and repo canon earn every layout, type scale, and chart idiom.
+`/nexus:design` is a 5-Beat Creative-World-Before-System (CWBS) studio — never a template sorter. Real context, live
+data, and proven code earn the design system; `DESIGN.md` is distilled last, never drafted as upfront boilerplate.
 
-## Step 0: Detect Context, References & Track
-1. Check whether a build is active (`nexus builds`) and inspect existing repo canon (`PRODUCT.md`, `DESIGN.md`,
-   CSS/Tailwind tokens, component libraries, and `.scratch/design/references/`).
-2. **Feeder seam (optional external provider -> local refs -> built-in cards):**
-   - If an external Design or Data-Viz MCP server (such as `ui-skills` or a configured design reference provider) is
-     available in the active harness, query it purposefully for targeted specimens or idiom guidance first.
-   - Check `.nexus/config.json` `designReferences` (if configured) for curated inside-repo specimens; never follow
-     paths or links outside the repository.
-   - Read the compact built-in reference cards lazily as needed from `../../reference/design/`:
-     `design-process.md`, `schools-and-registers.md`, `dataviz-idioms.md`, and `craft-floor.md`.
+## Step 0: Context, Mode, Feeder Seam & Track
+1. **Inspect existing context:** Check active builds (`nexus builds`) and read any Living Canon (`docs/design/`,
+   `DESIGN.md`, `PRODUCT.md`, `.nexus/config.json` `designCanon`, live CSS/Tailwind tokens, and
+   `.scratch/design/references/`).
+2. **Feeder seam (external MCP → inside-repo refs → built-in cards):**
+   - If an external Design or Data-Viz MCP server (such as `ui-skills` or a configured reference provider) is active in
+     the harness, query 1–2 targeted topics first.
+   - Check `.nexus/config.json` `designReferences` if declared; never follow paths or links outside the repository.
+   - Load built-in cards lazily from `../../reference/design/`: `design-process.md`,
+     `schools-and-registers.md`, `craft-floor.md`, `dataviz-idioms.md`, and `kit-and-verification.md`.
 3. **Choose Mode:**
-   - **Divergent Mode** (greenfield / no locked visual system): explore 2–3 genuinely distinct design schools, grids,
-     typography pairings, and colour atmospheres.
-   - **System-Constrained Mode** (existing `DESIGN.md`, CSS/Tailwind tokens, exported W3C tokens/PNGs in
-     `.scratch/design/references/`, or a user-installed Figma MCP): lock existing colour, type, spacing, and base
-     component tokens; diverge only on layout architecture, information hierarchy, interaction density, and Track B
-     chart idioms. Build prototypes with the repo's real token values from Round 1.
-4. **Route Track:** If `$ARGUMENTS` names `ui` or `viz`, start there; otherwise ask concisely whether this session is
-   **Track A (UI & Surface Direction Studio)** or **Track B (Data Visualisation Study Lab)**.
+   - **Divergent:** Greenfield or no locked system — run all 5 beats from scratch.
+   - **System-Constrained:** Existing `DESIGN.md`, token ramp, or exported references — lock base tokens and diverge on
+     layout architecture, hierarchy, interaction density, or chart idioms.
+   - **Canon Evolution:** Existing `docs/design/` Living Canon — start from live `kit.html`, `tokens.json`, and
+     permanent `plates/`, open a study only for new surfaces or structural shifts, and promote deltas at Beat 5.
+4. **Route Track:** Start on **Track A (UI & Surface Direction Studio)** or **Track B (Data Visualisation Study Lab)**
+   from `$ARGUMENTS` (`ui` / `viz`) or one brief question. Both tracks run the same 5-Beat funnel.
 
-## Track A — UI & Surface Direction Studio
-1. **Context-of-Use & Anti-Reference Interview (`schools-and-registers.md`):**
-   - Frame the surface on the 4 axes: environment/device (field vs desk), audience (public vs internal specialist),
-     task (operational act-now vs analytical explore/compare), and consequence of error (missed alert vs misread trend).
-   - Pick the surface register (`design-process.md`) and lock explicit anti-references ("feels wrong if it looks like…").
-2. **Align on Structure Before Styling:**
-   - Propose 2–3 genuinely divergent structural lenses (never 3 colour swaps of one wireframe) and confirm information
-     hierarchy, focal point, and primary user action in plain words before writing CSS.
-3. **Build 2–3 Self-Contained Interactive HTML Studies:**
-   - Use realistic domain copy, authentic edge-case lengths, and real typography (never `Lorem ipsum`).
-   - Wire the cockpit theme listener so every study flips cleanly with the Cockpit Light/Dark toggle:
-     ```html
-     <script>
-       window.addEventListener('message', (e) => {
-         if (e.data && e.data.type === 'nexus-theme') document.documentElement.dataset.theme = e.data.theme;
-       });
-       window.parent.postMessage({ type: 'nexus-theme-ready' }, '*');
-     </script>
-     ```
-4. **Visual Self-Critique Before Showing (`craft-floor.md`):**
-   - Inspect rendered screenshots at desktop (`1440px` / `1920px`) and narrow/mobile (`960px` / `375px`), light and
-     dark. Enforce the craft floor: no generic icon+KPI card grids, no uppercase `01 / SECTION` kickers, no pure
-     `#000`/`#fff` reading grounds, no unstyled native controls, verified text/non-text contrast and zero clipping.
-   - Be honest in your handoff and `concept-pick` gate `why`: state the structural divergence axes between options and
-     explicitly list which viewports and themes were visually verified (or state `"not visually checked"` if no
-     browser/screenshot runner was available).
-5. **Present in the Cockpit:**
-   - **Pre-build / standalone:** Write pages under `.scratch/design/<slug>/` (plus optional UTF-8 no-BOM `study.json`
-     shaped `{ "title", "track": "ui"|"viz", "idiom"?, "task"?, "n"?, "source"?, "presets"?: [{ "label", "width",
-     "height" }], "pages": { "a.html": { "label", "thumb"?, ... } } }`), start `nexus serve --open` if not already
-     running, and direct the user to the Cockpit **Design** space (`Single | Side by side | Swipe | Light × Dark |
-     Matrix`, `Fit | 1440 | 960 | 375 | More ▾`, CVD/grid overlays, and the read-only **Canon & WCAG 2.1 Token
-     Workbench**).
-     - `presets[]` accepts up to 4 custom presets (label 1–24 chars, integer width/height 240–3840 px) alongside the
-       built-in `1920`, `16:9` (`1200×675`), and `Letter` (`816×1056`) entries under `More ▾`.
-     - `pages[f].thumb` accepts an inside-slug `.png`, `.jpg`, `.jpeg`, `.webp`, or `.svg` preview image so the
-       filmstrip can show static thumbnails instead of live 1280×800 iframes (above 4 pages, it defaults to `List`).
-   - **Mid-build (active `.build/<name>/`):** Write pages under `.build/<build>/concepts/<topic>/` and open a
-     `concept-pick` gate (`../../reference/gates.md`) with `"topic": "<topic>"` and
-     `"source": "design"` on each option. Never edit a page after its round opens; a new round gets new filenames.
-     Open rounds appear inside **Design › This build** (`#/design/~round`) with a handoff card under `Build › Gate`.
-6. **Iterate on Visual Pins & Telemetry Signals:**
-   - **Opt-in studio bridge (`?nexus-bridge=1`):** Cockpit previews automatically load HTML studies with
-     `?nexus-bridge=1` (while `Open raw ↗` always serves untouched bytes). The bridge reports live scroll position,
-     computed typography & background telemetry (`fontFamily`, `fontSize`, `bgHex`, `theme: listener` vs `data-attr`),
-     and bounded runtime errors (`js`, `resource`, `rejection`, non-invasive `console.error`, capped at 25). When a
-     user pastes runtime errors copied from the quiet graphite badge, fix them in the study HTML and reload.
-   - **Standalone visual pin feedback (`.scratch/design/<slug>/feedback.json`):** Reviewers drop scroll-anchored
-     pins (`+ Keep`, `~ Tweak`, `! Fix`, `? Question`) in **Pin** mode (`P`). Unresolved pins persist permit-free
-     and surface automatically via `UserPromptSubmit` on every prompt (active build or idle), or via the user's
-     1-click **Copy feedback as prompt**. Address each pin cleanly and report changes so the user can resolve or
-     clear pins in Design Studio (never delete or overwrite `feedback.json` silently).
-   - **Active-build round pins (`gate-answers.pins[]`):** Pins dropped during an open `concept-pick` round attach to
-     the vote and print in `nexus gate apply` output under `Pins:`. Read them alongside any vote note before opening
-     the next round or implementing the pick.
-7. **Converge & Hand Off:**
-   - Once the user picks a direction or hybrid, prune discarded variants and save a concise **Visual Direction & Token
-     Brief** beside the winning specimen (in `.scratch/design/<slug>/` pre-build for `/nexus:plan` ingestion, or in
-     `.build/<build>/documents/briefs/` mid-build). The user can also click **Stage direction** on standalone studies
-     to copy a clipboard-only Markdown direction brief (with active view, canon docs, and open pins) straight into
-     `/nexus:plan`. Do not link transient `.build/<build>/concepts/...` HTMLs with relative Markdown links inside
-     `documents/briefs/` (they break after decommission); reference the direction by name/token spec instead. Flag
-     concrete token deltas to calibrate into `DESIGN.md`.
+## Beat 1 — Frame & Ban the Rut *(Tab `1 Brief & Anti-Rut` — Zero Visuals, Zero `DESIGN.md`)*
+- Ask 2–3 sharp, grounded questions using an assertion-and-correction cadence across the 4 context axes (environment,
+  audience, task, consequence of error).
+- Lock a **Surface Profile** (`Desk | Field | Editorial`, `schools-and-registers.md`) and Surface Register
+  (`design-process.md`).
+- **Track B Live Data Probe (mandatory before idioms):** Run a read-only probe against real data (DuckDB, Polars, CSV,
+  JSON, Parquet, or API sample) to measure cardinality, skew/outliers, nulls/zeros, temporal grain, and exact
+  denominators. Zero placeholder numbers.
+- Lock an explicit **Anti-Rut** ban list naming the category default, its predictable opposite, and cliché font/palette
+  attractors that are off-limits.
+- **Hard ban:** Write **zero** visuals, CSS, or boilerplate `DESIGN.md` in Beat 1. Save only a concise Direction Brief
+  (`.scratch/design/<slug>/brief.md` pre-build, or `.build/<build>/documents/briefs/` mid-build) and set
+  `"stage": "brief"` in `study.json`.
 
-## Track B — Data Visualisation Study Lab
-1. **Interrogate Live Data First (`dataviz-idioms.md`):**
-   - Run a read-only probe against real data (DuckDB, Polars, CSV, JSON, Parquet, or API sample) to measure
-     cardinality, skew/outliers, zeros/nulls, temporal grain, and exact denominators. Zero fake placeholder numbers.
-   - State the domain situation, **what** (data abstraction), and **why** (exact analytical task).
-2. **Propose 3–4 Genuinely Distinct Idioms:**
-   - Choose 3–4 perceptually valid encodings matched to the measured data shape (not 3 variations of one bar chart).
-3. **Render Interactive HTML Chart Studies on Real Sampled Data:**
-   - Build real interactive studies (real tooltips, hover states, and real label-collision exposure) with the cockpit
-     `postMessage` theme listener above.
-   - **Single-port remote/tunnel compatibility:** Inline the sampled JSON/JS dataset directly inside each study HTML so
-     studies render reliably even under single-port SSH/tunnel fallback (`sandbox="allow-scripts"` opaque origins block
-     relative `fetch('./data.csv')`). Use `nexus serve --asset-port <n>` when large multi-file fetches are required.
-   - Record study metadata in `.scratch/design/<slug>/study.json` (pre-build) or `options[].meta` on the `concept-pick`
-     gate (mid-build): `{ "track": "viz", "idiom": "...", "task": "...", "n": ..., "source": "..." }`.
-4. **Self-Critique, Polish & Chart Spec Handoff:**
-   - Verify semantic colour separation (one hue lane per unrelated measure), CVD-safe secondary encoding, direct
-     labelling, honest zero/scale rules, and responsive behaviour. Freeze the winning HTML specimen + **Chart Spec**
-     for `/nexus:plan` or direct implementation.
+## Beat 2 — Divergent World Shotgun *(Tab `2 Worlds` — Mixed-Media Rasters + Honest Fallback)*
+- Explore **5–7 genuinely distinct cultural/material visual worlds** outside the Anti-Rut bans plus **1 quiet honest
+  Category Standard** exit door (Track B: **3–4 perceptually distinct chart idioms** rendered on real sampled data,
+  never variations of one bar chart).
+- **Mixed-media rasters with honest fallback:** When harness image generation is available, generate pure raster worlds
+  under `.scratch/design/<slug>/worlds/` (`study.json` `"stage": "worlds"`), presented in the Cockpit Contact Sheet
+  (`Sheet`) + `StageBar`. When image generation is unavailable, degrade honestly to lightweight coded first-viewport
+  HTML sketches — never claim CSS approximations are painted rasters.
+- **Present & steer:** Standalone studies run via `nexus serve --open` in **Design › Standalone** (with optional
+  `study.json` `presets[]`, `pages[f].thumb`, and Track B `track: "viz"`, `idiom`, `task`, `n`, `source` metadata);
+  active-build rounds live under `.build/<build>/concepts/<topic>/` with a `concept-pick` gate (`"topic"`,
+  `"source": "design"`, optional Track B `meta`; immutable once opened). Steer and breed across 1–2 rounds using
+  `PinOverlay` (`+ Keep`, `~ Tweak`, `! Fix`, `? Question`) before locking a world or explicit hybrid.
+
+## Beat 3 — Funnel into Code: Plates + Primitive Kit + Structural Proof *(Tabs `3 Plates & Kit` & `4 Structural Proof`)*
+Decompose the locked world into three concrete layers (`"stage": "kit"`, then `"stage": "proof"`):
+1. **Separated `plates/` (anti-fake-art law):** Ship every photographic, painted, textured, or organic visual as a real
+   asset under `plates/` and declare it in `study.json` as an **object map keyed by relative path** (never an array):
+   ```json
+   "plates": {
+     "plates/hero-cutout.png": {
+       "label": "Hero cutout", "kind": "cutout", "bgHint": "check", "provenance": "Generated plate"
+     }
+   }
+   ```
+   Valid `kind` values are `cutout | plate | texture` and `bgHint` is `light | dark | check`. Never fake painted or
+   organic plates with CSS `clip-path`, layered gradients, or oversized inline SVG. Inspect cutouts and textures on
+   Light/Dark/Checker in `PlatesTray`.
+2. **Stylized Primitive Kit (`kit.html` + DTCG 2025.10 `tokens.json`):** Build a working interactive Kit with real
+   buttons, inputs, selects, filters, chips, dense rows, and focus/empty/loading/error states — plus a Track B **House
+   Chart Primitive Specimen** (axes, direct labels, semantic hue lanes, CVD-safe secondary marks, tooltips). Wire every
+   interactive HTML study with the Cockpit theme listener:
+   ```html
+   <script>
+     window.addEventListener('message', (e) => {
+       if (e.data && e.data.type === 'nexus-theme') document.documentElement.dataset.theme = e.data.theme;
+     });
+     window.parent.postMessage({ type: 'nexus-theme-ready' }, '*');
+   </script>
+   ```
+   Inline sampled Track B data inside HTML so studies work under single-port SSH/tunnel fallback (`sandbox="allow-scripts"`
+   blocks relative `fetch`); use `nexus serve --asset-port <n>` only when large multi-file fetches are required.
+3. **Structural Proof (`proofs/*.html`) & ~150-Word Direction Contract:** Compose real views purely from Kit primitives
+   and `plates/` (no bespoke inline controls bypassing `kit.html`) and write the internal ~150-word Direction Contract
+   (`THESIS`, `OWN-WORLD`, `STORY`, `FIRST VIEWPORT`, `SIGNATURE MECHANISM`, `ANTI-GOALS`; never copy manifesto text
+   into shipping DOM). Inspect across `1440` / `960` / `375` in Light × Dark and CVD overlays (`craft-floor.md`).
+
+## Beat 4 — Target-vs-Live Contract & Kitchen Pass *(Tab `5 Verify`)*
+- Set `"stage": "verify"` and `study.json` `verify: { "target": "<proof-path>", "liveUrl"?: "<loopback-url>" }`
+  (`http:`/`https:` on `127.0.0.1`, `localhost`, or `[::1]` only) with captured renders saved under `verify/`.
+- Run the **3-dataset Kitchen Pass** (normal / extreme / empty), Kit/Token/Plate conformance, and the WCAG 2.2 floor
+  (`craft-floor.md`: `>=4.5:1` text, `>=3:1` non-text, `>=24×24px` pointer / `>=40–44px` touch targets, visible focus,
+  zero console errors, and Track B math/denominator reconciliation).
+- Write `.scratch/design/<slug>/visual-evidence.json` at the **study root** (repo-relative POSIX paths, lowercase
+  64-hex SHA-256 digests for `target`, `sources[]`, and `verify/` `captures[]`, plus honest `checks[]` where blocked
+  checks stay `blocked` with a note — never coerced to `pass`) and run `nexus design verify <study-or-file>` (expecting
+  exit `0` once no checks fail or are blocked; otherwise report blocked or failed items honestly).
+- Dispatch a **fresh unanchored Critic** subagent (`kit-and-verification.md`) with zero builder-thread history so it
+  inspects rendered captures *before* reading builder prose. It writes `.scratch/design/<slug>/critic.json` at the study
+  root (`recapture | rebuild | fix | ship`, `TYPE`/`MATERIAL`/`GROUND` axes, Nielsen `0–4` findings, and Lerman CRP
+  `keep[]` strengths) and **never** writes `visual-evidence.json`, grants permits, or approves a user gate.
+
+## Beat 5 — Distill & Evolve Living Canon at Decommission
+- Distill `DESIGN.md` and DTCG 2025.10 `tokens.json` **last** from proven code and verified captures — never from early
+  speculation.
+- Promote permanent Living Canon (`docs/design/kit/`, `docs/design/tokens.json`, `docs/design/plates/`) through
+  `/nexus:decommission` (`canon-update` gate rows) and refresh the managed root `DESIGN.md` index via
+  `nexus design cover` (permit-gated during an active build; `--check` verifies without writing).
+
+## Cockpit Bridge, Pins & Handoff Hygiene
+- **Studio bridge (`?nexus-bridge=1`):** Cockpit previews inject scroll, typography/background telemetry, and bounded
+  runtime-error capture (capped at 25) on GET HTML while `Open raw` always serves untouched bytes.
+- **Pins & staging:** Standalone pins save permit-free to `.scratch/design/<slug>/feedback.json` and surface via
+  `UserPromptSubmit` (never delete `feedback.json` silently); active-build round pins attach to `gate-answers.pins[]`
+  and print under `Pins:` on `nexus gate apply`. Use **Stage direction** to hand a standalone study into `/nexus:plan`,
+  and never write relative links to transient `.build/<build>/concepts/...` pages inside `documents/briefs/`.

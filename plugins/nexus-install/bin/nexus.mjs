@@ -2982,7 +2982,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve25.call(this, root, ref);
+      let _sch = resolve28.call(this, root, ref);
       if (_sch === void 0) {
         const schema = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3009,7 +3009,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve25(root, ref) {
+    function resolve28(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3839,7 +3839,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve25(baseURI, relativeURI, options) {
+    function resolve28(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -3872,49 +3872,49 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative15, options, skipNormalization) {
+    function resolveComponent(base, relative19, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize(base, options), options);
-        relative15 = parse3(serialize(relative15, options), options);
+        relative19 = parse3(serialize(relative19, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative15.scheme) {
-        target.scheme = relative15.scheme;
-        target.userinfo = relative15.userinfo;
-        target.host = relative15.host;
-        target.port = relative15.port;
-        target.path = removeDotSegments(relative15.path || "");
-        target.query = relative15.query;
+      if (!options.tolerant && relative19.scheme) {
+        target.scheme = relative19.scheme;
+        target.userinfo = relative19.userinfo;
+        target.host = relative19.host;
+        target.port = relative19.port;
+        target.path = removeDotSegments(relative19.path || "");
+        target.query = relative19.query;
       } else {
-        if (relative15.userinfo !== void 0 || relative15.host !== void 0 || relative15.port !== void 0) {
-          target.userinfo = relative15.userinfo;
-          target.host = relative15.host;
-          target.port = relative15.port;
-          target.path = removeDotSegments(relative15.path || "");
-          target.query = relative15.query;
+        if (relative19.userinfo !== void 0 || relative19.host !== void 0 || relative19.port !== void 0) {
+          target.userinfo = relative19.userinfo;
+          target.host = relative19.host;
+          target.port = relative19.port;
+          target.path = removeDotSegments(relative19.path || "");
+          target.query = relative19.query;
         } else {
-          if (!relative15.path) {
+          if (!relative19.path) {
             target.path = base.path;
-            if (relative15.query !== void 0) {
-              target.query = relative15.query;
+            if (relative19.query !== void 0) {
+              target.query = relative19.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative15.path[0] === "/") {
-              target.path = removeDotSegments(relative15.path);
+            if (relative19.path[0] === "/") {
+              target.path = removeDotSegments(relative19.path);
             } else {
               if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) {
-                target.path = "/" + relative15.path;
+                target.path = "/" + relative19.path;
               } else if (!base.path) {
-                target.path = relative15.path;
+                target.path = relative19.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative15.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative19.path;
               }
               target.path = removeDotSegments(target.path);
             }
-            target.query = relative15.query;
+            target.query = relative19.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3922,7 +3922,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative15.fragment;
+      target.fragment = relative19.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -4208,7 +4208,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve25,
+      resolve: resolve28,
       resolveComponent,
       equal,
       serialize,
@@ -10843,10 +10843,10 @@ var require_resolve_block_map = __commonJS({
       let offset = bm.offset;
       let commentEnd = null;
       for (const collItem of bm.items) {
-        const { start, key, sep: sep12, value } = collItem;
+        const { start, key, sep: sep14, value } = collItem;
         const keyProps = resolveProps.resolveProps(start, {
           indicator: "explicit-key-ind",
-          next: key ?? sep12?.[0],
+          next: key ?? sep14?.[0],
           offset,
           onError,
           parentIndent: bm.indent,
@@ -10860,7 +10860,7 @@ var require_resolve_block_map = __commonJS({
             else if ("indent" in key && key.indent !== bm.indent)
               onError(offset, "BAD_INDENT", startColMsg);
           }
-          if (!keyProps.anchor && !keyProps.tag && !sep12) {
+          if (!keyProps.anchor && !keyProps.tag && !sep14) {
             commentEnd = keyProps.end;
             if (keyProps.comment) {
               if (map.comment)
@@ -10884,7 +10884,7 @@ var require_resolve_block_map = __commonJS({
         ctx.atKey = false;
         if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
           onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
-        const valueProps = resolveProps.resolveProps(sep12 ?? [], {
+        const valueProps = resolveProps.resolveProps(sep14 ?? [], {
           indicator: "map-value-ind",
           next: value,
           offset: keyNode.range[2],
@@ -10900,7 +10900,7 @@ var require_resolve_block_map = __commonJS({
             if (ctx.options.strict && keyProps.start < valueProps.found.offset - 1024)
               onError(keyNode.range, "KEY_OVER_1024_CHARS", "The : indicator must be at most 1024 chars after the start of an implicit block mapping key");
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep12, null, valueProps, onError);
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : composeEmptyNode(ctx, offset, sep14, null, valueProps, onError);
           if (ctx.schema.compat)
             utilFlowIndentCheck.flowIndentCheck(bm.indent, value, onError);
           offset = valueNode.range[2];
@@ -10991,7 +10991,7 @@ var require_resolve_end = __commonJS({
       let comment = "";
       if (end) {
         let hasSpace = false;
-        let sep12 = "";
+        let sep14 = "";
         for (const token of end) {
           const { source, type } = token;
           switch (type) {
@@ -11005,13 +11005,13 @@ var require_resolve_end = __commonJS({
               if (!comment)
                 comment = cb;
               else
-                comment += sep12 + cb;
-              sep12 = "";
+                comment += sep14 + cb;
+              sep14 = "";
               break;
             }
             case "newline":
               if (comment)
-                sep12 += source;
+                sep14 += source;
               hasSpace = true;
               break;
             default:
@@ -11054,18 +11054,18 @@ var require_resolve_flow_collection = __commonJS({
       let offset = fc.offset + fc.start.source.length;
       for (let i = 0; i < fc.items.length; ++i) {
         const collItem = fc.items[i];
-        const { start, key, sep: sep12, value } = collItem;
+        const { start, key, sep: sep14, value } = collItem;
         const props = resolveProps.resolveProps(start, {
           flow: fcName,
           indicator: "explicit-key-ind",
-          next: key ?? sep12?.[0],
+          next: key ?? sep14?.[0],
           offset,
           onError,
           parentIndent: fc.indent,
           startOnNewline: false
         });
         if (!props.found) {
-          if (!props.anchor && !props.tag && !sep12 && !value) {
+          if (!props.anchor && !props.tag && !sep14 && !value) {
             if (i === 0 && props.comma)
               onError(props.comma, "UNEXPECTED_TOKEN", `Unexpected , in ${fcName}`);
             else if (i < fc.items.length - 1)
@@ -11119,8 +11119,8 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap && !sep12 && !props.found) {
-          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep12, null, props, onError);
+        if (!isMap && !sep14 && !props.found) {
+          const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep14, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
           if (isBlock(value))
@@ -11132,7 +11132,7 @@ var require_resolve_flow_collection = __commonJS({
           if (isBlock(key))
             onError(keyNode.range, "BLOCK_IN_FLOW", blockMsg);
           ctx.atKey = false;
-          const valueProps = resolveProps.resolveProps(sep12 ?? [], {
+          const valueProps = resolveProps.resolveProps(sep14 ?? [], {
             flow: fcName,
             indicator: "map-value-ind",
             next: value,
@@ -11143,8 +11143,8 @@ var require_resolve_flow_collection = __commonJS({
           });
           if (valueProps.found) {
             if (!isMap && !props.found && ctx.options.strict) {
-              if (sep12)
-                for (const st of sep12) {
+              if (sep14)
+                for (const st of sep14) {
                   if (st === valueProps.found)
                     break;
                   if (st.type === "newline") {
@@ -11161,7 +11161,7 @@ var require_resolve_flow_collection = __commonJS({
             else
               onError(valueProps.start, "MISSING_CHAR", `Missing , or : between ${fcName} items`);
           }
-          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep12, null, valueProps, onError) : null;
+          const valueNode = value ? composeNode(ctx, value, valueProps, onError) : valueProps.found ? composeEmptyNode(ctx, valueProps.end, sep14, null, valueProps, onError) : null;
           if (valueNode) {
             if (isBlock(value))
               onError(valueNode.range, "BLOCK_IN_FLOW", blockMsg);
@@ -11341,7 +11341,7 @@ var require_resolve_block_scalar = __commonJS({
           chompStart = i + 1;
       }
       let value = "";
-      let sep12 = "";
+      let sep14 = "";
       let prevMoreIndented = false;
       for (let i = 0; i < contentStart; ++i)
         value += lines2[i][0].slice(trimIndent) + "\n";
@@ -11358,24 +11358,24 @@ var require_resolve_block_scalar = __commonJS({
           indent = "";
         }
         if (type === Scalar.Scalar.BLOCK_LITERAL) {
-          value += sep12 + indent.slice(trimIndent) + content;
-          sep12 = "\n";
+          value += sep14 + indent.slice(trimIndent) + content;
+          sep14 = "\n";
         } else if (indent.length > trimIndent || content[0] === "	") {
-          if (sep12 === " ")
-            sep12 = "\n";
-          else if (!prevMoreIndented && sep12 === "\n")
-            sep12 = "\n\n";
-          value += sep12 + indent.slice(trimIndent) + content;
-          sep12 = "\n";
+          if (sep14 === " ")
+            sep14 = "\n";
+          else if (!prevMoreIndented && sep14 === "\n")
+            sep14 = "\n\n";
+          value += sep14 + indent.slice(trimIndent) + content;
+          sep14 = "\n";
           prevMoreIndented = true;
         } else if (content === "") {
-          if (sep12 === "\n")
+          if (sep14 === "\n")
             value += "\n";
           else
-            sep12 = "\n";
+            sep14 = "\n";
         } else {
-          value += sep12 + content;
-          sep12 = " ";
+          value += sep14 + content;
+          sep14 = " ";
           prevMoreIndented = false;
         }
       }
@@ -11558,25 +11558,25 @@ var require_resolve_flow_scalar = __commonJS({
         trimBoth = /^[ \t]+|[ \t]+$/g;
       }
       let res = match[1].replace(trimEnd, "");
-      let sep12 = " ";
+      let sep14 = " ";
       let pos = line3.lastIndex;
       while (match = line3.exec(source)) {
         const lm = match[1].replace(trimBoth, "");
         if (lm === "") {
-          if (sep12 === "\n")
-            res += sep12;
+          if (sep14 === "\n")
+            res += sep14;
           else
-            sep12 = "\n";
+            sep14 = "\n";
         } else {
-          res += sep12 + lm;
-          sep12 = " ";
+          res += sep14 + lm;
+          sep14 = " ";
         }
         pos = line3.lastIndex;
       }
       const last = /[ \t]*(.*)/sy;
       last.lastIndex = pos;
       match = last.exec(source);
-      return res + sep12 + (match?.[1] ?? "");
+      return res + sep14 + (match?.[1] ?? "");
     }
     function doubleQuotedValue(source, onError) {
       let res = "";
@@ -12386,14 +12386,14 @@ var require_cst_stringify = __commonJS({
         }
       }
     }
-    function stringifyItem({ start, key, sep: sep12, value }) {
+    function stringifyItem({ start, key, sep: sep14, value }) {
       let res = "";
       for (const st of start)
         res += st.source;
       if (key)
         res += stringifyToken(key);
-      if (sep12)
-        for (const st of sep12)
+      if (sep14)
+        for (const st of sep14)
           res += st.source;
       if (value)
         res += stringifyToken(value);
@@ -13560,18 +13560,18 @@ var require_parser = __commonJS({
         if (this.type === "map-value-ind") {
           const prev = getPrevProps(this.peek(2));
           const start = getFirstKeyStartProps(prev);
-          let sep12;
+          let sep14;
           if (scalar.end) {
-            sep12 = scalar.end;
-            sep12.push(this.sourceToken);
+            sep14 = scalar.end;
+            sep14.push(this.sourceToken);
             delete scalar.end;
           } else
-            sep12 = [this.sourceToken];
+            sep14 = [this.sourceToken];
           const map = {
             type: "block-map",
             offset: scalar.offset,
             indent: scalar.indent,
-            items: [{ start, key: scalar, sep: sep12 }]
+            items: [{ start, key: scalar, sep: sep14 }]
           };
           this.onKeyLine = true;
           this.stack[this.stack.length - 1] = map;
@@ -13724,15 +13724,15 @@ var require_parser = __commonJS({
                 } else if (isFlowToken(it.key) && !includesToken(it.sep, "newline")) {
                   const start2 = getFirstKeyStartProps(it.start);
                   const key = it.key;
-                  const sep12 = it.sep;
-                  sep12.push(this.sourceToken);
+                  const sep14 = it.sep;
+                  sep14.push(this.sourceToken);
                   delete it.key;
                   delete it.sep;
                   this.stack.push({
                     type: "block-map",
                     offset: this.offset,
                     indent: this.indent,
-                    items: [{ start: start2, key, sep: sep12 }]
+                    items: [{ start: start2, key, sep: sep14 }]
                   });
                 } else if (start.length > 0) {
                   it.sep = it.sep.concat(start, this.sourceToken);
@@ -13926,13 +13926,13 @@ var require_parser = __commonJS({
             const prev = getPrevProps(parent);
             const start = getFirstKeyStartProps(prev);
             fixFlowSeqItems(fc);
-            const sep12 = fc.end.splice(1, fc.end.length);
-            sep12.push(this.sourceToken);
+            const sep14 = fc.end.splice(1, fc.end.length);
+            sep14.push(this.sourceToken);
             const map = {
               type: "block-map",
               offset: fc.offset,
               indent: fc.indent,
-              items: [{ start, key: fc, sep: sep12 }]
+              items: [{ start, key: fc, sep: sep14 }]
             };
             this.onKeyLine = true;
             this.stack[this.stack.length - 1] = map;
@@ -14213,9 +14213,9 @@ var require_dist = __commonJS({
 // scripts/cli.ts
 import { parseArgs as parseArgs2 } from "node:util";
 import { execFile, spawnSync as spawnSync4 } from "node:child_process";
-import { existsSync as existsSync51, readFileSync as readFileSync35, rmSync as rmSync11 } from "node:fs";
-import { homedir as homedir2 } from "node:os";
-import { relative as relative14, resolve as resolve24 } from "node:path";
+import { existsSync as existsSync54, readFileSync as readFileSync37, rmSync as rmSync11 } from "node:fs";
+import { homedir as homedir3 } from "node:os";
+import { relative as relative18, resolve as resolve27 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // core/concept-pages.ts
@@ -14817,8 +14817,12 @@ var gate_request_schema_default = {
           },
           evidence: { type: "string", minLength: 1, description: "maintain only: concise file:line, commit hash, or quote backing the finding." },
           group: {
-            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change"],
+            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change", "canon-update"],
             description: "decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety."
+          },
+          bucket: {
+            enum: ["retain", "point-in-time"],
+            description: "decommission guardrail rows only: pre-groups accepted guardrails into lasting operational/architectural rules (retain) versus build-scoped or sprint blast-radius guards (point-in-time)."
           },
           refBuild: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry." },
           refName: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds." },
@@ -14840,8 +14844,8 @@ var gate_request_schema_default = {
           source: { enum: ["self", "design", "superpowers", "impeccable"], description: "What produced the option (design, superpowers, or self; impeccable kept for legacy gates)." },
           page: {
             type: "string",
-            pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.html$",
-            description: "The concept page, a path inside the build such as concepts/quiet-board.html."
+            pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.(?:html|png|jpe?g|webp)$",
+            description: "The concept page (HTML or raster image: .html, .png, .jpg, .jpeg, .webp), a path inside the build such as concepts/quiet-board.html or concepts/worlds/w1.png."
           },
           meta: {
             type: "object",
@@ -14927,7 +14931,7 @@ var gate_request_schema_default = {
     },
     {
       if: { not: { allOf: [{ required: ["step", "type"] }, { properties: { step: { const: "decommission" }, type: { const: "mark-list" } } }] } },
-      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
+      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["bucket"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
     },
     {
       if: { required: ["items"] },
@@ -14935,8 +14939,16 @@ var gate_request_schema_default = {
         properties: {
           items: {
             items: {
-              if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
-              then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+              allOf: [
+                {
+                  if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
+                  then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+                },
+                {
+                  if: { required: ["group"], properties: { group: { not: { const: "guardrail" } } } },
+                  then: { not: { required: ["bucket"] } }
+                }
+              ]
             }
           }
         }
@@ -15188,6 +15200,28 @@ var config_schema_default = {
       type: "array",
       items: { type: "string", minLength: 1 },
       description: "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
+    },
+    designCanon: {
+      type: "object",
+      additionalProperties: false,
+      description: "Optional repo-relative overrides for permanent Living Canon paths (defaults to docs/design/ when omitted).",
+      properties: {
+        kit: {
+          type: "string",
+          minLength: 1,
+          description: "Repo-relative path to the Living Primitive Kit HTML file (e.g. docs/design/kit/kit.html)."
+        },
+        tokens: {
+          type: "string",
+          minLength: 1,
+          description: "Repo-relative path to the W3C DTCG tokens JSON file (e.g. docs/design/tokens.json)."
+        },
+        plates: {
+          type: "string",
+          minLength: 1,
+          description: "Repo-relative folder holding permanent master Plates & Textures (e.g. docs/design/plates)."
+        }
+      }
     }
   }
 };
@@ -15483,6 +15517,175 @@ var design_feedback_schema_default = {
   }
 };
 
+// schemas/visual-evidence.schema.json
+var visual_evidence_schema_default = {
+  $id: "urn:nexus:schema:visual-evidence",
+  title: "Visual evidence receipt",
+  description: "Hash-locked visual verification receipt tying a locked design target, implementation source files, and captured live renders to deterministic SHA-256 digests and declared check outcomes.",
+  type: "object",
+  additionalProperties: false,
+  required: ["version", "capturedAt", "sources", "captures"],
+  properties: {
+    version: { const: 1, description: "Schema version (always 1)." },
+    capturedAt: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the live renders and source hashes were captured (ISO 8601 UTC)." },
+    summary: { type: "string", minLength: 1, maxLength: 300, description: "Optional short summary of the verification pass." },
+    target: { $ref: "#/definitions/evidenceFile", description: "Optional locked design target artifact (repo-relative path + SHA-256)." },
+    sources: {
+      type: "array",
+      minItems: 1,
+      maxItems: 200,
+      items: { $ref: "#/definitions/evidenceFile" },
+      description: "Implementation source, style, token, and asset files hashed at capture time."
+    },
+    captures: {
+      type: "array",
+      minItems: 1,
+      maxItems: 50,
+      items: { $ref: "#/definitions/evidenceCapture" },
+      description: "Captured live-build render files (.png, .jpg, .jpeg, .webp, or frozen .html) hashed at capture time."
+    },
+    checks: {
+      type: "array",
+      maxItems: 100,
+      items: { $ref: "#/definitions/evidenceCheck" },
+      description: "Optional declared visual, interaction, and motion verification checks."
+    }
+  },
+  definitions: {
+    sha256: {
+      type: "string",
+      title: "SHA-256 hex digest",
+      pattern: "^[0-9a-f]{64}$"
+    },
+    evidenceFile: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path", "sha256"],
+      properties: {
+        path: { type: "string", minLength: 1, maxLength: 300, description: "Repo-relative POSIX path to the hashed file." },
+        sha256: { $ref: "#/definitions/sha256", description: "Lowercase 64-character hex SHA-256 digest of the file bytes at capture time." },
+        label: { type: "string", minLength: 1, maxLength: 80, description: "Optional human-readable label." }
+      }
+    },
+    evidenceCapture: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path", "sha256"],
+      properties: {
+        path: { type: "string", minLength: 1, maxLength: 300, description: "Repo-relative POSIX path to the captured render." },
+        sha256: { $ref: "#/definitions/sha256", description: "Lowercase 64-character hex SHA-256 digest of the capture bytes." },
+        label: { type: "string", minLength: 1, maxLength: 80, description: "Optional capture label (e.g. 'Desktop 1440 Light')." },
+        viewport: { type: "string", minLength: 1, maxLength: 32, description: "Optional viewport tag (e.g. '1440x900', '375x812')." },
+        theme: { type: "string", enum: ["light", "dark"], description: "Optional theme captured." },
+        route: { type: "string", minLength: 1, maxLength: 160, description: "Optional app route or state identifier." }
+      }
+    },
+    evidenceCheck: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "kind", "status"],
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Short stable check identifier." },
+        kind: { type: "string", enum: ["visual", "interaction", "motion"], description: "Verification check category." },
+        status: { type: "string", enum: ["pass", "fail", "blocked", "skipped"], description: "Observed check outcome; blocked checks are never coerced to pass." },
+        label: { type: "string", minLength: 1, maxLength: 120, description: "Optional human-readable check title." },
+        note: { type: "string", minLength: 1, maxLength: 400, description: "Outcome detail (required when status is fail or blocked)." }
+      },
+      allOf: [
+        {
+          if: { properties: { status: { enum: ["fail", "blocked"] } }, required: ["status"] },
+          then: { required: ["note"] }
+        }
+      ]
+    }
+  }
+};
+
+// schemas/design-critic.schema.json
+var design_critic_schema_default = {
+  $id: "urn:nexus:schema:design-critic",
+  title: "Unanchored design critic findings",
+  description: "Structured unanchored review pass recorded beside visual-evidence.json. Strictly read-only in the Cockpit; never grants approval or wall permits.",
+  type: "object",
+  additionalProperties: false,
+  required: ["version", "reviewedAt", "disposition", "summary", "axes", "findings", "keep"],
+  properties: {
+    version: { const: 1, description: "Schema version (always 1)." },
+    reviewedAt: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the unanchored Critic pass completed (ISO 8601 UTC)." },
+    disposition: {
+      type: "string",
+      enum: ["recapture", "rebuild", "fix", "ship"],
+      description: "Mechanical Critic recommendation (never substitutes for user gate approval)."
+    },
+    summary: { type: "string", minLength: 1, maxLength: 500, description: "Concise overall verdict from inspecting the renders." },
+    evidenceSha256: {
+      type: "string",
+      pattern: "^[0-9a-f]{64}$",
+      description: "Optional SHA-256 digest of visual-evidence.json inspected by this Critic pass, used to detect stale critiques after new captures."
+    },
+    axes: {
+      type: "object",
+      additionalProperties: false,
+      required: ["type", "material", "ground"],
+      description: "Core Beat 4 craft fidelity rows.",
+      properties: {
+        type: { $ref: "#/definitions/axisRow" },
+        material: { $ref: "#/definitions/axisRow" },
+        ground: { $ref: "#/definitions/axisRow" }
+      }
+    },
+    findings: {
+      type: "array",
+      maxItems: 100,
+      items: { $ref: "#/definitions/criticFinding" },
+      description: "Nielsen 0-4 severity findings from the Critic pass."
+    },
+    keep: {
+      type: "array",
+      maxItems: 30,
+      items: { $ref: "#/definitions/keepStrength" },
+      description: "Named strengths to protect during polish passes (Lerman CRP)."
+    }
+  },
+  definitions: {
+    axisRow: {
+      type: "object",
+      additionalProperties: false,
+      required: ["status", "note"],
+      properties: {
+        status: { type: "string", enum: ["pass", "drift", "fail", "blocked"], description: "Axis conformance state." },
+        note: { type: "string", minLength: 1, maxLength: 300, description: "Specific observation for this axis." }
+      }
+    },
+    criticFinding: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "severity", "category", "title", "detail"],
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Short finding identifier." },
+        severity: { type: "integer", minimum: 0, maximum: 4, description: "Nielsen severity scale: 0 note, 1 cosmetic, 2 minor, 3 major, 4 catastrophic." },
+        category: {
+          type: "string",
+          enum: ["type", "material", "ground", "layout", "interaction", "accessibility", "data", "plate", "other"],
+          description: "Defect domain."
+        },
+        title: { type: "string", minLength: 1, maxLength: 120, description: "Short finding headline." },
+        detail: { type: "string", minLength: 1, maxLength: 500, description: "Observed visual or functional evidence." },
+        target: { type: "string", minLength: 1, maxLength: 300, description: "Optional capture, element, or file path referenced." }
+      }
+    },
+    keepStrength: {
+      type: "object",
+      additionalProperties: false,
+      required: ["title"],
+      properties: {
+        title: { type: "string", minLength: 1, maxLength: 120, description: "Strength that must be preserved across fix rounds." },
+        detail: { type: "string", minLength: 1, maxLength: 300, description: "Optional explanation of why it works." }
+      }
+    }
+  }
+};
+
 // core/schema-files.ts
 var SCHEMA_FILES = {
   defs: defs_schema_default,
@@ -15506,7 +15709,9 @@ var SCHEMA_FILES = {
   "init-answers": init_answers_schema_default,
   "obsidian-pins": obsidian_pins_schema_default,
   "change-queue": change_queue_schema_default,
-  "design-feedback": design_feedback_schema_default
+  "design-feedback": design_feedback_schema_default,
+  "visual-evidence": visual_evidence_schema_default,
+  "design-critic": design_critic_schema_default
 };
 var LOG_NAMES = ["decisions", "issues", "changes", "questions", "guardrails"];
 function statusesOf(schema) {
@@ -15552,7 +15757,9 @@ function validators() {
     "init-answers": ajv.compile(SCHEMA_FILES["init-answers"]),
     "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"]),
     "change-queue": ajv.compile(SCHEMA_FILES["change-queue"]),
-    "design-feedback": ajv.compile(SCHEMA_FILES["design-feedback"])
+    "design-feedback": ajv.compile(SCHEMA_FILES["design-feedback"]),
+    "visual-evidence": ajv.compile(SCHEMA_FILES["visual-evidence"]),
+    "design-critic": ajv.compile(SCHEMA_FILES["design-critic"])
   };
   return compiled;
 }
@@ -16012,7 +16219,8 @@ import { isAbsolute as isAbsolute2, resolve as resolve2 } from "node:path";
 import { existsSync as existsSync7 } from "node:fs";
 import { isAbsolute, join as join5 } from "node:path";
 var CONFIG_FILE = ".nexus/config.json";
-var KNOWN_KEYS = /* @__PURE__ */ new Set(["staticRules", "protect", "harnesses", "auditIgnore", "designReferences"]);
+var KNOWN_KEYS = /* @__PURE__ */ new Set(["staticRules", "protect", "harnesses", "auditIgnore", "designReferences", "designCanon"]);
+var DESIGN_CANON_SLOTS = ["kit", "tokens", "plates"];
 function isUnsafeRepoRelPath(p) {
   return /(^|[\\/])\.\.([\\/]|$)/.test(p) || isAbsolute(p) || /^[a-zA-Z]:/.test(p) || /^[/\\]/.test(p) || /^~[/\\]/.test(p);
 }
@@ -16074,14 +16282,53 @@ function readConfig(root) {
         for (const p of unsafe) problems.push(`designReferences entries must stay inside the repo (${p}); it is ignored`);
       }
     }
+    let designCanon;
+    const rejectedDesignCanon = /* @__PURE__ */ new Set();
+    if ("designCanon" in raw2) {
+      const dcRaw = raw2["designCanon"];
+      if (typeof dcRaw === "object" && dcRaw !== null && !Array.isArray(dcRaw)) {
+        const rec = dcRaw;
+        const unknownSlots = Object.keys(rec).filter((k) => !DESIGN_CANON_SLOTS.includes(k));
+        if (unknownSlots.length) {
+          problems.push(`unknown designCanon key(s): ${unknownSlots.join(", ")} (ignored)`);
+        }
+        const clean = {};
+        for (const slot of DESIGN_CANON_SLOTS) {
+          if (!(slot in rec)) continue;
+          const slotErrs = validate("config", { designCanon: { [slot]: rec[slot] } });
+          if (slotErrs.length) {
+            problems.push(...slotErrs);
+            rejectedDesignCanon.add(slot);
+            continue;
+          }
+          const val = rec[slot];
+          if (!val.trim() || isUnsafeRepoRelPath(val)) {
+            problems.push(`designCanon.${slot} must stay inside the repo (${val}); it is ignored`);
+            rejectedDesignCanon.add(slot);
+          } else {
+            clean[slot] = val;
+          }
+        }
+        if (Object.keys(clean).length > 0) designCanon = clean;
+      } else {
+        const errs = validate("config", { designCanon: dcRaw });
+        if (errs.length) problems.push(...errs);
+        for (const slot of DESIGN_CANON_SLOTS) rejectedDesignCanon.add(slot);
+      }
+    }
     const config = {
       staticRules,
       protect,
       ...harnesses !== void 0 ? { harnesses } : {},
       ...auditIgnore !== void 0 ? { auditIgnore } : {},
-      ...designReferences !== void 0 ? { designReferences } : {}
+      ...designReferences !== void 0 ? { designReferences } : {},
+      ...designCanon !== void 0 ? { designCanon } : {}
     };
-    return { config, problem: problems.length ? problems.join("; ") : null };
+    return {
+      config,
+      problem: problems.length ? problems.join("; ") : null,
+      ...rejectedDesignCanon.size > 0 ? { rejectedDesignCanon } : {}
+    };
   } catch (e) {
     return { config: empty, problem: e.message };
   }
@@ -16557,6 +16804,7 @@ function gatePath(root, build, gate, answers = false) {
 function isGateRequestFile(file) {
   return file.endsWith(".json") && !file.endsWith(".answers.json") && !file.endsWith(".resumed.json");
 }
+var PHASE_STEP_ORDER = ["guardrails", "scope", "spec", "plan", "finish"];
 function stepProblem(request) {
   switch (request.step) {
     case "finish": {
@@ -16651,6 +16899,44 @@ function openGate(root, build, input, now) {
       const earlier = readJson(gatePath(root, build, name));
       if (earlier.type === "concept-pick" && topicOf(earlier) === topic) {
         throw new NexusError(`Round "${name}" on topic "${topic}" is still waiting for the user: ask them to answer it in the cockpit first ("None of these" with a note steers the next round). Every round stays in the record, and decommission needs each one applied.`, 409);
+      }
+    }
+  }
+  if (request.step && request.step !== "guardrails" && request.step !== "decommission") {
+    const targetIdx = PHASE_STEP_ORDER.indexOf(request.step);
+    const reqPhase = request.phase ?? phase;
+    for (const name of Object.keys(b.gates).sort()) {
+      const reqFile = gatePath(root, build, name);
+      if (!existsSync9(reqFile)) continue;
+      let earlier;
+      try {
+        earlier = readJson(reqFile);
+      } catch {
+        continue;
+      }
+      if (!earlier.step || earlier.step === "decommission") continue;
+      const earlierIdx = PHASE_STEP_ORDER.indexOf(earlier.step);
+      if (earlierIdx < 0 || earlierIdx >= targetIdx) continue;
+      if ((earlier.phase ?? phase) !== reqPhase) continue;
+      const ansFile = gatePath(root, build, name, true);
+      if (!existsSync9(ansFile)) {
+        throw new NexusError(
+          `Cannot open "${request.name}" (${request.step}) while earlier ${earlier.step} gate "${name}" is still open. Wait for it to be answered and run \`nexus gate apply ${name}\` first.`,
+          409
+        );
+      }
+      const read2 = b.gates[name]?.read ?? null;
+      let submitted = null;
+      try {
+        const parsed = readJson(ansFile);
+        if (typeof parsed.submitted === "string") submitted = parsed.submitted;
+      } catch {
+      }
+      if (read2 === null || submitted !== null && Date.parse(submitted) > Date.parse(read2)) {
+        throw new NexusError(
+          `Cannot open "${request.name}" (${request.step}) while earlier ${earlier.step} gate "${name}" is answered but not yet applied. Run \`nexus gate apply ${name}\` first.`,
+          409
+        );
       }
     }
   }
@@ -17545,6 +17831,65 @@ function suggestComponents(root) {
   }
   return [...found].sort();
 }
+function readPackageDeps(root) {
+  const pkgPath = join13(root, "package.json");
+  if (!existsSync13(pkgPath)) return /* @__PURE__ */ new Set();
+  try {
+    const pkg = JSON.parse(readFileSync9(pkgPath, "utf8").replace(/^\uFEFF/, ""));
+    const deps = /* @__PURE__ */ new Set();
+    for (const key of ["dependencies", "devDependencies", "peerDependencies"]) {
+      const map = pkg[key];
+      if (map && typeof map === "object" && !Array.isArray(map)) {
+        for (const name of Object.keys(map)) deps.add(name.toLowerCase());
+      }
+    }
+    return deps;
+  } catch {
+    return /* @__PURE__ */ new Set();
+  }
+}
+function suggestTags(root, stacks, suggestedComponents) {
+  const componentSet = new Set(suggestedComponents.map((c) => c.toLowerCase()));
+  const tags = [];
+  const add2 = (tag) => {
+    if (tags.length >= 10) return;
+    if (componentSet.has(tag) || tags.includes(tag)) return;
+    tags.push(tag);
+  };
+  add2("start-here");
+  const deps = readPackageDeps(root);
+  const hasTs = existsSync13(join13(root, "tsconfig.json")) || deps.has("typescript");
+  if (hasTs) add2("stack/typescript");
+  else if (stacks.includes("node") || stacks.includes("node-pnpm")) add2("stack/node");
+  if (stacks.includes("python")) add2("stack/python");
+  if (stacks.includes("rust")) add2("stack/rust");
+  if (stacks.includes("go")) add2("stack/go");
+  if (stacks.includes("github-actions") || existsSync13(join13(root, ".gitlab-ci.yml"))) add2("ci");
+  if (existsSync13(join13(root, "firebase.json")) || deps.has("firebase") || deps.has("firebase-admin")) add2("firebase");
+  if (existsSync13(join13(root, "Dockerfile")) || existsSync13(join13(root, "docker-compose.yml")) || existsSync13(join13(root, "docker-compose.yaml")) || existsSync13(join13(root, "vercel.json")) || existsSync13(join13(root, "fly.toml")) || existsSync13(join13(root, "cloudbuild.yaml")) || existsSync13(join13(root, "firebase.json"))) {
+    add2("deploy");
+  }
+  if (existsSync13(join13(root, "tests")) || existsSync13(join13(root, "test")) || existsSync13(join13(root, "__tests__")) || existsSync13(join13(root, "vitest.config.ts")) || existsSync13(join13(root, "vitest.config.js")) || existsSync13(join13(root, "playwright.config.ts")) || existsSync13(join13(root, "pytest.ini")) || deps.has("vitest") || deps.has("jest") || deps.has("@playwright/test")) {
+    add2("testing");
+  }
+  if (existsSync13(join13(root, "SECURITY.md")) || existsSync13(join13(root, ".githooks")) || deps.has("helmet") || deps.has("passport") || deps.has("next-auth")) {
+    add2("security");
+  }
+  if (existsSync13(join13(root, "DESIGN.md")) || existsSync13(join13(root, "docs", "design")) || deps.has("react") || deps.has("vue") || deps.has("svelte") || deps.has("tailwindcss")) {
+    add2("design-system");
+  }
+  if (existsSync13(join13(root, "schemas")) || existsSync13(join13(root, "prisma")) || existsSync13(join13(root, "migrations")) || existsSync13(join13(root, "dbt_project.yml")) || deps.has("drizzle-orm") || deps.has("prisma") || deps.has("duckdb") || deps.has("zod")) {
+    add2("data-model");
+  }
+  if (deps.has("next-auth") || deps.has("passport") || deps.has("lucia") || deps.has("@auth/core") || deps.has("firebase-admin")) {
+    add2("auth");
+  }
+  for (const fallback of ["architecture", "data-model", "security", "testing", "deploy"]) {
+    if (tags.length >= 6) break;
+    add2(fallback);
+  }
+  return tags;
+}
 function scanRepo(rootDir) {
   const root = resolve6(rootDir);
   const isGit = insideGit(root);
@@ -17573,6 +17918,7 @@ function scanRepo(rootDir) {
   const { refs: coupledRefs, total: coupledRefTotal } = scanCoupledRefs(root, docDirs);
   const stacks = detectStacks(root);
   const suggestedComponents = suggestComponents(root);
+  const suggestedTags = suggestTags(root, stacks, suggestedComponents);
   const tier = legacyMdCount >= 250 || coupledRefTotal > 0 ? 2 : 1;
   return {
     root,
@@ -17589,6 +17935,7 @@ function scanRepo(rootDir) {
     coupledRefTotal,
     stacks,
     suggestedComponents,
+    suggestedTags,
     tier
   };
 }
@@ -17602,6 +17949,7 @@ function formatScan(r) {
   lines2.push(`  tier         Tier ${r.tier} (${r.tier === 1 ? "standard single-phase" : "heavy multi-phase"}: ${r.legacyMdCount} legacy .md files, ${r.coupledRefTotal} code-coupled refs)`);
   if (r.stacks.length) lines2.push(`  stacks       ${r.stacks.join(", ")}`);
   if (r.suggestedComponents.length) lines2.push(`  components   ${r.suggestedComponents.join(", ")}`);
+  if (r.suggestedTags.length) lines2.push(`  tags         ${r.suggestedTags.join(", ")}`);
   if (r.charters.length) lines2.push(`  charters     ${r.charters.join(", ")}`);
   if (r.alignmentDocs.length) lines2.push(`  alignment    ${r.alignmentDocs.join(", ")}`);
   if (r.docDirs.length) lines2.push(`  doc folders  ${r.docDirs.map((d) => `${d.path}/ (${d.mdCount} .md)`).join(", ")}`);
@@ -19356,13 +19704,2997 @@ function applyDecommission(root, build, opts) {
   return done;
 }
 
+// core/decommission/canon.ts
+import { existsSync as existsSync26, realpathSync as realpathSync7, statSync as statSync12 } from "node:fs";
+import { join as join28 } from "node:path";
+
+// core/design.ts
+import { existsSync as existsSync25, readdirSync as readdirSync21, readFileSync as readFileSync19, realpathSync as realpathSync6, statSync as statSync11 } from "node:fs";
+import { basename as basename3, dirname as dirname14, extname as extname3, join as join27, relative as relative8, resolve as resolve12 } from "node:path";
+
+// core/design-feedback.ts
+import { randomBytes as randomBytes2 } from "node:crypto";
+import { existsSync as existsSync23, lstatSync as lstatSync4, readdirSync as readdirSync19, realpathSync as realpathSync4, rmSync as rmSync7 } from "node:fs";
+import { dirname as dirname12, join as join25, resolve as resolve10 } from "node:path";
+var FEEDBACK_FILE = "feedback.json";
+function emptyFeedback(updated = "1970-01-01T00:00:00Z") {
+  return { version: 1, updated, pins: [] };
+}
+function roundTwo(value) {
+  return Math.round(value * 100) / 100 || 0;
+}
+function resolveSlugFeedback(root, slug2) {
+  assertReadableName(slug2, "design study name");
+  const designRoot = resolve10(root, ...DESIGN_DIR);
+  const slugDir = join25(designRoot, slug2);
+  const file = join25(slugDir, FEEDBACK_FILE);
+  const displayFile = `.scratch/design/${slug2}/${FEEDBACK_FILE}`;
+  const rootRefusal = linkRefusal(root, designRoot);
+  if (rootRefusal !== null) throw new NexusError(`.scratch/design: ${refusalText(rootRefusal)}`, 403);
+  const slugRefusal = linkRefusal(root, slugDir);
+  if (slugRefusal !== null) throw new NexusError(`.scratch/design/${slug2}: ${refusalText(slugRefusal)}`, 403);
+  const fileRefusal = linkRefusal(root, file);
+  if (fileRefusal !== null) throw new NexusError(`${displayFile}: ${refusalText(fileRefusal)}`, 403);
+  let designLstat;
+  try {
+    designLstat = lstatSync4(designRoot);
+  } catch (e) {
+    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") throw new NexusError(`No design study "${slug2}"`, 404);
+    throw new NexusError(`.scratch/design cannot be checked: ${e.message}`, 403);
+  }
+  if (designLstat.isSymbolicLink()) throw new NexusError(".scratch/design cannot be accessed through a link", 403);
+  if (!designLstat.isDirectory()) throw new NexusError(`No design study "${slug2}"`, 404);
+  let realRoot;
+  let realDesignRoot;
+  try {
+    realRoot = realpathSync4.native(root);
+    realDesignRoot = realpathSync4.native(designRoot);
+  } catch (e) {
+    throw new NexusError(`.scratch/design cannot be checked: ${e.message}`, 403);
+  }
+  if (!isInside(realRoot, realDesignRoot)) throw new NexusError(".scratch/design leads outside the repository", 403);
+  let slugLstat;
+  try {
+    slugLstat = lstatSync4(slugDir);
+  } catch (e) {
+    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") throw new NexusError(`No design study "${slug2}"`, 404);
+    throw new NexusError(`.scratch/design/${slug2} cannot be checked: ${e.message}`, 403);
+  }
+  if (slugLstat.isSymbolicLink()) throw new NexusError(`.scratch/design/${slug2} cannot be accessed through a link`, 403);
+  if (!slugLstat.isDirectory()) throw new NexusError(`No design study "${slug2}"`, 404);
+  let realSlugDir;
+  try {
+    realSlugDir = realpathSync4.native(slugDir);
+  } catch (e) {
+    throw new NexusError(`.scratch/design/${slug2} cannot be checked: ${e.message}`, 403);
+  }
+  if (!isInside(realDesignRoot, realSlugDir)) throw new NexusError(`.scratch/design/${slug2} leads outside .scratch/design`, 403);
+  let fileExists = false;
+  try {
+    const fileLstat = lstatSync4(file);
+    if (fileLstat.isSymbolicLink()) throw new NexusError(`${displayFile} cannot be accessed through a link`, 403);
+    if (!fileLstat.isFile()) throw new NexusError(`${displayFile} is not a regular file`, 403);
+    const realFile = realpathSync4.native(file);
+    if (!isInside(realSlugDir, realFile)) throw new NexusError(`${displayFile} leads outside .scratch/design/${slug2}`, 403);
+    fileExists = true;
+  } catch (e) {
+    if (e instanceof NexusError) throw e;
+    if (fsCode(e) !== "ENOENT" && fsCode(e) !== "ENOTDIR") {
+      throw new NexusError(`${displayFile} cannot be checked: ${e.message}`, 403);
+    }
+  }
+  return { file, displayFile, exists: fileExists };
+}
+function readDesignFeedback(root, slug2) {
+  const { file, displayFile, exists } = resolveSlugFeedback(root, slug2);
+  if (!exists) return emptyFeedback();
+  const data = readJson(file);
+  const errors = validate("design-feedback", data);
+  if (errors.length) throw new NexusError(`${displayFile} is invalid: ${errors.join("; ")}`);
+  return data;
+}
+function writeDesignFeedback(root, slug2, inputs, now) {
+  if (!Array.isArray(inputs)) throw new NexusError("Feedback pins must be an array");
+  const { file } = resolveSlugFeedback(root, slug2);
+  const pins = inputs.map((raw2, i) => {
+    if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new NexusError(`Pin ${i + 1} must be an object`);
+    const r = raw2;
+    const pin = {
+      id: typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim() : `p-${randomBytes2(4).toString("hex")}`,
+      page: typeof r["page"] === "string" ? r["page"].trim() : "",
+      viewport: typeof r["viewport"] === "string" ? r["viewport"].trim() : "",
+      theme: r["theme"],
+      xPct: typeof r["xPct"] === "number" && Number.isFinite(r["xPct"]) ? roundTwo(r["xPct"]) : r["xPct"],
+      yPct: typeof r["yPct"] === "number" && Number.isFinite(r["yPct"]) ? roundTwo(r["yPct"]) : r["yPct"],
+      kind: r["kind"],
+      note: typeof r["note"] === "string" ? r["note"].trim() : "",
+      created: typeof r["created"] === "string" && r["created"] ? r["created"] : now
+    };
+    if (r["scrollY"] !== void 0) {
+      pin["scrollY"] = typeof r["scrollY"] === "number" && Number.isFinite(r["scrollY"]) ? Math.round(r["scrollY"]) || 0 : r["scrollY"];
+    }
+    if (r["docH"] !== void 0) {
+      pin["docH"] = typeof r["docH"] === "number" && Number.isFinite(r["docH"]) ? Math.round(r["docH"]) || 0 : r["docH"];
+    }
+    if (r["resolved"] === true) pin["resolved"] = true;
+    else if (r["resolved"] !== void 0 && r["resolved"] !== false) pin["resolved"] = r["resolved"];
+    return pin;
+  });
+  const feedback = { version: 1, updated: now, pins };
+  const errors = validate("design-feedback", feedback);
+  if (errors.length) throw new NexusError(`Design feedback is invalid: ${errors.join("; ")}`);
+  if (pins.length === 0) {
+    if (existsSync23(file)) rmSync7(file, { force: true });
+    return { version: 1, updated: now, pins: [] };
+  }
+  writeJson(file, feedback);
+  return feedback;
+}
+function findDesignRoot(start) {
+  for (let dir = resolve10(start); ; ) {
+    try {
+      const designRoot = join25(dir, ...DESIGN_DIR);
+      if (linkRefusal(dir, designRoot) === null) {
+        const st = lstatSync4(designRoot);
+        if (!st.isSymbolicLink() && st.isDirectory()) {
+          if (isInside(realpathSync4.native(dir), realpathSync4.native(designRoot))) return dir;
+        }
+      }
+    } catch {
+    }
+    const parent = dirname12(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+function listPendingDesignFeedback(root) {
+  try {
+    const designRoot = resolve10(root, ...DESIGN_DIR);
+    if (linkRefusal(root, designRoot) !== null) return [];
+    const rootLstat = lstatSync4(designRoot);
+    if (rootLstat.isSymbolicLink() || !rootLstat.isDirectory()) return [];
+    const realRoot = realpathSync4.native(root);
+    const realDesignRoot = realpathSync4.native(designRoot);
+    if (!isInside(realRoot, realDesignRoot)) return [];
+    const out = [];
+    for (const entry of readdirSync19(designRoot, { withFileTypes: true })) {
+      if (entry.name.startsWith(".") || !isReadableName(entry.name)) continue;
+      if (entry.isSymbolicLink() || !entry.isDirectory()) continue;
+      try {
+        const slugDir = join25(designRoot, entry.name);
+        if (linkRefusal(root, slugDir) !== null) continue;
+        const realSlugDir = realpathSync4.native(slugDir);
+        if (!isInside(realDesignRoot, realSlugDir)) continue;
+        const file = join25(slugDir, FEEDBACK_FILE);
+        if (linkRefusal(root, file) !== null) continue;
+        const fileLstat = lstatSync4(file);
+        if (fileLstat.isSymbolicLink() || !fileLstat.isFile()) continue;
+        const realFile = realpathSync4.native(file);
+        if (!isInside(realSlugDir, realFile)) continue;
+        const data = readJson(realFile);
+        if (validate("design-feedback", data).length > 0) continue;
+        const feedback = data;
+        const totalCount = feedback.pins.length;
+        const unresolvedCount = feedback.pins.filter((p) => p.resolved !== true).length;
+        if (unresolvedCount > 0) {
+          out.push({
+            slug: entry.name,
+            unresolvedCount,
+            totalCount,
+            file: `.scratch/design/${entry.name}/${FEEDBACK_FILE}`
+          });
+        }
+      } catch {
+      }
+    }
+    return out.sort((a, b) => a.slug.localeCompare(b.slug));
+  } catch {
+    return [];
+  }
+}
+
+// core/dtcg.ts
+var MAX_DTCG_DEPTH = 16;
+var MAX_DTCG_TOKENS_PER_KIND = 500;
+var MAX_ALIAS_DEPTH = 12;
+var MAX_DESC_LEN = 240;
+var MAX_TOKEN_STR_LEN = 160;
+var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+var UNSAFE_CSS_VALUE = /[;{}<>\\\r\n\0]|\/\*|\*\/|url\s*\(|expression\s*\(|javascript\s*:/i;
+var ALIAS_RE = /^\{([^{}]+)\}$/;
+var ROUNDED_SEGMENT_RE = /^(?:radius|radii|rounded|corner)$|-radius$/i;
+var DIMENSION_UNITS = /* @__PURE__ */ new Set(["px", "rem", "em", "%"]);
+var SILENT_SKIP_TYPES = /* @__PURE__ */ new Set([
+  "shadow",
+  "duration",
+  "cubicBezier",
+  "border",
+  "gradient",
+  "transition",
+  "strokeStyle",
+  "number",
+  "fontFamily",
+  "fontWeight"
+]);
+var COLOR_PREFIXES = /* @__PURE__ */ new Set(["color", "colors", "semantic", "primitive", "primitives", "modes", "mode"]);
+var TYPOGRAPHY_PREFIXES = /* @__PURE__ */ new Set(["typography", "type", "text", "font", "semantic", "primitive", "primitives"]);
+var SPACING_PREFIXES = /* @__PURE__ */ new Set(["spacing", "space", "dimension", "dimensions", "semantic", "primitive", "primitives"]);
+var ROUNDED_PREFIXES = /* @__PURE__ */ new Set(["radius", "radii", "rounded", "corner", "dimension", "dimensions", "semantic", "primitive", "primitives"]);
+function isPlainObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function asSafeCssString(value) {
+  if (typeof value !== "string") return void 0;
+  if (UNSAFE_CSS_VALUE.test(value)) return void 0;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_TOKEN_STR_LEN) return void 0;
+  return trimmed;
+}
+function asDescription(value) {
+  if (typeof value !== "string") return void 0;
+  const trimmed = value.trim();
+  if (!trimmed) return void 0;
+  return trimmed.length > MAX_DESC_LEN ? trimmed.slice(0, MAX_DESC_LEN) : trimmed;
+}
+function asTypeName(value) {
+  if (typeof value !== "string") return void 0;
+  const trimmed = value.trim();
+  return trimmed || void 0;
+}
+function toHexByte(channel) {
+  const clamped = Math.min(1, Math.max(0, channel));
+  return Math.round(clamped * 255).toString(16).padStart(2, "0");
+}
+function stripLeadingPrefixes(segments, prefixes) {
+  let start = 0;
+  while (start < segments.length - 1 && prefixes.has(segments[start].toLowerCase())) {
+    start += 1;
+  }
+  return segments.slice(start).join("-");
+}
+function colorDisplayParts(segments) {
+  let pathMode;
+  const nonMode = [];
+  for (const seg of segments) {
+    const low = seg.toLowerCase();
+    if (low === "light" || low === "dark") {
+      if (pathMode === void 0) pathMode = low;
+    } else {
+      nonMode.push(seg);
+    }
+  }
+  if (nonMode.length === 0) {
+    return { baseName: segments.join("-"), pathMode: void 0 };
+  }
+  return { baseName: stripLeadingPrefixes(nonMode, COLOR_PREFIXES), pathMode };
+}
+function parseColorValue(value, sourcePath, tokenPath, problems) {
+  if (typeof value === "string") {
+    if (!UNSAFE_CSS_VALUE.test(value)) {
+      const trimmed = value.trim();
+      if (HEX_COLOR.test(trimmed)) return trimmed;
+    }
+    problems?.push(`${sourcePath}: token "${tokenPath}" has invalid color value`);
+    return void 0;
+  }
+  if (!isPlainObject(value)) {
+    problems?.push(`${sourcePath}: token "${tokenPath}" has invalid color value`);
+    return void 0;
+  }
+  let alpha;
+  if (value["alpha"] !== void 0) {
+    if (typeof value["alpha"] !== "number" || !Number.isFinite(value["alpha"])) {
+      problems?.push(`${sourcePath}: token "${tokenPath}" has invalid color alpha`);
+      return void 0;
+    }
+    alpha = Math.min(1, Math.max(0, value["alpha"]));
+  }
+  if (value["hex"] !== void 0) {
+    if (typeof value["hex"] === "string" && !UNSAFE_CSS_VALUE.test(value["hex"])) {
+      const hex = value["hex"].trim();
+      if (HEX_COLOR.test(hex)) {
+        if (alpha !== void 0 && alpha < 1 && hex.length === 7) {
+          return `${hex}${toHexByte(alpha)}`;
+        }
+        return hex;
+      }
+    }
+    problems?.push(`${sourcePath}: token "${tokenPath}" has invalid structured color hex`);
+    return void 0;
+  }
+  const space = typeof value["colorSpace"] === "string" ? value["colorSpace"].trim().toLowerCase() : "";
+  if (space !== "srgb") {
+    problems?.push(`${sourcePath}: token "${tokenPath}" uses unsupported colorSpace "${space || "unknown"}" without hex fallback`);
+    return void 0;
+  }
+  const comps = value["components"];
+  if (!Array.isArray(comps) || comps.length !== 3) {
+    problems?.push(`${sourcePath}: token "${tokenPath}" has malformed sRGB components`);
+    return void 0;
+  }
+  for (const c of comps) {
+    if (typeof c !== "number" || !Number.isFinite(c)) {
+      problems?.push(`${sourcePath}: token "${tokenPath}" has non-finite sRGB component`);
+      return void 0;
+    }
+  }
+  const [r, g, b] = comps;
+  const base = `#${toHexByte(r)}${toHexByte(g)}${toHexByte(b)}`;
+  return alpha !== void 0 && alpha < 1 ? `${base}${toHexByte(alpha)}` : base;
+}
+function parseDimensionValue(value, sourcePath, tokenPath, problems) {
+  if (typeof value === "string") {
+    const safe = asSafeCssString(value);
+    if (safe !== void 0) return safe;
+    problems?.push(`${sourcePath}: token "${tokenPath}" has invalid or unsafe dimension value`);
+    return void 0;
+  }
+  if (isPlainObject(value)) {
+    const num = value["value"];
+    const unit = value["unit"];
+    if (typeof num === "number" && Number.isFinite(num) && typeof unit === "string" && DIMENSION_UNITS.has(unit)) {
+      return `${num}${unit}`;
+    }
+  }
+  problems?.push(`${sourcePath}: token "${tokenPath}" has invalid dimension value`);
+  return void 0;
+}
+function findModeEntry(modes, target) {
+  if (Object.prototype.hasOwnProperty.call(modes, target)) return modes[target];
+  for (const [k, v] of Object.entries(modes)) {
+    if (k.toLowerCase() === target) return v;
+  }
+  return void 0;
+}
+function getExtensionModes(extensions) {
+  if (!extensions) return void 0;
+  if (isPlainObject(extensions["modes"])) return extensions["modes"];
+  if (isPlainObject(extensions["com.nexus.modes"])) return extensions["com.nexus.modes"];
+  return void 0;
+}
+function parseDtcgTokens(raw2, sourcePath, problems) {
+  if (!isPlainObject(raw2)) {
+    problems?.push(`${sourcePath}: DTCG tokens file must be a JSON object`);
+    return void 0;
+  }
+  const tokenMap = /* @__PURE__ */ new Map();
+  const tokenList = [];
+  const walk = (group, segments, inheritedType) => {
+    const groupType = asTypeName(group["$type"]) ?? inheritedType;
+    const keys = Object.keys(group).sort();
+    let depthReported = false;
+    for (const key of keys) {
+      if (!key || key.startsWith("$")) continue;
+      const child = group[key];
+      if (!isPlainObject(child)) continue;
+      const nextSegments = [...segments, key];
+      const dotPath = nextSegments.join(".");
+      if (nextSegments.length > MAX_DTCG_DEPTH) {
+        if (!depthReported) {
+          problems?.push(`${sourcePath}: group "${segments.join(".")}" exceeds max nesting depth (${MAX_DTCG_DEPTH})`);
+          depthReported = true;
+        }
+        continue;
+      }
+      if (Object.prototype.hasOwnProperty.call(child, "$value")) {
+        const node = {
+          path: dotPath,
+          segments: nextSegments,
+          rawValue: child["$value"],
+          type: asTypeName(child["$type"]) ?? groupType,
+          description: asDescription(child["$description"]),
+          extensions: isPlainObject(child["$extensions"]) ? child["$extensions"] : void 0
+        };
+        tokenMap.set(dotPath, node);
+        tokenList.push(node);
+      } else {
+        walk(child, nextSegments, groupType);
+      }
+    }
+  };
+  walk(raw2, [], void 0);
+  const resolveAlias = (rawVal, ownerPath, initialType, initialVisiting) => {
+    let currentVal = rawVal;
+    let currentType = initialType;
+    let immediateAlias;
+    let hops = 0;
+    const visiting = new Set(initialVisiting ?? [ownerPath]);
+    while (typeof currentVal === "string") {
+      const match = ALIAS_RE.exec(currentVal);
+      if (!match) break;
+      const refPath = match[1];
+      if (immediateAlias === void 0) immediateAlias = refPath;
+      if (visiting.has(refPath)) {
+        problems?.push(`${sourcePath}: token "${ownerPath}" has circular alias "{${refPath}}"`);
+        return { ok: false };
+      }
+      hops += 1;
+      if (hops > MAX_ALIAS_DEPTH) {
+        problems?.push(`${sourcePath}: token "${ownerPath}" exceeds max alias depth (${MAX_ALIAS_DEPTH})`);
+        return { ok: false };
+      }
+      const target = tokenMap.get(refPath);
+      if (!target) {
+        problems?.push(`${sourcePath}: token "${ownerPath}" references unknown alias "{${refPath}}"`);
+        return { ok: false };
+      }
+      visiting.add(refPath);
+      currentVal = target.rawValue;
+      if (currentType === void 0 && target.type !== void 0) {
+        currentType = target.type;
+      }
+    }
+    return { ok: true, value: currentVal, type: currentType, aliasOf: immediateAlias, visited: visiting };
+  };
+  const colors = [];
+  const typography = [];
+  const spacing = [];
+  const rounded = [];
+  const cappedKinds = /* @__PURE__ */ new Set();
+  const pushColor = (swatch) => {
+    if (colors.length >= MAX_DTCG_TOKENS_PER_KIND) {
+      if (!cappedKinds.has("color")) {
+        problems?.push(`${sourcePath}: color tokens capped at ${MAX_DTCG_TOKENS_PER_KIND}`);
+        cappedKinds.add("color");
+      }
+      return;
+    }
+    colors.push(swatch);
+  };
+  const pushTypography = (token) => {
+    if (typography.length >= MAX_DTCG_TOKENS_PER_KIND) {
+      if (!cappedKinds.has("typography")) {
+        problems?.push(`${sourcePath}: typography tokens capped at ${MAX_DTCG_TOKENS_PER_KIND}`);
+        cappedKinds.add("typography");
+      }
+      return;
+    }
+    typography.push(token);
+  };
+  const pushScale = (kind, token) => {
+    const arr = kind === "rounded" ? rounded : spacing;
+    if (arr.length >= MAX_DTCG_TOKENS_PER_KIND) {
+      if (!cappedKinds.has(kind)) {
+        problems?.push(`${sourcePath}: ${kind} tokens capped at ${MAX_DTCG_TOKENS_PER_KIND}`);
+        cappedKinds.add(kind);
+      }
+      return;
+    }
+    arr.push(token);
+  };
+  const makeSwatch = (name, hex, node, aliasOf) => ({
+    name,
+    hex,
+    tokenPath: node.path,
+    ...aliasOf !== void 0 ? { aliasOf } : {},
+    ...node.description !== void 0 ? { description: node.description } : {}
+  });
+  for (const node of tokenList) {
+    if (node.type !== void 0 && SILENT_SKIP_TYPES.has(node.type)) continue;
+    if (node.type !== void 0 && node.type !== "color" && node.type !== "typography" && node.type !== "dimension") {
+      continue;
+    }
+    const resolved = resolveAlias(node.rawValue, node.path, node.type);
+    if (!resolved.ok) continue;
+    const effectiveType = resolved.type;
+    if (effectiveType === void 0 || SILENT_SKIP_TYPES.has(effectiveType)) continue;
+    if (effectiveType === "color") {
+      const baseHex = parseColorValue(resolved.value, sourcePath, node.path, problems);
+      if (baseHex === void 0) continue;
+      const { baseName, pathMode } = colorDisplayParts(node.segments);
+      const extModes = getExtensionModes(node.extensions);
+      const rawLight = extModes ? findModeEntry(extModes, "light") : void 0;
+      const rawDark = extModes ? findModeEntry(extModes, "dark") : void 0;
+      if (rawLight !== void 0 || rawDark !== void 0) {
+        let lightSwatch;
+        let darkSwatch;
+        if (rawLight !== void 0) {
+          const lightRes = resolveAlias(rawLight, node.path, "color", /* @__PURE__ */ new Set([node.path]));
+          if (lightRes.ok) {
+            const hex = parseColorValue(lightRes.value, sourcePath, `${node.path} (light)`, problems);
+            if (hex !== void 0) {
+              lightSwatch = makeSwatch(`${baseName} (light)`, hex, node, lightRes.aliasOf);
+            }
+          }
+        }
+        if (rawDark !== void 0) {
+          const darkRes = resolveAlias(rawDark, node.path, "color", /* @__PURE__ */ new Set([node.path]));
+          if (darkRes.ok) {
+            const hex = parseColorValue(darkRes.value, sourcePath, `${node.path} (dark)`, problems);
+            if (hex !== void 0) {
+              darkSwatch = makeSwatch(`${baseName} (dark)`, hex, node, darkRes.aliasOf);
+            }
+          }
+        }
+        if (rawLight !== void 0 && rawDark !== void 0) {
+          if (lightSwatch) pushColor(lightSwatch);
+          if (darkSwatch) pushColor(darkSwatch);
+        } else if (rawDark !== void 0) {
+          if (!darkSwatch || baseHex.toLowerCase() !== darkSwatch.hex.toLowerCase()) {
+            pushColor(makeSwatch(`${baseName} (light)`, baseHex, node, resolved.aliasOf));
+          }
+          if (darkSwatch) pushColor(darkSwatch);
+        } else {
+          if (lightSwatch) pushColor(lightSwatch);
+          if (lightSwatch && baseHex.toLowerCase() !== lightSwatch.hex.toLowerCase()) {
+            pushColor(makeSwatch(`${baseName} (dark)`, baseHex, node, resolved.aliasOf));
+          } else if (!lightSwatch) {
+            const fallbackName = pathMode ? `${baseName} (${pathMode})` : baseName;
+            pushColor(makeSwatch(fallbackName, baseHex, node, resolved.aliasOf));
+          }
+        }
+      } else {
+        const displayName = pathMode ? `${baseName} (${pathMode})` : baseName;
+        pushColor(makeSwatch(displayName, baseHex, node, resolved.aliasOf));
+      }
+      continue;
+    }
+    if (effectiveType === "typography") {
+      if (!isPlainObject(resolved.value)) {
+        problems?.push(`${sourcePath}: token "${node.path}" has invalid typography value`);
+        continue;
+      }
+      const rec = resolved.value;
+      const resolveField = (rawField) => {
+        const res = resolveAlias(rawField, node.path, void 0, resolved.visited);
+        return res.ok ? { ok: true, value: res.value } : { ok: false };
+      };
+      let fontFamily;
+      if (rec["fontFamily"] !== void 0) {
+        const f = resolveField(rec["fontFamily"]);
+        if (f.ok) {
+          if (typeof f.value === "string") {
+            const safe = asSafeCssString(f.value);
+            if (safe !== void 0) fontFamily = safe;
+            else problems?.push(`${sourcePath}: token "${node.path}" has invalid or unsafe fontFamily`);
+          } else if (Array.isArray(f.value) && f.value.length > 0) {
+            const parts = [];
+            let valid = true;
+            for (const item of f.value) {
+              const safe = asSafeCssString(item);
+              if (safe === void 0) {
+                valid = false;
+                break;
+              }
+              parts.push(safe);
+            }
+            const joined2 = valid ? parts.join(", ") : "";
+            if (valid && joined2.length <= MAX_TOKEN_STR_LEN) fontFamily = joined2;
+            else problems?.push(`${sourcePath}: token "${node.path}" has invalid or unsafe fontFamily`);
+          } else {
+            problems?.push(`${sourcePath}: token "${node.path}" has invalid or unsafe fontFamily`);
+          }
+        }
+      }
+      const parseTypoDimension = (fieldName) => {
+        if (rec[fieldName] === void 0) return void 0;
+        const f = resolveField(rec[fieldName]);
+        if (!f.ok) return void 0;
+        return parseDimensionValue(f.value, sourcePath, `${node.path}.${fieldName}`, problems);
+      };
+      const parseTypoStrOrNum = (fieldName) => {
+        if (rec[fieldName] === void 0) return void 0;
+        const f = resolveField(rec[fieldName]);
+        if (!f.ok) return void 0;
+        if (typeof f.value === "number") {
+          if (Number.isFinite(f.value)) return f.value;
+          problems?.push(`${sourcePath}: token "${node.path}" has non-finite ${fieldName}`);
+          return void 0;
+        }
+        const safe = asSafeCssString(f.value);
+        if (safe !== void 0) return safe;
+        problems?.push(`${sourcePath}: token "${node.path}" has invalid or unsafe ${fieldName}`);
+        return void 0;
+      };
+      const fontSize = parseTypoDimension("fontSize");
+      const fontWeight = parseTypoStrOrNum("fontWeight");
+      const lineHeight = parseTypoStrOrNum("lineHeight");
+      const letterSpacing = parseTypoDimension("letterSpacing");
+      if (!fontFamily && !fontSize && fontWeight === void 0 && lineHeight === void 0 && !letterSpacing) {
+        continue;
+      }
+      pushTypography({
+        name: stripLeadingPrefixes(node.segments, TYPOGRAPHY_PREFIXES),
+        ...fontFamily !== void 0 ? { fontFamily } : {},
+        ...fontSize !== void 0 ? { fontSize } : {},
+        ...fontWeight !== void 0 ? { fontWeight } : {},
+        ...lineHeight !== void 0 ? { lineHeight } : {},
+        ...letterSpacing !== void 0 ? { letterSpacing } : {},
+        tokenPath: node.path,
+        ...resolved.aliasOf !== void 0 ? { aliasOf: resolved.aliasOf } : {},
+        ...node.description !== void 0 ? { description: node.description } : {}
+      });
+      continue;
+    }
+    if (effectiveType === "dimension") {
+      const dim = parseDimensionValue(resolved.value, sourcePath, node.path, problems);
+      if (dim === void 0) continue;
+      const isRounded = node.segments.some((seg) => ROUNDED_SEGMENT_RE.test(seg));
+      const kind = isRounded ? "rounded" : "spacing";
+      const name = stripLeadingPrefixes(node.segments, isRounded ? ROUNDED_PREFIXES : SPACING_PREFIXES);
+      pushScale(kind, {
+        name,
+        value: dim,
+        tokenPath: node.path,
+        ...resolved.aliasOf !== void 0 ? { aliasOf: resolved.aliasOf } : {},
+        ...node.description !== void 0 ? { description: node.description } : {}
+      });
+    }
+  }
+  if (colors.length === 0 && typography.length === 0 && spacing.length === 0 && rounded.length === 0) {
+    return void 0;
+  }
+  return {
+    colors,
+    typography,
+    spacing,
+    rounded,
+    source: "dtcg",
+    sourcePath
+  };
+}
+
+// core/image-meta.ts
+import { closeSync, fstatSync, openSync, readSync } from "node:fs";
+import { extname as extname2 } from "node:path";
+var MAX_HEADER_BYTES = 65536;
+var MIN_DIM = 1;
+var MAX_DIM = 32768;
+var PNG_MAGIC = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+var SOF_MARKERS = /* @__PURE__ */ new Set([192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207]);
+function formatFromExt(filePath) {
+  switch (extname2(filePath).toLowerCase()) {
+    case ".png":
+      return "png";
+    case ".jpg":
+    case ".jpeg":
+      return "jpeg";
+    case ".webp":
+      return "webp";
+    case ".svg":
+      return "svg";
+    default:
+      return null;
+  }
+}
+function validPair(width, height) {
+  if (!Number.isInteger(width) || !Number.isInteger(height)) return null;
+  if (width < MIN_DIM || width > MAX_DIM || height < MIN_DIM || height > MAX_DIM) return null;
+  return { width, height };
+}
+function parsePng(buf) {
+  if (buf.length < 24) return null;
+  if (!buf.subarray(0, 8).equals(PNG_MAGIC)) return null;
+  if (buf.toString("ascii", 12, 16) !== "IHDR") return null;
+  return validPair(buf.readUInt32BE(16), buf.readUInt32BE(20));
+}
+function parseJpeg(buf) {
+  if (buf.length < 4 || buf[0] !== 255 || buf[1] !== 216) return null;
+  let pos = 2;
+  while (pos + 1 < buf.length) {
+    if (buf[pos] !== 255) break;
+    while (pos < buf.length && buf[pos] === 255) pos++;
+    if (pos >= buf.length) break;
+    const marker = buf[pos];
+    pos++;
+    if (marker === 217 || marker === 218 || marker === 0) break;
+    if (marker === 1 || marker >= 208 && marker <= 216) continue;
+    if (pos + 2 > buf.length) break;
+    const segLen = buf.readUInt16BE(pos);
+    if (segLen < 2) break;
+    if (SOF_MARKERS.has(marker)) {
+      if (segLen < 7 || pos + 7 > buf.length) break;
+      const height = buf.readUInt16BE(pos + 3);
+      const width = buf.readUInt16BE(pos + 5);
+      return validPair(width, height);
+    }
+    if (pos + segLen > buf.length) break;
+    pos += segLen;
+  }
+  return null;
+}
+function parseWebp(buf) {
+  if (buf.length < 16) return null;
+  if (buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WEBP") return null;
+  const chunk = buf.toString("ascii", 12, 16);
+  if (chunk === "VP8 ") {
+    if (buf.length < 30) return null;
+    if (buf[23] !== 157 || buf[24] !== 1 || buf[25] !== 42) return null;
+    const width = buf.readUInt16LE(26) & 16383;
+    const height = buf.readUInt16LE(28) & 16383;
+    return validPair(width, height);
+  }
+  if (chunk === "VP8L") {
+    if (buf.length < 25 || buf[20] !== 47) return null;
+    const bits = buf.readUInt32LE(21);
+    const width = (bits & 16383) + 1;
+    const height = (bits >> 14 & 16383) + 1;
+    return validPair(width, height);
+  }
+  if (chunk === "VP8X") {
+    if (buf.length < 30) return null;
+    const width = 1 + (buf[24] | buf[25] << 8 | buf[26] << 16);
+    const height = 1 + (buf[27] | buf[28] << 8 | buf[29] << 16);
+    return validPair(width, height);
+  }
+  return null;
+}
+function svgAttr(attrs, name) {
+  const re = new RegExp(`(?:^|[\\s])${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i");
+  const m = re.exec(attrs);
+  if (!m) return null;
+  return m[1] ?? m[2] ?? null;
+}
+function parseSvgLength(raw2) {
+  if (raw2 === null) return null;
+  const m = /^([+]?(?:\d+(?:\.\d+)?|\.\d+))\s*(?:px)?$/i.exec(raw2.trim());
+  if (!m || !m[1]) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+function parseSvg(buf) {
+  const text = buf.toString("utf8").replace(/<!--[\s\S]*?-->/g, "");
+  const open = /<svg\b([^>]*)>/i.exec(text);
+  if (!open) return null;
+  const attrs = open[1] ?? "";
+  const w = parseSvgLength(svgAttr(attrs, "width"));
+  const h = parseSvgLength(svgAttr(attrs, "height"));
+  if (w !== null && h !== null) {
+    const pair = validPair(w, h);
+    if (pair) return pair;
+  }
+  const vb = svgAttr(attrs, "viewBox");
+  if (vb !== null) {
+    const parts = vb.trim().split(/[\s,]+/).filter(Boolean);
+    if (parts.length === 4 && parts.every((p) => Number.isFinite(Number(p)))) {
+      return validPair(Math.round(Number(parts[2])), Math.round(Number(parts[3])));
+    }
+  }
+  return null;
+}
+function readImageMeta(filePath) {
+  const format = formatFromExt(filePath);
+  if (format === null) return null;
+  let fd = null;
+  try {
+    fd = openSync(filePath, "r");
+    const st = fstatSync(fd);
+    if (!st.isFile()) return null;
+    const toRead = Math.min(st.size, MAX_HEADER_BYTES);
+    const buf = Buffer.allocUnsafe(toRead);
+    let offset = 0;
+    while (offset < toRead) {
+      const n = readSync(fd, buf, offset, toRead - offset, offset);
+      if (n <= 0) break;
+      offset += n;
+    }
+    const header = offset === toRead ? buf : buf.subarray(0, offset);
+    let dims = null;
+    switch (format) {
+      case "png":
+        dims = parsePng(header);
+        break;
+      case "jpeg":
+        dims = parseJpeg(header);
+        break;
+      case "webp":
+        dims = parseWebp(header);
+        break;
+      case "svg":
+        dims = parseSvg(header);
+        break;
+    }
+    return {
+      format,
+      bytes: st.size,
+      ...dims ? { width: dims.width, height: dims.height } : {}
+    };
+  } catch {
+    return null;
+  } finally {
+    if (fd !== null) {
+      try {
+        closeSync(fd);
+      } catch {
+      }
+    }
+  }
+}
+
+// core/visual-evidence.ts
+import { createHash as createHash2 } from "node:crypto";
+import { existsSync as existsSync24, lstatSync as lstatSync5, readdirSync as readdirSync20, readFileSync as readFileSync18, realpathSync as realpathSync5, statSync as statSync10 } from "node:fs";
+import { dirname as dirname13, isAbsolute as isAbsolute4, join as join26, relative as relative7, resolve as resolve11, sep as sep7 } from "node:path";
+var MAX_RECEIPT_BYTES = 512 * 1024;
+var MAX_HASH_FILE_BYTES = 50 * 1024 * 1024;
+var MAX_URL_LENGTH = 2048;
+var MAX_WATCH_STUDIES = 32;
+var MAX_WATCH_PATHS = 250;
+var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
+function emptyCounts() {
+  return {
+    matched: 0,
+    stale: 0,
+    missing: 0,
+    refused: 0,
+    checksPass: 0,
+    checksFail: 0,
+    checksBlocked: 0,
+    checksSkipped: 0
+  };
+}
+function hasGitSegment(p) {
+  return p.split(/[\\/]/).some((seg) => seg.toLowerCase() === ".git");
+}
+function normalizeSafeRepoRelPath(rawPath) {
+  const raw2 = rawPath.trim();
+  if (!raw2 || raw2.includes("\0")) return { ok: false, error: "path must be a non-empty repo-relative path" };
+  if (isUnsafeRepoRelPath(raw2)) return { ok: false, error: "path must stay inside the repository" };
+  let norm = raw2.replace(/\\/g, "/").replace(/\/{2,}/g, "/");
+  while (norm.startsWith("./")) norm = norm.slice(2);
+  norm = norm.replace(/\/\.(?=\/|$)/g, "");
+  norm = norm.replace(/\/+$/, "");
+  if (!norm || norm === "." || isUnsafeRepoRelPath(norm)) {
+    return { ok: false, error: "path must stay inside the repository" };
+  }
+  if (hasGitSegment(norm)) return { ok: false, error: "path into .git is refused" };
+  return { ok: true, norm };
+}
+function validateLoopbackUrl(raw2) {
+  if (typeof raw2 !== "string") return { ok: false, reason: "liveUrl must be a string" };
+  const trimmed = raw2.trim();
+  if (!trimmed) return { ok: false, reason: "liveUrl must be a non-empty URL" };
+  if (trimmed.length > MAX_URL_LENGTH) return { ok: false, reason: `liveUrl exceeds ${MAX_URL_LENGTH} characters` };
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return { ok: false, reason: "liveUrl must not contain control characters" };
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { ok: false, reason: "liveUrl is not a valid URL" };
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    return { ok: false, reason: `liveUrl protocol "${parsed.protocol}" is not allowed (use http: or https:)` };
+  }
+  if (parsed.username !== "" || parsed.password !== "" || /^https?:\/\/[^/?#]*@/i.test(trimmed)) {
+    return { ok: false, reason: "liveUrl must not include embedded credentials" };
+  }
+  if (!LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
+    return { ok: false, reason: `liveUrl host "${parsed.hostname}" is not a loopback address (127.0.0.1, localhost, or [::1])` };
+  }
+  if (parsed.href.length > MAX_URL_LENGTH) {
+    return { ok: false, reason: `liveUrl exceeds ${MAX_URL_LENGTH} characters` };
+  }
+  return { ok: true, url: parsed.href };
+}
+function sha256Buffer(buf) {
+  return createHash2("sha256").update(buf).digest("hex");
+}
+function hashRepoFile(root, repoRelPath) {
+  if (typeof repoRelPath !== "string") return { status: "refused", error: "path must be a string" };
+  const normRes = normalizeSafeRepoRelPath(repoRelPath);
+  if (!normRes.ok) return { status: "refused", error: normRes.error };
+  const { norm } = normRes;
+  const absRoot = resolve11(root);
+  const abs = resolve11(absRoot, norm);
+  if (!isInside(absRoot, abs)) return { status: "refused", error: "path escapes repository root" };
+  const refusal = linkRefusal(absRoot, abs);
+  if (refusal !== null) return { status: "refused", error: refusalText(refusal) };
+  if (!existsSync24(abs)) return { status: "missing", error: "file does not exist" };
+  let realRoot;
+  let realTarget;
+  try {
+    realRoot = realpathSync5.native(absRoot);
+    realTarget = realpathSync5.native(abs);
+  } catch (e) {
+    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") return { status: "missing", error: "file does not exist" };
+    return { status: "refused", error: e.message };
+  }
+  if (!isInside(realRoot, realTarget)) return { status: "refused", error: "path resolves outside repository root" };
+  const realRel = relative7(realRoot, realTarget).split(sep7).join("/");
+  if (!realRel || realRel === "." || hasGitSegment(realRel)) {
+    return { status: "refused", error: "path resolves into restricted .git directory" };
+  }
+  let st;
+  try {
+    st = statSync10(realTarget);
+  } catch (e) {
+    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") return { status: "missing", error: "file does not exist" };
+    return { status: "refused", error: e.message };
+  }
+  if (!st.isFile()) return { status: "refused", error: "path is not a regular file" };
+  if (st.size > MAX_HASH_FILE_BYTES) {
+    return { status: "refused", error: `file exceeds ${MAX_HASH_FILE_BYTES} byte limit` };
+  }
+  try {
+    const buf = readFileSync18(realTarget);
+    return { status: "ok", sha256: sha256Buffer(buf), realPath: realTarget, relPath: norm };
+  } catch (e) {
+    return { status: "refused", error: e.message };
+  }
+}
+function readContainedJsonFile(root, filePath) {
+  const absRoot = resolve11(root);
+  const abs = isAbsolute4(filePath) ? resolve11(filePath) : resolve11(absRoot, filePath);
+  const displayFallback = filePath.replace(/\\/g, "/");
+  if (!isInside(absRoot, abs)) {
+    return { ok: false, relFile: displayFallback, error: "file escapes repository root" };
+  }
+  const relFile = relative7(absRoot, abs).split(sep7).join("/");
+  if (!relFile || relFile === "." || hasGitSegment(relFile)) {
+    return { ok: false, relFile: relFile || displayFallback, error: "path into .git or repository root is refused" };
+  }
+  const refusal = linkRefusal(absRoot, abs);
+  if (refusal !== null) return { ok: false, relFile, error: refusalText(refusal) };
+  if (!existsSync24(abs)) return { ok: false, relFile, error: "file does not exist" };
+  let realRoot;
+  let realFile;
+  try {
+    realRoot = realpathSync5.native(absRoot);
+    realFile = realpathSync5.native(abs);
+  } catch (e) {
+    return { ok: false, relFile, error: e.message };
+  }
+  if (!isInside(realRoot, realFile)) {
+    return { ok: false, relFile, error: "file resolves outside repository root" };
+  }
+  const realRel = relative7(realRoot, realFile).split(sep7).join("/");
+  if (!realRel || realRel === "." || hasGitSegment(realRel)) {
+    return { ok: false, relFile, error: "file resolves into restricted .git directory" };
+  }
+  let st;
+  try {
+    st = statSync10(realFile);
+  } catch (e) {
+    return { ok: false, relFile, error: e.message };
+  }
+  if (!st.isFile()) return { ok: false, relFile, error: "path is not a regular file" };
+  if (st.size > MAX_RECEIPT_BYTES) {
+    return { ok: false, relFile, error: `file exceeds ${MAX_RECEIPT_BYTES} byte limit` };
+  }
+  try {
+    return { ok: true, relFile, realPath: realFile, raw: readFileSync18(realFile) };
+  } catch (e) {
+    return { ok: false, relFile, error: e.message };
+  }
+}
+function verifyVisualEvidence(root, receiptPath) {
+  const read2 = readContainedJsonFile(root, receiptPath);
+  if (!read2.ok) {
+    return {
+      file: read2.relFile,
+      status: "invalid",
+      files: [],
+      checks: [],
+      counts: emptyCounts(),
+      errors: [read2.error]
+    };
+  }
+  const receiptSha256 = sha256Buffer(read2.raw);
+  let parsedUnknown;
+  try {
+    parsedUnknown = JSON.parse(stripBom(read2.raw.toString("utf8")));
+  } catch (e) {
+    return {
+      file: read2.relFile,
+      status: "invalid",
+      receiptSha256,
+      files: [],
+      checks: [],
+      counts: emptyCounts(),
+      errors: [`invalid JSON: ${e.message}`]
+    };
+  }
+  const schemaErrors = validate("visual-evidence", parsedUnknown);
+  if (schemaErrors.length > 0) {
+    return {
+      file: read2.relFile,
+      status: "invalid",
+      receiptSha256,
+      files: [],
+      checks: [],
+      counts: emptyCounts(),
+      errors: schemaErrors
+    };
+  }
+  const parsed = parsedUnknown;
+  const counts = emptyCounts();
+  const files = [];
+  const verifyEntry = (role, entry) => {
+    const hashed = hashRepoFile(root, entry.path);
+    const meta = {
+      ...entry.label !== void 0 ? { label: entry.label } : {},
+      ...entry.viewport !== void 0 ? { viewport: entry.viewport } : {},
+      ...entry.theme !== void 0 ? { theme: entry.theme } : {},
+      ...entry.route !== void 0 ? { route: entry.route } : {}
+    };
+    if (hashed.status === "refused") {
+      counts.refused += 1;
+      return {
+        role,
+        path: entry.path,
+        expectedSha256: entry.sha256,
+        status: "refused",
+        error: hashed.error,
+        ...meta
+      };
+    }
+    if (hashed.status === "missing") {
+      counts.missing += 1;
+      return {
+        role,
+        path: entry.path,
+        expectedSha256: entry.sha256,
+        status: "missing",
+        error: hashed.error,
+        ...meta
+      };
+    }
+    if (hashed.sha256 === entry.sha256) {
+      counts.matched += 1;
+      return {
+        role,
+        path: hashed.relPath,
+        expectedSha256: entry.sha256,
+        actualSha256: hashed.sha256,
+        status: "match",
+        ...meta
+      };
+    }
+    counts.stale += 1;
+    return {
+      role,
+      path: hashed.relPath,
+      expectedSha256: entry.sha256,
+      actualSha256: hashed.sha256,
+      status: "stale",
+      ...meta
+    };
+  };
+  let targetPath;
+  if (parsed.target) {
+    const verifiedTarget = verifyEntry("target", parsed.target);
+    files.push(verifiedTarget);
+    targetPath = verifiedTarget.path;
+  }
+  for (const src of parsed.sources) files.push(verifyEntry("source", src));
+  for (const cap of parsed.captures) files.push(verifyEntry("capture", cap));
+  const checks = (parsed.checks ?? []).map((c) => {
+    if (c.status === "pass") counts.checksPass += 1;
+    else if (c.status === "fail") counts.checksFail += 1;
+    else if (c.status === "blocked") counts.checksBlocked += 1;
+    else if (c.status === "skipped") counts.checksSkipped += 1;
+    return {
+      id: c.id,
+      kind: c.kind,
+      status: c.status,
+      ...c.label !== void 0 ? { label: c.label } : {},
+      ...c.note !== void 0 ? { note: c.note } : {}
+    };
+  });
+  let status;
+  if (counts.missing > 0 || counts.refused > 0) status = "missing";
+  else if (counts.stale > 0) status = "stale";
+  else if (counts.checksFail > 0) status = "failed";
+  else if (counts.checksBlocked > 0) status = "blocked";
+  else status = "valid";
+  return {
+    file: read2.relFile,
+    status,
+    receiptSha256,
+    capturedAt: parsed.capturedAt,
+    ...parsed.summary !== void 0 ? { summary: parsed.summary } : {},
+    ...targetPath !== void 0 ? { targetPath } : {},
+    files,
+    checks,
+    counts,
+    errors: []
+  };
+}
+function readDesignCritic(root, criticPath, currentReceiptSha256, opts) {
+  const read2 = readContainedJsonFile(root, criticPath);
+  if (!read2.ok) {
+    return {
+      file: read2.relFile,
+      valid: false,
+      findings: [],
+      keep: [],
+      errors: [read2.error]
+    };
+  }
+  let parsedUnknown;
+  try {
+    parsedUnknown = JSON.parse(stripBom(read2.raw.toString("utf8")));
+  } catch (e) {
+    return {
+      file: read2.relFile,
+      valid: false,
+      findings: [],
+      keep: [],
+      errors: [`invalid JSON: ${e.message}`]
+    };
+  }
+  const schemaErrors = validate("design-critic", parsedUnknown);
+  if (schemaErrors.length > 0) {
+    return {
+      file: read2.relFile,
+      valid: false,
+      findings: [],
+      keep: [],
+      errors: schemaErrors
+    };
+  }
+  const parsed = parsedUnknown;
+  const evidenceSha256 = parsed.evidenceSha256;
+  const evidenceInvalid = Boolean(evidenceSha256 && opts?.evidenceInvalid);
+  const staleAgainstEvidence = !evidenceInvalid && Boolean(evidenceSha256 && currentReceiptSha256 && evidenceSha256 !== currentReceiptSha256);
+  const evidenceMissing = !evidenceInvalid && Boolean(evidenceSha256 && !currentReceiptSha256);
+  return {
+    file: read2.relFile,
+    valid: true,
+    reviewedAt: parsed.reviewedAt,
+    disposition: parsed.disposition,
+    summary: parsed.summary,
+    ...evidenceSha256 !== void 0 ? { evidenceSha256 } : {},
+    staleAgainstEvidence,
+    evidenceMissing,
+    ...evidenceInvalid ? { evidenceInvalid } : {},
+    axes: {
+      type: { ...parsed.axes.type },
+      material: { ...parsed.axes.material },
+      ground: { ...parsed.axes.ground }
+    },
+    findings: parsed.findings.map((f) => ({ ...f })),
+    keep: parsed.keep.map((k) => ({ ...k })),
+    errors: []
+  };
+}
+function checkSlugFile(root, slug2, slugDir, realSlug, fileName, problems) {
+  const abs = join26(slugDir, fileName);
+  const relLabel = `.scratch/design/${slug2}/${fileName}`;
+  const refusal = linkRefusal(root, abs);
+  if (refusal !== null) {
+    problems.push(`${relLabel}: ${refusalText(refusal)}`);
+    return "refused";
+  }
+  let lst;
+  try {
+    lst = lstatSync5(abs);
+  } catch (e) {
+    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") return "absent";
+    problems.push(`${relLabel}: ${e.message}`);
+    return "refused";
+  }
+  if (!existsSync24(abs)) {
+    if (lst.isSymbolicLink()) {
+      problems.push(`${relLabel}: broken symbolic link`);
+      return "refused";
+    }
+    return "absent";
+  }
+  let realFile;
+  try {
+    realFile = realpathSync5.native(abs);
+  } catch (e) {
+    problems.push(`${relLabel}: ${e.message}`);
+    return "refused";
+  }
+  if (!isInside(realSlug, realFile)) {
+    problems.push(`${relLabel}: resolves outside .scratch/design/${slug2}`);
+    return "refused";
+  }
+  return "present";
+}
+function readStudyVerification(root, slug2, slugDir, realSlug, problems) {
+  const evidenceState = checkSlugFile(root, slug2, slugDir, realSlug, "visual-evidence.json", problems);
+  const criticState = checkSlugFile(root, slug2, slugDir, realSlug, "critic.json", problems);
+  if (evidenceState !== "present" && criticState !== "present") return void 0;
+  const evidence = evidenceState === "present" ? verifyVisualEvidence(root, join26(slugDir, "visual-evidence.json")) : void 0;
+  const critic = criticState === "present" ? readDesignCritic(root, join26(slugDir, "critic.json"), evidence?.receiptSha256, {
+    evidenceInvalid: evidence?.status === "invalid"
+  }) : void 0;
+  return {
+    ...evidence !== void 0 ? { evidence } : {},
+    ...critic !== void 0 ? { critic } : {}
+  };
+}
+function collectEvidenceWatchPaths(root) {
+  const absRoot = resolve11(root);
+  const designDir = join26(absRoot, ".scratch", "design");
+  if (!existsSync24(designDir)) return [];
+  if (linkRefusal(absRoot, designDir) !== null) return [];
+  let realRoot;
+  let realDesignDir;
+  try {
+    realRoot = realpathSync5.native(absRoot);
+    realDesignDir = realpathSync5.native(designDir);
+  } catch {
+    return [];
+  }
+  if (!isInside(realRoot, realDesignDir)) return [];
+  let entries;
+  try {
+    entries = readdirSync20(realDesignDir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  const slugs = entries.filter((d) => !d.name.startsWith(".") && (d.isDirectory() || d.isSymbolicLink())).map((d) => d.name).sort((a, b) => a < b ? -1 : a > b ? 1 : 0).slice(0, MAX_WATCH_STUDIES);
+  const designPrefix = fold(".scratch/design/");
+  const designExact = fold(".scratch/design");
+  const seen = /* @__PURE__ */ new Set();
+  const considerPath = (rawPath) => {
+    if (seen.size >= MAX_WATCH_PATHS) return;
+    if (typeof rawPath !== "string") return;
+    const normRes = normalizeSafeRepoRelPath(rawPath);
+    if (!normRes.ok) return;
+    const { norm } = normRes;
+    const folded = fold(norm);
+    if (folded === designExact || folded.startsWith(designPrefix)) return;
+    const abs = resolve11(absRoot, norm);
+    if (!isInside(absRoot, abs)) return;
+    if (linkRefusal(absRoot, abs) !== null) return;
+    if (existsSync24(abs)) {
+      try {
+        const realTarget = realpathSync5.native(abs);
+        if (!isInside(realRoot, realTarget)) return;
+        const realRel = relative7(realRoot, realTarget).split(sep7).join("/");
+        if (!realRel || realRel === "." || hasGitSegment(realRel)) return;
+      } catch {
+        return;
+      }
+    }
+    seen.add(norm);
+  };
+  for (const slug2 of slugs) {
+    if (seen.size >= MAX_WATCH_PATHS) break;
+    const slugDir = join26(designDir, slug2);
+    if (linkRefusal(absRoot, slugDir) !== null) continue;
+    let realSlug;
+    try {
+      realSlug = realpathSync5.native(slugDir);
+      if (!isInside(realDesignDir, realSlug) || !statSync10(realSlug).isDirectory()) continue;
+    } catch {
+      continue;
+    }
+    const receiptPath = join26(slugDir, "visual-evidence.json");
+    if (!existsSync24(receiptPath) || linkRefusal(absRoot, receiptPath) !== null) continue;
+    let realReceipt;
+    try {
+      realReceipt = realpathSync5.native(receiptPath);
+      if (!isInside(realSlug, realReceipt)) continue;
+      const st = statSync10(realReceipt);
+      if (!st.isFile() || st.size > MAX_RECEIPT_BYTES) continue;
+    } catch {
+      continue;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(stripBom(readFileSync18(realReceipt, "utf8")));
+    } catch {
+      continue;
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) continue;
+    const rec = parsed;
+    const target = rec["target"];
+    if (typeof target === "object" && target !== null && !Array.isArray(target)) {
+      considerPath(target["path"]);
+    }
+    for (const key of ["sources", "captures"]) {
+      const list2 = rec[key];
+      if (!Array.isArray(list2)) continue;
+      for (const item of list2) {
+        if (seen.size >= MAX_WATCH_PATHS) break;
+        if (typeof item === "object" && item !== null && !Array.isArray(item)) {
+          considerPath(item["path"]);
+        }
+      }
+    }
+  }
+  return [...seen].sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+}
+function formatVerifyText(evidence, critic) {
+  const out = [];
+  const err = [];
+  out.push(
+    `visual-evidence: ${evidence.status.toUpperCase()} (${evidence.file})${evidence.capturedAt ? ` \xB7 captured ${evidence.capturedAt}` : ""}`
+  );
+  if (evidence.status !== "invalid") {
+    const total = evidence.files.length;
+    const extras = [
+      evidence.counts.stale ? `${evidence.counts.stale} stale` : "",
+      evidence.counts.missing ? `${evidence.counts.missing} missing` : "",
+      evidence.counts.refused ? `${evidence.counts.refused} refused` : ""
+    ].filter(Boolean);
+    out.push(`files: ${evidence.counts.matched}/${total} matched${extras.length ? ` (${extras.join(", ")})` : ""}`);
+    out.push(
+      `checks: ${evidence.counts.checksPass} pass, ${evidence.counts.checksFail} fail, ${evidence.counts.checksBlocked} blocked, ${evidence.counts.checksSkipped} skipped`
+    );
+    for (const f of evidence.files) {
+      if (f.status === "match") continue;
+      if (f.status === "stale") {
+        out.push(
+          `  ${f.status.padEnd(7)} [${f.role}] ${f.path} (expected ${f.expectedSha256.slice(0, 12)}, actual ${(f.actualSha256 ?? "").slice(0, 12)})`
+        );
+      } else {
+        out.push(`  ${f.status.padEnd(7)} [${f.role}] ${f.path}${f.error ? ` \u2014 ${f.error}` : ""}`);
+      }
+    }
+    for (const c of evidence.checks) {
+      if (c.status !== "fail" && c.status !== "blocked") continue;
+      out.push(`  ${c.status.padEnd(7)} [${c.kind}] ${c.id}${c.label ? ` (${c.label})` : ""}${c.note ? `: ${c.note}` : ""}`);
+    }
+  }
+  for (const e of evidence.errors) err.push(`visual-evidence (${evidence.file}): ${e}`);
+  if (critic !== null) {
+    if (!critic.valid) {
+      for (const e of critic.errors) err.push(`critic (${critic.file}): ${e}`);
+    } else {
+      out.push(`critic: ${critic.disposition ?? "unknown"}${critic.reviewedAt ? ` (reviewed ${critic.reviewedAt})` : ""}`);
+      const severities = [4, 3, 2, 1, 0].map((s) => {
+        const n = critic.findings.filter((f) => f.severity === s).length;
+        return n > 0 ? `S${s}:${n}` : "";
+      }).filter(Boolean);
+      out.push(`  findings: ${critic.findings.length}${severities.length ? ` (${severities.join(", ")})` : ""} \xB7 keep: ${critic.keep.length}`);
+      if (critic.evidenceInvalid) {
+        out.push("  advisory: critic digest cannot be verified while visual-evidence.json is invalid");
+      }
+      if (critic.staleAgainstEvidence) {
+        out.push("  advisory: critic.json predates the current visual-evidence.json (re-run critic after new captures)");
+      }
+      if (critic.evidenceMissing) {
+        out.push("  advisory: critic.json references an evidence digest, but visual-evidence.json is unavailable");
+      }
+      if (critic.disposition && critic.disposition !== "ship") {
+        out.push(`  advisory: critic disposition is "${critic.disposition}" (does not fail receipt integrity)`);
+      }
+    }
+  }
+  return { text: out.join("\n"), stderr: err.join("\n") };
+}
+function runDesignVerify(root, targetArg, cwd = root) {
+  const absRoot = resolve11(root);
+  const trimmed = targetArg.trim();
+  const isSlug = trimmed.length > 0 && !trimmed.includes("/") && !trimmed.includes("\\") && !trimmed.toLowerCase().endsWith(".json") && isReadableName(trimmed);
+  const receiptPath = isSlug ? join26(absRoot, ".scratch", "design", trimmed, "visual-evidence.json") : resolve11(cwd, trimmed);
+  const evidence = verifyVisualEvidence(absRoot, receiptPath);
+  let critic = null;
+  const absReceipt = resolve11(receiptPath);
+  const receiptDir = dirname13(absReceipt);
+  const relDir = relative7(absRoot, receiptDir).split(sep7).join("/");
+  if (isInside(absRoot, absReceipt) && fold(absReceipt) !== fold(absRoot) && isInside(absRoot, receiptDir) && !hasGitSegment(relDir) && linkRefusal(absRoot, receiptDir) === null) {
+    let realDirSafe = false;
+    try {
+      const realRoot = realpathSync5.native(absRoot);
+      const realReceiptDir = realpathSync5.native(receiptDir);
+      const realRelDir = relative7(realRoot, realReceiptDir).split(sep7).join("/");
+      realDirSafe = isInside(realRoot, realReceiptDir) && !hasGitSegment(realRelDir);
+    } catch {
+      realDirSafe = false;
+    }
+    if (realDirSafe) {
+      const criticPath = join26(receiptDir, "critic.json");
+      const criticRefusal = linkRefusal(absRoot, criticPath);
+      let criticPresent = criticRefusal !== null;
+      if (!criticPresent) {
+        try {
+          lstatSync5(criticPath);
+          criticPresent = true;
+        } catch (e) {
+          if (fsCode(e) !== "ENOENT" && fsCode(e) !== "ENOTDIR") criticPresent = true;
+        }
+      }
+      if (criticPresent) {
+        let receiptPresent = linkRefusal(absRoot, absReceipt) !== null;
+        if (!receiptPresent) {
+          try {
+            lstatSync5(absReceipt);
+            receiptPresent = true;
+          } catch (e) {
+            if (fsCode(e) !== "ENOENT" && fsCode(e) !== "ENOTDIR") receiptPresent = true;
+          }
+        }
+        critic = readDesignCritic(absRoot, criticPath, evidence.receiptSha256, {
+          evidenceInvalid: receiptPresent && evidence.status === "invalid"
+        });
+      }
+    }
+  }
+  const ok = evidence.status === "valid" && (critic === null || critic.valid);
+  const exitCode2 = ok ? 0 : 1;
+  const { text, stderr } = formatVerifyText(evidence, critic);
+  return {
+    ok,
+    exitCode: exitCode2,
+    root: absRoot,
+    evidence,
+    critic,
+    text,
+    stderr
+  };
+}
+
+// core/design.ts
+var DESIGN_DIR = [".scratch", "design"];
+var DESIGN_BEATS = ["brief", "worlds", "kit", "proof", "verify"];
+var DESIGN_BEAT_SET = new Set(DESIGN_BEATS);
+var PLATE_KIND_SET = /* @__PURE__ */ new Set(["cutout", "plate", "texture"]);
+var PLATE_BG_SET = /* @__PURE__ */ new Set(["light", "dark", "check"]);
+var MAX_CANON_BYTES = 512 * 1024;
+var MAX_PRESETS = 4;
+var PRESET_MIN = 240;
+var PRESET_MAX = 3840;
+var MAX_LABEL_LEN = 24;
+var MAX_PROVENANCE_LEN = 240;
+var MAX_REF_FILES = 24;
+var MAX_TOKEN_STR_LEN2 = 160;
+var THUMB_EXTS = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp", ".svg"]);
+var RASTER_STUDY_EXTS = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp"]);
+var HTML_OR_RASTER_EXTS = /* @__PURE__ */ new Set([".html", ".png", ".jpg", ".jpeg", ".webp"]);
+var PLATE_EXTS = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp", ".svg"]);
+var TEXTURE_NAME_RE = /(?:grain|texture|noise|paper|tile)/i;
+var HEX_COLOR2 = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+var CSS_HEX_TOKEN = /(?<![a-zA-Z0-9_-])--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]+)(?=\s*(?:;|}|\/\*|`|$))/gm;
+var UNSAFE_CSS_VALUE2 = /[;{}<>\\\r\n\0]|\/\*|\*\/|url\s*\(|expression\s*\(|javascript\s*:/i;
+function bodyText(raw2) {
+  const fm = readFrontmatter(raw2);
+  return fm.data !== null ? fm.body.join("\n").trimStart() : stripBom(raw2);
+}
+function asSafeTokenString(value) {
+  if (typeof value !== "string") return void 0;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_TOKEN_STR_LEN2 || UNSAFE_CSS_VALUE2.test(trimmed)) return void 0;
+  return trimmed;
+}
+function asSafeTokenStringOrNumber(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
+  return asSafeTokenString(value);
+}
+function isReadableSlug(name) {
+  try {
+    assertReadableName(name, "design study name");
+    return true;
+  } catch {
+    return false;
+  }
+}
+function asNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : void 0;
+}
+function parseMeta(raw2) {
+  const track = raw2["track"] === "ui" || raw2["track"] === "viz" ? raw2["track"] : void 0;
+  const idiom = asNonEmptyString(raw2["idiom"]);
+  const task = asNonEmptyString(raw2["task"]);
+  const rawN = raw2["n"];
+  const n = typeof rawN === "number" && Number.isFinite(rawN) ? rawN : asNonEmptyString(rawN);
+  const source = asNonEmptyString(raw2["source"]);
+  if (!track && !idiom && !task && n === void 0 && !source) return void 0;
+  return {
+    ...track ? { track } : {},
+    ...idiom ? { idiom } : {},
+    ...task ? { task } : {},
+    ...n !== void 0 ? { n } : {},
+    ...source ? { source } : {}
+  };
+}
+function defaultPlateKind(filePath) {
+  const name = basename3(filePath);
+  if (TEXTURE_NAME_RE.test(name)) return "texture";
+  const ext = extname3(name).toLowerCase();
+  if (ext === ".png" || ext === ".svg") return "cutout";
+  return "plate";
+}
+function defaultPlateBg(kind) {
+  return kind === "cutout" ? "check" : "light";
+}
+function parsePresets(slug2, rawPresets, problems) {
+  if (rawPresets === void 0) return [];
+  if (!Array.isArray(rawPresets)) {
+    problems.push(`.scratch/design/${slug2}/study.json: presets must be an array`);
+    return [];
+  }
+  const out = [];
+  rawPresets.forEach((entry, i) => {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}] must be an object`);
+      return;
+    }
+    const rec = entry;
+    const label = typeof rec["label"] === "string" ? rec["label"].trim() : "";
+    const width = rec["width"];
+    const height = rec["height"];
+    if (!label || label.length > MAX_LABEL_LEN) {
+      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}].label must be 1-${MAX_LABEL_LEN} characters`);
+      return;
+    }
+    if (typeof width !== "number" || !Number.isInteger(width) || width < PRESET_MIN || width > PRESET_MAX) {
+      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}].width must be an integer in ${PRESET_MIN}..${PRESET_MAX}`);
+      return;
+    }
+    if (typeof height !== "number" || !Number.isInteger(height) || height < PRESET_MIN || height > PRESET_MAX) {
+      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}].height must be an integer in ${PRESET_MIN}..${PRESET_MAX}`);
+      return;
+    }
+    if (out.length >= MAX_PRESETS) {
+      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}] ignored (max ${MAX_PRESETS} custom presets)`);
+      return;
+    }
+    out.push({ label, width, height });
+  });
+  return out;
+}
+function resolveContainedSlugFile(root, slug2, slugDir, realSlug, fieldDesc, rawPath, allowedExts, extLabel, problems) {
+  if (typeof rawPath !== "string" || !rawPath.trim()) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} must be a non-empty string`);
+    return void 0;
+  }
+  const trimmed = rawPath.trim();
+  const norm = trimmed.replace(/\\/g, "/").replace(/^\.\//, "");
+  if (!norm || isUnsafeRepoRelPath(trimmed) || isUnsafeRepoRelPath(norm) || norm.split("/").some((seg) => seg.startsWith("."))) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${trimmed}) must stay inside .scratch/design/${slug2}`);
+    return void 0;
+  }
+  if (!allowedExts.has(extname3(norm).toLowerCase())) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${norm}) must use ${extLabel}`);
+    return void 0;
+  }
+  const absTarget = resolve12(slugDir, norm);
+  if (!isInside(resolve12(slugDir), absTarget)) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${norm}) leads outside .scratch/design/${slug2}`);
+    return void 0;
+  }
+  const refusal = linkRefusal(root, absTarget);
+  if (refusal !== null) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${norm}): ${refusalText(refusal)}`);
+    return void 0;
+  }
+  if (!existsSync25(absTarget)) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${norm}) does not exist`);
+    return void 0;
+  }
+  let realTarget;
+  let st;
+  try {
+    realTarget = realpathSync6.native(absTarget);
+    st = statSync11(realTarget);
+  } catch (e) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${norm}): ${e.message}`);
+    return void 0;
+  }
+  if (!st.isFile() || !isInside(realSlug, realTarget)) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${fieldDesc} (${norm}) leads outside .scratch/design/${slug2}`);
+    return void 0;
+  }
+  return relative8(realSlug, realTarget).replace(/\\/g, "/");
+}
+function parseThumb(root, slug2, slugDir, realSlug, pageKey, rawThumb, problems) {
+  if (rawThumb === void 0) return void 0;
+  return resolveContainedSlugFile(
+    root,
+    slug2,
+    slugDir,
+    realSlug,
+    `pages.${pageKey}.thumb`,
+    rawThumb,
+    THUMB_EXTS,
+    ".png, .jpg, .jpeg, .webp, or .svg",
+    problems
+  );
+}
+var HTML_EXTS = /* @__PURE__ */ new Set([".html"]);
+function parsePlates(root, slug2, slugDir, realSlug, rawPlates, problems) {
+  const out = /* @__PURE__ */ new Map();
+  if (rawPlates === void 0) return out;
+  if (typeof rawPlates !== "object" || rawPlates === null || Array.isArray(rawPlates)) {
+    problems.push(`.scratch/design/${slug2}/study.json: plates must be an object`);
+    return out;
+  }
+  for (const [key, val] of Object.entries(rawPlates)) {
+    const resolved = resolveContainedSlugFile(
+      root,
+      slug2,
+      slugDir,
+      realSlug,
+      `plates.${key}`,
+      key,
+      PLATE_EXTS,
+      ".png, .jpg, .jpeg, .webp, or .svg",
+      problems
+    );
+    if (!resolved) continue;
+    if (typeof val !== "object" || val === null || Array.isArray(val)) {
+      problems.push(`.scratch/design/${slug2}/study.json: plates.${resolved} must be an object`);
+      continue;
+    }
+    const rec = val;
+    const label = asNonEmptyString(rec["label"]);
+    let kind;
+    if (rec["kind"] !== void 0) {
+      if (typeof rec["kind"] === "string" && PLATE_KIND_SET.has(rec["kind"])) kind = rec["kind"];
+      else problems.push(`.scratch/design/${slug2}/study.json: plates.${resolved}.kind must be cutout, plate, or texture`);
+    }
+    let provenance;
+    if (rec["provenance"] !== void 0) {
+      if (typeof rec["provenance"] === "string") {
+        const trimmed = rec["provenance"].trim();
+        if (!trimmed || trimmed.length > MAX_PROVENANCE_LEN) {
+          problems.push(`.scratch/design/${slug2}/study.json: plates.${resolved}.provenance must be 1-${MAX_PROVENANCE_LEN} characters`);
+        } else {
+          provenance = trimmed;
+        }
+      } else {
+        problems.push(`.scratch/design/${slug2}/study.json: plates.${resolved}.provenance must be a string`);
+      }
+    }
+    let bgHint;
+    if (rec["bgHint"] !== void 0) {
+      if (typeof rec["bgHint"] === "string" && PLATE_BG_SET.has(rec["bgHint"])) bgHint = rec["bgHint"];
+      else problems.push(`.scratch/design/${slug2}/study.json: plates.${resolved}.bgHint must be light, dark, or check`);
+    }
+    out.set(resolved, {
+      ...label ? { label } : {},
+      ...kind ? { kind } : {},
+      ...provenance ? { provenance } : {},
+      ...bgHint ? { bgHint } : {}
+    });
+  }
+  return out;
+}
+function readStudyManifest(root, slug2, slugDir, realSlug, problems) {
+  const file = join27(slugDir, "study.json");
+  const refusal = linkRefusal(root, file);
+  if (refusal !== null) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${refusalText(refusal)}`);
+    return null;
+  }
+  if (!existsSync25(file)) return null;
+  let realFile;
+  let st;
+  try {
+    realFile = realpathSync6.native(file);
+    st = statSync11(realFile);
+  } catch (e) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${e.message}`);
+    return null;
+  }
+  if (!st.isFile()) return null;
+  if (!isInside(realSlug, realFile)) {
+    problems.push(`.scratch/design/${slug2}/study.json: leads outside .scratch/design/${slug2}`);
+    return null;
+  }
+  if (st.size > MAX_CANON_BYTES) {
+    problems.push(`.scratch/design/${slug2}/study.json: exceeds ${MAX_CANON_BYTES} byte read limit`);
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(stripBom(readFileSync19(realFile, "utf8")));
+  } catch (e) {
+    problems.push(`.scratch/design/${slug2}/study.json: ${e.message}`);
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    problems.push(`.scratch/design/${slug2}/study.json: manifest must be a JSON object`);
+    return null;
+  }
+  const obj = parsed;
+  const title = asNonEmptyString(obj["title"]);
+  const track = obj["track"] === "ui" || obj["track"] === "viz" ? obj["track"] : void 0;
+  const meta = parseMeta(obj);
+  let stage;
+  if (obj["stage"] !== void 0) {
+    if (typeof obj["stage"] === "string" && DESIGN_BEAT_SET.has(obj["stage"])) {
+      stage = obj["stage"];
+    } else {
+      problems.push(`.scratch/design/${slug2}/study.json: stage must be one of ${DESIGN_BEATS.join(", ")}`);
+    }
+  }
+  let kit;
+  if (obj["kit"] !== void 0) {
+    kit = resolveContainedSlugFile(root, slug2, slugDir, realSlug, "kit", obj["kit"], HTML_EXTS, ".html", problems);
+  }
+  let verify;
+  if (obj["verify"] !== void 0) {
+    if (typeof obj["verify"] !== "object" || obj["verify"] === null || Array.isArray(obj["verify"])) {
+      problems.push(`.scratch/design/${slug2}/study.json: verify must be an object`);
+    } else {
+      const rawVerify = obj["verify"];
+      let target;
+      if (rawVerify["target"] !== void 0) {
+        target = resolveContainedSlugFile(
+          root,
+          slug2,
+          slugDir,
+          realSlug,
+          "verify.target",
+          rawVerify["target"],
+          HTML_OR_RASTER_EXTS,
+          ".html, .png, .jpg, .jpeg, or .webp",
+          problems
+        );
+      }
+      let liveUrl;
+      if (rawVerify["liveUrl"] !== void 0) {
+        const checked = validateLoopbackUrl(rawVerify["liveUrl"]);
+        if (checked.ok) liveUrl = checked.url;
+        else problems.push(`.scratch/design/${slug2}/study.json: verify.liveUrl: ${checked.reason}`);
+      }
+      if (target !== void 0 || liveUrl !== void 0) {
+        verify = {
+          ...target !== void 0 ? { target } : {},
+          ...liveUrl !== void 0 ? { liveUrl } : {}
+        };
+      }
+    }
+  }
+  const presets = parsePresets(slug2, obj["presets"], problems);
+  const pages = /* @__PURE__ */ new Map();
+  const rawPages = obj["pages"];
+  if (typeof rawPages === "object" && rawPages !== null && !Array.isArray(rawPages)) {
+    for (const [key, val] of Object.entries(rawPages)) {
+      if (typeof val !== "object" || val === null || Array.isArray(val)) continue;
+      const rec = val;
+      const normKey = key.replace(/\\/g, "/").replace(/^\.\//, "");
+      if (extname3(normKey).toLowerCase() === ".svg") {
+        problems.push(`.scratch/design/${slug2}/study.json: pages.${normKey}: .svg files belong in plates/, not pages`);
+        continue;
+      }
+      const label = asNonEmptyString(rec["label"]);
+      const pageMeta = parseMeta(rec);
+      const thumb = parseThumb(root, slug2, slugDir, realSlug, normKey, rec["thumb"], problems);
+      let beat;
+      if (rec["beat"] !== void 0) {
+        if (typeof rec["beat"] === "string" && DESIGN_BEAT_SET.has(rec["beat"])) {
+          beat = rec["beat"];
+        } else {
+          problems.push(`.scratch/design/${slug2}/study.json: pages.${normKey}.beat must be one of ${DESIGN_BEATS.join(", ")}`);
+        }
+      }
+      pages.set(normKey, {
+        ...label ? { label } : {},
+        ...pageMeta ? { meta: pageMeta } : {},
+        ...thumb ? { thumb } : {},
+        ...beat ? { beat } : {}
+      });
+    }
+  }
+  const plates = parsePlates(root, slug2, slugDir, realSlug, obj["plates"], problems);
+  return {
+    ...title ? { title } : {},
+    ...track ? { track } : {},
+    ...meta ? { meta } : {},
+    ...stage ? { stage } : {},
+    ...kit ? { kit } : {},
+    ...verify ? { verify } : {},
+    presets,
+    pages,
+    plates,
+    modified: st.mtime.toISOString()
+  };
+}
+function slugFileModified(root, slugDir, realSlug, fileName) {
+  const abs = join27(slugDir, fileName);
+  if (linkRefusal(root, abs) !== null || !existsSync25(abs)) return void 0;
+  try {
+    const realFile = realpathSync6.native(abs);
+    if (!isInside(realSlug, realFile)) return void 0;
+    const st = statSync11(realFile);
+    return st.isFile() ? st.mtime.toISOString() : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function inferBeat(file, kitPath, manifestBeat) {
+  if (manifestBeat !== void 0) return manifestBeat;
+  if (kitPath !== void 0 && file.path === kitPath) return "kit";
+  if (file.path.startsWith("worlds/")) return "worlds";
+  if (file.path.startsWith("proofs/") || file.path.startsWith("surfaces/")) return "proof";
+  if (file.path.startsWith("verify/")) return "verify";
+  return file.media === "image" ? "worlds" : "proof";
+}
+function inferActiveBeat(manifestStage, files, plates, briefs, kitPath, hasVerify) {
+  if (manifestStage !== void 0) return manifestStage;
+  const populated = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    if (f.beat) populated.add(f.beat);
+  }
+  if (hasVerify) populated.add("verify");
+  if (kitPath !== void 0 || plates.length > 0) populated.add("kit");
+  if (briefs.length > 0) populated.add("brief");
+  for (let i = DESIGN_BEATS.length - 1; i >= 0; i--) {
+    const beat = DESIGN_BEATS[i];
+    if (populated.has(beat)) return beat;
+  }
+  return "brief";
+}
+function listDesignStudies(root) {
+  const designRoot = resolve12(root, ...DESIGN_DIR);
+  const problems = [];
+  const rootRefusal = linkRefusal(root, designRoot);
+  if (rootRefusal !== null) {
+    problems.push(`.scratch/design: ${refusalText(rootRefusal)}`);
+    return { studies: [], problems };
+  }
+  if (!existsSync25(designRoot)) return { studies: [], problems };
+  let realDesignRoot;
+  let realRoot;
+  try {
+    if (!statSync11(designRoot).isDirectory()) return { studies: [], problems };
+    realDesignRoot = realpathSync6.native(designRoot);
+    realRoot = realpathSync6.native(root);
+  } catch (e) {
+    problems.push(`.scratch/design: ${e.message}`);
+    return { studies: [], problems };
+  }
+  if (!isInside(realRoot, realDesignRoot)) {
+    problems.push(".scratch/design: leads outside the repository");
+    return { studies: [], problems };
+  }
+  let slugEntries;
+  try {
+    slugEntries = readdirSync21(designRoot, { withFileTypes: true });
+  } catch (e) {
+    problems.push(`.scratch/design: ${e.message}`);
+    return { studies: [], problems };
+  }
+  const pendingPins = new Map(listPendingDesignFeedback(root).map((p) => [p.slug, p.unresolvedCount]));
+  const studies = [];
+  for (const entry of slugEntries) {
+    if (entry.name.startsWith(".") || !isReadableSlug(entry.name)) continue;
+    const slugDir = join27(designRoot, entry.name);
+    const slugRefusal = linkRefusal(root, slugDir);
+    if (slugRefusal !== null) {
+      problems.push(`.scratch/design/${entry.name}: ${refusalText(slugRefusal)}`);
+      continue;
+    }
+    let realSlug;
+    try {
+      if (!statSync11(slugDir).isDirectory()) continue;
+      realSlug = realpathSync6.native(slugDir);
+    } catch {
+      continue;
+    }
+    if (!isInside(realDesignRoot, realSlug)) {
+      problems.push(`.scratch/design/${entry.name}: leads outside .scratch/design`);
+      continue;
+    }
+    const manifest = readStudyManifest(root, entry.name, slugDir, realSlug, problems);
+    const thumbSet = /* @__PURE__ */ new Set();
+    if (manifest) {
+      for (const page of manifest.pages.values()) {
+        if (page.thumb) thumbSet.add(fold(page.thumb));
+      }
+    }
+    const files = [];
+    const plates = [];
+    const briefs = [];
+    const seen = /* @__PURE__ */ new Set();
+    const walk = (dir, rel) => {
+      const realDir = fold(realpathSync6.native(dir));
+      if (seen.has(realDir)) return;
+      seen.add(realDir);
+      for (const child of readdirSync21(dir, { withFileTypes: true })) {
+        if (child.name.startsWith(".")) continue;
+        const abs = join27(dir, child.name);
+        if (linkRefusal(root, abs) !== null) continue;
+        let realChild;
+        let st;
+        try {
+          realChild = realpathSync6.native(abs);
+          st = statSync11(realChild);
+        } catch {
+          continue;
+        }
+        if (!isInside(realSlug, realChild)) continue;
+        const nextRel = rel ? `${rel}/${child.name}` : child.name;
+        const ext = extname3(child.name).toLowerCase();
+        if (st.isDirectory()) {
+          walk(abs, nextRel);
+        } else if (st.isFile() && ext === ".html") {
+          const info = manifest?.pages.get(nextRel);
+          files.push({
+            path: nextRel,
+            modified: st.mtime.toISOString(),
+            ...info?.label ? { label: info.label } : {},
+            ...info?.meta ? { meta: info.meta } : {},
+            ...info?.thumb ? { thumb: info.thumb } : {}
+          });
+        } else if (st.isFile() && ext === ".md") {
+          if (st.size > MAX_CANON_BYTES) {
+            problems.push(`.scratch/design/${entry.name}/${nextRel}: exceeds ${MAX_CANON_BYTES} byte read limit`);
+            continue;
+          }
+          try {
+            const raw2 = readFileSync19(realChild, "utf8");
+            briefs.push({
+              path: nextRel,
+              label: nextRel.replace(/\.md$/i, ""),
+              text: bodyText(raw2),
+              modified: st.mtime.toISOString()
+            });
+          } catch (e) {
+            problems.push(`.scratch/design/${entry.name}/${nextRel}: ${e.message}`);
+          }
+        } else if (st.isFile() && PLATE_EXTS.has(ext) && (nextRel.startsWith("plates/") || manifest?.plates.has(nextRel))) {
+          const info = manifest?.plates.get(nextRel);
+          const imgMeta = readImageMeta(realChild);
+          const kind = info?.kind ?? defaultPlateKind(nextRel);
+          const bgHint = info?.bgHint ?? defaultPlateBg(kind);
+          plates.push({
+            path: nextRel,
+            modified: st.mtime.toISOString(),
+            kind,
+            bytes: imgMeta?.bytes ?? st.size,
+            bgHint,
+            ...info?.label ? { label: info.label } : {},
+            ...imgMeta?.width !== void 0 ? { width: imgMeta.width } : {},
+            ...imgMeta?.height !== void 0 ? { height: imgMeta.height } : {},
+            ...info?.provenance ? { provenance: info.provenance } : {}
+          });
+        } else if (st.isFile() && RASTER_STUDY_EXTS.has(ext) && (nextRel.startsWith("worlds/") || nextRel.startsWith("verify/") || !nextRel.includes("/") && !thumbSet.has(fold(nextRel)) || manifest?.pages.has(nextRel))) {
+          const info = manifest?.pages.get(nextRel);
+          const imgMeta = readImageMeta(realChild);
+          files.push({
+            path: nextRel,
+            modified: st.mtime.toISOString(),
+            media: "image",
+            bytes: imgMeta?.bytes ?? st.size,
+            ...imgMeta?.width !== void 0 ? { width: imgMeta.width } : {},
+            ...imgMeta?.height !== void 0 ? { height: imgMeta.height } : {},
+            ...info?.label ? { label: info.label } : {},
+            ...info?.meta ? { meta: info.meta } : {},
+            ...info?.thumb ? { thumb: info.thumb } : {}
+          });
+        }
+      }
+    };
+    try {
+      walk(slugDir, "");
+    } catch (e) {
+      problems.push(`.scratch/design/${entry.name}: ${e.message}`);
+      continue;
+    }
+    const verification = readStudyVerification(root, entry.name, slugDir, realSlug, problems);
+    const declaredTargets = [];
+    if (manifest?.verify?.target) declaredTargets.push(manifest.verify.target);
+    const evidenceTargetPath = verification?.evidence?.targetPath;
+    if (evidenceTargetPath) {
+      const normEv = evidenceTargetPath.replace(/\\/g, "/").replace(/^\.\//, "");
+      const studyPrefix = `.scratch/design/${entry.name}/`;
+      if (fold(normEv).startsWith(fold(studyPrefix))) {
+        declaredTargets.push(normEv.slice(studyPrefix.length));
+      }
+    }
+    for (const cand of declaredTargets) {
+      const norm = cand.replace(/\\/g, "/").replace(/^\.\//, "");
+      if (!norm || isUnsafeRepoRelPath(cand) || isUnsafeRepoRelPath(norm) || norm.split("/").some((seg) => seg.startsWith("."))) {
+        continue;
+      }
+      if (!RASTER_STUDY_EXTS.has(extname3(norm).toLowerCase())) continue;
+      const absTarget = resolve12(slugDir, norm);
+      if (!isInside(resolve12(slugDir), absTarget)) continue;
+      if (linkRefusal(root, absTarget) !== null || !existsSync25(absTarget)) continue;
+      let realTarget;
+      let st;
+      try {
+        realTarget = realpathSync6.native(absTarget);
+        st = statSync11(realTarget);
+      } catch {
+        continue;
+      }
+      if (!st.isFile() || !isInside(realSlug, realTarget)) continue;
+      const relTarget = relative8(realSlug, realTarget).replace(/\\/g, "/");
+      if (files.some((f) => fold(f.path) === fold(relTarget))) continue;
+      const info = manifest?.pages.get(relTarget);
+      const imgMeta = readImageMeta(realTarget);
+      files.push({
+        path: relTarget,
+        modified: st.mtime.toISOString(),
+        media: "image",
+        bytes: imgMeta?.bytes ?? st.size,
+        ...imgMeta?.width !== void 0 ? { width: imgMeta.width } : {},
+        ...imgMeta?.height !== void 0 ? { height: imgMeta.height } : {},
+        ...info?.label ? { label: info.label } : {},
+        ...info?.meta ? { meta: info.meta } : {},
+        ...info?.thumb ? { thumb: info.thumb } : {}
+      });
+    }
+    files.sort((a, b) => a.path.localeCompare(b.path));
+    plates.sort((a, b) => a.path.localeCompare(b.path));
+    briefs.sort((a, b) => a.path.localeCompare(b.path));
+    const kitPath = manifest?.kit ?? (files.some((f) => f.path === "kit.html") ? "kit.html" : void 0);
+    const hasStageDir = files.some(
+      (f) => f.path.startsWith("worlds/") || f.path.startsWith("proofs/") || f.path.startsWith("surfaces/") || f.path.startsWith("verify/")
+    );
+    const hasPageBeat = manifest ? Array.from(manifest.pages.values()).some((p) => p.beat !== void 0) : false;
+    const hasVerify = manifest?.verify !== void 0 || verification !== void 0;
+    const stageAware = manifest?.stage !== void 0 || plates.length > 0 || kitPath !== void 0 || hasStageDir || hasPageBeat || hasVerify;
+    let stage;
+    if (stageAware) {
+      for (const f of files) {
+        f.beat = inferBeat(f, kitPath, manifest?.pages.get(f.path)?.beat);
+      }
+      stage = {
+        active: inferActiveBeat(manifest?.stage, files, plates, briefs, kitPath, hasVerify),
+        beats: [...DESIGN_BEATS],
+        ...kitPath ? { kit: kitPath } : {}
+      };
+    }
+    let baseUpdated = "";
+    try {
+      baseUpdated = statSync11(realSlug).mtime.toISOString();
+    } catch {
+      continue;
+    }
+    let updated = manifest && manifest.modified > baseUpdated ? manifest.modified : baseUpdated;
+    for (const f of files) if (f.modified > updated) updated = f.modified;
+    for (const p of plates) if (p.modified > updated) updated = p.modified;
+    for (const b of briefs) if (b.modified > updated) updated = b.modified;
+    if (verification?.evidence !== void 0) {
+      const m = slugFileModified(root, slugDir, realSlug, "visual-evidence.json");
+      if (m && m > updated) updated = m;
+    }
+    if (verification?.critic !== void 0) {
+      const m = slugFileModified(root, slugDir, realSlug, "critic.json");
+      if (m && m > updated) updated = m;
+    }
+    const unresolvedPins = pendingPins.get(entry.name) ?? 0;
+    studies.push({
+      slug: entry.name,
+      ...manifest?.title ? { title: manifest.title } : {},
+      ...manifest?.track ? { track: manifest.track } : {},
+      ...manifest?.meta ? { meta: manifest.meta } : {},
+      ...manifest && manifest.presets.length > 0 ? { presets: manifest.presets } : {},
+      files,
+      ...briefs.length > 0 ? { briefs } : {},
+      ...stage ? { stage } : {},
+      ...plates.length > 0 ? { plates } : {},
+      ...manifest?.verify ? { verify: manifest.verify } : {},
+      ...verification ? { verification } : {},
+      updated,
+      ...unresolvedPins > 0 ? { unresolvedPins } : {}
+    });
+  }
+  studies.sort((a, b) => b.updated.localeCompare(a.updated) || a.slug.localeCompare(b.slug));
+  return { studies, problems };
+}
+function parseDesignSwatches(colors) {
+  if (typeof colors !== "object" || colors === null || Array.isArray(colors)) return [];
+  const out = [];
+  for (const [name, value] of Object.entries(colors)) {
+    if (typeof value !== "string") continue;
+    const hex = value.trim();
+    if (HEX_COLOR2.test(hex)) out.push({ name, hex });
+  }
+  return out;
+}
+function parseCssHexFallback(markdown) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  CSS_HEX_TOKEN.lastIndex = 0;
+  let match;
+  while ((match = CSS_HEX_TOKEN.exec(markdown)) !== null) {
+    const name = match[1];
+    const hex = match[2];
+    if (!name || !hex || !HEX_COLOR2.test(hex) || seen.has(name)) continue;
+    seen.add(name);
+    out.push({ name, hex });
+  }
+  return out;
+}
+function parseTypeTokens(raw2, problems) {
+  if (raw2 === void 0 || raw2 === null) return [];
+  if (typeof raw2 !== "object" || Array.isArray(raw2)) {
+    problems?.push("DESIGN.md: typography must be an object");
+    return [];
+  }
+  const out = [];
+  for (const [key, val] of Object.entries(raw2)) {
+    const name = key.trim();
+    if (!name) continue;
+    if (typeof val !== "object" || val === null || Array.isArray(val)) {
+      problems?.push(`DESIGN.md: typography.${name} ignored (must be an object)`);
+      continue;
+    }
+    const rec = val;
+    const strField = (field) => {
+      if (rec[field] === void 0) return void 0;
+      const safe = asSafeTokenString(rec[field]);
+      if (safe === void 0) problems?.push(`DESIGN.md: typography.${name}.${field} ignored (invalid or unsafe value)`);
+      return safe;
+    };
+    const strOrNumField = (field) => {
+      if (rec[field] === void 0) return void 0;
+      const safe = asSafeTokenStringOrNumber(rec[field]);
+      if (safe === void 0) problems?.push(`DESIGN.md: typography.${name}.${field} ignored (invalid or unsafe value)`);
+      return safe;
+    };
+    const fontFamily = strField("fontFamily");
+    const fontSize = strField("fontSize");
+    const fontWeight = strOrNumField("fontWeight");
+    const lineHeight = strOrNumField("lineHeight");
+    const letterSpacing = strField("letterSpacing");
+    if (!fontFamily && !fontSize && fontWeight === void 0 && lineHeight === void 0 && !letterSpacing) continue;
+    out.push({
+      name,
+      ...fontFamily ? { fontFamily } : {},
+      ...fontSize ? { fontSize } : {},
+      ...fontWeight !== void 0 ? { fontWeight } : {},
+      ...lineHeight !== void 0 ? { lineHeight } : {},
+      ...letterSpacing ? { letterSpacing } : {}
+    });
+  }
+  return out;
+}
+function parseScaleTokens(raw2, section, problems) {
+  if (raw2 === void 0 || raw2 === null) return [];
+  if (typeof raw2 !== "object" || Array.isArray(raw2)) {
+    problems?.push(`DESIGN.md: ${section} must be an object`);
+    return [];
+  }
+  const out = [];
+  for (const [key, val] of Object.entries(raw2)) {
+    const name = key.trim();
+    if (!name) continue;
+    const safe = typeof val === "number" && Number.isFinite(val) ? String(val) : asSafeTokenString(val);
+    if (safe !== void 0) out.push({ name, value: safe });
+    else problems?.push(`DESIGN.md: ${section}.${name} ignored (invalid or unsafe value)`);
+  }
+  return out;
+}
+function parseDesignTokens(fmData, rawMarkdown, problems) {
+  const hasColorsKey = fmData !== null && "colors" in fmData && fmData["colors"] !== void 0 && fmData["colors"] !== null;
+  const colors = hasColorsKey ? parseDesignSwatches(fmData["colors"]) : parseCssHexFallback(rawMarkdown);
+  const typography = fmData !== null ? parseTypeTokens(fmData["typography"], problems) : [];
+  const spacing = fmData !== null ? parseScaleTokens(fmData["spacing"], "spacing", problems) : [];
+  const rounded = fmData !== null ? parseScaleTokens(fmData["rounded"], "rounded", problems) : [];
+  if (colors.length === 0 && typography.length === 0 && spacing.length === 0 && rounded.length === 0) return void 0;
+  return { colors, typography, spacing, rounded, source: "design-md", sourcePath: "DESIGN.md" };
+}
+function hasAnyPlateImage(root, dirAbs, dirReal) {
+  const seen = /* @__PURE__ */ new Set();
+  const walk = (dir) => {
+    const realDir = fold(realpathSync6.native(dir));
+    if (seen.has(realDir)) return false;
+    seen.add(realDir);
+    let entries;
+    try {
+      entries = readdirSync21(dir, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    for (const child of entries) {
+      if (child.name.startsWith(".")) continue;
+      const abs = join27(dir, child.name);
+      if (linkRefusal(root, abs) !== null) continue;
+      let realChild;
+      let st;
+      try {
+        realChild = realpathSync6.native(abs);
+        st = statSync11(realChild);
+      } catch {
+        continue;
+      }
+      if (!isInside(dirReal, realChild)) continue;
+      if (st.isDirectory()) {
+        if (walk(abs)) return true;
+      } else if (st.isFile() && PLATE_EXTS.has(extname3(child.name).toLowerCase())) {
+        return true;
+      }
+    }
+    return false;
+  };
+  return walk(dirAbs);
+}
+function resolvePlatesManifest(root, realRoot, docsDesignReal, platesAbs, platesReal, isDefaultDocsDesignPlates, problems) {
+  const checkManifest = (candAbs, containerReal, label) => {
+    const refusal = linkRefusal(root, candAbs);
+    if (refusal !== null) {
+      problems?.push(`${label}: ${refusalText(refusal)}`);
+      return null;
+    }
+    if (!existsSync25(candAbs)) return null;
+    let realFile;
+    let st;
+    try {
+      realFile = realpathSync6.native(candAbs);
+      st = statSync11(realFile);
+    } catch (e) {
+      problems?.push(`${label}: ${e.message}`);
+      return null;
+    }
+    if (!st.isFile()) return null;
+    if (!isInside(containerReal, realFile) || !isInside(realRoot, realFile)) {
+      problems?.push(`${label}: leads outside the repository`);
+      return null;
+    }
+    if (st.size > MAX_CANON_BYTES) {
+      problems?.push(`${label}: exceeds ${MAX_CANON_BYTES} byte read limit`);
+      return null;
+    }
+    return realFile;
+  };
+  const relDir = relative8(realRoot, platesReal).replace(/\\/g, "/");
+  const primary = checkManifest(join27(platesAbs, "plates.json"), platesReal, `${relDir}/plates.json`);
+  if (primary !== null) return primary;
+  if (isDefaultDocsDesignPlates) {
+    return checkManifest(join27(root, "docs", "design", "plates.json"), docsDesignReal, "docs/design/plates.json");
+  }
+  return null;
+}
+function hasDotSegment(p) {
+  const norm = p.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "");
+  if (!norm) return true;
+  return norm.split("/").some((seg) => seg.startsWith("."));
+}
+function resolveDesignCanonPaths(root, config, problems, rejectedSlots) {
+  let realRoot;
+  try {
+    realRoot = realpathSync6.native(root);
+  } catch (e) {
+    problems?.push(e.message);
+    return { tokens: null, kit: null, plates: null };
+  }
+  const resolvedRoot = resolve12(root);
+  const docsDesignAbs = join27(realRoot, "docs", "design");
+  let docsDesignReal = docsDesignAbs;
+  try {
+    if (existsSync25(docsDesignAbs) && linkRefusal(root, docsDesignAbs) === null) {
+      docsDesignReal = realpathSync6.native(docsDesignAbs);
+    }
+  } catch {
+  }
+  const dc = config.designCanon;
+  let tokens = null;
+  if (dc?.tokens !== void 0) {
+    const raw2 = dc.tokens.trim();
+    if (!raw2 || isUnsafeRepoRelPath(raw2)) {
+      problems?.push(`designCanon.tokens: ${dc.tokens} must stay inside the repository`);
+    } else if (hasDotSegment(raw2)) {
+      problems?.push(`designCanon.tokens: ${raw2} cannot contain dot-prefixed segments`);
+    } else if (extname3(raw2).toLowerCase() !== ".json") {
+      problems?.push(`designCanon.tokens: ${raw2} must be a .json file`);
+    } else {
+      const abs = resolve12(root, raw2);
+      if (!isInside(resolvedRoot, abs)) {
+        problems?.push(`designCanon.tokens: ${raw2} leads outside the repository`);
+      } else {
+        const refusal = linkRefusal(root, abs);
+        if (refusal !== null) {
+          problems?.push(`designCanon.tokens: ${raw2}: ${refusalText(refusal)}`);
+        } else if (!existsSync25(abs)) {
+          problems?.push(`designCanon.tokens: ${raw2} does not exist`);
+        } else {
+          try {
+            const real = realpathSync6.native(abs);
+            const st = statSync11(real);
+            const relReal = relative8(realRoot, real).replace(/\\/g, "/");
+            if (!isInside(realRoot, real)) {
+              problems?.push(`designCanon.tokens: ${raw2} resolves outside the repository`);
+            } else if (hasDotSegment(relReal)) {
+              problems?.push(`designCanon.tokens: ${raw2} resolves to a hidden dot-prefixed path`);
+            } else if (!st.isFile()) {
+              problems?.push(`designCanon.tokens: ${raw2} must be a file`);
+            } else if (extname3(real).toLowerCase() !== ".json") {
+              problems?.push(`designCanon.tokens: ${raw2} must be a .json file`);
+            } else if (st.size > MAX_CANON_BYTES) {
+              problems?.push(`designCanon.tokens: ${raw2} exceeds ${MAX_CANON_BYTES} byte read limit`);
+            } else {
+              tokens = { rel: relReal, real };
+            }
+          } catch (e) {
+            problems?.push(`designCanon.tokens: ${raw2}: ${e.message}`);
+          }
+        }
+      }
+    }
+  } else if (!rejectedSlots?.has("tokens")) {
+    const abs = resolve12(root, "docs", "design", "tokens.json");
+    const refusal = linkRefusal(root, abs);
+    if (refusal !== null) {
+      problems?.push(`docs/design/tokens.json: ${refusalText(refusal)}`);
+    } else if (existsSync25(abs)) {
+      try {
+        const real = realpathSync6.native(abs);
+        const st = statSync11(real);
+        if (!isInside(realRoot, real)) {
+          problems?.push("docs/design/tokens.json: leads outside the repository");
+        } else if (st.isFile()) {
+          if (st.size > MAX_CANON_BYTES) {
+            problems?.push(`docs/design/tokens.json: exceeds ${MAX_CANON_BYTES} byte read limit`);
+          } else {
+            tokens = { rel: relative8(realRoot, real).replace(/\\/g, "/"), real };
+          }
+        }
+      } catch (e) {
+        problems?.push(`docs/design/tokens.json: ${e.message}`);
+      }
+    }
+  }
+  const makeKit = (real) => {
+    const rootReal = dirname14(real);
+    return {
+      rel: relative8(realRoot, real).replace(/\\/g, "/"),
+      entry: basename3(real),
+      real,
+      rootReal,
+      singleFileOnly: fold(rootReal) === fold(realRoot),
+      inDocsDesign: fold(rootReal) === fold(docsDesignReal) || fold(rootReal) === fold(docsDesignAbs)
+    };
+  };
+  let kit = null;
+  if (dc?.kit !== void 0) {
+    const raw2 = dc.kit.trim();
+    if (!raw2 || isUnsafeRepoRelPath(raw2)) {
+      problems?.push(`designCanon.kit: ${dc.kit} must stay inside the repository`);
+    } else if (hasDotSegment(raw2)) {
+      problems?.push(`designCanon.kit: ${raw2} cannot contain dot-prefixed segments`);
+    } else if (extname3(raw2).toLowerCase() !== ".html") {
+      problems?.push(`designCanon.kit: ${raw2} must be an .html file`);
+    } else {
+      const abs = resolve12(root, raw2);
+      if (!isInside(resolvedRoot, abs)) {
+        problems?.push(`designCanon.kit: ${raw2} leads outside the repository`);
+      } else {
+        const refusal = linkRefusal(root, abs);
+        if (refusal !== null) {
+          problems?.push(`designCanon.kit: ${raw2}: ${refusalText(refusal)}`);
+        } else if (!existsSync25(abs)) {
+          problems?.push(`designCanon.kit: ${raw2} does not exist`);
+        } else {
+          try {
+            const real = realpathSync6.native(abs);
+            const st = statSync11(real);
+            const relReal = relative8(realRoot, real).replace(/\\/g, "/");
+            if (!isInside(realRoot, real)) {
+              problems?.push(`designCanon.kit: ${raw2} resolves outside the repository`);
+            } else if (hasDotSegment(relReal)) {
+              problems?.push(`designCanon.kit: ${raw2} resolves to a hidden dot-prefixed path`);
+            } else if (!st.isFile()) {
+              problems?.push(`designCanon.kit: ${raw2} must be a file`);
+            } else if (extname3(real).toLowerCase() !== ".html") {
+              problems?.push(`designCanon.kit: ${raw2} must be an .html file`);
+            } else {
+              kit = makeKit(real);
+            }
+          } catch (e) {
+            problems?.push(`designCanon.kit: ${raw2}: ${e.message}`);
+          }
+        }
+      }
+    }
+  } else if (!rejectedSlots?.has("kit")) {
+    for (const candidate of [
+      ["docs", "design", "kit", "kit.html"],
+      ["docs", "design", "kit.html"]
+    ]) {
+      const label = candidate.join("/");
+      const abs = resolve12(root, ...candidate);
+      const refusal = linkRefusal(root, abs);
+      if (refusal !== null) {
+        problems?.push(`${label}: ${refusalText(refusal)}`);
+        break;
+      }
+      if (!existsSync25(abs)) continue;
+      try {
+        const real = realpathSync6.native(abs);
+        const st = statSync11(real);
+        if (!isInside(realRoot, real)) {
+          problems?.push(`${label}: leads outside the repository`);
+          break;
+        }
+        if (st.isFile()) {
+          kit = makeKit(real);
+          break;
+        }
+      } catch (e) {
+        problems?.push(`${label}: ${e.message}`);
+        break;
+      }
+    }
+  }
+  let plates = null;
+  if (dc?.plates !== void 0) {
+    const raw2 = dc.plates.trim();
+    if (!raw2 || isUnsafeRepoRelPath(raw2)) {
+      problems?.push(`designCanon.plates: ${dc.plates} must stay inside the repository`);
+    } else if (hasDotSegment(raw2)) {
+      problems?.push(`designCanon.plates: ${raw2} cannot contain dot-prefixed segments`);
+    } else {
+      const abs = resolve12(root, raw2);
+      if (!isInside(resolvedRoot, abs)) {
+        problems?.push(`designCanon.plates: ${raw2} leads outside the repository`);
+      } else {
+        const refusal = linkRefusal(root, abs);
+        if (refusal !== null) {
+          problems?.push(`designCanon.plates: ${raw2}: ${refusalText(refusal)}`);
+        } else if (!existsSync25(abs)) {
+          problems?.push(`designCanon.plates: ${raw2} does not exist`);
+        } else {
+          try {
+            const real = realpathSync6.native(abs);
+            const st = statSync11(real);
+            const relReal = relative8(realRoot, real).replace(/\\/g, "/");
+            if (!isInside(realRoot, real)) {
+              problems?.push(`designCanon.plates: ${raw2} resolves outside the repository`);
+            } else if (fold(real) === fold(realRoot)) {
+              problems?.push(`designCanon.plates: ${raw2} must point to a subfolder inside the repository`);
+            } else if (hasDotSegment(relReal)) {
+              problems?.push(`designCanon.plates: ${raw2} resolves to a hidden dot-prefixed path`);
+            } else if (!st.isDirectory()) {
+              problems?.push(`designCanon.plates: ${raw2} must be a directory`);
+            } else {
+              const manifestReal = resolvePlatesManifest(root, realRoot, docsDesignReal, abs, real, false, problems);
+              plates = { rel: relReal, real, manifestReal };
+            }
+          } catch (e) {
+            problems?.push(`designCanon.plates: ${raw2}: ${e.message}`);
+          }
+        }
+      }
+    }
+  } else if (!rejectedSlots?.has("plates")) {
+    const defaultPlatesAbs = resolve12(root, "docs", "design", "plates");
+    const platesRefusal = linkRefusal(root, defaultPlatesAbs);
+    if (platesRefusal !== null) {
+      problems?.push(`docs/design/plates: ${refusalText(platesRefusal)}`);
+    } else if (existsSync25(defaultPlatesAbs)) {
+      try {
+        const real = realpathSync6.native(defaultPlatesAbs);
+        const st = statSync11(real);
+        if (!isInside(realRoot, real) || fold(real) === fold(realRoot)) {
+          problems?.push("docs/design/plates: leads outside the repository");
+        } else if (st.isDirectory()) {
+          const manifestReal = resolvePlatesManifest(root, realRoot, docsDesignReal, defaultPlatesAbs, real, true, problems);
+          plates = { rel: relative8(realRoot, real).replace(/\\/g, "/"), real, manifestReal };
+        }
+      } catch (e) {
+        problems?.push(`docs/design/plates: ${e.message}`);
+      }
+    } else {
+      const assetsAbs = resolve12(root, "docs", "design", "assets");
+      const assetsRefusal = linkRefusal(root, assetsAbs);
+      if (assetsRefusal !== null) {
+        problems?.push(`docs/design/assets: ${refusalText(assetsRefusal)}`);
+      } else if (existsSync25(assetsAbs)) {
+        try {
+          const real = realpathSync6.native(assetsAbs);
+          const st = statSync11(real);
+          if (!isInside(realRoot, real) || fold(real) === fold(realRoot)) {
+            problems?.push("docs/design/assets: leads outside the repository");
+          } else if (st.isDirectory() && hasAnyPlateImage(root, assetsAbs, real)) {
+            const manifestReal = resolvePlatesManifest(root, realRoot, docsDesignReal, assetsAbs, real, false, problems);
+            plates = { rel: relative8(realRoot, real).replace(/\\/g, "/"), real, manifestReal };
+          }
+        } catch (e) {
+          problems?.push(`docs/design/assets: ${e.message}`);
+        }
+      }
+    }
+  }
+  return { tokens, kit, plates };
+}
+function readCanonPlatesManifest(root, realRoot, platesReal, manifestReal, problems) {
+  const out = /* @__PURE__ */ new Map();
+  const label = relative8(realRoot, manifestReal).replace(/\\/g, "/");
+  let parsed;
+  try {
+    parsed = JSON.parse(stripBom(readFileSync19(manifestReal, "utf8")));
+  } catch (e) {
+    problems.push(`${label}: ${e.message}`);
+    return out;
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    problems.push(`${label}: manifest must be a JSON object`);
+    return out;
+  }
+  const obj = parsed;
+  let entriesObj;
+  if ("plates" in obj) {
+    if (typeof obj["plates"] !== "object" || obj["plates"] === null || Array.isArray(obj["plates"])) {
+      problems.push(`${label}: plates must be an object`);
+      return out;
+    }
+    entriesObj = obj["plates"];
+  } else {
+    entriesObj = obj;
+  }
+  for (const [key, val] of Object.entries(entriesObj)) {
+    const trimmed = key.trim();
+    const norm = trimmed.replace(/\\/g, "/").replace(/^\.\//, "");
+    if (!norm || isUnsafeRepoRelPath(trimmed) || isUnsafeRepoRelPath(norm) || norm.split("/").some((seg) => seg.startsWith("."))) {
+      problems.push(`${label}: ${key} must stay inside plates directory`);
+      continue;
+    }
+    if (!PLATE_EXTS.has(extname3(norm).toLowerCase())) {
+      problems.push(`${label}: ${norm} must use .png, .jpg, .jpeg, .webp, or .svg`);
+      continue;
+    }
+    const absTarget = resolve12(platesReal, norm);
+    if (!isInside(platesReal, absTarget)) {
+      problems.push(`${label}: ${norm} leads outside plates directory`);
+      continue;
+    }
+    const refusal = linkRefusal(root, absTarget);
+    if (refusal !== null) {
+      problems.push(`${label}: ${norm}: ${refusalText(refusal)}`);
+      continue;
+    }
+    if (!existsSync25(absTarget)) {
+      problems.push(`${label}: ${norm} does not exist`);
+      continue;
+    }
+    let realTarget;
+    let st;
+    try {
+      realTarget = realpathSync6.native(absTarget);
+      st = statSync11(realTarget);
+    } catch (e) {
+      problems.push(`${label}: ${norm}: ${e.message}`);
+      continue;
+    }
+    if (!st.isFile() || !isInside(platesReal, realTarget) || !isInside(realRoot, realTarget)) {
+      problems.push(`${label}: ${norm} leads outside plates directory`);
+      continue;
+    }
+    const resolvedKey = relative8(platesReal, realTarget).replace(/\\/g, "/");
+    if (typeof val !== "object" || val === null || Array.isArray(val)) {
+      problems.push(`${label}: ${resolvedKey} must be an object`);
+      continue;
+    }
+    const rec = val;
+    const entryLabel = asNonEmptyString(rec["label"]);
+    let kind;
+    if (rec["kind"] !== void 0) {
+      if (typeof rec["kind"] === "string" && PLATE_KIND_SET.has(rec["kind"])) kind = rec["kind"];
+      else problems.push(`${label}: ${resolvedKey}.kind must be cutout, plate, or texture`);
+    }
+    let provenance;
+    if (rec["provenance"] !== void 0) {
+      if (typeof rec["provenance"] === "string") {
+        const pt = rec["provenance"].trim();
+        if (!pt || pt.length > MAX_PROVENANCE_LEN) {
+          problems.push(`${label}: ${resolvedKey}.provenance must be 1-${MAX_PROVENANCE_LEN} characters`);
+        } else {
+          provenance = pt;
+        }
+      } else {
+        problems.push(`${label}: ${resolvedKey}.provenance must be a string`);
+      }
+    }
+    let bgHint;
+    if (rec["bgHint"] !== void 0) {
+      if (typeof rec["bgHint"] === "string" && PLATE_BG_SET.has(rec["bgHint"])) bgHint = rec["bgHint"];
+      else problems.push(`${label}: ${resolvedKey}.bgHint must be light, dark, or check`);
+    }
+    out.set(resolvedKey, {
+      ...entryLabel ? { label: entryLabel } : {},
+      ...kind ? { kind } : {},
+      ...provenance ? { provenance } : {},
+      ...bgHint ? { bgHint } : {}
+    });
+  }
+  return out;
+}
+function readCanonPlates(root, realRoot, platesSlot, problems) {
+  const manifest = platesSlot.manifestReal ? readCanonPlatesManifest(root, realRoot, platesSlot.real, platesSlot.manifestReal, problems) : /* @__PURE__ */ new Map();
+  const plates = [];
+  const seen = /* @__PURE__ */ new Set();
+  const walk = (dir, rel) => {
+    const realDir = fold(realpathSync6.native(dir));
+    if (seen.has(realDir)) return;
+    seen.add(realDir);
+    for (const child of readdirSync21(dir, { withFileTypes: true })) {
+      if (child.name.startsWith(".")) continue;
+      const abs = join27(dir, child.name);
+      if (linkRefusal(root, abs) !== null) continue;
+      let realChild;
+      let st;
+      try {
+        realChild = realpathSync6.native(abs);
+        st = statSync11(realChild);
+      } catch {
+        continue;
+      }
+      if (!isInside(platesSlot.real, realChild) || !isInside(realRoot, realChild)) continue;
+      const nextRel = rel ? `${rel}/${child.name}` : child.name;
+      if (st.isDirectory()) {
+        walk(abs, nextRel);
+      } else if (st.isFile() && PLATE_EXTS.has(extname3(child.name).toLowerCase())) {
+        const info = manifest.get(nextRel);
+        const imgMeta = readImageMeta(realChild);
+        const kind = info?.kind ?? defaultPlateKind(nextRel);
+        const bgHint = info?.bgHint ?? defaultPlateBg(kind);
+        plates.push({
+          path: nextRel,
+          modified: st.mtime.toISOString(),
+          kind,
+          bytes: imgMeta?.bytes ?? st.size,
+          bgHint,
+          ...info?.label ? { label: info.label } : {},
+          ...imgMeta?.width !== void 0 ? { width: imgMeta.width } : {},
+          ...imgMeta?.height !== void 0 ? { height: imgMeta.height } : {},
+          ...info?.provenance ? { provenance: info.provenance } : {}
+        });
+      }
+    }
+  };
+  try {
+    walk(platesSlot.real, "");
+  } catch (e) {
+    problems.push(`${platesSlot.rel}: ${e.message}`);
+  }
+  plates.sort((a, b) => a.path.localeCompare(b.path));
+  return plates;
+}
+function readSafeConfig(root, realRoot, problems) {
+  const empty = { staticRules: [], protect: [] };
+  const configFile = join27(root, CONFIG_FILE);
+  const configRefusal = linkRefusal(root, configFile);
+  if (configRefusal !== null) {
+    problems.push(`${CONFIG_FILE}: ${refusalText(configRefusal)}`);
+    return { config: empty };
+  }
+  if (existsSync25(configFile)) {
+    try {
+      const realConfig = realpathSync6.native(configFile);
+      if (!isInside(realRoot, realConfig)) {
+        problems.push(`${CONFIG_FILE}: leads outside the repository`);
+        return { config: empty };
+      }
+    } catch (e) {
+      problems.push(`${CONFIG_FILE}: ${e.message}`);
+      return { config: empty };
+    }
+  }
+  const { config, problem: configProblem, rejectedDesignCanon } = readConfig(root);
+  if (configProblem !== null) problems.push(`${CONFIG_FILE}: ${configProblem}`);
+  return { config, ...rejectedDesignCanon ? { rejectedDesignCanon } : {} };
+}
+function readCanonDoc(root, realRoot, name, problems) {
+  const file = resolve12(root, name);
+  const refusal = linkRefusal(root, file);
+  if (refusal !== null) {
+    problems.push(`${name}: ${refusalText(refusal)}`);
+    return null;
+  }
+  if (!existsSync25(file)) return null;
+  let realFile;
+  let st;
+  try {
+    realFile = realpathSync6.native(file);
+    st = statSync11(realFile);
+  } catch (e) {
+    problems.push(`${name}: ${e.message}`);
+    return null;
+  }
+  if (!st.isFile()) return null;
+  if (!isInside(realRoot, realFile)) {
+    problems.push(`${name}: leads outside the repository`);
+    return null;
+  }
+  if (st.size > MAX_CANON_BYTES) {
+    problems.push(`${name}: exceeds ${MAX_CANON_BYTES} byte read limit`);
+    return null;
+  }
+  let raw2;
+  try {
+    raw2 = readFileSync19(realFile, "utf8");
+  } catch (e) {
+    problems.push(`${name}: ${e.message}`);
+    return null;
+  }
+  const fm = readFrontmatter(raw2);
+  const text = fm.data !== null ? fm.body.join("\n").trimStart() : raw2;
+  const swatches = name === "DESIGN.md" && fm.data !== null ? parseDesignSwatches(fm.data["colors"]) : [];
+  const tokens = name === "DESIGN.md" ? parseDesignTokens(fm.data, text, problems) : void 0;
+  return {
+    name,
+    text,
+    ...swatches.length > 0 ? { swatches } : {},
+    ...tokens ? { tokens } : {}
+  };
+}
+function readDesignCanonWithConfig(root, realRoot, config, problems, rejectedDesignCanon) {
+  const product = readCanonDoc(root, realRoot, "PRODUCT.md", problems);
+  const design = readCanonDoc(root, realRoot, "DESIGN.md", problems);
+  const resolved = resolveDesignCanonPaths(root, config, problems, rejectedDesignCanon);
+  let tokens;
+  if (resolved.tokens) {
+    try {
+      const st = statSync11(resolved.tokens.real);
+      const raw2 = JSON.parse(stripBom(readFileSync19(resolved.tokens.real, "utf8")));
+      const parsed = parseDtcgTokens(raw2, resolved.tokens.rel, problems);
+      if (parsed) {
+        tokens = {
+          path: resolved.tokens.rel,
+          modified: st.mtime.toISOString(),
+          tokens: parsed
+        };
+      }
+    } catch (e) {
+      problems.push(`${resolved.tokens.rel}: ${e.message}`);
+    }
+  }
+  let kit;
+  if (resolved.kit) {
+    try {
+      const st = statSync11(resolved.kit.real);
+      kit = {
+        path: resolved.kit.rel,
+        entry: resolved.kit.entry,
+        modified: st.mtime.toISOString()
+      };
+    } catch (e) {
+      problems.push(`${resolved.kit.rel}: ${e.message}`);
+    }
+  }
+  let plates;
+  let platesDir;
+  if (resolved.plates) {
+    const found = readCanonPlates(root, realRoot, resolved.plates, problems);
+    if (found.length > 0) {
+      plates = found;
+      platesDir = resolved.plates.rel;
+    }
+  }
+  return {
+    product,
+    design,
+    ...tokens ? { tokens } : {},
+    ...kit ? { kit } : {},
+    ...plates && platesDir ? { plates, platesDir } : {}
+  };
+}
+function readDesignReferencesWithConfig(root, realRoot, config, problems) {
+  const { references, problems: refProblems } = resolveDesignReferences(root, config);
+  problems.push(...refProblems);
+  if (references.length === 0) return [];
+  const refs = [];
+  const seenDirs = /* @__PURE__ */ new Set();
+  const seenFiles = /* @__PURE__ */ new Set();
+  let capped = false;
+  const addMdFile = (entryRel, realFile, size) => {
+    const key = fold(realFile);
+    if (seenFiles.has(key)) return;
+    seenFiles.add(key);
+    if (size > MAX_CANON_BYTES) {
+      problems.push(`designReferences: ${entryRel}: exceeds ${MAX_CANON_BYTES} byte read limit`);
+      return;
+    }
+    if (refs.length >= MAX_REF_FILES) {
+      if (!capped) {
+        problems.push(`designReferences: capped at ${MAX_REF_FILES} markdown files`);
+        capped = true;
+      }
+      return;
+    }
+    try {
+      const raw2 = readFileSync19(realFile, "utf8");
+      refs.push({ path: entryRel, label: entryRel.replace(/\.md$/i, ""), text: bodyText(raw2) });
+    } catch (e) {
+      problems.push(`designReferences: ${entryRel}: ${e.message}`);
+    }
+  };
+  const walk = (dir, rel) => {
+    const realDir = fold(realpathSync6.native(dir));
+    if (seenDirs.has(realDir)) return;
+    seenDirs.add(realDir);
+    const entries = readdirSync21(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      const abs = join27(dir, entry.name);
+      const nextRel = rel ? `${rel}/${entry.name}` : entry.name;
+      const refusal = linkRefusal(root, abs);
+      if (refusal !== null) {
+        problems.push(`designReferences: ${nextRel}: ${refusalText(refusal)}`);
+        continue;
+      }
+      let realChild;
+      let st;
+      try {
+        realChild = realpathSync6.native(abs);
+        st = statSync11(realChild);
+      } catch {
+        continue;
+      }
+      if (!isInside(realRoot, realChild)) {
+        problems.push(`designReferences: ${nextRel} resolves outside the repository`);
+        continue;
+      }
+      if (st.isDirectory()) walk(abs, nextRel);
+      else if (st.isFile() && entry.name.toLowerCase().endsWith(".md")) addMdFile(nextRel, realChild, st.size);
+    }
+  };
+  for (const rel of references) {
+    const abs = resolve12(root, rel);
+    const refusal = linkRefusal(root, abs);
+    if (refusal !== null) {
+      problems.push(`designReferences: ${rel}: ${refusalText(refusal)}`);
+      continue;
+    }
+    let realTarget;
+    let st;
+    try {
+      realTarget = realpathSync6.native(abs);
+      st = statSync11(realTarget);
+    } catch (e) {
+      problems.push(`designReferences: ${rel}: ${e.message}`);
+      continue;
+    }
+    if (!isInside(realRoot, realTarget)) {
+      problems.push(`designReferences: ${rel} resolves outside the repository`);
+      continue;
+    }
+    if (st.isDirectory()) {
+      try {
+        walk(abs, rel);
+      } catch (e) {
+        problems.push(`designReferences: ${rel}: ${e.message}`);
+      }
+    } else if (st.isFile() && rel.toLowerCase().endsWith(".md")) {
+      addMdFile(rel, realTarget, st.size);
+    }
+  }
+  refs.sort((a, b) => a.path.localeCompare(b.path));
+  return refs;
+}
+function readDesignPayload(root) {
+  const { studies, problems: studyProblems } = listDesignStudies(root);
+  const canonProblems = [];
+  let realRoot;
+  try {
+    realRoot = realpathSync6.native(root);
+  } catch (e) {
+    return { studies, problems: [...studyProblems, e.message], canon: { product: null, design: null } };
+  }
+  const { config, rejectedDesignCanon } = readSafeConfig(root, realRoot, canonProblems);
+  const canon = readDesignCanonWithConfig(root, realRoot, config, canonProblems, rejectedDesignCanon);
+  const refProblems = [];
+  const references = readDesignReferencesWithConfig(root, realRoot, config, refProblems);
+  return {
+    studies,
+    problems: [...studyProblems, ...canonProblems, ...refProblems],
+    canon: { ...canon, ...references.length > 0 ? { references } : {} }
+  };
+}
+function resolveDesignReferences(root, config) {
+  const list2 = config.designReferences ?? [];
+  if (list2.length === 0) return { references: [], problems: [] };
+  const references = [];
+  const problems = [];
+  let realRoot;
+  try {
+    realRoot = realpathSync6.native(root);
+  } catch (e) {
+    return { references: [], problems: [e.message] };
+  }
+  for (const entry of list2) {
+    if (!entry || isUnsafeRepoRelPath(entry)) {
+      problems.push(`designReferences: ${entry} must stay inside the repository`);
+      continue;
+    }
+    const abs = resolve12(root, entry);
+    if (!isInside(resolve12(root), abs)) {
+      problems.push(`designReferences: ${entry} leads outside the repository`);
+      continue;
+    }
+    const refusal = linkRefusal(root, abs);
+    if (refusal !== null) {
+      problems.push(`designReferences: ${entry}: ${refusalText(refusal)}`);
+      continue;
+    }
+    if (!existsSync25(abs)) {
+      problems.push(`designReferences: ${entry} does not exist`);
+      continue;
+    }
+    let realTarget;
+    try {
+      realTarget = realpathSync6.native(abs);
+    } catch (e) {
+      problems.push(`designReferences: ${entry}: ${e.message}`);
+      continue;
+    }
+    if (!isInside(realRoot, realTarget)) {
+      problems.push(`designReferences: ${entry} resolves outside the repository`);
+      continue;
+    }
+    const rel = relative8(realRoot, realTarget).replace(/\\/g, "/");
+    if (!rel) {
+      problems.push(`designReferences: ${entry} must point to a subfolder or file inside the repository`);
+      continue;
+    }
+    references.push(rel);
+  }
+  return { references, problems };
+}
+
+// core/decommission/canon.ts
+function normRepoRel(p) {
+  return p.trim().replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^(?:\.\/)+/, "").replace(/\/+$/, "");
+}
+function readSafeDesignCanonConfig(root) {
+  const empty = { kit: "", tokens: "", plates: "" };
+  const configFile = join28(root, CONFIG_FILE);
+  if (linkRefusal(root, configFile) !== null) return empty;
+  if (existsSync26(configFile)) {
+    try {
+      const realRoot = realpathSync7.native(root);
+      const realConfig = realpathSync7.native(configFile);
+      if (!isInside(realRoot, realConfig)) return empty;
+    } catch {
+      return empty;
+    }
+  }
+  const dc = readConfig(root).config.designCanon;
+  return {
+    kit: dc?.kit ? normRepoRel(dc.kit) : "",
+    tokens: dc?.tokens ? normRepoRel(dc.tokens) : "",
+    plates: dc?.plates ? normRepoRel(dc.plates) : ""
+  };
+}
+function hasContainedStudyTokens(root, slug2) {
+  const slugDir = join28(root, ...DESIGN_DIR, slug2);
+  const tokensAbs = join28(slugDir, "tokens.json");
+  if (linkRefusal(root, slugDir) !== null || linkRefusal(root, tokensAbs) !== null) return false;
+  if (!existsSync26(tokensAbs)) return false;
+  try {
+    const realSlug = realpathSync7.native(slugDir);
+    const realTokens = realpathSync7.native(tokensAbs);
+    return isInside(realSlug, realTokens) && statSync12(realTokens).isFile();
+  } catch {
+    return false;
+  }
+}
+function detectCanonCandidates(root, _build, commits) {
+  const dc = readSafeDesignCanonConfig(root);
+  const diff = gitTry(root, ["diff", "--name-only", commits.base, commits.final]);
+  const matched = /* @__PURE__ */ new Set();
+  if (diff.ok && diff.out) {
+    for (const rawLine of diff.out.split(/\r?\n/)) {
+      const p = rawLine.trim().replace(/\\/g, "/").replace(/^\.\//, "");
+      if (!p) continue;
+      const isMatch = p.startsWith("docs/design/") || p === "DESIGN.md" || dc.kit !== "" && p === dc.kit || dc.tokens !== "" && p === dc.tokens || dc.plates !== "" && (p === dc.plates || p.startsWith(`${dc.plates}/`));
+      if (isMatch) matched.add(p);
+    }
+  }
+  const buildFiles = [...matched].sort((a, b) => a.localeCompare(b)).map((path) => ({ kind: "build-diff", path }));
+  const studies = [];
+  try {
+    const listed = listDesignStudies(root).studies;
+    for (const study of listed) {
+      const artifacts = [];
+      if (study.stage?.kit) artifacts.push("kit");
+      if ((study.plates?.length ?? 0) > 0) artifacts.push("plates");
+      if (hasContainedStudyTokens(root, study.slug)) artifacts.push("tokens");
+      if (artifacts.length > 0) {
+        artifacts.sort();
+        studies.push({ kind: "study", slug: study.slug, artifacts });
+      }
+    }
+  } catch {
+  }
+  studies.sort((a, b) => a.slug.localeCompare(b.slug));
+  return { buildFiles, studies };
+}
+function canonCandidateLines(result) {
+  const total = result.buildFiles.length + result.studies.length;
+  if (!total) return ["Candidate design canon updates: none"];
+  const out = [`Candidate design canon updates (${total}):`];
+  for (const f of result.buildFiles) {
+    out.push(`  canon-update  ${f.path} (modified in build)`);
+  }
+  for (const s of result.studies) {
+    out.push(`  canon-update  .scratch/design/${s.slug}/ (${s.artifacts.join(", ")})`);
+  }
+  return out;
+}
+
 // core/decommission/sweep.ts
-import { existsSync as existsSync25, readdirSync as readdirSync19, readFileSync as readFileSync20 } from "node:fs";
-import { basename as basename4, dirname as dirname13, join as join28 } from "node:path";
+import { existsSync as existsSync29, readdirSync as readdirSync22, readFileSync as readFileSync22 } from "node:fs";
+import { basename as basename5, dirname as dirname16, join as join32 } from "node:path";
 
 // core/vault/maintain.ts
-import { existsSync as existsSync24, readFileSync as readFileSync19 } from "node:fs";
-import { basename as basename3, join as join27 } from "node:path";
+import { existsSync as existsSync28, readFileSync as readFileSync21 } from "node:fs";
+import { basename as basename4, join as join31 } from "node:path";
 
 // core/protect.ts
 import { posix as posix2 } from "node:path";
@@ -19405,7 +22737,7 @@ var DEFAULT_TARGETS = [
   { pattern: "docs/governance/builds/**", kind: "record", base: "root" },
   { pattern: "docs/_meta/**", kind: "rules", base: "root" }
 ];
-var isAbsolute4 = (p) => /^[a-zA-Z]:\//.test(p) || p.startsWith("/");
+var isAbsolute5 = (p) => /^[a-zA-Z]:\//.test(p) || p.startsWith("/");
 var HOME_PREFIX = {
   posix: /^(?:~|\$HOME|\$\{HOME\})(?=\/|$)/,
   win: /^(?:~|\$home|\$\{home\}|\$env:userprofile|%userprofile%|\$userprofile)(?=\/|$)/i
@@ -19454,14 +22786,14 @@ function normalizePath(raw2, ctx) {
       const drive = cwdDrive(ctx);
       if (drive) p = `${drive}:${p}`;
     }
-    const relative15 = /^([a-zA-Z]):(?!\/)/.exec(p);
-    if (relative15?.[1]) {
-      const drive = relative15[1].toLowerCase();
+    const relative19 = /^([a-zA-Z]):(?!\/)/.exec(p);
+    if (relative19?.[1]) {
+      const drive = relative19[1].toLowerCase();
       const rest = p.slice(2);
       p = drive === cwdDrive(ctx) ? `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${rest}` : `${drive}:/${rest}`;
     }
   }
-  if (!isAbsolute4(p)) p = `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${p}`;
+  if (!isAbsolute5(p)) p = `${normalizePath(ctx.cwd, { ...ctx, cwd: "/" })}/${p}`;
   if (ctx.win) p = p.split("/").map((s) => s === "." || s === ".." ? s : s.replace(/[. ]+$/, "")).join("/");
   p = posix2.normalize(p);
   if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
@@ -19521,7 +22853,7 @@ function configTargets(protect) {
   return protect.map((raw2) => {
     const p = raw2.replace(/\\/g, "/");
     if (p.startsWith("~/")) return { pattern: p.slice(2), kind: "rules", base: "home" };
-    if (isAbsolute4(p)) return { pattern: p, kind: "rules", base: "absolute" };
+    if (isAbsolute5(p)) return { pattern: p, kind: "rules", base: "absolute" };
     return { pattern: p.replace(/^\.\//, ""), kind: "rules", base: "root" };
   });
 }
@@ -19534,7 +22866,7 @@ function staticRuleTargets(staticRules) {
   const out = [];
   for (const raw2 of staticRules) {
     const p = raw2.trim().replace(/\\/g, "/");
-    if (!p || p.startsWith("~/") || isAbsolute4(p) || /^[a-zA-Z]:/.test(p) || HAS_DOTDOT.test(p)) continue;
+    if (!p || p.startsWith("~/") || isAbsolute5(p) || /^[a-zA-Z]:/.test(p) || HAS_DOTDOT.test(p)) continue;
     const clean = posix2.normalize(p).replace(/^\.\//, "");
     if (!clean || clean === "." || clean === ".." || HAS_DOTDOT.test(clean)) continue;
     const key = clean.toLowerCase();
@@ -19582,24 +22914,24 @@ function matchAncestor(path, compiled2) {
 }
 
 // core/queue.ts
-import { randomBytes as randomBytes2 } from "node:crypto";
-import { existsSync as existsSync23, mkdirSync as mkdirSync12, rmSync as rmSync7, statSync as statSync10 } from "node:fs";
-import { dirname as dirname12, join as join25 } from "node:path";
+import { randomBytes as randomBytes3 } from "node:crypto";
+import { existsSync as existsSync27, mkdirSync as mkdirSync12, rmSync as rmSync8, statSync as statSync13 } from "node:fs";
+import { dirname as dirname15, join as join29 } from "node:path";
 var IDLE_QUEUE_FILE = [".nexus", "change-queue.json"];
 var BUILD_QUEUE_FILE = "change-queue.json";
 function emptyQueue(updated = "1970-01-01T00:00:00Z") {
   return { version: 1, updated, items: [] };
 }
 function idleQueuePath(root) {
-  return join25(root, ...IDLE_QUEUE_FILE);
+  return join29(root, ...IDLE_QUEUE_FILE);
 }
 function findIdleQueueRoot(start) {
   for (let dir = start; ; ) {
     try {
-      if (statSync10(idleQueuePath(dir)).isFile()) return dir;
+      if (statSync13(idleQueuePath(dir)).isFile()) return dir;
     } catch {
     }
-    const parent = dirname12(dir);
+    const parent = dirname15(dir);
     if (parent === dir) return null;
     dir = parent;
   }
@@ -19611,7 +22943,7 @@ function resolveQueueTarget(root, requestedBuild, opts = {}) {
   if (opts.idle) {
     return { mode: "idle", build: null, file: idleQueuePath(root), displayFile: IDLE_QUEUE_FILE.join("/") };
   }
-  const builds = existsSync23(join25(root, BUILD_DIR)) ? listBuilds(root) : [];
+  const builds = existsSync27(join29(root, BUILD_DIR)) ? listBuilds(root) : [];
   if (requestedBuild) {
     assertReadableName(requestedBuild, "build name");
     if (!builds.includes(requestedBuild)) {
@@ -19638,7 +22970,7 @@ function resolveQueueTarget(root, requestedBuild, opts = {}) {
 }
 function readQueueFile(root, file, displayFile) {
   if (linkRefusal(root, file) !== null) throw new NexusError(`${displayFile} cannot be read through a link`, 403);
-  if (!existsSync23(file)) return emptyQueue();
+  if (!existsSync27(file)) return emptyQueue();
   const data = readJson(file);
   const errors = validate("change-queue", data);
   if (errors.length) throw new NexusError(`${displayFile} is invalid: ${errors.join("; ")}`);
@@ -19661,7 +22993,7 @@ function writeQueue(root, inputs, now, requestedBuild) {
     if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new NexusError(`Queue item ${i + 1} must be an object`);
     const r = raw2;
     const item = {
-      id: typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim() : `q-${randomBytes2(4).toString("hex")}`,
+      id: typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim() : `q-${randomBytes3(4).toString("hex")}`,
       action: r["action"],
       section: r["section"],
       title: typeof r["title"] === "string" ? r["title"].trim() : "",
@@ -19675,28 +23007,28 @@ function writeQueue(root, inputs, now, requestedBuild) {
   const queue = { version: 1, updated: now, items };
   const errors = validate("change-queue", queue);
   if (errors.length) throw new NexusError(`Queue is invalid: ${errors.join("; ")}`);
-  mkdirSync12(dirname12(target.file), { recursive: true });
+  mkdirSync12(dirname15(target.file), { recursive: true });
   writeJson(target.file, queue);
   return { mode: target.mode, build: target.build, file: target.displayFile, queue };
 }
 function clearIdleQueue(root) {
   const file = idleQueuePath(root);
   if (linkRefusal(root, file) !== null) return false;
-  if (!existsSync23(file)) return false;
-  rmSync7(file, { force: true });
+  if (!existsSync27(file)) return false;
+  rmSync8(file, { force: true });
   return true;
 }
 function queueSignature(root) {
   const paths = [idleQueuePath(root)];
-  const buildDir = join25(root, BUILD_DIR);
-  if (linkRefusal(root, buildDir) === null && existsSync23(buildDir)) {
+  const buildDir = join29(root, BUILD_DIR);
+  if (linkRefusal(root, buildDir) === null && existsSync27(buildDir)) {
     for (const b of listBuilds(root)) paths.push(buildQueuePath(root, b));
   }
   const parts = [];
   for (const p of paths) {
     if (linkRefusal(root, p) !== null) continue;
     try {
-      const s = statSync10(p);
+      const s = statSync13(p);
       parts.push(`${p}:${s.size}-${s.mtimeMs}`);
     } catch {
     }
@@ -19712,8 +23044,8 @@ function formatQueueLines(items) {
 }
 
 // core/vault/touched.ts
-import { readFileSync as readFileSync18 } from "node:fs";
-import { join as join26 } from "node:path";
+import { readFileSync as readFileSync20 } from "node:fs";
+import { join as join30 } from "node:path";
 var CHANGE_STREAM = "docs/governance/change";
 var LEFT_OUT = ["docs", ".build"];
 var under3 = (path, prefix) => path === prefix || path.startsWith(`${prefix}/`);
@@ -19722,7 +23054,7 @@ function thingNotes(docs) {
   const { registry } = readRegistry(docs);
   const things = [];
   for (const rel of walkVault(docs).notes) {
-    const n = { rel, file: `docs/${rel}`, fm: readFrontmatter(readFileSync18(join26(docs, rel), "utf8")) };
+    const n = { rel, file: `docs/${rel}`, fm: readFrontmatter(readFileSync20(join30(docs, rel), "utf8")) };
     const source = n.fm.data?.["source"];
     if (noteClass(n, registry)?.thing && typeof source === "string" && cleanSource(source) !== "") things.push({ note: n, source: cleanSource(source) });
   }
@@ -19757,7 +23089,7 @@ function changedPaths(root, base) {
   return [...byPath].filter(([path]) => !LEFT_OUT.some((p) => under3(path, p))).map(([path, status]) => ({ status, path })).sort((a, b) => a.path.localeCompare(b.path));
 }
 function touchedNotes(root, opts = {}) {
-  const docs = join26(root, "docs");
+  const docs = join30(root, "docs");
   if (!isVault(docs)) throw new NexusError("not a nexus vault: docs/_meta/classes/ not found");
   if (!insideGit(root)) throw new NexusError("docs touched needs a git repository");
   const { base, from } = baseCommit(root, opts.since);
@@ -19819,10 +23151,10 @@ function isGeneratedRuleOutput(p) {
 function repoFiles(root) {
   const r = gitTry(root, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { raw: true });
   if (!r.ok) throw new NexusError(`git ls-files failed: ${r.err}`);
-  return [...new Set(lines(r.out))].filter((p) => existsSync24(join27(root, p)) && !LEFT_OUT2.some((x) => under3(p, x)) && !isGeneratedRuleOutput(p)).sort();
+  return [...new Set(lines(r.out))].filter((p) => existsSync28(join31(root, p)) && !LEFT_OUT2.some((x) => under3(p, x)) && !isGeneratedRuleOutput(p)).sort();
 }
 function isIgnoredForCoverage(path, custom) {
-  const base = basename3(path);
+  const base = basename4(path);
   if (DEFAULT_IGNORED_BASENAMES.has(base)) return true;
   if (DEFAULT_IGNORED_SUFFIXES.some((s) => path.endsWith(s))) return true;
   return custom.some((re) => re.test(path));
@@ -19836,7 +23168,7 @@ function count(root, args) {
   return r.ok && r.out ? Number(r.out) : 0;
 }
 function sourceState(root, source) {
-  if (existsSync24(join27(root, source))) return "present";
+  if (existsSync28(join31(root, source))) return "present";
   const r = gitTry(root, ["log", "-1", "--format=%H", "--all", "--", source]);
   return r.ok && r.out !== "" ? "gone" : "not-a-path";
 }
@@ -19873,7 +23205,7 @@ function issuePaths(root, text) {
     const path = cleanSource((m[1] ?? "").replace(/[.]+$/, ""));
     if (!path || seen.has(path) || /^https?:/.test(path)) continue;
     seen.add(path);
-    out.push({ path, exists: existsSync24(join27(root, path)) });
+    out.push({ path, exists: existsSync28(join31(root, path)) });
   }
   return out;
 }
@@ -19896,11 +23228,11 @@ function sinceCount(commitTimes, since) {
   return n;
 }
 function readGovLog(root, fileName, allowed, commitTimes) {
-  const file = join27(root, "docs", "governance", fileName);
-  if (!existsSync24(file)) return [];
+  const file = join31(root, "docs", "governance", fileName);
+  if (!existsSync28(file)) return [];
   let data;
   try {
-    data = JSON.parse(stripBom(readFileSync19(file, "utf8")));
+    data = JSON.parse(stripBom(readFileSync21(file, "utf8")));
   } catch {
     throw new NexusError(`docs/governance/${fileName} is not valid JSON`);
   }
@@ -19980,7 +23312,7 @@ function detectRuleOverlaps(rules) {
 function alignmentDocs(root, staticRules) {
   const normalized = new Set(staticRules.map((s) => cleanSource(s).toLowerCase()));
   return ALIGNMENT_FILES2.map((file) => {
-    const present2 = existsSync24(join27(root, file));
+    const present2 = existsSync28(join31(root, file));
     const commit = present2 ? lastCommit(root, file) : null;
     const commitsSince = present2 && commit ? count(root, [`${commit}..HEAD`]) : 0;
     return {
@@ -20001,7 +23333,7 @@ function idleQueueItems(root) {
   }
 }
 function maintainVault(root) {
-  const docs = join27(root, "docs");
+  const docs = join31(root, "docs");
   if (!insideGit(root)) throw new NexusError("docs maintain needs a git repository");
   if (!isVault(docs)) throw new NexusError("not a nexus vault: docs/_meta/classes/ not found");
   const { config } = readConfig(root);
@@ -20051,11 +23383,11 @@ function maintainVault(root) {
   const decisions = readGovLog(root, "decisions.json", ACTIVE_DECISION, commitTimes).map((e) => ({ ...e, from: "log" }));
   const rules = [];
   for (const rel of walkVault(docs).notes) {
-    const fm = readFrontmatter(readFileSync19(join27(docs, rel), "utf8"));
+    const fm = readFrontmatter(readFileSync21(join31(docs, rel), "utf8"));
     const cls = str(fm.data?.["class"]);
     const status = str(fm.data?.["status"]) ?? "";
     const file = `docs/${rel}`;
-    const name = basename3(rel, ".md");
+    const name = basename4(rel, ".md");
     if (cls === "issue" && OPEN_ISSUE.has(status)) {
       const at = gitTry(root, ["log", "-1", "--format=%cI", "--", file]);
       const since = at.ok && at.out ? at.out : null;
@@ -20139,12 +23471,12 @@ var ACTIVE_DECISION2 = /* @__PURE__ */ new Set(["accepted"]);
 var str2 = (v) => typeof v === "string" && v.trim() ? v.trim() : null;
 function buildComponents(docs) {
   const out = /* @__PURE__ */ new Map();
-  const dir = join28(docs, "governance", "builds");
-  if (!existsSync25(dir)) return out;
-  for (const file of readdirSync19(dir).filter((f) => f.endsWith(".md"))) {
-    const slug2 = basename4(file, ".md");
+  const dir = join32(docs, "governance", "builds");
+  if (!existsSync29(dir)) return out;
+  for (const file of readdirSync22(dir).filter((f) => f.endsWith(".md"))) {
+    const slug2 = basename5(file, ".md");
     try {
-      const fm = readFrontmatter(readFileSync20(join28(dir, file), "utf8")).data;
+      const fm = readFrontmatter(readFileSync22(join32(dir, file), "utf8")).data;
       const comps = fm?.["components"];
       if (Array.isArray(comps)) {
         out.set(slug2, new Set(comps.filter((c) => typeof c === "string")));
@@ -20164,9 +23496,9 @@ function matchedPaths(root, text, touchedFiles, touchedDirs) {
   return hits;
 }
 function readEntries(file) {
-  if (!existsSync25(file)) return [];
+  if (!existsSync29(file)) return [];
   try {
-    const data = JSON.parse(stripBom(readFileSync20(file, "utf8")));
+    const data = JSON.parse(stripBom(readFileSync22(file, "utf8")));
     return Array.isArray(data.entries) ? data.entries : [];
   } catch {
     return [];
@@ -20177,9 +23509,9 @@ function sweepEarlierBuilds(root, build, commits) {
   const touchedFiles = diff.ok && diff.out ? diff.out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [];
   const touchedDirs = /* @__PURE__ */ new Set();
   for (const f of touchedFiles) {
-    for (let d = dirname13(f); d && d !== "." && d !== "/"; d = dirname13(d)) touchedDirs.add(d);
+    for (let d = dirname16(f); d && d !== "." && d !== "/"; d = dirname16(d)) touchedDirs.add(d);
   }
-  const docs = join28(root, "docs");
+  const docs = join32(root, "docs");
   const compSet = /* @__PURE__ */ new Set();
   if (isVault(docs)) {
     for (const { note, source } of thingNotes(docs)) {
@@ -20192,7 +23524,7 @@ function sweepEarlierBuilds(root, build, commits) {
   const earlierComps = buildComponents(docs);
   const issues = [];
   const decisions = [];
-  for (const e of readEntries(join28(root, ISSUES_LOG))) {
+  for (const e of readEntries(join32(root, ISSUES_LOG))) {
     const name = str2(e["name"]);
     const status = str2(e["status"]) ?? "";
     const refBuild = str2(e["build"]);
@@ -20205,12 +23537,12 @@ function sweepEarlierBuilds(root, build, commits) {
     if (sharedComps.length) reasons.push(`shared component ${sharedComps.join(", ")}`);
     if (reasons.length) issues.push({ kind: "issue", from: "log", name, build: refBuild, text, reasons });
   }
-  const issueNotesDir = join28(docs, "governance", "issues");
-  if (existsSync25(issueNotesDir)) {
-    for (const f of readdirSync19(issueNotesDir).filter((n) => n.endsWith(".md")).sort()) {
+  const issueNotesDir = join32(docs, "governance", "issues");
+  if (existsSync29(issueNotesDir)) {
+    for (const f of readdirSync22(issueNotesDir).filter((n) => n.endsWith(".md")).sort()) {
       const rel = `docs/governance/issues/${f}`;
       try {
-        const fm = readFrontmatter(readFileSync20(join28(issueNotesDir, f), "utf8"));
+        const fm = readFrontmatter(readFileSync22(join32(issueNotesDir, f), "utf8"));
         const status = str2(fm.data?.["status"]) ?? "";
         const refBuild = str2(fm.data?.["build"]);
         if (!OPEN_ISSUE2.has(status) || refBuild === build) continue;
@@ -20220,12 +23552,12 @@ function sweepEarlierBuilds(root, build, commits) {
         const paths = matchedPaths(root, text, touchedFiles, touchedDirs);
         if (paths.length) reasons.push(`touches ${paths.join(", ")}`);
         if (comp && compSet.has(comp)) reasons.push(`component ${comp}`);
-        if (reasons.length) issues.push({ kind: "issue", from: "note", name: basename4(f, ".md"), build: refBuild, text, file: rel, reasons });
+        if (reasons.length) issues.push({ kind: "issue", from: "note", name: basename5(f, ".md"), build: refBuild, text, file: rel, reasons });
       } catch {
       }
     }
   }
-  for (const e of readEntries(join28(root, DECISIONS_LOG))) {
+  for (const e of readEntries(join32(root, DECISIONS_LOG))) {
     const name = str2(e["name"]);
     const status = str2(e["status"]) ?? "";
     const refBuild = str2(e["build"]);
@@ -20257,9 +23589,462 @@ function sweepLines(s) {
   return out;
 }
 
+// core/design-cover.ts
+import { existsSync as existsSync32, lstatSync as lstatSync6, readdirSync as readdirSync24, readFileSync as readFileSync23, realpathSync as realpathSync8, statSync as statSync15, writeFileSync as writeFileSync11 } from "node:fs";
+import { homedir } from "node:os";
+import { extname as extname4, join as join34, relative as relative9, resolve as resolve13 } from "node:path";
+
+// core/permits.ts
+import { existsSync as existsSync31, readdirSync as readdirSync23 } from "node:fs";
+
+// core/review-files.ts
+import { existsSync as existsSync30, statSync as statSync14 } from "node:fs";
+import { dirname as dirname17, join as join33 } from "node:path";
+var REVIEWS_DIR = [".nexus", "reviews"];
+var REVIEW_INDEX = "index.json";
+function reviewsDir(root) {
+  return join33(root, ...REVIEWS_DIR);
+}
+function findReviewsRoot(start) {
+  for (let dir = start; ; ) {
+    try {
+      if (statSync14(reviewsDir(dir)).isDirectory()) return dir;
+    } catch {
+    }
+    const parent = dirname17(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+function reviewPath(root, name, answers = false) {
+  return join33(reviewsDir(root), `${name}${answers ? ".answers" : ""}.json`);
+}
+function readReviewIndex(root) {
+  const file = join33(reviewsDir(root), REVIEW_INDEX);
+  if (!existsSync30(file)) return {};
+  const data = readJson(file);
+  if (typeof data !== "object" || data === null || Array.isArray(data)) throw new NexusError(".nexus/reviews/index.json is invalid: not an object");
+  const out = {};
+  for (const [name, value] of Object.entries(data)) {
+    if (!isReadableName(name)) throw new NexusError(`.nexus/reviews/index.json is invalid: "${name}" is not a review name`);
+    const v = typeof value === "object" && value !== null ? value : null;
+    const opened = v?.["opened"];
+    const read2 = v?.["read"];
+    if (typeof opened !== "string" || !(typeof read2 === "string" || read2 === null)) throw new NexusError(`.nexus/reviews/index.json is invalid at "${name}"`);
+    out[name] = { opened, read: read2 };
+  }
+  return out;
+}
+function writeReviewIndex(root, index) {
+  writeJson(join33(reviewsDir(root), REVIEW_INDEX), index);
+}
+
+// core/permits.ts
+var PERMIT_MINUTES = 30;
+function readValid(file, kind) {
+  try {
+    const data = readJson(file);
+    return validate(kind, data).length ? null : data;
+  } catch {
+    return null;
+  }
+}
+function openPermits(root, now) {
+  const out = [];
+  for (const build of listBuilds(root)) {
+    const dir = buildPath(root, build, "gates");
+    if (!existsSync31(dir)) continue;
+    let reads;
+    try {
+      reads = Object.fromEntries(Object.entries(readBuild(root, build).gates).map(([k, v]) => [k, v.read]));
+    } catch {
+      continue;
+    }
+    let files;
+    try {
+      files = readdirSync23(dir);
+    } catch (e) {
+      throw new NexusError(`Can't read ${dir}: ${e.message}`);
+    }
+    for (const f of files.filter((n) => n.endsWith(".answers.json"))) {
+      const gate = f.slice(0, -".answers.json".length);
+      const request = readValid(gatePath(root, build, gate), "gate-request");
+      const answers = readValid(gatePath(root, build, gate, true), "gate-answers");
+      if (!request?.permit || !answers?.permit || request.type !== "approve" || answers.decision !== "approve") continue;
+      if (checkAnswers(request, answers).length) continue;
+      const submitted = Date.parse(answers.submitted);
+      if (Number.isNaN(submitted) || submitted > now.getTime()) continue;
+      const read2 = reads[gate] ?? null;
+      if (read2 !== null && Date.parse(read2) >= submitted) continue;
+      const until = submitted + PERMIT_MINUTES * 6e4;
+      if (now.getTime() >= until) continue;
+      out.push({ build, gate, target: answers.permit.target, change: answers.permit.change, until: new Date(until).toISOString() });
+    }
+  }
+  out.push(...reviewPermits(root, now));
+  return out;
+}
+function own(record3, key) {
+  return record3 && Object.hasOwn(record3, key) ? record3[key] : void 0;
+}
+function reviewPermits(root, now) {
+  const dir = reviewsDir(root);
+  if (!existsSync31(dir)) return [];
+  let index;
+  try {
+    index = readReviewIndex(root);
+  } catch {
+    return [];
+  }
+  let files;
+  try {
+    files = readdirSync23(dir);
+  } catch {
+    return [];
+  }
+  const out = [];
+  for (const f of files.filter((n) => n.endsWith(".answers.json"))) {
+    const name = f.slice(0, -".answers.json".length);
+    const request = readValid(reviewPath(root, name), "gate-request");
+    const answers = readValid(reviewPath(root, name, true), "gate-answers");
+    if (request?.type !== "review" || !answers?.marks || !answers.targets) continue;
+    if (checkAnswers(request, answers).length) continue;
+    const submitted = Date.parse(answers.submitted);
+    if (Number.isNaN(submitted) || submitted > now.getTime()) continue;
+    const entry = own(index, name);
+    if (!entry) continue;
+    if (entry.read !== null && !(Date.parse(entry.read) < submitted)) continue;
+    const until = submitted + PERMIT_MINUTES * 6e4;
+    if (now.getTime() >= until) continue;
+    for (const row of request.items ?? []) {
+      const mark = own(answers.marks, row.name);
+      if (mark !== "revise" && mark !== "declined") continue;
+      const change = mark === "declined" ? `Remove (review "${name}", row ${row.name})` : `Revise: ${own(answers.notes, row.name) ?? "see the row"} (review "${name}", row ${row.name})`;
+      for (const target of own(answers.targets, row.name) ?? []) out.push({ build: "", gate: `review:${name}`, target, change, until: new Date(until).toISOString() });
+    }
+  }
+  return out;
+}
+
+// core/design-cover.ts
+var DESIGN_COVER_START = "<!-- nexus:design:start -->";
+var DESIGN_COVER_END = "<!-- nexus:design:end -->";
+var EXCLUDED_NOTE_DIRS = /* @__PURE__ */ new Set(["assets", "plates", "kit"]);
+function listDesignNotes(root) {
+  let realRoot;
+  try {
+    realRoot = realpathSync8.native(root);
+  } catch {
+    return [];
+  }
+  const docsDesignDir = resolve13(root, "docs", "design");
+  if (linkRefusal(root, docsDesignDir) !== null || !existsSync32(docsDesignDir)) return [];
+  let realDocsDesign;
+  try {
+    realDocsDesign = realpathSync8.native(docsDesignDir);
+    if (!statSync15(realDocsDesign).isDirectory()) return [];
+  } catch {
+    return [];
+  }
+  if (!isInside(realRoot, realDocsDesign)) return [];
+  const notes = [];
+  const seenDirs = /* @__PURE__ */ new Set();
+  const walk = (dir) => {
+    let realDir;
+    try {
+      realDir = realpathSync8.native(dir);
+    } catch {
+      return;
+    }
+    const dirKey = fold(realDir);
+    if (seenDirs.has(dirKey)) return;
+    seenDirs.add(dirKey);
+    let entries;
+    try {
+      entries = readdirSync24(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+      const abs = join34(dir, entry.name);
+      if (linkRefusal(root, abs) !== null) continue;
+      let realChild;
+      let st;
+      try {
+        realChild = realpathSync8.native(abs);
+        st = statSync15(realChild);
+      } catch {
+        continue;
+      }
+      if (!isInside(realDocsDesign, realChild) || !isInside(realRoot, realChild)) continue;
+      if (st.isDirectory()) {
+        if (EXCLUDED_NOTE_DIRS.has(entry.name.toLowerCase())) continue;
+        walk(abs);
+      } else if (st.isFile() && extname4(entry.name).toLowerCase() === ".md") {
+        notes.push(relative9(realRoot, realChild).replace(/\\/g, "/"));
+      }
+    }
+  };
+  walk(docsDesignDir);
+  notes.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+  return notes;
+}
+function plural2(n, singular, pluralWord) {
+  return `${n} ${n === 1 ? singular : pluralWord}`;
+}
+function renderDesignCoverBlock(root) {
+  const { canon } = readDesignPayload(root);
+  const notes = listDesignNotes(root);
+  const bullets = [];
+  if (canon.tokens) {
+    const t = canon.tokens.tokens;
+    const parts = [];
+    if (t.colors.length > 0) parts.push(plural2(t.colors.length, "color", "colors"));
+    if (t.typography.length > 0) parts.push(plural2(t.typography.length, "type style", "type styles"));
+    if (t.spacing.length > 0) parts.push(`${t.spacing.length} spacing`);
+    if (t.rounded.length > 0) parts.push(plural2(t.rounded.length, "radius", "radii"));
+    const summary = parts.length > 0 ? ` (${parts.join(" \xB7 ")})` : "";
+    bullets.push(`- **Tokens (DTCG):** \`${canon.tokens.path}\`${summary}`);
+  }
+  if (canon.kit) {
+    bullets.push(`- **Living Primitive Kit:** \`${canon.kit.path}\``);
+  }
+  if (canon.plates && canon.plates.length > 0) {
+    const dir = (canon.platesDir ?? "docs/design/plates").replace(/\/+$/, "");
+    bullets.push(`- **Permanent Plates:** \`${dir}/\` (${plural2(canon.plates.length, "asset", "assets")})`);
+  }
+  if (notes.length > 0) {
+    bullets.push(`- **Design Notes:** ${notes.map((n) => `\`${n}\``).join(", ")}`);
+  }
+  const lines2 = [
+    DESIGN_COVER_START,
+    "## Living Design Canon (`docs/design/`)",
+    ...bullets.length > 0 ? bullets : ["No promoted Living Kit, DTCG tokens, plates, or design notes under `docs/design/` yet."],
+    DESIGN_COVER_END
+  ];
+  return `${lines2.join("\n")}
+`;
+}
+function countOccurrences2(text, needle) {
+  let count2 = 0;
+  for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + needle.length)) count2++;
+  return count2;
+}
+function dominantEol(text) {
+  const crlf = (text.match(/\r\n/g) ?? []).length;
+  if (crlf === 0) return "\n";
+  const totalLf = (text.match(/\n/g) ?? []).length;
+  const lfOnly = totalLf - crlf;
+  return crlf >= lfOnly ? "\r\n" : "\n";
+}
+function syncDesignCover(current, block) {
+  const bom = current.startsWith("\uFEFF") ? "\uFEFF" : "";
+  const body = current.slice(bom.length);
+  const eol = dominantEol(body);
+  const normalizedBlock = block.replace(/\r\n/g, "\n").trimEnd();
+  const replacement = normalizedBlock.replace(/\n/g, eol);
+  const starts = countOccurrences2(body, DESIGN_COVER_START);
+  const ends = countOccurrences2(body, DESIGN_COVER_END);
+  if (starts === 0 && ends === 0) {
+    if (body.length === 0) return { status: "add", text: `${bom}${replacement}${eol}` };
+    const withTrailing = body.endsWith("\n") ? body : `${body}${eol}`;
+    const hasBlankLine = withTrailing.endsWith(`${eol}${eol}`) || withTrailing.endsWith("\n\n");
+    const sep14 = hasBlankLine ? "" : eol;
+    return { status: "add", text: `${bom}${withTrailing}${sep14}${replacement}${eol}` };
+  }
+  if (starts !== 1 || ends !== 1) {
+    return {
+      status: "conflict",
+      reason: `DESIGN.md has malformed nexus design cover markers (${starts} start, ${ends} end): fix markers before syncing`
+    };
+  }
+  const startIdx = body.indexOf(DESIGN_COVER_START);
+  const endIdx = body.indexOf(DESIGN_COVER_END);
+  if (endIdx < startIdx) {
+    return {
+      status: "conflict",
+      reason: "DESIGN.md has malformed nexus design cover markers (end before start): fix markers before syncing"
+    };
+  }
+  const existing = body.slice(startIdx, endIdx + DESIGN_COVER_END.length);
+  if (existing.replace(/\r\n/g, "\n") === normalizedBlock) {
+    return { status: "present" };
+  }
+  const next = `${bom}${body.slice(0, startIdx)}${replacement}${body.slice(endIdx + DESIGN_COVER_END.length)}`;
+  return { status: "update", text: next };
+}
+function designCoverWallRefusal(root, now, opts) {
+  let active;
+  try {
+    active = activeBuilds(root);
+  } catch {
+    return "Cannot verify active builds; refusing to modify DESIGN.md. Check `.build/` or open a permit gate for DESIGN.md.";
+  }
+  if (active.length === 0) return null;
+  const label = active.length === 1 ? `build "${active[0]}"` : `active builds (${active.join(", ")})`;
+  let realRoot;
+  try {
+    realRoot = realpathSync8.native(root);
+  } catch {
+    return `Cannot verify repository root; refusing to modify DESIGN.md during ${label}.`;
+  }
+  let config = { staticRules: [], protect: [] };
+  const configFile = join34(root, CONFIG_FILE);
+  const configLinkErr = linkRefusal(root, configFile);
+  if (configLinkErr !== null) {
+    return `Cannot verify ${CONFIG_FILE} (${refusalText(configLinkErr)}); refusing to modify DESIGN.md during ${label}.`;
+  }
+  let hasConfig = false;
+  try {
+    lstatSync6(configFile);
+    hasConfig = true;
+  } catch (e) {
+    const code = fsCode(e);
+    if (code !== "ENOENT" && code !== "ENOTDIR") {
+      return `Cannot verify ${CONFIG_FILE}; refusing to modify DESIGN.md during ${label}.`;
+    }
+  }
+  if (hasConfig) {
+    let realConfig;
+    try {
+      realConfig = realpathSync8.native(configFile);
+      if (!isInside(realRoot, realConfig) || !statSync15(realConfig).isFile()) {
+        return `${CONFIG_FILE} leads outside the repository or is not a file; refusing to modify DESIGN.md during ${label}.`;
+      }
+    } catch {
+      return `Cannot verify ${CONFIG_FILE}; refusing to modify DESIGN.md during ${label}.`;
+    }
+    const loaded = readConfig(root);
+    if (loaded.problem !== null) {
+      let parsed;
+      try {
+        parsed = readJson(realConfig);
+      } catch (e) {
+        return `Cannot read ${CONFIG_FILE} (${e.message}); refusing to modify DESIGN.md during ${label}. Fix ${CONFIG_FILE} before modifying DESIGN.md.`;
+      }
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        return `${CONFIG_FILE} must be a JSON object; refusing to modify DESIGN.md during ${label}. Fix ${CONFIG_FILE} before modifying DESIGN.md.`;
+      }
+      const rawCfg = parsed;
+      if ("staticRules" in rawCfg && validate("config", { staticRules: rawCfg["staticRules"] }).length > 0) {
+        return `${CONFIG_FILE} has an invalid staticRules configuration (${loaded.problem}); refusing to modify DESIGN.md during ${label}. Fix ${CONFIG_FILE} before modifying DESIGN.md.`;
+      }
+      if ("protect" in rawCfg) {
+        const protectErrs = validate("config", { protect: rawCfg["protect"] });
+        const hasDotted = Array.isArray(rawCfg["protect"]) ? rawCfg["protect"].some((p) => typeof p === "string" && /(^|[\\/])\.\.([\\/]|$)/.test(p)) : false;
+        if (protectErrs.length > 0 || hasDotted) {
+          return `${CONFIG_FILE} has an invalid protect configuration (${loaded.problem}); refusing to modify DESIGN.md during ${label}. Fix ${CONFIG_FILE} before modifying DESIGN.md.`;
+        }
+      }
+    }
+    config = loaded.config;
+  }
+  const win = opts?.win ?? process.platform === "win32";
+  const foldCase = opts?.win !== void 0 ? opts.win : process.platform === "win32" || process.platform === "darwin";
+  const home = opts?.home ?? homedir();
+  const compiled2 = compileTargets(
+    [...DEFAULT_TARGETS, ...staticRuleTargets(config.staticRules), ...configTargets(config.protect)],
+    { root, home, win, fold: foldCase }
+  );
+  const pc = { cwd: root, home, win, fold: foldCase };
+  const candidates2 = /* @__PURE__ */ new Set([normalizePath(join34(root, "DESIGN.md"), pc)]);
+  if (opts?.target) candidates2.add(normalizePath(opts.target, pc));
+  let permitted = null;
+  for (const normPath of candidates2) {
+    const hit = matchTarget(normPath, compiled2);
+    if (!hit) continue;
+    if (hit.kind === "rules") {
+      if (permitted === null) {
+        try {
+          permitted = new Set(openPermits(root, now).map((p) => normalizePath(p.target, pc)));
+        } catch {
+          permitted = /* @__PURE__ */ new Set();
+        }
+      }
+      if (permitted.has(normPath)) continue;
+    }
+    return `DESIGN.md is protected by the build wall during ${label}. Open a permit gate for DESIGN.md in the cockpit, or run \`nexus design cover\` after decommission.`;
+  }
+  return null;
+}
+function applyDesignCover(root, opts) {
+  let realRoot;
+  try {
+    realRoot = realpathSync8.native(root);
+  } catch (e) {
+    throw new NexusError(`Cannot access ${root}: ${e.message}`);
+  }
+  const file = join34(root, "DESIGN.md");
+  const linkErr = linkRefusal(root, file);
+  if (linkErr !== null) {
+    throw new NexusError(`DESIGN.md: ${refusalText(linkErr)}`);
+  }
+  let lst;
+  try {
+    lst = lstatSync6(file);
+  } catch (e) {
+    if (fsCode(e) === "ENOENT") {
+      return {
+        status: "missing",
+        message: "DESIGN.md does not exist (run /nexus:align first)",
+        exitCode: 1
+      };
+    }
+    throw new NexusError(`DESIGN.md: ${e.message}`);
+  }
+  if (lst.isSymbolicLink()) {
+    throw new NexusError("DESIGN.md: symbolic link; not followed");
+  }
+  if (!lst.isFile()) {
+    throw new NexusError("DESIGN.md must be a file");
+  }
+  let realFile;
+  let st;
+  try {
+    realFile = realpathSync8.native(file);
+    st = statSync15(realFile);
+  } catch (e) {
+    throw new NexusError(`DESIGN.md: ${e.message}`);
+  }
+  if (!isInside(realRoot, realFile)) {
+    throw new NexusError("DESIGN.md: leads outside the repository");
+  }
+  if (!st.isFile()) {
+    throw new NexusError("DESIGN.md must be a file");
+  }
+  const raw2 = readFileSync23(realFile, "utf8");
+  const synced = syncDesignCover(raw2, renderDesignCoverBlock(root));
+  if (synced.status === "conflict") {
+    return {
+      status: "conflict",
+      message: synced.reason ?? "DESIGN.md has malformed nexus design cover markers",
+      exitCode: 1
+    };
+  }
+  if (opts?.check) {
+    if (synced.status === "present") {
+      return { status: "present", message: "DESIGN.md cover block is up to date", exitCode: 0 };
+    }
+    if (synced.status === "add") {
+      return { status: "add", message: "DESIGN.md cover block would add Living Design Canon index", exitCode: 1 };
+    }
+    return { status: "update", message: "DESIGN.md cover block would update Living Design Canon index", exitCode: 1 };
+  }
+  if (synced.status === "present") {
+    return { status: "present", message: "DESIGN.md cover block is up to date", exitCode: 0 };
+  }
+  const wallRefusal = designCoverWallRefusal(root, opts?.now ?? /* @__PURE__ */ new Date(), { ...opts, target: realFile });
+  if (wallRefusal !== null) {
+    throw new NexusError(wallRefusal);
+  }
+  writeFileSync11(realFile, synced.text, "utf8");
+  return { status: synced.status, message: "Updated DESIGN.md cover block", exitCode: 0 };
+}
+
 // core/doctor.ts
-import { existsSync as existsSync26, readdirSync as readdirSync20, readFileSync as readFileSync21 } from "node:fs";
-import { join as join29 } from "node:path";
+import { existsSync as existsSync33, readdirSync as readdirSync25, readFileSync as readFileSync24 } from "node:fs";
+import { join as join35 } from "node:path";
 function anchorTexts(a) {
   return typeof a.text === "string" ? [{ version: "", text: a.text }] : a.text;
 }
@@ -20298,7 +24083,7 @@ function anchorsFrom(doc) {
 }
 function readAnchors(file) {
   try {
-    return anchorsFrom(readFileSync21(file, "utf8"));
+    return anchorsFrom(readFileSync24(file, "utf8"));
   } catch (e) {
     throw new NexusError(`Could not read the Superpowers anchors from ${file}: ${e.message}`, 404);
   }
@@ -20319,18 +24104,18 @@ function superpowersWhere(harness, claudeConfigDir) {
 }
 function findSuperpowers(home, harness = currentHarness(), env = {}) {
   if (harness === "antigravity") {
-    const dirs = [...env.root ? [join29(env.root, ".agents", "plugins", "superpowers")] : [], join29(home, ".gemini", "config", "plugins", "superpowers")];
-    return dirs.find((d) => existsSync26(d)) ?? null;
+    const dirs = [...env.root ? [join35(env.root, ".agents", "plugins", "superpowers")] : [], join35(home, ".gemini", "config", "plugins", "superpowers")];
+    return dirs.find((d) => existsSync33(d)) ?? null;
   }
-  const cache2 = harness === "codex" ? join29(env.codexHome ?? join29(home, ".codex"), "plugins", "cache") : join29(env.claudeConfigDir ?? join29(home, ".claude"), "plugins", "cache");
-  if (!existsSync26(cache2)) return null;
+  const cache2 = harness === "codex" ? join35(env.codexHome ?? join35(home, ".codex"), "plugins", "cache") : join35(env.claudeConfigDir ?? join35(home, ".claude"), "plugins", "cache");
+  if (!existsSync33(cache2)) return null;
   const found = [];
-  for (const market of readdirSync20(cache2, { withFileTypes: true })) {
+  for (const market of readdirSync25(cache2, { withFileTypes: true })) {
     if (!market.isDirectory()) continue;
-    const base = join29(cache2, market.name, "superpowers");
-    if (!existsSync26(base)) continue;
-    for (const v of readdirSync20(base, { withFileTypes: true })) {
-      if (v.isDirectory() && /^\d+(\.\d+)*$/.test(v.name)) found.push({ dir: join29(base, v.name), version: v.name });
+    const base = join35(cache2, market.name, "superpowers");
+    if (!existsSync33(base)) continue;
+    for (const v of readdirSync25(base, { withFileTypes: true })) {
+      if (v.isDirectory() && /^\d+(\.\d+)*$/.test(v.name)) found.push({ dir: join35(base, v.name), version: v.name });
     }
   }
   found.sort((x, y) => compareVersions(y.version, x.version));
@@ -20339,8 +24124,8 @@ function findSuperpowers(home, harness = currentHarness(), env = {}) {
 function checkAnchors(dir, anchors) {
   const flat = (s) => s.replace(/\s+/g, " ");
   const read2 = (rel) => {
-    const file = join29(dir, rel);
-    return existsSync26(file) ? flat(readFileSync21(file, "utf8")) : null;
+    const file = join35(dir, rel);
+    return existsSync33(file) ? flat(readFileSync24(file, "utf8")) : null;
   };
   return anchors.map((anchor) => {
     const matched = anchorTexts(anchor).find((t) => read2(t.file ?? anchor.file)?.includes(flat(t.text))) ?? null;
@@ -20360,13 +24145,13 @@ function wallStrength(harness) {
 
 // core/doctor-env.ts
 import { spawnSync as spawnSync3 } from "node:child_process";
-import { existsSync as existsSync29, readdirSync as readdirSync21, readFileSync as readFileSync24 } from "node:fs";
-import { join as join31, resolve as resolve10 } from "node:path";
+import { existsSync as existsSync36, readdirSync as readdirSync26, readFileSync as readFileSync27 } from "node:fs";
+import { join as join37, resolve as resolve14 } from "node:path";
 
 // core/vault/doctor.ts
 import { spawnSync as spawnSync2 } from "node:child_process";
-import { existsSync as existsSync27, readFileSync as readFileSync22 } from "node:fs";
-import { join as join30 } from "node:path";
+import { existsSync as existsSync34, readFileSync as readFileSync25 } from "node:fs";
+import { join as join36 } from "node:path";
 function doctorDocs(root, plugin) {
   const results = [];
   const run3 = spawnSync2(process.execPath, [plugin.bundle, root, "--json"], { encoding: "utf8" });
@@ -20391,15 +24176,15 @@ function doctorDocs(root, plugin) {
     };
     let wired = false;
     try {
-      const config = JSON.parse(readFileSync22(plugin.hooks, "utf8"));
+      const config = JSON.parse(readFileSync25(plugin.hooks, "utf8"));
       wired = (config.hooks?.PostToolUse ?? []).some((e) => (e.hooks ?? []).some(runsCheck));
     } catch {
       wired = false;
     }
     results.push(wired ? { ok: true, text: "the PostToolUse hook runs docs-check.mjs --hook" } : { ok: false, text: "no PostToolUse entry runs docs-check.mjs --hook in hooks/hooks.json. Reinstall the plugin." });
   }
-  const docs = join30(root, "docs");
-  if (!existsSync27(docs) || !isVault(docs)) {
+  const docs = join36(root, "docs");
+  if (!existsSync34(docs) || !isVault(docs)) {
     results.push({ ok: true, text: "no docs vault here (docs/_meta/classes/ not found)" });
   } else {
     const { registry, findings } = readRegistry(docs);
@@ -20421,14 +24206,14 @@ function doctorDocs(root, plugin) {
 }
 
 // core/version.ts
-import { existsSync as existsSync28, readFileSync as readFileSync23 } from "node:fs";
+import { existsSync as existsSync35, readFileSync as readFileSync26 } from "node:fs";
 import { fileURLToPath } from "node:url";
 function nexusVersion() {
-  if ("2.1.0") return "2.1.0";
+  if ("2.2.0") return "2.2.0";
   try {
     const file = fileURLToPath(new URL("../.claude-plugin/plugin.json", import.meta.url));
-    if (existsSync28(file)) {
-      const v = JSON.parse(readFileSync23(file, "utf8")).version;
+    if (existsSync35(file)) {
+      const v = JSON.parse(readFileSync26(file, "utf8")).version;
       if (typeof v === "string" && v) return v;
     }
   } catch {
@@ -20453,23 +24238,23 @@ function superpowersInstallHint(harness) {
   return "Install Superpowers in Claude Code via `/plugin install superpowers@claude-plugins-official`.";
 }
 function newestPluginVersion(cacheDir, pluginName) {
-  if (!existsSync29(cacheDir)) return null;
+  if (!existsSync36(cacheDir)) return null;
   const found = [];
-  for (const market of readdirSync21(cacheDir, { withFileTypes: true })) {
+  for (const market of readdirSync26(cacheDir, { withFileTypes: true })) {
     if (!market.isDirectory()) continue;
-    const base = join31(cacheDir, market.name, pluginName);
-    if (!existsSync29(base)) continue;
-    for (const v of readdirSync21(base, { withFileTypes: true })) {
+    const base = join37(cacheDir, market.name, pluginName);
+    if (!existsSync36(base)) continue;
+    for (const v of readdirSync26(base, { withFileTypes: true })) {
       if (!v.isDirectory() || !/^\d+(\.\d+)*$/.test(v.name)) continue;
-      const manifest = join31(base, v.name, ".claude-plugin", "plugin.json");
-      if (existsSync29(manifest)) found.push({ version: v.name, manifest });
+      const manifest = join37(base, v.name, ".claude-plugin", "plugin.json");
+      if (existsSync36(manifest)) found.push({ version: v.name, manifest });
     }
   }
   found.sort((a, b) => compareVersions(b.version, a.version));
   const best = found[0];
   if (!best) return null;
   try {
-    const v = JSON.parse(stripBom(readFileSync24(best.manifest, "utf8"))).version;
+    const v = JSON.parse(stripBom(readFileSync27(best.manifest, "utf8"))).version;
     return typeof v === "string" && v ? v : best.version;
   } catch {
     return best.version;
@@ -20478,18 +24263,18 @@ function newestPluginVersion(cacheDir, pluginName) {
 function checkObsidian(home, env) {
   const probe = spawnSync3("obsidian", ["--version"], { encoding: "utf8", env: { ...process.env, ...env } });
   if (probe.status === 0) return { group: "env", name: "obsidian", status: "ok", message: "Obsidian CLI found on PATH" };
-  const claudeCfg = env["CLAUDE_CONFIG_DIR"] ? resolve10(env["CLAUDE_CONFIG_DIR"]) : join31(home, ".claude");
+  const claudeCfg = env["CLAUDE_CONFIG_DIR"] ? resolve14(env["CLAUDE_CONFIG_DIR"]) : join37(home, ".claude");
   const candidates2 = [
-    join31(claudeCfg, "plugins", "cache"),
-    join31(home, ".gemini", "config", "plugins", "obsidian")
+    join37(claudeCfg, "plugins", "cache"),
+    join37(home, ".gemini", "config", "plugins", "obsidian")
   ];
   for (const dir of candidates2) {
-    if (!existsSync29(dir)) continue;
+    if (!existsSync36(dir)) continue;
     if (dir.endsWith("obsidian")) return { group: "env", name: "obsidian", status: "ok", message: `Obsidian plugin found at ${dir}` };
     try {
-      for (const m of readdirSync21(dir, { withFileTypes: true })) {
-        if (m.isDirectory() && existsSync29(join31(dir, m.name, "obsidian"))) {
-          return { group: "env", name: "obsidian", status: "ok", message: `Obsidian plugin found under ${join31(dir, m.name, "obsidian")}` };
+      for (const m of readdirSync26(dir, { withFileTypes: true })) {
+        if (m.isDirectory() && existsSync36(join37(dir, m.name, "obsidian"))) {
+          return { group: "env", name: "obsidian", status: "ok", message: `Obsidian plugin found under ${join37(dir, m.name, "obsidian")}` };
         }
       }
     } catch {
@@ -20505,8 +24290,8 @@ function doctorEnv(opts) {
   checks.push(major >= 20 ? { group: "env", name: "node", status: "ok", message: `Node.js v${process.versions.node} (>= 20)` } : { group: "env", name: "node", status: "fail", message: `Node.js v${process.versions.node} is too old; nexus requires Node.js >= 20` });
   const gitRes = spawnSync3("git", ["--version"], { encoding: "utf8", env: { ...process.env, ...env } });
   checks.push(gitRes.status === 0 ? { group: "env", name: "git", status: "ok", message: (gitRes.stdout || "git available").trim() } : { group: "env", name: "git", status: "fail", message: "git was not found on PATH; install Git before running nexus" });
-  const codexHome = env["CODEX_HOME"] ? resolve10(env["CODEX_HOME"]) : void 0;
-  const claudeConfigDir = env["CLAUDE_CONFIG_DIR"] ? resolve10(env["CLAUDE_CONFIG_DIR"]) : void 0;
+  const codexHome = env["CODEX_HOME"] ? resolve14(env["CODEX_HOME"]) : void 0;
+  const claudeConfigDir = env["CLAUDE_CONFIG_DIR"] ? resolve14(env["CLAUDE_CONFIG_DIR"]) : void 0;
   const spDir = opts.superpowersPath ?? findSuperpowers(opts.home, harness, {
     root: opts.root,
     ...codexHome ? { codexHome } : {},
@@ -20538,7 +24323,7 @@ function doctorEnv(opts) {
       message: `plugin version parity: n/a (${harness} uses a single unified package)`
     });
   } else {
-    const claudeCache = join31(claudeConfigDir ?? join31(opts.home, ".claude"), "plugins", "cache");
+    const claudeCache = join37(claudeConfigDir ?? join37(opts.home, ".claude"), "plugins", "cache");
     const installVer = newestPluginVersion(claudeCache, "nexus-install");
     const coreVer = newestPluginVersion(claudeCache, "nexus");
     if (installVer && coreVer && installVer !== coreVer) {
@@ -20597,7 +24382,7 @@ async function doctorAll(opts) {
     }
     checks.push({ group: "guard", name: "wall", status: guardOk ? "ok" : "fail", message: guardMsg });
   }
-  if (isVault(join31(opts.root, "docs"))) {
+  if (isVault(join37(opts.root, "docs"))) {
     const docsRes = doctorDocs(opts.root, {
       bundle: opts.docsBundle,
       hooks: hookless ? null : opts.docsHooks,
@@ -20615,7 +24400,7 @@ async function doctorAll(opts) {
     checks.push(name.ok && name.out && email.ok && email.out ? { group: "repo", name: "git-identity", status: "ok", message: `git identity set (${name.out})` } : { group: "repo", name: "git-identity", status: "warn", message: "git user.name or user.email is not configured" });
     const ignored = gitTry(opts.root, ["check-ignore", "-q", "--", ".scratch/"]);
     checks.push(ignored.ok ? { group: "repo", name: "scratch-ignored", status: "ok", message: ".scratch/ is gitignored" } : { group: "repo", name: "scratch-ignored", status: "warn", message: ".scratch/ is not in .gitignore" });
-    if (existsSync29(join31(opts.root, ".githooks"))) {
+    if (existsSync36(join37(opts.root, ".githooks"))) {
       const hooksPath = gitTry(opts.root, ["config", "core.hooksPath"]);
       checks.push(hooksPath.ok && hooksPath.out.trim() !== "" ? { group: "repo", name: "githooks", status: "ok", message: `git core.hooksPath is ${hooksPath.out.trim()}` } : { group: "repo", name: "githooks", status: "warn", message: ".githooks/ exists but git core.hooksPath is not set \u2014 run `git config core.hooksPath .githooks`" });
     }
@@ -20639,156 +24424,22 @@ function formatDoctor(report) {
 }
 
 // core/status.ts
-import { existsSync as existsSync32, readdirSync as readdirSync23 } from "node:fs";
-
-// core/permits.ts
-import { existsSync as existsSync31, readdirSync as readdirSync22 } from "node:fs";
-
-// core/review-files.ts
-import { existsSync as existsSync30, statSync as statSync11 } from "node:fs";
-import { dirname as dirname14, join as join32 } from "node:path";
-var REVIEWS_DIR = [".nexus", "reviews"];
-var REVIEW_INDEX = "index.json";
-function reviewsDir(root) {
-  return join32(root, ...REVIEWS_DIR);
-}
-function findReviewsRoot(start) {
-  for (let dir = start; ; ) {
-    try {
-      if (statSync11(reviewsDir(dir)).isDirectory()) return dir;
-    } catch {
-    }
-    const parent = dirname14(dir);
-    if (parent === dir) return null;
-    dir = parent;
-  }
-}
-function reviewPath(root, name, answers = false) {
-  return join32(reviewsDir(root), `${name}${answers ? ".answers" : ""}.json`);
-}
-function readReviewIndex(root) {
-  const file = join32(reviewsDir(root), REVIEW_INDEX);
-  if (!existsSync30(file)) return {};
-  const data = readJson(file);
-  if (typeof data !== "object" || data === null || Array.isArray(data)) throw new NexusError(".nexus/reviews/index.json is invalid: not an object");
-  const out = {};
-  for (const [name, value] of Object.entries(data)) {
-    if (!isReadableName(name)) throw new NexusError(`.nexus/reviews/index.json is invalid: "${name}" is not a review name`);
-    const v = typeof value === "object" && value !== null ? value : null;
-    const opened = v?.["opened"];
-    const read2 = v?.["read"];
-    if (typeof opened !== "string" || !(typeof read2 === "string" || read2 === null)) throw new NexusError(`.nexus/reviews/index.json is invalid at "${name}"`);
-    out[name] = { opened, read: read2 };
-  }
-  return out;
-}
-function writeReviewIndex(root, index) {
-  writeJson(join32(reviewsDir(root), REVIEW_INDEX), index);
-}
-
-// core/permits.ts
-var PERMIT_MINUTES = 30;
-function readValid(file, kind) {
-  try {
-    const data = readJson(file);
-    return validate(kind, data).length ? null : data;
-  } catch {
-    return null;
-  }
-}
-function openPermits(root, now) {
-  const out = [];
-  for (const build of listBuilds(root)) {
-    const dir = buildPath(root, build, "gates");
-    if (!existsSync31(dir)) continue;
-    let reads;
-    try {
-      reads = Object.fromEntries(Object.entries(readBuild(root, build).gates).map(([k, v]) => [k, v.read]));
-    } catch {
-      continue;
-    }
-    let files;
-    try {
-      files = readdirSync22(dir);
-    } catch (e) {
-      throw new NexusError(`Can't read ${dir}: ${e.message}`);
-    }
-    for (const f of files.filter((n) => n.endsWith(".answers.json"))) {
-      const gate = f.slice(0, -".answers.json".length);
-      const request = readValid(gatePath(root, build, gate), "gate-request");
-      const answers = readValid(gatePath(root, build, gate, true), "gate-answers");
-      if (!request?.permit || !answers?.permit || request.type !== "approve" || answers.decision !== "approve") continue;
-      if (checkAnswers(request, answers).length) continue;
-      const submitted = Date.parse(answers.submitted);
-      if (Number.isNaN(submitted) || submitted > now.getTime()) continue;
-      const read2 = reads[gate] ?? null;
-      if (read2 !== null && Date.parse(read2) >= submitted) continue;
-      const until = submitted + PERMIT_MINUTES * 6e4;
-      if (now.getTime() >= until) continue;
-      out.push({ build, gate, target: answers.permit.target, change: answers.permit.change, until: new Date(until).toISOString() });
-    }
-  }
-  out.push(...reviewPermits(root, now));
-  return out;
-}
-function own(record3, key) {
-  return record3 && Object.hasOwn(record3, key) ? record3[key] : void 0;
-}
-function reviewPermits(root, now) {
-  const dir = reviewsDir(root);
-  if (!existsSync31(dir)) return [];
-  let index;
-  try {
-    index = readReviewIndex(root);
-  } catch {
-    return [];
-  }
-  let files;
-  try {
-    files = readdirSync22(dir);
-  } catch {
-    return [];
-  }
-  const out = [];
-  for (const f of files.filter((n) => n.endsWith(".answers.json"))) {
-    const name = f.slice(0, -".answers.json".length);
-    const request = readValid(reviewPath(root, name), "gate-request");
-    const answers = readValid(reviewPath(root, name, true), "gate-answers");
-    if (request?.type !== "review" || !answers?.marks || !answers.targets) continue;
-    if (checkAnswers(request, answers).length) continue;
-    const submitted = Date.parse(answers.submitted);
-    if (Number.isNaN(submitted) || submitted > now.getTime()) continue;
-    const entry = own(index, name);
-    if (!entry) continue;
-    if (entry.read !== null && !(Date.parse(entry.read) < submitted)) continue;
-    const until = submitted + PERMIT_MINUTES * 6e4;
-    if (now.getTime() >= until) continue;
-    for (const row of request.items ?? []) {
-      const mark = own(answers.marks, row.name);
-      if (mark !== "revise" && mark !== "declined") continue;
-      const change = mark === "declined" ? `Remove (review "${name}", row ${row.name})` : `Revise: ${own(answers.notes, row.name) ?? "see the row"} (review "${name}", row ${row.name})`;
-      for (const target of own(answers.targets, row.name) ?? []) out.push({ build: "", gate: `review:${name}`, target, change, until: new Date(until).toISOString() });
-    }
-  }
-  return out;
-}
-
-// core/status.ts
+import { existsSync as existsSync37, readdirSync as readdirSync27 } from "node:fs";
 var STEPS = ["guardrails", "scope", "spec", "plan", "finish"];
 var time = (t) => Date.parse(t);
 function phaseGates(root, build, b) {
   const phase = currentPhase(b);
   const started = phasesOf(b).find((p) => p.name === phase)?.started ?? b.created;
   const dir = buildPath(root, build, "gates");
-  if (!existsSync32(dir)) return [];
-  const names = readdirSync23(dir).filter(isGateRequestFile).map((f) => f.slice(0, -".json".length)).sort();
+  if (!existsSync37(dir)) return [];
+  const names = readdirSync27(dir).filter(isGateRequestFile).map((f) => f.slice(0, -".json".length)).sort();
   const gates = [];
   for (const name of names) {
     const request = readGate(root, build, name);
     if (Number.isNaN(time(request.opened))) throw new NexusError(`gates/${name}.json has an opened time that isn't a real date: ${request.opened}`);
     const mine = request.phase !== void 0 ? request.phase === phase : time(request.opened) >= time(started);
     if (!mine) continue;
-    const answers = existsSync32(gatePath(root, build, name, true)) ? readAnswers(root, build, name) : null;
+    const answers = existsSync37(gatePath(root, build, name, true)) ? readAnswers(root, build, name) : null;
     const state = !answers ? "open" : b.gates[name]?.read ? "applied" : "answered";
     gates.push({ request, state, answers });
   }
@@ -20866,9 +24517,9 @@ function describeStatus(s) {
 }
 
 // hooks/guard.ts
-import { existsSync as existsSync33, readdirSync as readdirSync24, readFileSync as readFileSync25, statSync as statSync12 } from "node:fs";
+import { existsSync as existsSync38, readdirSync as readdirSync28, readFileSync as readFileSync28, statSync as statSync16 } from "node:fs";
 import { hostname } from "node:os";
-import { dirname as dirname15, join as join33, posix as posix3 } from "node:path";
+import { dirname as dirname18, join as join38, posix as posix3 } from "node:path";
 
 // core/shell.ts
 var UNKNOWN = "\0";
@@ -21270,12 +24921,12 @@ function resolveVariables(path, opts, assigned) {
   });
 }
 var joined = (base, rel) => /[\\/]$/.test(base) ? base + rel : `${base}/${rel}`;
-function landings(copy, resolve25, opts) {
-  const dest = resolve25(copy.dest);
+function landings(copy, resolve28, opts) {
+  const dest = resolve28(copy.dest);
   const into = copy.folder || dest.includes(UNKNOWN) || (opts.isFolder?.(dest) ?? false);
   const paths = /* @__PURE__ */ new Set();
   for (const raw2 of copy.sources) {
-    const source = resolve25(raw2);
+    const source = resolve28(raw2);
     const glob = !source.includes(UNKNOWN) && /[*?[]/.test(source) && opts.expand;
     const items = glob ? opts.expand?.(source) ?? [UNKNOWN] : [source];
     for (const item of items) {
@@ -21300,11 +24951,11 @@ function landings(copy, resolve25, opts) {
 }
 function shellWrites(line3, opts = {}) {
   const assigned = assignedNames(line3);
-  const resolve25 = (p) => resolveVariables(p, opts, assigned);
+  const resolve28 = (p) => resolveVariables(p, opts, assigned);
   const out = [];
   for (const p of writeTargets(line3, 0, null)) {
-    if ("copy" in p) out.push(...landings(p.copy, resolve25, opts));
-    else out.push({ path: resolve25(p.path), removes: p.removes });
+    if ("copy" in p) out.push(...landings(p.copy, resolve28, opts));
+    else out.push({ path: resolve28(p.path), removes: p.removes });
   }
   return out;
 }
@@ -21324,7 +24975,7 @@ var ALWAYS_WALLED_BUILD = DEFAULT_TARGETS.filter(
 );
 function isFolder(path) {
   try {
-    return statSync12(path).isDirectory();
+    return statSync16(path).isDirectory();
   } catch {
     return false;
   }
@@ -21365,7 +25016,7 @@ function fallbackTargets(cwd) {
   try {
     const root = typeof cwd === "string" && cwd ? findBuildRoot(cwd) : null;
     if (!root) return out;
-    const config = JSON.parse(stripBom(readFileSync25(join33(root, CONFIG_FILE), "utf8")));
+    const config = JSON.parse(stripBom(readFileSync28(join38(root, CONFIG_FILE), "utf8")));
     const protect = typeof config === "object" && config !== null ? config["protect"] : null;
     if (Array.isArray(protect)) {
       for (const entry of protect) {
@@ -21404,9 +25055,9 @@ function unknownTail(raw2, fold2) {
 function buildRootsInside(folder) {
   const out = [];
   try {
-    if (existsSync33(join33(folder, BUILD_DIR))) out.push(folder);
-    for (const e of readdirSync24(folder, { withFileTypes: true })) {
-      if (e.isDirectory() && existsSync33(join33(folder, e.name, BUILD_DIR))) out.push(join33(folder, e.name));
+    if (existsSync38(join38(folder, BUILD_DIR))) out.push(folder);
+    for (const e of readdirSync28(folder, { withFileTypes: true })) {
+      if (e.isDirectory() && existsSync38(join38(folder, e.name, BUILD_DIR))) out.push(join38(folder, e.name));
     }
   } catch {
   }
@@ -21419,7 +25070,7 @@ function holdsBuild(start) {
     } catch {
       return true;
     }
-    const up = dirname15(r);
+    const up = dirname18(r);
     r = up === r ? null : findBuildRoot(up);
   }
   return false;
@@ -21432,7 +25083,7 @@ function anyActive(root) {
   }
 }
 function conceptRefusal(root, path, removes, ctx, active, glob) {
-  const prefix = normalizePath(join33(root, BUILD_DIR), { ...ctx, cwd: "/" }) + "/";
+  const prefix = normalizePath(join38(root, BUILD_DIR), { ...ctx, cwd: "/" }) + "/";
   if (!path.startsWith(prefix)) return null;
   const [build, area] = path.slice(prefix.length).split("/");
   if (!build || area !== "concepts") return null;
@@ -21445,7 +25096,7 @@ function conceptRefusal(root, path, removes, ctx, active, glob) {
     return `nexus can't read the gates of build "${build}", so it refused a write to its concept pages. Check the build's gates/ folder.`;
   }
   const opened = pages.find((p) => {
-    const target = normalizePath(join33(root, BUILD_DIR, build, p.page), { ...ctx, cwd: "/" });
+    const target = normalizePath(join38(root, BUILD_DIR, build, p.page), { ...ctx, cwd: "/" });
     return target === path || removes && target.startsWith(path + "/") || (glob?.test(target) ?? false);
   });
   if (!opened) return null;
@@ -21459,7 +25110,7 @@ function listFiles2(folder, cap = GLOB_CAP) {
   const walk = (dir, rel) => {
     let entries;
     try {
-      entries = readdirSync24(dir, { withFileTypes: true });
+      entries = readdirSync28(dir, { withFileTypes: true });
     } catch {
       return false;
     }
@@ -21467,7 +25118,7 @@ function listFiles2(folder, cap = GLOB_CAP) {
       const path = rel ? `${rel}/${e.name}` : e.name;
       out.push(path);
       if (out.length > cap) return false;
-      if (e.isDirectory() && !walk(join33(dir, e.name), path)) return false;
+      if (e.isDirectory() && !walk(join38(dir, e.name), path)) return false;
     }
     return true;
   };
@@ -21494,7 +25145,7 @@ function expandGlob(glob, fold2, cap = GLOB_CAP, dots = true, literal = "") {
     for (const base of bases) {
       let names;
       try {
-        names = readdirSync24(base === "" ? "/" : /^[a-zA-Z]:$/.test(base) ? `${base}/` : base);
+        names = readdirSync28(base === "" ? "/" : /^[a-zA-Z]:$/.test(base) ? `${base}/` : base);
       } catch {
         continue;
       }
@@ -21580,7 +25231,7 @@ function reviewGuard(input, ctx) {
   const reviewsRoot = findReviewsRoot(ctx.cwd);
   const holding = reviewsRoot === null ? null : normalizePath(reviewsRoot, { ...ctx, cwd: "/" });
   const globs = globsFor(ctx, input.dots ?? true, [reviewsRoot]);
-  const holds = (path) => holding !== null && (holding === path || holding.startsWith(path === "/" ? "/" : path + "/")) || isFolder(join33(path, ...REVIEWS_DIR));
+  const holds = (path) => holding !== null && (holding === path || holding.startsWith(path === "/" ? "/" : path + "/")) || isFolder(join38(path, ...REVIEWS_DIR));
   const reaches = (path) => holds(path) || REVIEW_FOLDER.test(path.toLowerCase()) || REVIEW_INSIDE.test(path.toLowerCase());
   const queue = [...input.writes];
   for (let i = 0; i < queue.length; i++) {
@@ -21651,7 +25302,7 @@ function runGuard(input, opts) {
     let building = false;
     for (let r = cwdRoot; r && !building; ) {
       building = anyActive(r);
-      const up = dirname15(r);
+      const up = dirname18(r);
       r = up === r ? null : findBuildRoot(up);
     }
     const review = building ? reviewGuard({ writes, command: typeof command === "string" ? command : null, dots }, ctx) : "";
@@ -21690,7 +25341,7 @@ function runGuard(input, opts) {
     const deciding = (start) => {
       for (let r = start; r; ) {
         if (stateOf(r)) return r;
-        const up = dirname15(r);
+        const up = dirname18(r);
         r = up === r ? null : findBuildRoot(up);
       }
       return null;
@@ -21804,875 +25455,20 @@ function runGuard(input, opts) {
   }
 }
 
-// core/design-feedback.ts
-import { randomBytes as randomBytes3 } from "node:crypto";
-import { existsSync as existsSync35, lstatSync as lstatSync4, readdirSync as readdirSync26, realpathSync as realpathSync5, rmSync as rmSync8 } from "node:fs";
-import { dirname as dirname16, join as join35, resolve as resolve12 } from "node:path";
-
-// core/design.ts
-import { existsSync as existsSync34, readdirSync as readdirSync25, readFileSync as readFileSync26, realpathSync as realpathSync4, statSync as statSync13 } from "node:fs";
-import { extname as extname2, join as join34, relative as relative7, resolve as resolve11 } from "node:path";
-var DESIGN_DIR = [".scratch", "design"];
-var MAX_CANON_BYTES = 512 * 1024;
-var MAX_PRESETS = 4;
-var PRESET_MIN = 240;
-var PRESET_MAX = 3840;
-var MAX_LABEL_LEN = 24;
-var MAX_REF_FILES = 24;
-var MAX_TOKEN_STR_LEN = 160;
-var THUMB_EXTS = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp", ".svg"]);
-var HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-var CSS_HEX_TOKEN = /(?<![a-zA-Z0-9_-])--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]+)(?=\s*(?:;|}|\/\*|`|$))/gm;
-var UNSAFE_CSS_VALUE = /[;{}<>\\\r\n\0]|\/\*|\*\/|url\s*\(|expression\s*\(|javascript\s*:/i;
-function bodyText(raw2) {
-  const fm = readFrontmatter(raw2);
-  return fm.data !== null ? fm.body.join("\n").trimStart() : stripBom(raw2);
-}
-function asSafeTokenString(value) {
-  if (typeof value !== "string") return void 0;
-  const trimmed = value.trim();
-  if (!trimmed || trimmed.length > MAX_TOKEN_STR_LEN || UNSAFE_CSS_VALUE.test(trimmed)) return void 0;
-  return trimmed;
-}
-function asSafeTokenStringOrNumber(value) {
-  if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
-  return asSafeTokenString(value);
-}
-function isReadableSlug(name) {
-  try {
-    assertReadableName(name, "design study name");
-    return true;
-  } catch {
-    return false;
-  }
-}
-function asNonEmptyString(value) {
-  return typeof value === "string" && value.trim().length > 0 ? value.trim() : void 0;
-}
-function parseMeta(raw2) {
-  const track = raw2["track"] === "ui" || raw2["track"] === "viz" ? raw2["track"] : void 0;
-  const idiom = asNonEmptyString(raw2["idiom"]);
-  const task = asNonEmptyString(raw2["task"]);
-  const rawN = raw2["n"];
-  const n = typeof rawN === "number" && Number.isFinite(rawN) ? rawN : asNonEmptyString(rawN);
-  const source = asNonEmptyString(raw2["source"]);
-  if (!track && !idiom && !task && n === void 0 && !source) return void 0;
-  return {
-    ...track ? { track } : {},
-    ...idiom ? { idiom } : {},
-    ...task ? { task } : {},
-    ...n !== void 0 ? { n } : {},
-    ...source ? { source } : {}
-  };
-}
-function parsePresets(slug2, rawPresets, problems) {
-  if (rawPresets === void 0) return [];
-  if (!Array.isArray(rawPresets)) {
-    problems.push(`.scratch/design/${slug2}/study.json: presets must be an array`);
-    return [];
-  }
-  const out = [];
-  rawPresets.forEach((entry, i) => {
-    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
-      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}] must be an object`);
-      return;
-    }
-    const rec = entry;
-    const label = typeof rec["label"] === "string" ? rec["label"].trim() : "";
-    const width = rec["width"];
-    const height = rec["height"];
-    if (!label || label.length > MAX_LABEL_LEN) {
-      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}].label must be 1-${MAX_LABEL_LEN} characters`);
-      return;
-    }
-    if (typeof width !== "number" || !Number.isInteger(width) || width < PRESET_MIN || width > PRESET_MAX) {
-      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}].width must be an integer in ${PRESET_MIN}..${PRESET_MAX}`);
-      return;
-    }
-    if (typeof height !== "number" || !Number.isInteger(height) || height < PRESET_MIN || height > PRESET_MAX) {
-      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}].height must be an integer in ${PRESET_MIN}..${PRESET_MAX}`);
-      return;
-    }
-    if (out.length >= MAX_PRESETS) {
-      problems.push(`.scratch/design/${slug2}/study.json: presets[${i}] ignored (max ${MAX_PRESETS} custom presets)`);
-      return;
-    }
-    out.push({ label, width, height });
-  });
-  return out;
-}
-function parseThumb(root, slug2, slugDir, realSlug, pageKey, rawThumb, problems) {
-  if (rawThumb === void 0) return void 0;
-  if (typeof rawThumb !== "string" || !rawThumb.trim()) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb must be a non-empty string`);
-    return void 0;
-  }
-  const trimmed = rawThumb.trim();
-  const norm = trimmed.replace(/\\/g, "/").replace(/^\.\//, "");
-  if (!norm || isUnsafeRepoRelPath(trimmed) || isUnsafeRepoRelPath(norm)) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${trimmed}) must stay inside .scratch/design/${slug2}`);
-    return void 0;
-  }
-  if (!THUMB_EXTS.has(extname2(norm).toLowerCase())) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${norm}) must use .png, .jpg, .jpeg, .webp, or .svg`);
-    return void 0;
-  }
-  const absThumb = resolve11(slugDir, norm);
-  if (!isInside(resolve11(slugDir), absThumb)) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${norm}) leads outside .scratch/design/${slug2}`);
-    return void 0;
-  }
-  const refusal = linkRefusal(root, absThumb);
-  if (refusal !== null) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${norm}): ${refusalText(refusal)}`);
-    return void 0;
-  }
-  if (!existsSync34(absThumb)) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${norm}) does not exist`);
-    return void 0;
-  }
-  let realThumb;
-  let st;
-  try {
-    realThumb = realpathSync4.native(absThumb);
-    st = statSync13(realThumb);
-  } catch (e) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${norm}): ${e.message}`);
-    return void 0;
-  }
-  if (!st.isFile() || !isInside(realSlug, realThumb)) {
-    problems.push(`.scratch/design/${slug2}/study.json: pages.${pageKey}.thumb (${norm}) leads outside .scratch/design/${slug2}`);
-    return void 0;
-  }
-  return relative7(realSlug, realThumb).replace(/\\/g, "/");
-}
-function readStudyManifest(root, slug2, slugDir, realSlug, problems) {
-  const file = join34(slugDir, "study.json");
-  const refusal = linkRefusal(root, file);
-  if (refusal !== null) {
-    problems.push(`.scratch/design/${slug2}/study.json: ${refusalText(refusal)}`);
-    return null;
-  }
-  if (!existsSync34(file)) return null;
-  let realFile;
-  let st;
-  try {
-    realFile = realpathSync4.native(file);
-    st = statSync13(realFile);
-  } catch (e) {
-    problems.push(`.scratch/design/${slug2}/study.json: ${e.message}`);
-    return null;
-  }
-  if (!st.isFile()) return null;
-  if (!isInside(realSlug, realFile)) {
-    problems.push(`.scratch/design/${slug2}/study.json: leads outside .scratch/design/${slug2}`);
-    return null;
-  }
-  if (st.size > MAX_CANON_BYTES) {
-    problems.push(`.scratch/design/${slug2}/study.json: exceeds ${MAX_CANON_BYTES} byte read limit`);
-    return null;
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(stripBom(readFileSync26(realFile, "utf8")));
-  } catch (e) {
-    problems.push(`.scratch/design/${slug2}/study.json: ${e.message}`);
-    return null;
-  }
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    problems.push(`.scratch/design/${slug2}/study.json: manifest must be a JSON object`);
-    return null;
-  }
-  const obj = parsed;
-  const title = asNonEmptyString(obj["title"]);
-  const track = obj["track"] === "ui" || obj["track"] === "viz" ? obj["track"] : void 0;
-  const meta = parseMeta(obj);
-  const presets = parsePresets(slug2, obj["presets"], problems);
-  const pages = /* @__PURE__ */ new Map();
-  const rawPages = obj["pages"];
-  if (typeof rawPages === "object" && rawPages !== null && !Array.isArray(rawPages)) {
-    for (const [key, val] of Object.entries(rawPages)) {
-      if (typeof val !== "object" || val === null || Array.isArray(val)) continue;
-      const rec = val;
-      const normKey = key.replace(/\\/g, "/").replace(/^\.\//, "");
-      const label = asNonEmptyString(rec["label"]);
-      const pageMeta = parseMeta(rec);
-      const thumb = parseThumb(root, slug2, slugDir, realSlug, normKey, rec["thumb"], problems);
-      pages.set(normKey, {
-        ...label ? { label } : {},
-        ...pageMeta ? { meta: pageMeta } : {},
-        ...thumb ? { thumb } : {}
-      });
-    }
-  }
-  return {
-    ...title ? { title } : {},
-    ...track ? { track } : {},
-    ...meta ? { meta } : {},
-    presets,
-    pages,
-    modified: st.mtime.toISOString()
-  };
-}
-function listDesignStudies(root) {
-  const designRoot = resolve11(root, ...DESIGN_DIR);
-  const problems = [];
-  const rootRefusal = linkRefusal(root, designRoot);
-  if (rootRefusal !== null) {
-    problems.push(`.scratch/design: ${refusalText(rootRefusal)}`);
-    return { studies: [], problems };
-  }
-  if (!existsSync34(designRoot)) return { studies: [], problems };
-  let realDesignRoot;
-  let realRoot;
-  try {
-    if (!statSync13(designRoot).isDirectory()) return { studies: [], problems };
-    realDesignRoot = realpathSync4.native(designRoot);
-    realRoot = realpathSync4.native(root);
-  } catch (e) {
-    problems.push(`.scratch/design: ${e.message}`);
-    return { studies: [], problems };
-  }
-  if (!isInside(realRoot, realDesignRoot)) {
-    problems.push(".scratch/design: leads outside the repository");
-    return { studies: [], problems };
-  }
-  let slugEntries;
-  try {
-    slugEntries = readdirSync25(designRoot, { withFileTypes: true });
-  } catch (e) {
-    problems.push(`.scratch/design: ${e.message}`);
-    return { studies: [], problems };
-  }
-  const pendingPins = new Map(listPendingDesignFeedback(root).map((p) => [p.slug, p.unresolvedCount]));
-  const studies = [];
-  for (const entry of slugEntries) {
-    if (entry.name.startsWith(".") || !isReadableSlug(entry.name)) continue;
-    const slugDir = join34(designRoot, entry.name);
-    const slugRefusal = linkRefusal(root, slugDir);
-    if (slugRefusal !== null) {
-      problems.push(`.scratch/design/${entry.name}: ${refusalText(slugRefusal)}`);
-      continue;
-    }
-    let realSlug;
-    try {
-      if (!statSync13(slugDir).isDirectory()) continue;
-      realSlug = realpathSync4.native(slugDir);
-    } catch {
-      continue;
-    }
-    if (!isInside(realDesignRoot, realSlug)) {
-      problems.push(`.scratch/design/${entry.name}: leads outside .scratch/design`);
-      continue;
-    }
-    const manifest = readStudyManifest(root, entry.name, slugDir, realSlug, problems);
-    const files = [];
-    const briefs = [];
-    const seen = /* @__PURE__ */ new Set();
-    const walk = (dir, rel) => {
-      const realDir = fold(realpathSync4.native(dir));
-      if (seen.has(realDir)) return;
-      seen.add(realDir);
-      for (const child of readdirSync25(dir, { withFileTypes: true })) {
-        if (child.name.startsWith(".")) continue;
-        const abs = join34(dir, child.name);
-        if (linkRefusal(root, abs) !== null) continue;
-        let realChild;
-        let st;
-        try {
-          realChild = realpathSync4.native(abs);
-          st = statSync13(realChild);
-        } catch {
-          continue;
-        }
-        if (!isInside(realSlug, realChild)) continue;
-        const nextRel = rel ? `${rel}/${child.name}` : child.name;
-        const lower = child.name.toLowerCase();
-        if (st.isDirectory()) walk(abs, nextRel);
-        else if (st.isFile() && lower.endsWith(".html")) {
-          const info = manifest?.pages.get(nextRel);
-          files.push({
-            path: nextRel,
-            modified: st.mtime.toISOString(),
-            ...info?.label ? { label: info.label } : {},
-            ...info?.meta ? { meta: info.meta } : {},
-            ...info?.thumb ? { thumb: info.thumb } : {}
-          });
-        } else if (st.isFile() && lower.endsWith(".md")) {
-          if (st.size > MAX_CANON_BYTES) {
-            problems.push(`.scratch/design/${entry.name}/${nextRel}: exceeds ${MAX_CANON_BYTES} byte read limit`);
-            continue;
-          }
-          try {
-            const raw2 = readFileSync26(realChild, "utf8");
-            briefs.push({
-              path: nextRel,
-              label: nextRel.replace(/\.md$/i, ""),
-              text: bodyText(raw2),
-              modified: st.mtime.toISOString()
-            });
-          } catch (e) {
-            problems.push(`.scratch/design/${entry.name}/${nextRel}: ${e.message}`);
-          }
-        }
-      }
-    };
-    try {
-      walk(slugDir, "");
-    } catch (e) {
-      problems.push(`.scratch/design/${entry.name}: ${e.message}`);
-      continue;
-    }
-    files.sort((a, b) => a.path.localeCompare(b.path));
-    briefs.sort((a, b) => a.path.localeCompare(b.path));
-    let baseUpdated = "";
-    try {
-      baseUpdated = statSync13(realSlug).mtime.toISOString();
-    } catch {
-      continue;
-    }
-    let updated = manifest && manifest.modified > baseUpdated ? manifest.modified : baseUpdated;
-    for (const f of files) if (f.modified > updated) updated = f.modified;
-    for (const b of briefs) if (b.modified > updated) updated = b.modified;
-    const unresolvedPins = pendingPins.get(entry.name) ?? 0;
-    studies.push({
-      slug: entry.name,
-      ...manifest?.title ? { title: manifest.title } : {},
-      ...manifest?.track ? { track: manifest.track } : {},
-      ...manifest?.meta ? { meta: manifest.meta } : {},
-      ...manifest && manifest.presets.length > 0 ? { presets: manifest.presets } : {},
-      files,
-      ...briefs.length > 0 ? { briefs } : {},
-      updated,
-      ...unresolvedPins > 0 ? { unresolvedPins } : {}
-    });
-  }
-  studies.sort((a, b) => b.updated.localeCompare(a.updated) || a.slug.localeCompare(b.slug));
-  return { studies, problems };
-}
-function parseDesignSwatches(colors) {
-  if (typeof colors !== "object" || colors === null || Array.isArray(colors)) return [];
-  const out = [];
-  for (const [name, value] of Object.entries(colors)) {
-    if (typeof value !== "string") continue;
-    const hex = value.trim();
-    if (HEX_COLOR.test(hex)) out.push({ name, hex });
-  }
-  return out;
-}
-function parseCssHexFallback(markdown) {
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  CSS_HEX_TOKEN.lastIndex = 0;
-  let match;
-  while ((match = CSS_HEX_TOKEN.exec(markdown)) !== null) {
-    const name = match[1];
-    const hex = match[2];
-    if (!name || !hex || !HEX_COLOR.test(hex) || seen.has(name)) continue;
-    seen.add(name);
-    out.push({ name, hex });
-  }
-  return out;
-}
-function parseTypeTokens(raw2, problems) {
-  if (raw2 === void 0 || raw2 === null) return [];
-  if (typeof raw2 !== "object" || Array.isArray(raw2)) {
-    problems?.push("DESIGN.md: typography must be an object");
-    return [];
-  }
-  const out = [];
-  for (const [key, val] of Object.entries(raw2)) {
-    const name = key.trim();
-    if (!name) continue;
-    if (typeof val !== "object" || val === null || Array.isArray(val)) {
-      problems?.push(`DESIGN.md: typography.${name} ignored (must be an object)`);
-      continue;
-    }
-    const rec = val;
-    const strField = (field) => {
-      if (rec[field] === void 0) return void 0;
-      const safe = asSafeTokenString(rec[field]);
-      if (safe === void 0) problems?.push(`DESIGN.md: typography.${name}.${field} ignored (invalid or unsafe value)`);
-      return safe;
-    };
-    const strOrNumField = (field) => {
-      if (rec[field] === void 0) return void 0;
-      const safe = asSafeTokenStringOrNumber(rec[field]);
-      if (safe === void 0) problems?.push(`DESIGN.md: typography.${name}.${field} ignored (invalid or unsafe value)`);
-      return safe;
-    };
-    const fontFamily = strField("fontFamily");
-    const fontSize = strField("fontSize");
-    const fontWeight = strOrNumField("fontWeight");
-    const lineHeight = strOrNumField("lineHeight");
-    const letterSpacing = strField("letterSpacing");
-    if (!fontFamily && !fontSize && fontWeight === void 0 && lineHeight === void 0 && !letterSpacing) continue;
-    out.push({
-      name,
-      ...fontFamily ? { fontFamily } : {},
-      ...fontSize ? { fontSize } : {},
-      ...fontWeight !== void 0 ? { fontWeight } : {},
-      ...lineHeight !== void 0 ? { lineHeight } : {},
-      ...letterSpacing ? { letterSpacing } : {}
-    });
-  }
-  return out;
-}
-function parseScaleTokens(raw2, section, problems) {
-  if (raw2 === void 0 || raw2 === null) return [];
-  if (typeof raw2 !== "object" || Array.isArray(raw2)) {
-    problems?.push(`DESIGN.md: ${section} must be an object`);
-    return [];
-  }
-  const out = [];
-  for (const [key, val] of Object.entries(raw2)) {
-    const name = key.trim();
-    if (!name) continue;
-    const safe = typeof val === "number" && Number.isFinite(val) ? String(val) : asSafeTokenString(val);
-    if (safe !== void 0) out.push({ name, value: safe });
-    else problems?.push(`DESIGN.md: ${section}.${name} ignored (invalid or unsafe value)`);
-  }
-  return out;
-}
-function parseDesignTokens(fmData, rawMarkdown, problems) {
-  const hasColorsKey = fmData !== null && "colors" in fmData && fmData["colors"] !== void 0 && fmData["colors"] !== null;
-  const colors = hasColorsKey ? parseDesignSwatches(fmData["colors"]) : parseCssHexFallback(rawMarkdown);
-  const typography = fmData !== null ? parseTypeTokens(fmData["typography"], problems) : [];
-  const spacing = fmData !== null ? parseScaleTokens(fmData["spacing"], "spacing", problems) : [];
-  const rounded = fmData !== null ? parseScaleTokens(fmData["rounded"], "rounded", problems) : [];
-  if (colors.length === 0 && typography.length === 0 && spacing.length === 0 && rounded.length === 0) return void 0;
-  return { colors, typography, spacing, rounded };
-}
-function readCanonDoc(root, realRoot, name, problems) {
-  const file = resolve11(root, name);
-  const refusal = linkRefusal(root, file);
-  if (refusal !== null) {
-    problems.push(`${name}: ${refusalText(refusal)}`);
-    return null;
-  }
-  if (!existsSync34(file)) return null;
-  let realFile;
-  let st;
-  try {
-    realFile = realpathSync4.native(file);
-    st = statSync13(realFile);
-  } catch (e) {
-    problems.push(`${name}: ${e.message}`);
-    return null;
-  }
-  if (!st.isFile()) return null;
-  if (!isInside(realRoot, realFile)) {
-    problems.push(`${name}: leads outside the repository`);
-    return null;
-  }
-  if (st.size > MAX_CANON_BYTES) {
-    problems.push(`${name}: exceeds ${MAX_CANON_BYTES} byte read limit`);
-    return null;
-  }
-  let raw2;
-  try {
-    raw2 = readFileSync26(realFile, "utf8");
-  } catch (e) {
-    problems.push(`${name}: ${e.message}`);
-    return null;
-  }
-  const fm = readFrontmatter(raw2);
-  const text = fm.data !== null ? fm.body.join("\n").trimStart() : raw2;
-  const swatches = name === "DESIGN.md" && fm.data !== null ? parseDesignSwatches(fm.data["colors"]) : [];
-  const tokens = name === "DESIGN.md" ? parseDesignTokens(fm.data, text, problems) : void 0;
-  return {
-    name,
-    text,
-    ...swatches.length > 0 ? { swatches } : {},
-    ...tokens ? { tokens } : {}
-  };
-}
-function readDesignCanon(root) {
-  const problems = [];
-  let realRoot;
-  try {
-    realRoot = realpathSync4.native(root);
-  } catch (e) {
-    return { canon: { product: null, design: null }, problems: [e.message] };
-  }
-  const product = readCanonDoc(root, realRoot, "PRODUCT.md", problems);
-  const design = readCanonDoc(root, realRoot, "DESIGN.md", problems);
-  return { canon: { product, design }, problems };
-}
-function readDesignReferences(root, problems) {
-  let realRoot;
-  try {
-    realRoot = realpathSync4.native(root);
-  } catch (e) {
-    problems.push(e.message);
-    return [];
-  }
-  const configFile = join34(root, CONFIG_FILE);
-  const configRefusal = linkRefusal(root, configFile);
-  if (configRefusal !== null) {
-    problems.push(`${CONFIG_FILE}: ${refusalText(configRefusal)}`);
-    return [];
-  }
-  if (existsSync34(configFile)) {
-    try {
-      const realConfig = realpathSync4.native(configFile);
-      if (!isInside(realRoot, realConfig)) {
-        problems.push(`${CONFIG_FILE}: leads outside the repository`);
-        return [];
-      }
-    } catch (e) {
-      problems.push(`${CONFIG_FILE}: ${e.message}`);
-      return [];
-    }
-  }
-  const { config, problem: configProblem } = readConfig(root);
-  if (configProblem !== null) problems.push(`${CONFIG_FILE}: ${configProblem}`);
-  const { references, problems: refProblems } = resolveDesignReferences(root, config);
-  problems.push(...refProblems);
-  if (references.length === 0) return [];
-  const refs = [];
-  const seenDirs = /* @__PURE__ */ new Set();
-  const seenFiles = /* @__PURE__ */ new Set();
-  let capped = false;
-  const addMdFile = (entryRel, realFile, size) => {
-    const key = fold(realFile);
-    if (seenFiles.has(key)) return;
-    seenFiles.add(key);
-    if (size > MAX_CANON_BYTES) {
-      problems.push(`designReferences: ${entryRel}: exceeds ${MAX_CANON_BYTES} byte read limit`);
-      return;
-    }
-    if (refs.length >= MAX_REF_FILES) {
-      if (!capped) {
-        problems.push(`designReferences: capped at ${MAX_REF_FILES} markdown files`);
-        capped = true;
-      }
-      return;
-    }
-    try {
-      const raw2 = readFileSync26(realFile, "utf8");
-      refs.push({ path: entryRel, label: entryRel.replace(/\.md$/i, ""), text: bodyText(raw2) });
-    } catch (e) {
-      problems.push(`designReferences: ${entryRel}: ${e.message}`);
-    }
-  };
-  const walk = (dir, rel) => {
-    const realDir = fold(realpathSync4.native(dir));
-    if (seenDirs.has(realDir)) return;
-    seenDirs.add(realDir);
-    const entries = readdirSync25(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
-    for (const entry of entries) {
-      if (entry.name.startsWith(".")) continue;
-      const abs = join34(dir, entry.name);
-      const nextRel = rel ? `${rel}/${entry.name}` : entry.name;
-      const refusal = linkRefusal(root, abs);
-      if (refusal !== null) {
-        problems.push(`designReferences: ${nextRel}: ${refusalText(refusal)}`);
-        continue;
-      }
-      let realChild;
-      let st;
-      try {
-        realChild = realpathSync4.native(abs);
-        st = statSync13(realChild);
-      } catch {
-        continue;
-      }
-      if (!isInside(realRoot, realChild)) {
-        problems.push(`designReferences: ${nextRel} resolves outside the repository`);
-        continue;
-      }
-      if (st.isDirectory()) walk(abs, nextRel);
-      else if (st.isFile() && entry.name.toLowerCase().endsWith(".md")) addMdFile(nextRel, realChild, st.size);
-    }
-  };
-  for (const rel of references) {
-    const abs = resolve11(root, rel);
-    const refusal = linkRefusal(root, abs);
-    if (refusal !== null) {
-      problems.push(`designReferences: ${rel}: ${refusalText(refusal)}`);
-      continue;
-    }
-    let realTarget;
-    let st;
-    try {
-      realTarget = realpathSync4.native(abs);
-      st = statSync13(realTarget);
-    } catch (e) {
-      problems.push(`designReferences: ${rel}: ${e.message}`);
-      continue;
-    }
-    if (!isInside(realRoot, realTarget)) {
-      problems.push(`designReferences: ${rel} resolves outside the repository`);
-      continue;
-    }
-    if (st.isDirectory()) {
-      try {
-        walk(abs, rel);
-      } catch (e) {
-        problems.push(`designReferences: ${rel}: ${e.message}`);
-      }
-    } else if (st.isFile() && rel.toLowerCase().endsWith(".md")) {
-      addMdFile(rel, realTarget, st.size);
-    }
-  }
-  refs.sort((a, b) => a.path.localeCompare(b.path));
-  return refs;
-}
-function readDesignPayload(root) {
-  const { studies, problems: studyProblems } = listDesignStudies(root);
-  const { canon, problems: canonProblems } = readDesignCanon(root);
-  const refProblems = [];
-  const references = readDesignReferences(root, refProblems);
-  return {
-    studies,
-    problems: [...studyProblems, ...canonProblems, ...refProblems],
-    canon: { ...canon, ...references.length > 0 ? { references } : {} }
-  };
-}
-function resolveDesignReferences(root, config) {
-  const list2 = config.designReferences ?? [];
-  if (list2.length === 0) return { references: [], problems: [] };
-  const references = [];
-  const problems = [];
-  let realRoot;
-  try {
-    realRoot = realpathSync4.native(root);
-  } catch (e) {
-    return { references: [], problems: [e.message] };
-  }
-  for (const entry of list2) {
-    if (!entry || isUnsafeRepoRelPath(entry)) {
-      problems.push(`designReferences: ${entry} must stay inside the repository`);
-      continue;
-    }
-    const abs = resolve11(root, entry);
-    if (!isInside(resolve11(root), abs)) {
-      problems.push(`designReferences: ${entry} leads outside the repository`);
-      continue;
-    }
-    const refusal = linkRefusal(root, abs);
-    if (refusal !== null) {
-      problems.push(`designReferences: ${entry}: ${refusalText(refusal)}`);
-      continue;
-    }
-    if (!existsSync34(abs)) {
-      problems.push(`designReferences: ${entry} does not exist`);
-      continue;
-    }
-    let realTarget;
-    try {
-      realTarget = realpathSync4.native(abs);
-    } catch (e) {
-      problems.push(`designReferences: ${entry}: ${e.message}`);
-      continue;
-    }
-    if (!isInside(realRoot, realTarget)) {
-      problems.push(`designReferences: ${entry} resolves outside the repository`);
-      continue;
-    }
-    const rel = relative7(realRoot, realTarget).replace(/\\/g, "/");
-    if (!rel) {
-      problems.push(`designReferences: ${entry} must point to a subfolder or file inside the repository`);
-      continue;
-    }
-    references.push(rel);
-  }
-  return { references, problems };
-}
-
-// core/design-feedback.ts
-var FEEDBACK_FILE = "feedback.json";
-function emptyFeedback(updated = "1970-01-01T00:00:00Z") {
-  return { version: 1, updated, pins: [] };
-}
-function roundTwo(value) {
-  return Math.round(value * 100) / 100 || 0;
-}
-function resolveSlugFeedback(root, slug2) {
-  assertReadableName(slug2, "design study name");
-  const designRoot = resolve12(root, ...DESIGN_DIR);
-  const slugDir = join35(designRoot, slug2);
-  const file = join35(slugDir, FEEDBACK_FILE);
-  const displayFile = `.scratch/design/${slug2}/${FEEDBACK_FILE}`;
-  const rootRefusal = linkRefusal(root, designRoot);
-  if (rootRefusal !== null) throw new NexusError(`.scratch/design: ${refusalText(rootRefusal)}`, 403);
-  const slugRefusal = linkRefusal(root, slugDir);
-  if (slugRefusal !== null) throw new NexusError(`.scratch/design/${slug2}: ${refusalText(slugRefusal)}`, 403);
-  const fileRefusal = linkRefusal(root, file);
-  if (fileRefusal !== null) throw new NexusError(`${displayFile}: ${refusalText(fileRefusal)}`, 403);
-  let designLstat;
-  try {
-    designLstat = lstatSync4(designRoot);
-  } catch (e) {
-    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") throw new NexusError(`No design study "${slug2}"`, 404);
-    throw new NexusError(`.scratch/design cannot be checked: ${e.message}`, 403);
-  }
-  if (designLstat.isSymbolicLink()) throw new NexusError(".scratch/design cannot be accessed through a link", 403);
-  if (!designLstat.isDirectory()) throw new NexusError(`No design study "${slug2}"`, 404);
-  let realRoot;
-  let realDesignRoot;
-  try {
-    realRoot = realpathSync5.native(root);
-    realDesignRoot = realpathSync5.native(designRoot);
-  } catch (e) {
-    throw new NexusError(`.scratch/design cannot be checked: ${e.message}`, 403);
-  }
-  if (!isInside(realRoot, realDesignRoot)) throw new NexusError(".scratch/design leads outside the repository", 403);
-  let slugLstat;
-  try {
-    slugLstat = lstatSync4(slugDir);
-  } catch (e) {
-    if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") throw new NexusError(`No design study "${slug2}"`, 404);
-    throw new NexusError(`.scratch/design/${slug2} cannot be checked: ${e.message}`, 403);
-  }
-  if (slugLstat.isSymbolicLink()) throw new NexusError(`.scratch/design/${slug2} cannot be accessed through a link`, 403);
-  if (!slugLstat.isDirectory()) throw new NexusError(`No design study "${slug2}"`, 404);
-  let realSlugDir;
-  try {
-    realSlugDir = realpathSync5.native(slugDir);
-  } catch (e) {
-    throw new NexusError(`.scratch/design/${slug2} cannot be checked: ${e.message}`, 403);
-  }
-  if (!isInside(realDesignRoot, realSlugDir)) throw new NexusError(`.scratch/design/${slug2} leads outside .scratch/design`, 403);
-  let fileExists = false;
-  try {
-    const fileLstat = lstatSync4(file);
-    if (fileLstat.isSymbolicLink()) throw new NexusError(`${displayFile} cannot be accessed through a link`, 403);
-    if (!fileLstat.isFile()) throw new NexusError(`${displayFile} is not a regular file`, 403);
-    const realFile = realpathSync5.native(file);
-    if (!isInside(realSlugDir, realFile)) throw new NexusError(`${displayFile} leads outside .scratch/design/${slug2}`, 403);
-    fileExists = true;
-  } catch (e) {
-    if (e instanceof NexusError) throw e;
-    if (fsCode(e) !== "ENOENT" && fsCode(e) !== "ENOTDIR") {
-      throw new NexusError(`${displayFile} cannot be checked: ${e.message}`, 403);
-    }
-  }
-  return { file, displayFile, exists: fileExists };
-}
-function readDesignFeedback(root, slug2) {
-  const { file, displayFile, exists } = resolveSlugFeedback(root, slug2);
-  if (!exists) return emptyFeedback();
-  const data = readJson(file);
-  const errors = validate("design-feedback", data);
-  if (errors.length) throw new NexusError(`${displayFile} is invalid: ${errors.join("; ")}`);
-  return data;
-}
-function writeDesignFeedback(root, slug2, inputs, now) {
-  if (!Array.isArray(inputs)) throw new NexusError("Feedback pins must be an array");
-  const { file } = resolveSlugFeedback(root, slug2);
-  const pins = inputs.map((raw2, i) => {
-    if (!raw2 || typeof raw2 !== "object" || Array.isArray(raw2)) throw new NexusError(`Pin ${i + 1} must be an object`);
-    const r = raw2;
-    const pin = {
-      id: typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim() : `p-${randomBytes3(4).toString("hex")}`,
-      page: typeof r["page"] === "string" ? r["page"].trim() : "",
-      viewport: typeof r["viewport"] === "string" ? r["viewport"].trim() : "",
-      theme: r["theme"],
-      xPct: typeof r["xPct"] === "number" && Number.isFinite(r["xPct"]) ? roundTwo(r["xPct"]) : r["xPct"],
-      yPct: typeof r["yPct"] === "number" && Number.isFinite(r["yPct"]) ? roundTwo(r["yPct"]) : r["yPct"],
-      kind: r["kind"],
-      note: typeof r["note"] === "string" ? r["note"].trim() : "",
-      created: typeof r["created"] === "string" && r["created"] ? r["created"] : now
-    };
-    if (r["scrollY"] !== void 0) {
-      pin["scrollY"] = typeof r["scrollY"] === "number" && Number.isFinite(r["scrollY"]) ? Math.round(r["scrollY"]) || 0 : r["scrollY"];
-    }
-    if (r["docH"] !== void 0) {
-      pin["docH"] = typeof r["docH"] === "number" && Number.isFinite(r["docH"]) ? Math.round(r["docH"]) || 0 : r["docH"];
-    }
-    if (r["resolved"] === true) pin["resolved"] = true;
-    else if (r["resolved"] !== void 0 && r["resolved"] !== false) pin["resolved"] = r["resolved"];
-    return pin;
-  });
-  const feedback = { version: 1, updated: now, pins };
-  const errors = validate("design-feedback", feedback);
-  if (errors.length) throw new NexusError(`Design feedback is invalid: ${errors.join("; ")}`);
-  if (pins.length === 0) {
-    if (existsSync35(file)) rmSync8(file, { force: true });
-    return { version: 1, updated: now, pins: [] };
-  }
-  writeJson(file, feedback);
-  return feedback;
-}
-function findDesignRoot(start) {
-  for (let dir = resolve12(start); ; ) {
-    try {
-      const designRoot = join35(dir, ...DESIGN_DIR);
-      if (linkRefusal(dir, designRoot) === null) {
-        const st = lstatSync4(designRoot);
-        if (!st.isSymbolicLink() && st.isDirectory()) {
-          if (isInside(realpathSync5.native(dir), realpathSync5.native(designRoot))) return dir;
-        }
-      }
-    } catch {
-    }
-    const parent = dirname16(dir);
-    if (parent === dir) return null;
-    dir = parent;
-  }
-}
-function listPendingDesignFeedback(root) {
-  try {
-    const designRoot = resolve12(root, ...DESIGN_DIR);
-    if (linkRefusal(root, designRoot) !== null) return [];
-    const rootLstat = lstatSync4(designRoot);
-    if (rootLstat.isSymbolicLink() || !rootLstat.isDirectory()) return [];
-    const realRoot = realpathSync5.native(root);
-    const realDesignRoot = realpathSync5.native(designRoot);
-    if (!isInside(realRoot, realDesignRoot)) return [];
-    const out = [];
-    for (const entry of readdirSync26(designRoot, { withFileTypes: true })) {
-      if (entry.name.startsWith(".") || !isReadableName(entry.name)) continue;
-      if (entry.isSymbolicLink() || !entry.isDirectory()) continue;
-      try {
-        const slugDir = join35(designRoot, entry.name);
-        if (linkRefusal(root, slugDir) !== null) continue;
-        const realSlugDir = realpathSync5.native(slugDir);
-        if (!isInside(realDesignRoot, realSlugDir)) continue;
-        const file = join35(slugDir, FEEDBACK_FILE);
-        if (linkRefusal(root, file) !== null) continue;
-        const fileLstat = lstatSync4(file);
-        if (fileLstat.isSymbolicLink() || !fileLstat.isFile()) continue;
-        const realFile = realpathSync5.native(file);
-        if (!isInside(realSlugDir, realFile)) continue;
-        const data = readJson(realFile);
-        if (validate("design-feedback", data).length > 0) continue;
-        const feedback = data;
-        const totalCount = feedback.pins.length;
-        const unresolvedCount = feedback.pins.filter((p) => p.resolved !== true).length;
-        if (unresolvedCount > 0) {
-          out.push({
-            slug: entry.name,
-            unresolvedCount,
-            totalCount,
-            file: `.scratch/design/${entry.name}/${FEEDBACK_FILE}`
-          });
-        }
-      } catch {
-      }
-    }
-    return out.sort((a, b) => a.slug.localeCompare(b.slug));
-  } catch {
-    return [];
-  }
-}
-
 // core/reviews.ts
-import { existsSync as existsSync40, mkdirSync as mkdirSync13, readdirSync as readdirSync33, writeFileSync as writeFileSync11 } from "node:fs";
-import { join as join45, posix as posix4 } from "node:path";
+import { existsSync as existsSync43, mkdirSync as mkdirSync13, readdirSync as readdirSync35, writeFileSync as writeFileSync12 } from "node:fs";
+import { join as join48, posix as posix4 } from "node:path";
 
 // core/governance/env.ts
-import { realpathSync as realpathSync6, statSync as statSync14 } from "node:fs";
-import { homedir } from "node:os";
-import { dirname as dirname17, join as join36, resolve as resolve13 } from "node:path";
+import { realpathSync as realpathSync9, statSync as statSync17 } from "node:fs";
+import { homedir as homedir2 } from "node:os";
+import { dirname as dirname19, join as join39, resolve as resolve15 } from "node:path";
 function managedDirFor(platform) {
   if (platform === "win32") return "C:\\Program Files\\ClaudeCode";
   if (platform === "darwin") return "/Library/Application Support/ClaudeCode";
   return "/etc/claude-code";
 }
-function inventoryEnv(env = process.env, platform = process.platform, home = homedir()) {
+function inventoryEnv(env = process.env, platform = process.platform, home = homedir2()) {
   const config = env["CLAUDE_CONFIG_DIR"];
   const managed = env["NEXUS_INVENTORY_MANAGED"];
   const ceiling = env["NEXUS_INVENTORY_CEILING"];
@@ -22680,12 +25476,12 @@ function inventoryEnv(env = process.env, platform = process.platform, home = hom
   const codex = env["CODEX_HOME"];
   return {
     home,
-    configDir: config ? resolve13(config) : join36(home, ".claude"),
-    managedDir: managed ? resolve13(managed) : managedDirFor(platform),
-    ceiling: ceiling ? resolve13(ceiling) : null,
+    configDir: config ? resolve15(config) : join39(home, ".claude"),
+    managedDir: managed ? resolve15(managed) : managedDirFor(platform),
+    ceiling: ceiling ? resolve15(ceiling) : null,
     platform,
     ...project ? { projectDirName: project } : {},
-    ...codex ? { codexHome: resolve13(codex) } : {}
+    ...codex ? { codexHome: resolve15(codex) } : {}
   };
 }
 function memoryKey(folder) {
@@ -22693,10 +25489,10 @@ function memoryKey(folder) {
 }
 function foldersAbove(root, ceiling, platform = process.platform) {
   const out = [];
-  const stop = ceiling === null ? null : resolve13(ceiling);
-  let dir = resolve13(root);
+  const stop = ceiling === null ? null : resolve15(ceiling);
+  let dir = resolve15(root);
   for (; ; ) {
-    const up = dirname17(dir);
+    const up = dirname19(dir);
     if (up === dir || stop !== null && samePath2(up, stop, platform)) break;
     out.push(up);
     dir = up;
@@ -22707,9 +25503,9 @@ var posixOf = (p) => p.replace(/\\/g, "/");
 var samePath2 = (a, b, platform) => fold(a, platform) === fold(b, platform);
 var below = (folder, file) => file.slice(folder.length).replace(/^[\\/]+/, "");
 function displayPath(file, root, home, platform = process.platform) {
-  const f = resolve13(file);
-  if (isInside(resolve13(root), f, platform)) return posixOf(below(resolve13(root), f)) || ".";
-  if (isInside(resolve13(home), f, platform)) return `~/${posixOf(below(resolve13(home), f))}`;
+  const f = resolve15(file);
+  if (isInside(resolve15(root), f, platform)) return posixOf(below(resolve15(root), f)) || ".";
+  if (isInside(resolve15(home), f, platform)) return `~/${posixOf(below(resolve15(home), f))}`;
   return posixOf(f);
 }
 function linkProblem(path, from) {
@@ -22722,11 +25518,11 @@ function fileFacts(file, within, guard = within) {
       const refused = linkProblem(file, guard);
       if (refused !== null) return refused;
     }
-    const s = statSync14(file, { throwIfNoEntry: false });
+    const s = statSync17(file, { throwIfNoEntry: false });
     if (!s?.isFile()) return null;
     if (within !== null) {
-      const real = realpathSync6(file);
-      const base = realpathSync6(within);
+      const real = realpathSync9(file);
+      const base = realpathSync9(within);
       if (!isInside(base, real)) return { problem: "a link leads out of its folder; not read" };
     }
     return { size: s.size, changed: s.mtime.toISOString() };
@@ -22752,12 +25548,12 @@ function attempt(location, problems, read2) {
 }
 
 // core/governance/inventory.ts
-import { readdirSync as readdirSync32, readFileSync as readFileSync27, statSync as statSync18 } from "node:fs";
-import { basename as basename8, join as join44, resolve as resolve16 } from "node:path";
+import { readdirSync as readdirSync34, readFileSync as readFileSync29, statSync as statSync21 } from "node:fs";
+import { basename as basename9, join as join47, resolve as resolve18 } from "node:path";
 
 // core/governance/agents-md.ts
-import { existsSync as existsSync36, readdirSync as readdirSync27 } from "node:fs";
-import { basename as basename6, join as join39 } from "node:path";
+import { existsSync as existsSync39, readdirSync as readdirSync29 } from "node:fs";
+import { basename as basename7, join as join42 } from "node:path";
 
 // core/governance/globs.ts
 function splitGlobs(globs) {
@@ -22778,10 +25574,10 @@ function splitGlobs(globs) {
 }
 
 // core/governance/instructions.ts
-import { basename as basename5, dirname as dirname18, isAbsolute as isAbsolute5, join as join38, resolve as resolve14 } from "node:path";
+import { basename as basename6, dirname as dirname20, isAbsolute as isAbsolute6, join as join41, resolve as resolve16 } from "node:path";
 
 // core/governance/settings.ts
-import { join as join37 } from "node:path";
+import { join as join40 } from "node:path";
 var INSTRUCTION_FILES = ["claude-md-or-agents-md", "claude-md-and-agents-md", "claude-md", "managed-only"];
 var DEFAULT_INSTRUCTION_FILES = "claude-md-or-agents-md";
 var PLUGIN_IDS = ["cc-plugin-agents-md@builtin", "agents-md@builtin"];
@@ -22799,8 +25595,8 @@ var objectAt = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ?
 var own2 = (o, key) => o !== null && Object.hasOwn(o, key) ? o[key] : void 0;
 function instructionFilesSetting(env) {
   const files = [
-    [join37(env.managedDir, "managed-settings.json"), env.managedDir],
-    [join37(env.configDir, "settings.json"), env.configDir]
+    [join40(env.managedDir, "managed-settings.json"), env.managedDir],
+    [join40(env.configDir, "settings.json"), env.configDir]
   ];
   for (const [file, base] of files) {
     const configs = objectAt(own2(readSettingsObject(file, base), "pluginConfigs"));
@@ -22814,7 +25610,7 @@ function instructionFilesSetting(env) {
 
 // core/governance/instructions.ts
 var AGENTS_NOTE = "Claude Code doesn't load it here: this repo or a folder above has a CLAUDE.md";
-var CLAUDE_FILES = ["CLAUDE.md", "CLAUDE.local.md", join38(".claude", "CLAUDE.md")];
+var CLAUDE_FILES = ["CLAUDE.md", "CLAUDE.local.md", join41(".claude", "CLAUDE.md")];
 var MAX_HOPS = 4;
 var lf2 = (text) => text.replace(/\r\n?/g, "\n");
 function withoutFences(text) {
@@ -22834,7 +25630,7 @@ function withoutFences(text) {
 }
 function titleOf(text, file) {
   const body = withoutFences(lf2(text).replace(/^---\n[\s\S]*?\n---\n/, ""));
-  return /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(body)?.[1] ?? basename5(file);
+  return /^#[ \t]+(.+?)[ \t]*#*[ \t]*$/m.exec(body)?.[1] ?? basename6(file);
 }
 function importsOf(text) {
   const plain = withoutFences(lf2(text)).replace(/`[^`\n]*`/g, "");
@@ -22853,7 +25649,7 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
   const texts = /* @__PURE__ */ new Map();
   const agents = /* @__PURE__ */ new Set();
   const add2 = (file, within, extra = {}, guard = within) => {
-    const key = resolve14(file);
+    const key = resolve16(file);
     const folded = fold(key, env.platform);
     const existing = seen.get(folded);
     if (existing !== void 0) {
@@ -22878,15 +25674,15 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
   };
   const off = setting === "managed-only" ? notLoaded(setting) : null;
   const folders = [root, ...foldersAbove(root, env.ceiling, env.platform)];
-  for (const dir of folders) for (const name of CLAUDE_FILES) add2(join38(dir, name), dir, off ? { conditional: off } : {});
+  for (const dir of folders) for (const name of CLAUDE_FILES) add2(join41(dir, name), dir, off ? { conditional: off } : {});
   const inFolders = found.length;
-  add2(join38(env.configDir, "CLAUDE.md"), env.configDir, off ? { conditional: off } : {});
-  add2(join38(env.managedDir, "CLAUDE.md"), env.managedDir);
+  add2(join41(env.configDir, "CLAUDE.md"), env.configDir, off ? { conditional: off } : {});
+  add2(join41(env.managedDir, "CLAUDE.md"), env.managedDir);
   const claudeFiles = [...found];
   const agentsNote = setting === "claude-md" || setting === "managed-only" ? notLoaded(setting) : setting === "claude-md-and-agents-md" ? null : inFolders > 0 ? AGENTS_NOTE : null;
   for (const dir of folders) {
     const before = found.length;
-    add2(join38(dir, "AGENTS.md"), dir, agentsNote ? { conditional: agentsNote } : {});
+    add2(join41(dir, "AGENTS.md"), dir, agentsNote ? { conditional: agentsNote } : {});
     const item = found[before];
     if (found.length > before && item !== void 0) agents.add(item);
   }
@@ -22896,16 +25692,16 @@ function instructionItems(root, env, problems, setting = DEFAULT_INSTRUCTION_FIL
       const next = [];
       for (const from of frontier) {
         for (const p of importsOf(texts.get(fold(from, env.platform)) ?? "")) {
-          const [target, guard] = p.startsWith("~/") ? [join38(env.home, p.slice(2)), env.home] : isAbsolute5(p) ? [p, null] : [resolve14(dirname18(from), p), dirname18(from)];
+          const [target, guard] = p.startsWith("~/") ? [join41(env.home, p.slice(2)), env.home] : isAbsolute6(p) ? [p, null] : [resolve16(dirname20(from), p), dirname20(from)];
           const importer = seen.get(fold(from, env.platform));
           const inherited = off !== null && importer?.conditional === off ? { conditional: off } : {};
-          if (add2(target, null, { source: from, ...inherited }, guard)) next.push(resolve14(target));
+          if (add2(target, null, { source: from, ...inherited }, guard)) next.push(resolve16(target));
         }
       }
       frontier = next;
     }
   };
-  const managedKey = fold(resolve14(join38(env.managedDir, "CLAUDE.md")), env.platform);
+  const managedKey = fold(resolve16(join41(env.managedDir, "CLAUDE.md")), env.platform);
   const managed = off !== null ? claudeFiles.filter((f) => fold(f.file, env.platform) === managedKey) : [];
   walk(managed.map((f) => f.file));
   walk(claudeFiles.filter((f) => !managed.includes(f)).map((f) => f.file));
@@ -22919,17 +25715,17 @@ var AGENTS_MD_NOTES = {
   noTrigger: "Antigravity drops a rule without a trigger it knows"
 };
 function agentRuleItems(root, found, problems) {
-  const dir = join39(root, AGENT_RULES_DIR);
+  const dir = join42(root, AGENT_RULES_DIR);
   const refused = linkProblem(dir, root);
   if (refused !== null) {
     problems.push({ location: dir, message: refused.problem });
     return;
   }
-  if (!existsSync36(dir)) return;
-  const entries = attempt(dir, problems, () => readdirSync27(dir, { withFileTypes: true }));
+  if (!existsSync39(dir)) return;
+  const entries = attempt(dir, problems, () => readdirSync29(dir, { withFileTypes: true }));
   for (const e of [...entries ?? []].sort((a, b) => a.name.localeCompare(b.name))) {
     if (!e.name.toLowerCase().endsWith(".md") || e.isDirectory()) continue;
-    const file = join39(dir, e.name);
+    const file = join42(dir, e.name);
     const facts = fileFacts(file, dir, root);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -22971,19 +25767,19 @@ function add(file, within, scope, found, problems, extra = {}) {
 function agentsMdItems(root, env, harness, problems, subfolders = []) {
   const found = [];
   if (harness === "codex") {
-    const home = env.codexHome ?? join39(env.home, ".codex");
-    if (!add(join39(home, "AGENTS.override.md"), home, "always", found, problems)) add(join39(home, "AGENTS.md"), home, "always", found, problems);
+    const home = env.codexHome ?? join42(env.home, ".codex");
+    if (!add(join42(home, "AGENTS.override.md"), home, "always", found, problems)) add(join42(home, "AGENTS.md"), home, "always", found, problems);
   } else {
-    const gemini = join39(env.home, ".gemini");
-    add(join39(gemini, "AGENTS.md"), gemini, "always", found, problems);
+    const gemini = join42(env.home, ".gemini");
+    add(join42(gemini, "AGENTS.md"), gemini, "always", found, problems);
   }
-  add(join39(root, "AGENTS.md"), root, "always", found, problems);
+  add(join42(root, "AGENTS.md"), root, "always", found, problems);
   if (harness === "antigravity") {
-    add(join39(root, "GEMINI.md"), root, "always", found, problems);
+    add(join42(root, "GEMINI.md"), root, "always", found, problems);
     agentRuleItems(root, found, problems);
   }
   for (const f of subfolders) {
-    const base = basename6(f.file);
+    const base = basename7(f.file);
     const keep = base === "AGENTS.md" || harness === "antigravity" && base === "GEMINI.md";
     if (f.kind !== "instructions" || !keep || f.folder === void 0) continue;
     const folder = f.folder.slice(root.length).replace(/^[\\/]+/, "").replace(/\\/g, "/");
@@ -22993,20 +25789,20 @@ function agentsMdItems(root, env, harness, problems, subfolders = []) {
 }
 
 // core/governance/memory.ts
-import { existsSync as existsSync37, readdirSync as readdirSync28, statSync as statSync15 } from "node:fs";
-import { basename as basename7, dirname as dirname19, isAbsolute as isAbsolute6, join as join40, resolve as resolve15 } from "node:path";
+import { existsSync as existsSync40, readdirSync as readdirSync30, statSync as statSync18 } from "node:fs";
+import { basename as basename8, dirname as dirname21, isAbsolute as isAbsolute7, join as join43, resolve as resolve17 } from "node:path";
 function relocated(root, env) {
   const scopes = [
-    [join40(env.managedDir, "managed-settings.json"), env.managedDir],
-    [join40(root, ".claude", "settings.local.json"), root],
-    [join40(root, ".claude", "settings.json"), root],
-    [join40(env.configDir, "settings.json"), env.configDir]
+    [join43(env.managedDir, "managed-settings.json"), env.managedDir],
+    [join43(root, ".claude", "settings.local.json"), root],
+    [join43(root, ".claude", "settings.json"), root],
+    [join43(env.configDir, "settings.json"), env.configDir]
   ];
   for (const [file, base] of scopes) {
     const v = readSettingsObject(file, base)?.["autoMemoryDirectory"];
     if (typeof v !== "string" || v.trim() === "") continue;
-    if (v.startsWith("~/")) return join40(env.home, v.slice(2));
-    if (isAbsolute6(v)) return resolve15(v);
+    if (v.startsWith("~/")) return join43(env.home, v.slice(2));
+    if (isAbsolute7(v)) return resolve17(v);
   }
   return null;
 }
@@ -23016,13 +25812,13 @@ function collect2(dir, base, extra, found, problems) {
     problems.push({ location: dir, message: refused.problem });
     return;
   }
-  if (!existsSync37(dir)) return;
-  const entries = attempt(dir, problems, () => readdirSync28(dir, { withFileTypes: true }));
+  if (!existsSync40(dir)) return;
+  const entries = attempt(dir, problems, () => readdirSync30(dir, { withFileTypes: true }));
   if (entries === null) return;
   const files = entries.filter((e) => !e.isDirectory() && e.name.toLowerCase().endsWith(".md")).map((e) => e.name);
   files.sort((a, b) => a === "MEMORY.md" ? -1 : b === "MEMORY.md" ? 1 : a.localeCompare(b));
   for (const name of files) {
-    const file = join40(dir, name);
+    const file = join43(dir, name);
     const facts = fileFacts(file, dir);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -23051,12 +25847,12 @@ function gitText(file, base) {
   }
 }
 function memoryProject(root, env) {
-  for (const dir of [resolve15(root), ...foldersAbove(root, env.ceiling, env.platform)]) {
-    const dotGit = join40(dir, ".git");
-    if (linkProblem(dotGit, dir) !== null) return resolve15(root);
+  for (const dir of [resolve17(root), ...foldersAbove(root, env.ceiling, env.platform)]) {
+    const dotGit = join43(dir, ".git");
+    if (linkProblem(dotGit, dir) !== null) return resolve17(root);
     let isFile2;
     try {
-      const st = statSync15(dotGit, { throwIfNoEntry: false });
+      const st = statSync18(dotGit, { throwIfNoEntry: false });
       if (st === void 0) continue;
       if (st.isDirectory()) return dir;
       isFile2 = st.isFile();
@@ -23066,40 +25862,40 @@ function memoryProject(root, env) {
     if (!isFile2) continue;
     const named = /^gitdir:[ \t]*(.+?)[ \t]*$/m.exec(gitText(dotGit, dir) ?? "")?.[1];
     if (named === void 0) return dir;
-    const gitdir = resolve15(dir, named);
-    const common = gitText(join40(gitdir, "commondir"), isAbsolute6(named) ? null : dir)?.trim();
+    const gitdir = resolve17(dir, named);
+    const common = gitText(join43(gitdir, "commondir"), isAbsolute7(named) ? null : dir)?.trim();
     if (!common) return dir;
-    const shared = resolve15(gitdir, common);
-    return basename7(shared).toLowerCase() === ".git" ? dirname19(shared) : dir;
+    const shared = resolve17(gitdir, common);
+    return basename8(shared).toLowerCase() === ".git" ? dirname21(shared) : dir;
   }
-  return resolve15(root);
+  return resolve17(root);
 }
 function memoryItems(root, env, problems) {
   const found = [];
   const moved = relocated(root, env);
   if (moved !== null) collect2(moved, null, {}, found, problems);
-  else collect2(join40(env.configDir, "projects", env.projectDirName ?? memoryKey(memoryProject(root, env)), "memory"), env.configDir, {}, found, problems);
-  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect2(join40(env.configDir, "projects", memoryKey(dir), "memory"), env.configDir, { launchedFrom: dir }, found, problems);
+  else collect2(join43(env.configDir, "projects", env.projectDirName ?? memoryKey(memoryProject(root, env)), "memory"), env.configDir, {}, found, problems);
+  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect2(join43(env.configDir, "projects", memoryKey(dir), "memory"), env.configDir, { launchedFrom: dir }, found, problems);
   return found;
 }
 
 // core/governance/rule-files.ts
-import { existsSync as existsSync38, readdirSync as readdirSync29, realpathSync as realpathSync7, statSync as statSync16 } from "node:fs";
-import { join as join41, sep as sep7 } from "node:path";
+import { existsSync as existsSync41, readdirSync as readdirSync31, realpathSync as realpathSync10, statSync as statSync19 } from "node:fs";
+import { join as join44, sep as sep8 } from "node:path";
 function pathsOf(data) {
   const p = data?.["paths"];
   if (Array.isArray(p)) return p.filter((v) => typeof v === "string" && v.trim() !== "").map((v) => v.trim());
   if (typeof p === "string") return p.split(",").map((v) => v.trim()).filter((v) => v !== "");
   return [];
 }
-function mdFiles(dir, within, problems, list2 = readdirSync29, ancestors = /* @__PURE__ */ new Set(), guard = within) {
+function mdFiles(dir, within, problems, list2 = readdirSync31, ancestors = /* @__PURE__ */ new Set(), guard = within) {
   const refused = linkProblem(dir, guard);
   if (refused !== null) {
     problems.push({ location: dir, message: refused.problem });
     return [];
   }
-  if (!existsSync38(dir)) return [];
-  const real = attempt(dir, problems, () => realpathSync7(dir));
+  if (!existsSync41(dir)) return [];
+  const real = attempt(dir, problems, () => realpathSync10(dir));
   if (real === null || ancestors.has(fold(real))) return [];
   ancestors.add(fold(real));
   const entries = attempt(dir, problems, () => list2(dir, { withFileTypes: true }));
@@ -23109,7 +25905,7 @@ function mdFiles(dir, within, problems, list2 = readdirSync29, ancestors = /* @_
   }
   const out = [];
   for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
-    const p = join41(dir, e.name);
+    const p = join44(dir, e.name);
     let isDir3 = e.isDirectory();
     if (e.isSymbolicLink()) {
       const refusedLink = linkProblem(p, dir);
@@ -23118,11 +25914,11 @@ function mdFiles(dir, within, problems, list2 = readdirSync29, ancestors = /* @_
         continue;
       }
       const target = attempt(p, problems, () => {
-        const r = realpathSync7(p);
-        return statSync16(r).isDirectory() ? r : null;
+        const r = realpathSync10(p);
+        return statSync19(r).isDirectory() ? r : null;
       });
       if (target !== null) {
-        const base = attempt(within, problems, () => realpathSync7(within));
+        const base = attempt(within, problems, () => realpathSync10(within));
         if (base === null) continue;
         if (!isInside(base, target)) {
           problems.push({ location: p, message: "a link leads out of its folder; not read" });
@@ -23142,8 +25938,8 @@ function mdFiles(dir, within, problems, list2 = readdirSync29, ancestors = /* @_
   return out;
 }
 function collect3(rulesDir, base, extra, found, problems) {
-  const nexusDir = fold(join41(rulesDir, "nexus")) + sep7;
-  for (const file of mdFiles(rulesDir, rulesDir, problems, readdirSync29, /* @__PURE__ */ new Set(), base)) {
+  const nexusDir = fold(join44(rulesDir, "nexus")) + sep8;
+  for (const file of mdFiles(rulesDir, rulesDir, problems, readdirSync31, /* @__PURE__ */ new Set(), base)) {
     const facts = fileFacts(file, rulesDir);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -23168,19 +25964,19 @@ function collect3(rulesDir, base, extra, found, problems) {
 }
 function ruleFileItems(root, env, problems) {
   const found = [];
-  collect3(join41(root, ".claude", "rules"), root, {}, found, problems);
-  collect3(join41(env.configDir, "rules"), env.configDir, {}, found, problems);
-  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect3(join41(dir, ".claude", "rules"), dir, { launchedFrom: dir }, found, problems);
+  collect3(join44(root, ".claude", "rules"), root, {}, found, problems);
+  collect3(join44(env.configDir, "rules"), env.configDir, {}, found, problems);
+  for (const dir of foldersAbove(root, env.ceiling, env.platform)) collect3(join44(dir, ".claude", "rules"), dir, { launchedFrom: dir }, found, problems);
   return found;
 }
 
 // core/governance/subfolders.ts
-import { readdirSync as readdirSync30, realpathSync as realpathSync8, statSync as statSync17 } from "node:fs";
-import { join as join42, relative as relative8, sep as sep8 } from "node:path";
+import { readdirSync as readdirSync32, realpathSync as realpathSync11, statSync as statSync20 } from "node:fs";
+import { join as join45, relative as relative10, sep as sep9 } from "node:path";
 var SUBFOLDER_LIMIT = 2e4;
 var SKIP_NAMES = /* @__PURE__ */ new Set([".git", "node_modules", ".build", ".claude"]);
 var SKIP_PATHS = /* @__PURE__ */ new Set(["docs/governance/archive", "docs/superpowers/archive"]);
-var DOT_CLAUDE = join42(".claude", "CLAUDE.md");
+var DOT_CLAUDE = join45(".claude", "CLAUDE.md");
 var CLAUDE_FILES2 = ["CLAUDE.md", "CLAUDE.local.md", DOT_CLAUDE];
 var LEADS_OUT = "a link leads out of the repo; not walked";
 var SUBFOLDER_NOTES = {
@@ -23213,11 +26009,11 @@ function subfolderItems(root, env, problems, opts = {}) {
   const limit = opts.limit ?? SUBFOLDER_LIMIT;
   const setting = opts.setting ?? DEFAULT_INSTRUCTION_FILES;
   const found = [];
-  const base = attempt(root, problems, () => realpathSync8(root));
+  const base = attempt(root, problems, () => realpathSync11(root));
   if (base === null) return found;
   const ignored = ignoredPaths(root, opts.gitEnv, problems);
-  const list2 = opts.list ?? readdirSync30;
-  const relOf = (p) => relative8(root, p).split(sep8).join("/");
+  const list2 = opts.list ?? readdirSync32;
+  const relOf = (p) => relative10(root, p).split(sep9).join("/");
   const isIgnored = (r, folder = false) => {
     if (ignored.size === 0) return false;
     if (ignored.has(folder ? `${r}/` : r)) return true;
@@ -23245,26 +26041,26 @@ function subfolderItems(root, env, problems, opts = {}) {
     const dotClaude = names.has(".claude");
     const listed = (name) => name === DOT_CLAUDE ? dotClaude : names.has(name.toLowerCase());
     for (const name of CLAUDE_FILES2) {
-      const file = join42(dir, name);
+      const file = join45(dir, name);
       if (!listed(name) || name !== "CLAUDE.local.md" && isIgnored(relOf(file))) continue;
       addFile(file, dir, name === DOT_CLAUDE ? SUBFOLDER_NOTES.dotClaude : SUBFOLDER_NOTES.claude(r));
     }
-    const agents = join42(dir, "AGENTS.md");
+    const agents = join45(dir, "AGENTS.md");
     if (names.has("agents.md") && !isIgnored(relOf(agents))) {
-      const shadowed = () => CLAUDE_FILES2.some((n) => listed(n) && onDisk(join42(dir, n), dir));
+      const shadowed = () => CLAUDE_FILES2.some((n) => listed(n) && onDisk(join45(dir, n), dir));
       const note = setting === "claude-md" || setting === "managed-only" ? notLoaded(setting) : setting === "claude-md-and-agents-md" ? SUBFOLDER_NOTES.agentsBoth(r) : shadowed() ? SUBFOLDER_NOTES.agentsShadowed(r) : SUBFOLDER_NOTES.claude(r);
       addFile(agents, dir, note);
     }
-    const gemini = join42(dir, "GEMINI.md");
+    const gemini = join45(dir, "GEMINI.md");
     if (names.has("gemini.md") && !isIgnored(relOf(gemini))) {
       addFile(gemini, dir, `loads when Antigravity starts in ${r}/ or below`);
     }
-    const rulesDir = join42(dir, ".claude", "rules");
+    const rulesDir = join45(dir, ".claude", "rules");
     if (!dotClaude || isIgnored(relOf(rulesDir), true)) return;
     if (linkProblem(rulesDir, dir) === null) {
       let real = null;
       try {
-        real = realpathSync8(rulesDir);
+        real = realpathSync11(rulesDir);
       } catch {
         real = null;
       }
@@ -23299,7 +26095,7 @@ function subfolderItems(root, env, problems, opts = {}) {
     const out = [];
     for (const e of [...entries].sort((a, b) => a.name.localeCompare(b.name))) {
       if (SKIP_NAMES.has(e.name)) continue;
-      const p = join42(dir.path, e.name);
+      const p = join45(dir.path, e.name);
       const r = relOf(p);
       if (SKIP_PATHS.has(r) || isIgnored(r, true)) continue;
       let real;
@@ -23310,8 +26106,8 @@ function subfolderItems(root, env, problems, opts = {}) {
           continue;
         }
         try {
-          real = realpathSync8(p);
-          if (!statSync17(real).isDirectory()) continue;
+          real = realpathSync11(p);
+          if (!statSync20(real).isDirectory()) continue;
         } catch (err) {
           const failed = factsError(err);
           if (failed !== null) problems.push({ location: p, message: failed.problem });
@@ -23321,10 +26117,10 @@ function subfolderItems(root, env, problems, opts = {}) {
           problems.push({ location: p, message: LEADS_OUT });
           continue;
         }
-        const realRel = relative8(base, real).split(sep8).join("/");
+        const realRel = relative10(base, real).split(sep9).join("/");
         if (realRel.split("/").some((s) => SKIP_NAMES.has(s)) || [...SKIP_PATHS].some((s) => realRel === s || realRel.startsWith(`${s}/`)) || isIgnored(realRel, true)) continue;
       } else if (e.isDirectory()) {
-        real = join42(dir.real, e.name);
+        real = join45(dir.real, e.name);
       } else continue;
       if (walkedReal.has(fold(real, env.platform))) continue;
       walkedReal.add(fold(real, env.platform));
@@ -23365,8 +26161,8 @@ var SCOPE_ORDER = ["always", "path-scoped", "on-demand", "build"];
 var SCOPE_TITLES = { always: "Always loaded", "path-scoped": "Path-scoped", "on-demand": "On demand", build: "This build" };
 
 // core/governance/vault.ts
-import { existsSync as existsSync39, readdirSync as readdirSync31 } from "node:fs";
-import { join as join43 } from "node:path";
+import { existsSync as existsSync42, readdirSync as readdirSync33 } from "node:fs";
+import { join as join46 } from "node:path";
 var KINDS2 = [
   { folder: "decisions", kind: "decision", statuses: ["accepted"] },
   { folder: "rules", kind: "rule", statuses: ["active"] },
@@ -23400,18 +26196,18 @@ ${body.join("\n\n")}
 `;
 }
 function vaultItems(root, problems = [], read2 = cachedRead) {
-  const docs = join43(root, "docs");
-  const refused = linkProblem(join43(docs, META, "classes"), root);
+  const docs = join46(root, "docs");
+  const refused = linkProblem(join46(docs, META, "classes"), root);
   if (refused !== null) {
     problems.push({ location: docs, message: refused.problem });
     return { vault: false, found: [] };
   }
   if (!isVault(docs)) return { vault: false, found: [] };
   const found = [];
-  const govDir = join43(docs, "governance");
+  const govDir = join46(docs, "governance");
   for (const k of KINDS2) {
-    const folder = join43(govDir, k.folder);
-    for (const file of mdFiles(folder, folder, problems, readdirSync31, /* @__PURE__ */ new Set(), root)) {
+    const folder = join46(govDir, k.folder);
+    for (const file of mdFiles(folder, folder, problems, readdirSync33, /* @__PURE__ */ new Set(), root)) {
       const facts = fileFacts(file, folder);
       if (facts !== null && "problem" in facts) {
         problems.push({ location: file, message: facts.problem });
@@ -23428,13 +26224,13 @@ function vaultItems(root, problems = [], read2 = cachedRead) {
     }
   }
   for (const log of JSON_LOGS) {
-    const file = join43(govDir, log.filename);
+    const file = join46(govDir, log.filename);
     const link2 = linkProblem(file, root);
     if (link2 !== null) {
       problems.push({ location: file, message: link2.problem });
       continue;
     }
-    if (!existsSync39(file)) continue;
+    if (!existsSync42(file)) continue;
     const facts = fileFacts(file, govDir);
     if (facts === null) continue;
     if ("problem" in facts) {
@@ -23536,13 +26332,13 @@ function collectItems(root, env, guardrails, opts = {}) {
   const problems = [...opts.subfolderProblems ?? []];
   const setting = harness === "claude-code" ? instructionFilesSetting(env) : null;
   const v = vaultItems(root, problems);
-  const claudeSubfolders = (opts.subfolders ?? []).filter((f) => !(f.kind === "instructions" && basename8(f.file).toLowerCase() === "gemini.md"));
+  const claudeSubfolders = (opts.subfolders ?? []).filter((f) => !(f.kind === "instructions" && basename9(f.file).toLowerCase() === "gemini.md"));
   const own4 = harness === "claude-code" ? [...ruleFileItems(root, env, problems), ...instructionItems(root, env, problems, setting?.value), ...memoryItems(root, env, problems), ...claudeSubfolders] : agentsMdItems(root, env, harness, problems, opts.subfolders);
   const found = [...v.found, ...own4, ...guardrails ? guardrailItems(root, problems) : []];
   const seen = /* @__PURE__ */ new Set();
   const items = [];
   for (const f of found) {
-    const key = fold(resolve16(f.file), env.platform) + (f.anchor ? `#${f.anchor}` : "");
+    const key = fold(resolve18(f.file), env.platform) + (f.anchor ? `#${f.anchor}` : "");
     if (seen.has(key)) continue;
     seen.add(key);
     const item = toItem(f, root, env, problems);
@@ -23565,12 +26361,12 @@ function fullInventory(root, env, opts = {}) {
   return governanceInventory(root, env, { subfolders: w.found, subfolderProblems: w.problems, ...opts.harness ? { harness: opts.harness } : {} });
 }
 function buildStats(root) {
-  const dir = join44(root, BUILD_DIR);
+  const dir = join47(root, BUILD_DIR);
   if (linkRefusal(root, dir) !== null) return "-";
   const stat = (p) => {
     if (linkRefusal(root, p) !== null) return "-";
     try {
-      const s = statSync18(p);
+      const s = statSync21(p);
       return `${s.size}-${s.mtimeMs}`;
     } catch {
       return "-";
@@ -23579,12 +26375,12 @@ function buildStats(root) {
   const names = (d, real) => {
     if (linkRefusal(root, d) !== null) return [];
     try {
-      return readdirSync32(d, { withFileTypes: true }).filter(real).map((e) => e.name).sort();
+      return readdirSync34(d, { withFileTypes: true }).filter(real).map((e) => e.name).sort();
     } catch {
       return [];
     }
   };
-  return names(dir, (e) => e.isDirectory()).map((b) => `${b}|${stat(join44(dir, b, "build.json"))}|${stat(join44(dir, b, "logs", "guardrails.json"))}|${names(join44(dir, b, "gates"), (e) => e.isFile()).map((g) => `${g}:${stat(join44(dir, b, "gates", g))}`).join(",")}`).join("\n");
+  return names(dir, (e) => e.isDirectory()).map((b) => `${b}|${stat(join47(dir, b, "build.json"))}|${stat(join47(dir, b, "logs", "guardrails.json"))}|${names(join47(dir, b, "gates"), (e) => e.isFile()).map((g) => `${g}:${stat(join47(dir, b, "gates", g))}`).join(",")}`).join("\n");
 }
 function inventorySignature(root, env, harness) {
   const { items, problems, setting: s } = collectItems(root, env, false, harness ? { harness } : {});
@@ -23602,9 +26398,9 @@ function readInventoryItem(root, env, id, opts = {}) {
     if (!found?.text) throw new NexusError("No standing instruction with that id", 404);
     return { item, text: found.text };
   }
-  const file = item.location.startsWith("~/") ? resolve16(env.home, item.location.slice(2)) : resolve16(root, item.location);
+  const file = item.location.startsWith("~/") ? resolve18(env.home, item.location.slice(2)) : resolve18(root, item.location);
   try {
-    return { item, text: readFileSync27(file, "utf8") };
+    return { item, text: readFileSync29(file, "utf8") };
   } catch {
     throw new NexusError(`${item.location} can't be read`, 404);
   }
@@ -23631,7 +26427,7 @@ function readRequest(root, name) {
   assertReadableName(name, "review name");
   assertNotReserved(name);
   const file = reviewPath(root, name);
-  if (!existsSync40(file)) throw new NexusError(`No review "${name}" in this repo`, 404);
+  if (!existsSync43(file)) throw new NexusError(`No review "${name}" in this repo`, 404);
   const data = readJson(file);
   const errors = validate("gate-request", data);
   if (errors.length) throw new NexusError(`.nexus/reviews/${name}.json is invalid: ${errors.join("; ")}`);
@@ -23660,12 +26456,12 @@ function openReview(root, input, now, env) {
       if (row.target !== item.location) throw new NexusError(`Row "${row.name}": target must be the item's location, ${item.location}`);
     }
   }
-  if (existsSync40(reviewPath(root, request.name, true))) throw new NexusError(`Review "${request.name}" was already answered. Open a new review with a new name.`, 409);
-  if (existsSync40(reviewPath(root, request.name))) throw new NexusError(`A review named "${request.name}" is already open in this repo`, 409);
+  if (existsSync43(reviewPath(root, request.name, true))) throw new NexusError(`Review "${request.name}" was already answered. Open a new review with a new name.`, 409);
+  if (existsSync43(reviewPath(root, request.name))) throw new NexusError(`A review named "${request.name}" is already open in this repo`, 409);
   const index = readReviewIndex(root);
   const dir = reviewsDir(root);
   mkdirSync13(dir, { recursive: true });
-  if (!existsSync40(join45(dir, ".gitignore"))) writeFileSync11(join45(dir, ".gitignore"), "*\n");
+  if (!existsSync43(join48(dir, ".gitignore"))) writeFileSync12(join48(dir, ".gitignore"), "*\n");
   writeJson(reviewPath(root, request.name), request);
   index[request.name] = { opened: request.opened, read: null };
   writeReviewIndex(root, index);
@@ -23673,7 +26469,7 @@ function openReview(root, input, now, env) {
 }
 function submitReviewAnswers(root, name, body, now, env = inventoryEnv(), walk) {
   const request = readRequest(root, name);
-  if (existsSync40(reviewPath(root, name, true))) throw new NexusError(`Review "${name}" has already been answered`, 409);
+  if (existsSync43(reviewPath(root, name, true))) throw new NexusError(`Review "${name}" has already been answered`, 409);
   if (typeof body !== "object" || body === null || Array.isArray(body)) throw new NexusError("Answers must be a JSON object");
   const { log: _log, texts: _texts, permit: _permit, targets: _targets, ...supplied } = body;
   const answers = { ...supplied, gate: name, submitted: now };
@@ -23704,7 +26500,7 @@ function readReview(root, name) {
   const request = readRequest(root, name);
   let answers = null;
   const file = reviewPath(root, name, true);
-  if (existsSync40(file)) {
+  if (existsSync43(file)) {
     const data = readJson(file);
     const errors = validate("gate-answers", data);
     if (errors.length) throw new NexusError(`.nexus/reviews/${name}.answers.json is invalid: ${errors.join("; ")}`);
@@ -23715,8 +26511,8 @@ function readReview(root, name) {
 }
 function listReviews(root, problems = []) {
   const dir = reviewsDir(root);
-  if (!existsSync40(dir)) return [];
-  const names = readdirSync33(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json") && f !== "index.json").map((f) => f.slice(0, -".json".length)).sort();
+  if (!existsSync43(dir)) return [];
+  const names = readdirSync35(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".answers.json") && f !== "index.json").map((f) => f.slice(0, -".json".length)).sort();
   const out = [];
   for (const name of names) {
     try {
@@ -23895,8 +26691,8 @@ function context(lines2) {
 }
 
 // core/vault/paths.ts
-import { existsSync as existsSync41 } from "node:fs";
-import { basename as basename9, dirname as dirname20, join as join46 } from "node:path";
+import { existsSync as existsSync44 } from "node:fs";
+import { basename as basename10, dirname as dirname22, join as join49 } from "node:path";
 function driveSpelling(path, win) {
   if (!win) return path;
   const p = path.replace(/\\/g, "/");
@@ -23906,24 +26702,24 @@ function driveSpelling(path, win) {
 function findVaultRoot(start) {
   let dir = start;
   for (; ; ) {
-    if (existsSync41(join46(dir, "docs", "_meta", "classes"))) return dir;
-    const parent = dirname20(dir);
+    if (existsSync44(join49(dir, "docs", "_meta", "classes"))) return dir;
+    const parent = dirname22(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 function vaultRootOf(file) {
-  let dir = dirname20(file);
+  let dir = dirname22(file);
   for (; ; ) {
-    if (basename9(dir) === "docs" && existsSync41(join46(dir, "_meta", "classes"))) return dirname20(dir);
-    const parent = dirname20(dir);
+    if (basename10(dir) === "docs" && existsSync44(join49(dir, "_meta", "classes"))) return dirname22(dir);
+    const parent = dirname22(dir);
     if (parent === dir) return null;
     dir = parent;
   }
 }
 
 // core/init/answers.ts
-import { readFileSync as readFileSync28 } from "node:fs";
+import { readFileSync as readFileSync30 } from "node:fs";
 var EMPTY_ANSWERS = { answers: 1, components: [], tags: [], seeding: [] };
 function parseAnswers(data) {
   const problems = validate("init-answers", data);
@@ -23941,7 +26737,7 @@ function parseAnswers(data) {
 function readAnswers2(file) {
   let data;
   try {
-    data = JSON.parse(readFileSync28(file, "utf8").replace(/^﻿/, ""));
+    data = JSON.parse(readFileSync30(file, "utf8").replace(/^﻿/, ""));
   } catch (e) {
     throw new NexusError(`Could not read the answers file ${file}: ${e.message}`);
   }
@@ -23956,12 +26752,12 @@ function answersText(a) {
 }
 
 // core/init/init.ts
-import { chmodSync, existsSync as existsSync43, mkdirSync as mkdirSync14, readdirSync as readdirSync34, readFileSync as readFileSync30, rmdirSync, rmSync as rmSync9, statSync as statSync19, writeFileSync as writeFileSync12 } from "node:fs";
-import { dirname as dirname21, join as join48, relative as relative9 } from "node:path";
+import { chmodSync, existsSync as existsSync46, mkdirSync as mkdirSync14, readdirSync as readdirSync36, readFileSync as readFileSync32, rmdirSync, rmSync as rmSync9, statSync as statSync22, writeFileSync as writeFileSync13 } from "node:fs";
+import { dirname as dirname23, join as join51, relative as relative11 } from "node:path";
 
 // core/init/modules.ts
-import { existsSync as existsSync42, readFileSync as readFileSync29 } from "node:fs";
-import { join as join47 } from "node:path";
+import { existsSync as existsSync45, readFileSync as readFileSync31 } from "node:fs";
+import { join as join50 } from "node:path";
 function slug(name) {
   const s = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return s || "app";
@@ -24155,13 +26951,13 @@ function moduleActions(standard, repoName, modules, opts = {}) {
     creates.set(".github/workflows/ci.yml", ciWorkflow(modules));
   }
   if (modules.license) {
-    const tpl = join47(standard, "licenses", `${modules.license}.txt`);
-    if (existsSync42(tpl)) {
+    const tpl = join50(standard, "licenses", `${modules.license}.txt`);
+    if (existsSync45(tpl)) {
       const year = opts.year ?? String((/* @__PURE__ */ new Date()).getUTCFullYear());
       const owner = opts.owner?.trim() || repoName;
       creates.set(
         "LICENSE",
-        readFileSync29(tpl, "utf8").replaceAll("<REPO>", repoName).replaceAll("<YEAR>", year).replaceAll("<OWNER>", owner)
+        readFileSync31(tpl, "utf8").replaceAll("<REPO>", repoName).replaceAll("<YEAR>", year).replaceAll("<OWNER>", owner)
       );
     }
   }
@@ -24204,7 +27000,7 @@ var GITIGNORE_LINES = [
 var IGNORE_LINES = ["docs/governance/archive/", "docs/superpowers/archive/"];
 var flow = (items) => `[${items.map((i) => JSON.stringify(i)).join(", ")}]`;
 function filesUnder(dir, rel = "") {
-  return readdirSync34(join48(dir, rel), { withFileTypes: true }).flatMap((e) => {
+  return readdirSync36(join51(dir, rel), { withFileTypes: true }).flatMap((e) => {
     const r = rel ? `${rel}/${e.name}` : e.name;
     return e.isDirectory() ? filesUnder(dir, r) : [r];
   });
@@ -24212,9 +27008,9 @@ function filesUnder(dir, rel = "") {
 function registryFiles(standard, a) {
   const out = /* @__PURE__ */ new Map();
   for (const entry of REGISTRY_ENTRIES) {
-    const src = join48(standard, entry);
-    const rels = entry === "templates" ? readdirSync34(src, { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => `${entry}/${e.name}`) : statSync19(src).isDirectory() ? filesUnder(src).map((f) => `${entry}/${f}`) : [entry];
-    for (const rel of rels) out.set(`docs/_meta/${rel}`, readFileSync30(join48(standard, rel), "utf8"));
+    const src = join51(standard, entry);
+    const rels = entry === "templates" ? readdirSync36(src, { withFileTypes: true }).filter((e) => e.isFile() && e.name.endsWith(".md")).map((e) => `${entry}/${e.name}`) : statSync22(src).isDirectory() ? filesUnder(src).map((f) => `${entry}/${f}`) : [entry];
+    for (const rel of rels) out.set(`docs/_meta/${rel}`, readFileSync32(join51(standard, rel), "utf8"));
   }
   const set = (rel, key, items) => {
     out.set(rel, (out.get(rel) ?? "").replace(new RegExp(`^${key}: \\[\\]$`, "m"), `${key}: ${flow(items)}`));
@@ -24233,31 +27029,31 @@ function folderKeeps(registry) {
 }
 function obsidianFiles(standard, repoName, includePack = false) {
   const name = JSON.stringify(repoName).slice(1, -1);
-  const readDir = (dir) => existsSync43(dir) ? filesUnder(dir).map((rel) => [`docs/.obsidian/${rel}`, readFileSync30(join48(dir, rel), "utf8").split(REPO_NAME_TOKEN).join(name)]) : [];
-  const entries = readDir(join48(standard, "obsidian", "base"));
-  if (includePack) entries.push(...readDir(join48(standard, "obsidian", "pack")));
+  const readDir = (dir) => existsSync46(dir) ? filesUnder(dir).map((rel) => [`docs/.obsidian/${rel}`, readFileSync32(join51(dir, rel), "utf8").split(REPO_NAME_TOKEN).join(name)]) : [];
+  const entries = readDir(join51(standard, "obsidian", "base"));
+  if (includePack) entries.push(...readDir(join51(standard, "obsidian", "pack")));
   return new Map(entries);
 }
 var UPGRADEABLE_BASE_FILES = /* @__PURE__ */ new Set(["community-plugins.json", "appearance.json"]);
 function obsidianPackUpgradeActions(root, standard, repoName) {
-  const packDir = join48(standard, "obsidian", "pack");
-  const baseDir = join48(standard, "obsidian", "base");
-  if (!existsSync43(packDir)) return [];
+  const packDir = join51(standard, "obsidian", "pack");
+  const baseDir = join51(standard, "obsidian", "base");
+  if (!existsSync46(packDir)) return [];
   const name = JSON.stringify(repoName).slice(1, -1);
   const actions = [];
   for (const rel of filesUnder(packDir).sort()) {
     const targetRel = `docs/.obsidian/${rel}`;
-    const targetAbs = join48(root, targetRel);
-    const packText = readFileSync30(join48(packDir, rel), "utf8").split(REPO_NAME_TOKEN).join(name);
-    if (!existsSync43(targetAbs)) {
+    const targetAbs = join51(root, targetRel);
+    const packText = readFileSync32(join51(packDir, rel), "utf8").split(REPO_NAME_TOKEN).join(name);
+    if (!existsSync46(targetAbs)) {
       actions.push({ path: targetRel, kind: "create", data: packText });
       continue;
     }
     if (UPGRADEABLE_BASE_FILES.has(rel)) {
-      const baseAbs = join48(baseDir, rel);
-      if (existsSync43(baseAbs)) {
-        const baseText = readFileSync30(baseAbs, "utf8").split(REPO_NAME_TOKEN).join(name);
-        const current = readFileSync30(targetAbs, "utf8");
+      const baseAbs = join51(baseDir, rel);
+      if (existsSync46(baseAbs)) {
+        const baseText = readFileSync32(baseAbs, "utf8").split(REPO_NAME_TOKEN).join(name);
+        const current = readFileSync32(targetAbs, "utf8");
         if (current === baseText && current !== packText) {
           actions.push({ path: targetRel, kind: "add", data: packText });
         }
@@ -24266,7 +27062,7 @@ function obsidianPackUpgradeActions(root, standard, repoName) {
   }
   return actions;
 }
-var read = (path) => existsSync43(path) ? readFileSync30(path, "utf8") : null;
+var read = (path) => existsSync46(path) ? readFileSync32(path, "utf8") : null;
 function sameAnswers(text, answers) {
   try {
     return answersText(parseAnswers(JSON.parse(text.replace(/^﻿/, "")))) === answersText(answers);
@@ -24276,9 +27072,9 @@ function sameAnswers(text, answers) {
 }
 function existingContent(root, harnesses) {
   const problems = [];
-  const docs = join48(root, "docs");
-  if (existsSync43(docs)) {
-    const held = readdirSync34(docs, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "README.md").map((e) => e.isDirectory() ? `${e.name}/` : e.name).sort();
+  const docs = join51(root, "docs");
+  if (existsSync46(docs)) {
+    const held = readdirSync36(docs, { withFileTypes: true }).filter((e) => !e.name.startsWith(".") && e.name !== "README.md").map((e) => e.isDirectory() ? `${e.name}/` : e.name).sort();
     if (held.length) problems.push(`docs/ already holds ${held.join(", ")}: init sets up an empty vault; for an existing repo use /nexus-install:convert (or \`nexus convert scan\`), or move docs/ out first (nothing was written)`);
   }
   for (const h of harnesses) problems.push(...unmarkedRules(root, h));
@@ -24287,11 +27083,11 @@ function existingContent(root, harnesses) {
 function unmarkedRules(root, harness) {
   const problems = [];
   const target = ruleTarget(harness);
-  const rules = target === null ? null : join48(root, target.dir);
-  if (target !== null && rules !== null && existsSync43(rules)) {
+  const rules = target === null ? null : join51(root, target.dir);
+  if (target !== null && rules !== null && existsSync46(rules)) {
     const ours = target.prefix ? `${target.dir}/${target.prefix}*.md files are ones nexus generates` : `${target.dir}/ holds only files nexus generates`;
-    for (const e of readdirSync34(rules, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-      if (e.isFile() && e.name.endsWith(".md") && e.name.startsWith(target.prefix) && !readMarker(readFileSync30(join48(rules, e.name), "utf8"))) {
+    for (const e of readdirSync36(rules, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (e.isFile() && e.name.endsWith(".md") && e.name.startsWith(target.prefix) && !readMarker(readFileSync32(join51(rules, e.name), "utf8"))) {
         problems.push(`${target.dir}/${e.name} has no generated marker: ${ours}, so move it first`);
       }
     }
@@ -24310,11 +27106,11 @@ function sharedFiles(standard, harnesses, extraGitignore = [], configHarnesses =
   if (harnesses.includes("claude-code")) {
     files.push(
       [".claude/settings.json", addSettings],
-      ["CLAUDE.md", (t) => addBlock(t, readFileSync30(join48(standard, "claude-block.md"), "utf8"))]
+      ["CLAUDE.md", (t) => addBlock(t, readFileSync32(join51(standard, "claude-block.md"), "utf8"))]
     );
   }
   if (harnesses.includes("codex") || harnesses.includes("antigravity")) {
-    files.push(["AGENTS.md", (t) => addBlock(t, readFileSync30(join48(standard, "agents-block.md"), "utf8"))]);
+    files.push(["AGENTS.md", (t) => addBlock(t, readFileSync32(join51(standard, "agents-block.md"), "utf8"))]);
   }
   files.push(
     [".nexus/config.json", (t) => addConfig(t, { staticRules: chartersFor(configHarnesses), harnesses: configHarnesses })],
@@ -24326,13 +27122,13 @@ function sharedFiles(standard, harnesses, extraGitignore = [], configHarnesses =
 }
 function planShared(root, standard, harnesses, plan, extraGitignore = [], configHarnesses = harnesses) {
   for (const [path, add2] of sharedFiles(standard, harnesses, extraGitignore, configHarnesses)) {
-    const r = add2(read(join48(root, path)));
+    const r = add2(read(join51(root, path)));
     if (r.status === "conflict") plan.problems.push(`${path}: ${r.reason ?? "conflict"}`);
     else plan.actions.push({ path, kind: r.status, data: r.text ?? "" });
   }
 }
 function detectExistingHarnesses(root) {
-  const cfg = read(join48(root, ".nexus", "config.json"));
+  const cfg = read(join51(root, ".nexus", "config.json"));
   if (cfg !== null) {
     try {
       const parsed = JSON.parse(cfg.replace(/^﻿/, ""));
@@ -24341,32 +27137,32 @@ function detectExistingHarnesses(root) {
     }
   }
   const found = [];
-  const claudeMd = read(join48(root, "CLAUDE.md"));
-  const claudeSettings = read(join48(root, ".claude", "settings.json"));
-  if (claudeMd !== null && claudeMd.includes(BLOCK_START) || existsSync43(join48(root, ".claude", "rules", "nexus")) || claudeSettings !== null && claudeSettings.includes("nexus@nexus")) {
+  const claudeMd = read(join51(root, "CLAUDE.md"));
+  const claudeSettings = read(join51(root, ".claude", "settings.json"));
+  if (claudeMd !== null && claudeMd.includes(BLOCK_START) || existsSync46(join51(root, ".claude", "rules", "nexus")) || claudeSettings !== null && claudeSettings.includes("nexus@nexus")) {
     found.push("claude-code");
   }
-  const agentsMd = read(join48(root, "AGENTS.md"));
-  const agyRulesDir = join48(root, ".agents", "rules");
-  const hasAgyRules = existsSync43(agyRulesDir) && readdirSync34(agyRulesDir).some((f) => f.startsWith("nexus-") && f.endsWith(".md"));
-  if (existsSync43(join48(root, "GEMINI.md")) || hasAgyRules) found.push("antigravity");
+  const agentsMd = read(join51(root, "AGENTS.md"));
+  const agyRulesDir = join51(root, ".agents", "rules");
+  const hasAgyRules = existsSync46(agyRulesDir) && readdirSync36(agyRulesDir).some((f) => f.startsWith("nexus-") && f.endsWith(".md"));
+  if (existsSync46(join51(root, "GEMINI.md")) || hasAgyRules) found.push("antigravity");
   if (agentsMd !== null && agentsMd.includes(RULES_START)) found.push("codex");
   return found;
 }
 function planCreateOnly(root, path, data, plan) {
-  if (existsSync43(join48(root, path))) plan.actions.push({ path, kind: "present", data: "" });
+  if (existsSync46(join51(root, path))) plan.actions.push({ path, kind: "present", data: "" });
   else plan.actions.push({ path, kind: "create", data });
 }
 function geminiStub(standard, withClaude) {
   const name = withClaude ? "gemini-stub-claude.md" : "gemini-stub-agents.md";
-  return readFileSync30(join48(standard, name), "utf8");
+  return readFileSync32(join51(standard, name), "utf8");
 }
 function planAddHarness(root, standard, harness) {
   const plan = { actions: [], problems: unmarkedRules(root, harness) };
   const configHarnesses = [.../* @__PURE__ */ new Set([...detectExistingHarnesses(root), harness])];
   planShared(root, standard, [harness], plan, [], configHarnesses);
   if (harness === "antigravity") {
-    planCreateOnly(root, "GEMINI.md", geminiStub(standard, existsSync43(join48(root, "CLAUDE.md"))), plan);
+    planCreateOnly(root, "GEMINI.md", geminiStub(standard, existsSync46(join51(root, "CLAUDE.md"))), plan);
   }
   if (!plan.problems.length && plan.actions.every((a) => a.kind === "present")) {
     const charter = harness === "claude-code" ? "CLAUDE.md's" : "AGENTS.md's";
@@ -24376,7 +27172,7 @@ function planAddHarness(root, standard, harness) {
 }
 function planInit(root, opts) {
   const harness = opts.harness ?? currentHarness();
-  const hasVault = existsSync43(join48(root, "docs", "_meta"));
+  const hasVault = existsSync46(join51(root, "docs", "_meta"));
   if (opts.addHarness) {
     if (!hasVault) return { actions: [], problems: ["docs/_meta/ not found: run `nexus init` first before using --add-harness"] };
     return planAddHarness(root, opts.standard, opts.addHarness);
@@ -24396,12 +27192,12 @@ function planInit(root, opts) {
     ...opts.downloads ?? []
   ]);
   for (const [path, data] of creates) {
-    if (existsSync43(join48(root, path))) problems.push(`${path} already exists`);
+    if (existsSync46(join51(root, path))) problems.push(`${path} already exists`);
     else actions.push({ path, kind: "create", data });
   }
   problems.push(...existingContent(root, harnesses));
   const answers = ".nexus/init-answers.json";
-  const current = read(join48(root, answers));
+  const current = read(join51(root, answers));
   if (current === null) actions.push({ path: answers, kind: "create", data: answersText(opts.answers) });
   else if (sameAnswers(current, opts.answers)) actions.push({ path: answers, kind: "present", data: current });
   else problems.push(`${answers} already exists with other answers`);
@@ -24422,12 +27218,12 @@ Repository documentation lives in \`docs/\`.
   return plan;
 }
 function ensureDir(dir, made) {
-  if (existsSync43(dir)) return;
-  ensureDir(dirname21(dir), made);
+  if (existsSync46(dir)) return;
+  ensureDir(dirname23(dir), made);
   mkdirSync14(dir);
   made.push(dir);
 }
-function applyPlan(root, plan, writer = writeFileSync12) {
+function applyPlan(root, plan, writer = writeFileSync13) {
   if (plan.problems.length) throw new NexusError(`init stopped on ${plan.problems.length} problem(s); nothing was written`);
   const created = [];
   const dirs = [];
@@ -24435,12 +27231,12 @@ function applyPlan(root, plan, writer = writeFileSync12) {
   try {
     for (const a of plan.actions) {
       if (a.kind === "present") continue;
-      const abs = join48(root, a.path);
-      if (a.kind === "add") restore.push({ abs, text: readFileSync30(abs, "utf8") });
-      ensureDir(dirname21(abs), dirs);
+      const abs = join51(root, a.path);
+      if (a.kind === "add") restore.push({ abs, text: readFileSync32(abs, "utf8") });
+      ensureDir(dirname23(abs), dirs);
       if (a.kind === "create") created.push(abs);
       writer(abs, a.data);
-      if (a.path.startsWith(".githooks/") && writer === writeFileSync12) {
+      if (a.path.startsWith(".githooks/") && writer === writeFileSync13) {
         try {
           chmodSync(abs, 493);
         } catch {
@@ -24453,11 +27249,11 @@ function applyPlan(root, plan, writer = writeFileSync12) {
       try {
         undo();
       } catch {
-        stuck.push(relative9(root, abs).replace(/\\/g, "/"));
+        stuck.push(relative11(root, abs).replace(/\\/g, "/"));
       }
     };
     for (const f of created.reverse()) attempt2(f, () => rmSync9(f, { force: true }));
-    for (const r of restore) attempt2(r.abs, () => writeFileSync12(r.abs, r.text));
+    for (const r of restore) attempt2(r.abs, () => writeFileSync13(r.abs, r.text));
     for (const d of dirs.reverse()) {
       try {
         rmdirSync(d);
@@ -24480,14 +27276,14 @@ function describePlan(plan) {
 }
 
 // core/init/obsidian.ts
-import { existsSync as existsSync44, readFileSync as readFileSync31 } from "node:fs";
-import { isAbsolute as isAbsolute7, join as join49, relative as relative10, resolve as resolve17 } from "node:path";
+import { existsSync as existsSync47, readFileSync as readFileSync33 } from "node:fs";
+import { isAbsolute as isAbsolute8, join as join52, relative as relative12, resolve as resolve19 } from "node:path";
 var OBSIDIAN = "docs/.obsidian";
 function readPins(standard) {
-  const file = join49(standard, "obsidian", "plugins.json");
+  const file = join52(standard, "obsidian", "plugins.json");
   let data;
   try {
-    data = JSON.parse(readFileSync31(file, "utf8"));
+    data = JSON.parse(readFileSync33(file, "utf8"));
   } catch (e) {
     throw new NexusError(`Could not read the pinned plugin list ${file}: ${e.message}`);
   }
@@ -24546,18 +27342,18 @@ function httpFetcher(timeoutMs) {
 }
 var fetchBytes = httpFetcher(6e4);
 function mirrorFetcher(dir) {
-  const base = resolve17(dir);
+  const base = resolve19(dir);
   return async (url) => {
-    const path = resolve17(base, ...url.replace(/^https:\/\//, "").split("/"));
-    if (relative10(base, path).startsWith("..") || isAbsolute7(relative10(base, path))) throw new Error(`${url} points outside the mirror`);
-    if (!existsSync44(path)) throw new Error(`not in the mirror (${path})`);
-    return new Uint8Array(readFileSync31(path));
+    const path = resolve19(base, ...url.replace(/^https:\/\//, "").split("/"));
+    if (relative12(base, path).startsWith("..") || isAbsolute8(relative12(base, path))) throw new Error(`${url} points outside the mirror`);
+    if (!existsSync47(path)) throw new Error(`not in the mirror (${path})`);
+    return new Uint8Array(readFileSync33(path));
   };
 }
 
 // core/init/run.ts
-import { existsSync as existsSync45, readFileSync as readFileSync32 } from "node:fs";
-import { basename as basename10, join as join50, resolve as resolve18 } from "node:path";
+import { existsSync as existsSync48, readFileSync as readFileSync34 } from "node:fs";
+import { basename as basename11, join as join53, resolve as resolve20 } from "node:path";
 function configureGitHooks(root, plan) {
   if (!plan.actions.some((a) => a.path.startsWith(".githooks/") && a.kind !== "present")) return;
   if (!insideGit(root)) return;
@@ -24567,12 +27363,12 @@ function configureGitHooks(root, plan) {
 }
 async function runInit(root, opts) {
   const harness = opts.harness ?? currentHarness();
-  const addsHarness = Boolean(opts.addHarness) || harness !== "claude-code" && existsSync45(join50(root, "docs", "_meta"));
+  const addsHarness = Boolean(opts.addHarness) || harness !== "claude-code" && existsSync48(join53(root, "docs", "_meta"));
   const includePack = !addsHarness && Boolean(opts.withObsidianPlugins || opts.answers.modules?.obsidianPack) && opts.fetcher !== null;
   const base = {
     standard: opts.standard,
     answers: opts.answers,
-    repoName: basename10(resolve18(root)),
+    repoName: basename11(resolve20(root)),
     harness,
     includeObsidianPack: includePack,
     ...opts.addHarness ? { addHarness: opts.addHarness } : {}
@@ -24606,17 +27402,17 @@ async function runInit(root, opts) {
 }
 async function runObsidianInstall(root, opts) {
   const result = { present: [], missing: [], packUpgrades: [], problems: [], written: false, unreachable: false };
-  if (!isVault(join50(root, "docs"))) return { ...result, problems: ["docs/_meta/classes/ not found: run nexus init first"] };
+  if (!isVault(join53(root, "docs"))) return { ...result, problems: ["docs/_meta/classes/ not found: run nexus init first"] };
   const todo = [];
   for (const d of pinnedDownloads(readPins(opts.standard))) {
-    const abs = join50(root, d.path);
-    if (!existsSync45(abs)) {
+    const abs = join53(root, d.path);
+    if (!existsSync48(abs)) {
       todo.push(d);
       result.missing.push(d.path);
-    } else if (sha256(readFileSync32(abs)) === d.sha256) result.present.push(d.path);
+    } else if (sha256(readFileSync34(abs)) === d.sha256) result.present.push(d.path);
     else result.problems.push(`${d.path} is there with other content; nexus won't replace it`);
   }
-  const packActions = obsidianPackUpgradeActions(root, opts.standard, basename10(resolve18(root)));
+  const packActions = obsidianPackUpgradeActions(root, opts.standard, basename11(resolve20(root)));
   result.packUpgrades = packActions.map((a) => a.path);
   if (result.problems.length || opts.check || !todo.length && !packActions.length) return result;
   let downloaded = [];
@@ -24691,11 +27487,11 @@ function formatInventory(inv, opts = {}) {
 
 // scripts/docs-check.ts
 import { parseArgs } from "node:util";
-import { existsSync as existsSync46 } from "node:fs";
-import { isAbsolute as isAbsolute9, join as join52, relative as relative12, resolve as resolve20 } from "node:path";
+import { existsSync as existsSync49 } from "node:fs";
+import { isAbsolute as isAbsolute10, join as join55, relative as relative14, resolve as resolve22 } from "node:path";
 
 // core/vault/hook.ts
-import { relative as relative11, resolve as resolve19 } from "node:path";
+import { relative as relative13, resolve as resolve21 } from "node:path";
 var line2 = (f, target) => `- ${f.file === target ? "" : `${f.file}: `}${f.rule}${f.line === void 0 ? "" : ` (line ${f.line})`}: ${f.message}`;
 function runDocsHook(raw2, win = process.platform === "win32") {
   let input;
@@ -24707,14 +27503,14 @@ function runDocsHook(raw2, win = process.platform === "win32") {
   const given = input.tool_input?.file_path;
   if (typeof given !== "string" || !given.toLowerCase().endsWith(".md")) return "";
   const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
-  const path = resolve19(driveSpelling(cwd, win), driveSpelling(given, win));
+  const path = resolve21(driveSpelling(cwd, win), driveSpelling(given, win));
   const root = vaultRootOf(path);
   if (!root) return "";
   const report = checkVault(root, { file: path });
   const blocks = report.findings.filter((f) => f.level === "block");
   const warns = report.findings.filter((f) => f.level === "warn");
   if (blocks.length === 0 && warns.length === 0) return "";
-  const file = relative11(root, path).replace(/\\/g, "/");
+  const file = relative13(root, path).replace(/\\/g, "/");
   const reply = {};
   if (blocks.length > 0) {
     reply["decision"] = "block";
@@ -24831,7 +27627,7 @@ var claudeCodeAdapter = {
 };
 
 // hooks/adapters/codex.ts
-import { isAbsolute as isAbsolute8, join as join51 } from "node:path";
+import { isAbsolute as isAbsolute9, join as join54 } from "node:path";
 var record2 = (v) => typeof v === "object" && v !== null ? v : {};
 var HEADER = /^\*\*\* (Add File|Update File|Delete File|Move to): (.+?)\s*$/;
 function patchFiles(patch) {
@@ -24857,12 +27653,12 @@ function guardInputs(raw2) {
   if (name === "apply_patch") {
     const patch = input["command"] ?? input["patch"] ?? input["input"];
     if (typeof patch !== "string") return [];
-    return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute8(f.path) ? join51(cwd, f.path) : f.path } }));
+    return patchFiles(patch).map((f) => ({ cwd, tool_name: f.tool, tool_input: { file_path: cwd && !isAbsolute9(f.path) ? join54(cwd, f.path) : f.path } }));
   }
   if (name === "Edit" || name === "Write") {
     const rawPaths = [...new Set([input["file_path"], input["path"]].filter((p) => typeof p === "string" && p.length > 0))];
     return rawPaths.map((rawPath) => {
-      const filePath = cwd && !isAbsolute8(rawPath) ? join51(cwd, rawPath) : rawPath;
+      const filePath = cwd && !isAbsolute9(rawPath) ? join54(cwd, rawPath) : rawPath;
       return { cwd, tool_name: name, tool_input: { file_path: filePath } };
     });
   }
@@ -24928,14 +27724,14 @@ ${DOCS_CHECK_USAGE}`);
     return 0;
   }
   const given = positionals[0];
-  const root = given ? resolve20(io.cwd, given) : findVaultRoot(io.cwd) ?? io.cwd;
+  const root = given ? resolve22(io.cwd, given) : findVaultRoot(io.cwd) ?? io.cwd;
   const opts = {};
   if (values.file !== void 0) {
-    const fromCwd = resolve20(io.cwd, values.file);
-    const file = given && !existsSync46(fromCwd) ? resolve20(root, values.file) : fromCwd;
-    const inDocs = relative12(join52(root, "docs"), file);
-    if (!existsSync46(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute9(inDocs)) {
-      io.err(`nexus docs check: --file ${values.file} isn't a note in ${join52(root, "docs")}`);
+    const fromCwd = resolve22(io.cwd, values.file);
+    const file = given && !existsSync49(fromCwd) ? resolve22(root, values.file) : fromCwd;
+    const inDocs = relative14(join55(root, "docs"), file);
+    if (!existsSync49(file) || !file.toLowerCase().endsWith(".md") || inDocs.startsWith("..") || isAbsolute10(inDocs)) {
+      io.err(`nexus docs check: --file ${values.file} isn't a note in ${join55(root, "docs")}`);
       return 2;
     }
     opts.file = file;
@@ -25076,6 +27872,14 @@ var COMMANDS = [
     detail: "Brings a vault set up by an older nexus up to the contract this nexus supports: it copies in each standard class note and standard template under docs/_meta/templates/ that the vault lacks, and sets docs/_meta/contract.md to the supported number. Pass --sync-blocks (when no build exists in .build/) to refresh existing <!-- nexus:start --> ... <!-- nexus:end --> blocks in CLAUDE.md and AGENTS.md while preserving Codex nested <!-- nexus:rules:start/end --> bodies, EOL, BOM and surrounding prose (failing closed on malformed markers and skipping files without markers such as GEMINI.md). --check previews without writing.",
     when: "docs check warns that the vault follows an older contract, or after upgrading nexus to refresh managed charter blocks outside a build.",
     example: "nexus docs upgrade --sync-blocks --check"
+  },
+  {
+    usage: "design cover [root] [--check]",
+    summary: "sync the managed Living Design Canon index block in root DESIGN.md; --check reports drift",
+    group: "Repo setup",
+    detail: "Updates or appends the <!-- nexus:design:start --> ... <!-- nexus:design:end --> Living Design Canon index block in root DESIGN.md from the repo's W3C DTCG tokens, Living Primitive Kit, permanent plates, and design notes under docs/design/ (or configured designCanon paths), preserving BOM, line endings, and all prose outside the markers. Refuses to create a bare DESIGN.md (author it first via /nexus:align), refuses malformed markers, and honours the active-build wall and open permits during builds. --check writes nothing and exits 1 on drift, missing DESIGN.md, or malformed markers.",
+    when: "After promoting Living Design Canon assets into docs/design/, or during /nexus:align to keep root DESIGN.md pointing into docs/design/.",
+    example: "nexus design cover --check"
   },
   {
     usage: "governance list [root] [--json] [--outside]",
@@ -25278,6 +28082,14 @@ var COMMANDS = [
     example: "nexus docs maintain --json"
   },
   {
+    usage: "design verify <study-or-file> [--json]",
+    summary: "verify SHA-256 visual-evidence receipt and sibling critic findings",
+    group: "Diagnostics",
+    detail: "Verifies a hash-locked visual-evidence.json receipt deterministically using pure-Node SHA-256 hashing without executing commands or spawning browsers. Accepts either a standalone study slug under .scratch/design/<slug>/ or any repo-contained path to visual-evidence.json, checks every declared target, source, and capture file inside the repository, reports missing files, symlink escapes, hash mismatches, and failed or blocked checks honestly, and validates any sibling critic.json alongside it. Exits 0 only when the receipt is valid with every hash matching, zero failed or blocked checks, and any sibling critic.json structurally valid.",
+    when: "After capturing live renders or before opening a review gate, to verify source, target, and capture integrity.",
+    example: "nexus design verify hero-study --json"
+  },
+  {
     usage: "serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]",
     summary: "start or reuse the cockpit (127.0.0.1, default port 4410)",
     group: "Serving and hooks",
@@ -25322,13 +28134,13 @@ function usageLine(c) {
 
 // server/server.ts
 import { randomBytes as randomBytes4 } from "node:crypto";
-import { closeSync as closeSync3, createReadStream as createReadStream2, existsSync as existsSync49, readFileSync as readFileSync33, realpathSync as realpathSync11, statSync as statSync22 } from "node:fs";
+import { closeSync as closeSync4, createReadStream as createReadStream2, existsSync as existsSync52, readFileSync as readFileSync35, realpathSync as realpathSync14, statSync as statSync25 } from "node:fs";
 import { createServer } from "node:http";
-import { extname as extname4, join as join55, posix as posix6, resolve as resolve22, sep as sep10 } from "node:path";
+import { extname as extname7, join as join58, posix as posix6, relative as relative17, resolve as resolve25, sep as sep12 } from "node:path";
 
 // core/views/read.ts
-import { closeSync, existsSync as existsSync47, fstatSync, openSync, readdirSync as readdirSync35, readSync, realpathSync as realpathSync9, statSync as statSync20 } from "node:fs";
-import { dirname as dirname22, extname as extname3, join as join53, relative as relative13, resolve as resolve21, sep as sep9 } from "node:path";
+import { closeSync as closeSync2, existsSync as existsSync50, fstatSync as fstatSync2, openSync as openSync2, readdirSync as readdirSync37, readSync as readSync2, realpathSync as realpathSync12, statSync as statSync23 } from "node:fs";
+import { dirname as dirname24, extname as extname5, join as join56, relative as relative15, resolve as resolve23, sep as sep10 } from "node:path";
 
 // core/views/data.ts
 var ParseError = class extends Error {
@@ -25419,7 +28231,7 @@ function tableFromCsv(text) {
   const { columns, rows } = parseCsv(text);
   return toTable(columns, rows);
 }
-var isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var isPlainObject2 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 function tableFromJson(text) {
   let value;
   try {
@@ -25430,7 +28242,7 @@ function tableFromJson(text) {
   if (!Array.isArray(value)) throw new ParseError("the JSON is not a list of rows: expected [ { ... }, ... ]");
   const columns = [];
   value.forEach((row, i) => {
-    if (!isPlainObject(row)) throw new ParseError(`row ${i + 1} is not an object`);
+    if (!isPlainObject2(row)) throw new ParseError(`row ${i + 1} is not an object`);
     if (i < 100) {
       for (const k of Object.keys(row)) if (!columns.includes(k)) columns.push(k);
     }
@@ -25457,11 +28269,11 @@ var IMAGE_TYPES = {
   ".svg": "image/svg+xml"
 };
 var posix5 = (p) => p.replace(/\\/g, "/");
-var extOf = (f) => extname3(f).toLowerCase();
+var extOf = (f) => extname5(f).toLowerCase();
 var isImage = (f) => Object.hasOwn(IMAGE_TYPES, extOf(f));
 var Refused = class extends Error {
 };
-var repoOf = (root) => ({ root, real: realpathSync9.native(root) });
+var repoOf = (root) => ({ root, real: realpathSync12.native(root) });
 var NO_TOP = [];
 var NO_TOP_DATA = ["docs"];
 function guardLinks(from, path, shown, view, drive) {
@@ -25472,22 +28284,22 @@ function guardLinks(from, path, shown, view, drive) {
   throw new Refused(`view "${view}": ${shown} leads outside the repo; not read`);
 }
 function inRepo(repo, abs, view, noTop = NO_TOP) {
-  const full = resolve21(abs);
-  const textInside = isInside(resolve21(repo.root), full);
-  const shown = posix5(textInside ? relative13(repo.root, full) : abs);
+  const full = resolve23(abs);
+  const textInside = isInside(resolve23(repo.root), full);
+  const shown = posix5(textInside ? relative15(repo.root, full) : abs);
   if (!textInside) throw new Refused(`view "${view}": ${shown} leads outside the repo; not read`);
-  guardLinks(resolve21(repo.root), full, shown, view, driveOf(resolve21(repo.root)));
-  if (!existsSync47(full)) return null;
-  const real = realpathSync9.native(full);
+  guardLinks(resolve23(repo.root), full, shown, view, driveOf(resolve23(repo.root)));
+  if (!existsSync50(full)) return null;
+  const real = realpathSync12.native(full);
   if (!isInside(repo.real, real)) throw new Refused(`view "${view}": ${shown} leads outside the repo; not read`);
-  const hit = relative13(repo.real, real).split(sep9).find((seg, i) => fold(seg) === ".git" || i === 0 && noTop.some((b) => fold(b) === fold(seg)));
+  const hit = relative15(repo.real, real).split(sep10).find((seg, i) => fold(seg) === ".git" || i === 0 && noTop.some((b) => fold(b) === fold(seg)));
   if (hit !== void 0) throw new Refused(`view "${view}": ${shown} reaches ${hit}, which views don't read; not read`);
   return real;
 }
 function targetIn(repo, abs, view) {
   try {
     const f = inRepo(repo, abs, view);
-    const st = f === null ? null : statSync20(f);
+    const st = f === null ? null : statSync23(f);
     return f !== null && st?.isFile() ? { file: f, stamp: `${st.size}-${st.mtimeMs}` } : { missing: true };
   } catch (e) {
     if (e instanceof Refused) return { refused: true };
@@ -25495,8 +28307,8 @@ function targetIn(repo, abs, view) {
   }
 }
 function registryViews(root) {
-  const docs = join53(root, "docs");
-  const refused = linkRefusal(root, join53(docs, META, "classes"));
+  const docs = join56(root, "docs");
+  const refused = linkRefusal(root, join56(docs, META, "classes"));
   if (refused !== null) return { views: /* @__PURE__ */ new Map(), problems: [`docs: ${refusalText(refused)}`] };
   if (!isVault(docs)) return { views: /* @__PURE__ */ new Map(), problems: [] };
   const { registry, findings } = readRegistry(docs);
@@ -25511,7 +28323,7 @@ function readBounded(fd, cap) {
   let total = 0;
   while (total <= cap) {
     const chunk = Buffer.allocUnsafe(Math.min(64 * 1024, cap + 1 - total));
-    const n = readSync(fd, chunk, 0, chunk.length, null);
+    const n = readSync2(fd, chunk, 0, chunk.length, null);
     if (n === 0) break;
     chunks.push(chunk.subarray(0, n));
     total += n;
@@ -25520,22 +28332,22 @@ function readBounded(fd, cap) {
 }
 function readCapped(file, rel, cap) {
   const over = `${rel} is larger than ${cap / 1024 / 1024} MB; not read`;
-  const fd = openSync(file, "r");
+  const fd = openSync2(file, "r");
   try {
-    const st = fstatSync(fd);
+    const st = fstatSync2(fd);
     if (!st.isFile()) throw new Refused(`${rel} isn't a regular file; not read`);
     if (st.size > cap) throw new Refused(over);
     const buf = readBounded(fd, cap);
     if (buf.length > cap) throw new Refused(over);
     return buf.toString("utf8");
   } finally {
-    closeSync(fd);
+    closeSync2(fd);
   }
 }
 function dataPath(repo, def) {
-  const real = inRepo(repo, resolve21(repo.root, def.data), def.name, NO_TOP_DATA);
+  const real = inRepo(repo, resolve23(repo.root, def.data), def.name, NO_TOP_DATA);
   if (real === null) return null;
-  const st = statSync20(real);
+  const st = statSync23(real);
   if (st.isFile()) return real;
   if (st.isDirectory()) {
     if (def.type === "gallery") return real;
@@ -25547,8 +28359,8 @@ var numbered = /* @__PURE__ */ new Map();
 function listKey(repo, def) {
   const real = dataPath(repo, def);
   if (real === null) return null;
-  const st = statSync20(real);
-  return st.isDirectory() ? `${def.type}|${def.data}|${readdirSync35(real).sort().join("/")}` : `${def.type}|${def.data}|${st.size}-${st.mtimeMs}`;
+  const st = statSync23(real);
+  return st.isDirectory() ? `${def.type}|${def.data}|${readdirSync37(real).sort().join("/")}` : `${def.type}|${def.data}|${st.size}-${st.mtimeMs}`;
 }
 function remember(repo, def, key, images) {
   if (key === null) return;
@@ -25560,10 +28372,10 @@ function viewImages(repo, def) {
   const refused = [];
   const real = dataPath(repo, def);
   if (real === null) return { images: out, refused };
-  if (def.type === "gallery" && statSync20(real).isDirectory()) {
-    const names = readdirSync35(real, { withFileTypes: true }).filter((e) => (e.isFile() || e.isSymbolicLink()) && isImage(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b));
+  if (def.type === "gallery" && statSync23(real).isDirectory()) {
+    const names = readdirSync37(real, { withFileTypes: true }).filter((e) => (e.isFile() || e.isSymbolicLink()) && isImage(e.name)).map((e) => e.name).sort((a, b) => a.localeCompare(b));
     for (const name of names) {
-      const t = targetIn(repo, join53(real, name), def.name);
+      const t = targetIn(repo, join56(real, name), def.name);
       if ("file" in t) out.push({ file: t.file, caption: "", stamp: t.stamp, name });
       else if ("refused" in t) refused.push(name);
     }
@@ -25579,7 +28391,7 @@ function viewImages(repo, def) {
     for (const item of list2) {
       const r = item !== null && typeof item === "object" ? item : {};
       if (typeof r["file"] !== "string" || !isImage(r["file"])) continue;
-      const t = targetIn(repo, resolve21(dirname22(real), r["file"]), def.name);
+      const t = targetIn(repo, resolve23(dirname24(real), r["file"]), def.name);
       if ("file" in t && isImage(t.file)) out.push({ file: t.file, caption: typeof r["caption"] === "string" ? r["caption"] : "", stamp: t.stamp });
       else if ("refused" in t && !refused.includes(r["file"])) refused.push(r["file"]);
     }
@@ -25634,18 +28446,18 @@ function readViewFile(root, name, n) {
   if (file === null) throw new NexusError("No file at that position in this view", 404);
   let fd;
   try {
-    fd = openSync(file, "r");
+    fd = openSync2(file, "r");
   } catch (e) {
     if (fsCode(e) === null) throw e;
     throw new NexusError("No file at that position in this view", 404);
   }
   try {
-    const st = fstatSync(fd);
+    const st = fstatSync2(fd);
     if (!st.isFile()) throw new NexusError("No file at that position in this view", 404);
     if (st.size > IMAGE_CAP) throw new NexusError("That image is larger than 10 MB; not served", 413);
     return { fd, size: st.size, type: IMAGE_TYPES[extOf(file)] ?? "application/octet-stream" };
   } catch (e) {
-    closeSync(fd);
+    closeSync2(fd);
     if (e instanceof NexusError) throw e;
     if (fsCode(e) === null) throw e;
     throw new NexusError("No file at that position in this view", 404);
@@ -25660,16 +28472,16 @@ function viewSignature(root) {
   }
   const stat = (p) => {
     try {
-      const s = statSync20(p);
+      const s = statSync23(p);
       if (!s.isDirectory()) return `${s.size}-${s.mtimeMs}`;
-      return readdirSync35(p, { withFileTypes: true }).map((d) => {
+      return readdirSync37(p, { withFileTypes: true }).map((d) => {
         if (!isImage(d.name) || !(d.isFile() || d.isSymbolicLink())) return d.name;
         if (d.isSymbolicLink()) {
-          const t = repo === null ? null : targetIn(repo, join53(p, d.name), "signature");
+          const t = repo === null ? null : targetIn(repo, join56(p, d.name), "signature");
           return `${d.name}:${t !== null && "file" in t ? t.stamp : "-"}`;
         }
         try {
-          const f = statSync20(join53(p, d.name));
+          const f = statSync23(join56(p, d.name));
           return `${d.name}:${f.size}-${f.mtimeMs}`;
         } catch {
           return `${d.name}:-`;
@@ -25681,13 +28493,13 @@ function viewSignature(root) {
   };
   const dataSig = (v) => {
     try {
-      const real = repo === null ? null : inRepo(repo, resolve21(root, v.data), v.name, NO_TOP_DATA);
+      const real = repo === null ? null : inRepo(repo, resolve23(root, v.data), v.name, NO_TOP_DATA);
       return real === null ? "-" : stat(real);
     } catch {
       return "-";
     }
   };
-  return [...registryViews(root).views.values()].map((v) => `${v.file}|${stat(join53(root, v.file))}|${dataSig(v)}`).join("\n");
+  return [...registryViews(root).views.values()].map((v) => `${v.file}|${stat(join56(root, v.file))}|${dataSig(v)}`).join("\n");
 }
 
 // server/bridge.ts
@@ -25896,12 +28708,12 @@ function injectStudioBridge(html) {
 }
 
 // server/fd-stream.ts
-import { closeSync as closeSync2, createReadStream } from "node:fs";
+import { closeSync as closeSync3, createReadStream } from "node:fs";
 function pipeFd(res, fd, size, headers) {
   try {
     res.writeHead(200, headers);
   } catch (e) {
-    closeSync2(fd);
+    closeSync3(fd);
     throw e;
   }
   const stream = createReadStream("", { fd, start: 0, end: Math.max(0, size - 1), autoClose: true });
@@ -25920,10 +28732,10 @@ function pipeFd(res, fd, size, headers) {
 }
 
 // server/events.ts
-import { existsSync as existsSync48, readdirSync as readdirSync36, realpathSync as realpathSync10, statSync as statSync21, watch } from "node:fs";
-import { join as join54 } from "node:path";
+import { existsSync as existsSync51, readdirSync as readdirSync38, realpathSync as realpathSync13, statSync as statSync24, watch } from "node:fs";
+import { extname as extname6, join as join57, relative as relative16, resolve as resolve24, sep as sep11 } from "node:path";
 function watchBuilds(root, onChange, opts = {}) {
-  const dir = join54(root, BUILD_DIR);
+  const dir = join57(root, BUILD_DIR);
   const debounceMs = opts.debounceMs ?? 120;
   const pending = /* @__PURE__ */ new Map();
   let stopped2 = false;
@@ -25960,7 +28772,7 @@ function watchBuilds(root, onChange, opts = {}) {
   const arm = () => {
     try {
       if (linkRefusal(root, dir) !== null) return;
-      if (opts.forcePolling || !existsSync48(dir)) throw new Error("polling");
+      if (opts.forcePolling || !existsSync51(dir)) throw new Error("polling");
       watcher = watch(dir, { recursive: true }, (_event, filename) => {
         const f = filename ? String(filename) : "";
         if (f.endsWith(".tmp")) return;
@@ -26007,7 +28819,7 @@ function watchBuilds(root, onChange, opts = {}) {
 }
 function rulesSignature(root) {
   try {
-    return [revisionOf(join54(root, CONFIG_FILE)) ?? "", ...ruleFiles(root).rules.map((r) => r.revision ?? "")].join("|");
+    return [revisionOf(join57(root, CONFIG_FILE)) ?? "", ...ruleFiles(root).rules.map((r) => r.revision ?? "")].join("|");
   } catch {
     return "";
   }
@@ -26015,7 +28827,7 @@ function rulesSignature(root) {
 function identity(root, dir) {
   if (linkRefusal(root, dir) !== null) return "";
   try {
-    const s = statSync21(dir);
+    const s = statSync24(dir);
     return `${s.ino}:${s.birthtimeMs}`;
   } catch {
     return "";
@@ -26023,24 +28835,24 @@ function identity(root, dir) {
 }
 function isDir2(p) {
   try {
-    return statSync21(p).isDirectory();
+    return statSync24(p).isDirectory();
   } catch {
     return false;
   }
 }
 function ledgerSignature(root) {
-  const base = join54(root, ...LEDGER_DIR);
+  const base = join57(root, ...LEDGER_DIR);
   let names;
   if (linkRefusal(root, base) !== null) return "";
   try {
-    names = readdirSync36(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join54(base, d.name)) === null).map((d) => d.name);
+    names = readdirSync38(base, { withFileTypes: true }).filter((d) => d.isDirectory() || d.isSymbolicLink() && linkRefusal(root, join57(base, d.name)) === null).map((d) => d.name);
   } catch {
     return "";
   }
   return names.map((name) => {
     try {
-      const s = statSync21(join54(base, name, "progress.md"));
-      return `${name}:${s.mtimeMs}:${s.size}${markerSignature(join54(base, name, "plan-path"))}`;
+      const s = statSync24(join57(base, name, "progress.md"));
+      return `${name}:${s.mtimeMs}:${s.size}${markerSignature(join57(base, name, "plan-path"))}`;
     } catch {
       return "";
     }
@@ -26048,25 +28860,25 @@ function ledgerSignature(root) {
 }
 function markerSignature(file) {
   try {
-    const s = statSync21(file);
+    const s = statSync24(file);
     return `:${s.mtimeMs}:${s.size}`;
   } catch {
     return "";
   }
 }
 function signature(root, dir) {
-  if (linkRefusal(root, dir) !== null || !existsSync48(dir)) return "";
+  if (linkRefusal(root, dir) !== null || !existsSync51(dir)) return "";
   const parts = [];
   const seen = /* @__PURE__ */ new Set();
   const walk = (d) => {
-    const real = fold(realpathSync10.native(d));
+    const real = fold(realpathSync13.native(d));
     if (seen.has(real)) return;
     seen.add(real);
-    for (const e of readdirSync36(d, { withFileTypes: true })) {
-      const p = join54(d, e.name);
+    for (const e of readdirSync38(d, { withFileTypes: true })) {
+      const p = join57(d, e.name);
       if (e.isSymbolicLink() && linkRefusal(root, p) !== null) continue;
       if (e.isDirectory() || e.isSymbolicLink() && isDir2(p)) walk(p);
-      else if (!e.name.endsWith(".tmp")) parts.push(`${p}:${statSync21(p).mtimeMs}:${statSync21(p).size}`);
+      else if (!e.name.endsWith(".tmp")) parts.push(`${p}:${statSync24(p).mtimeMs}:${statSync24(p).size}`);
     }
   };
   try {
@@ -26082,13 +28894,13 @@ function reviewSignature(root) {
   if (linkRefusal(root, dir) !== null) return "-";
   let names;
   try {
-    names = readdirSync36(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+    names = readdirSync38(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
   } catch {
     return "";
   }
   return names.map((n) => {
     try {
-      const s = statSync21(join54(dir, n));
+      const s = statSync24(join57(dir, n));
       return `${n}:${s.size}-${s.mtimeMs}`;
     } catch {
       return `${n}:-`;
@@ -26098,7 +28910,7 @@ function reviewSignature(root) {
 function subfolderSignature(found, problems) {
   const files = found.map((f) => {
     try {
-      const s = statSync21(f.file);
+      const s = statSync24(f.file);
       return `${f.file}|${s.size}-${s.mtimeMs}|${f.conditional ?? ""}`;
     } catch {
       return `${f.file}|-`;
@@ -26194,8 +29006,8 @@ function watchRepo(root, env, onChange, opts = {}) {
   const poll = setInterval(check, pollMs);
   poll.unref();
   const watchers = [];
-  for (const dir of [join54(root, "docs"), join54(root, ".claude"), join54(root, ".nexus")]) {
-    if (!existsSync48(dir)) continue;
+  for (const dir of [join57(root, "docs"), join57(root, ".claude"), join57(root, ".nexus")]) {
+    if (!existsSync51(dir)) continue;
     try {
       const w = watch(dir, { recursive: true }, onFsEvent);
       w.on("error", () => {
@@ -26212,62 +29024,70 @@ function watchRepo(root, env, onChange, opts = {}) {
     for (const w of watchers) w.close();
   };
 }
+function hasGitSegment2(p) {
+  return p.split(/[\\/]/).some((seg) => seg.toLowerCase() === ".git");
+}
 function designSignature(root) {
+  const MAX_CANON_WALK_FILES = 256;
   const parts = [];
   let realRoot;
   try {
-    realRoot = realpathSync10.native(root);
+    realRoot = realpathSync13.native(root);
   } catch {
     return "PRODUCT.md:-|DESIGN.md:-";
   }
   for (const name of ["PRODUCT.md", "DESIGN.md"]) {
-    const file = join54(root, name);
+    const file = join57(root, name);
     if (linkRefusal(root, file) !== null) {
       parts.push(`${name}:refused`);
       continue;
     }
     try {
-      const realFile = realpathSync10.native(file);
+      const realFile = realpathSync13.native(file);
       if (!isInside(realRoot, realFile)) {
         parts.push(`${name}:outside`);
         continue;
       }
-      const s = statSync21(realFile);
+      const s = statSync24(realFile);
       parts.push(`${name}:${s.mtimeMs}:${s.size}`);
     } catch {
       parts.push(`${name}:-`);
     }
   }
-  const configFile = join54(root, CONFIG_FILE);
+  let config = { staticRules: [], protect: [] };
+  let rejectedDesignCanon;
+  const configFile = join57(root, CONFIG_FILE);
   if (linkRefusal(root, configFile) !== null) {
     parts.push(`${CONFIG_FILE}:refused`);
-  } else if (existsSync48(configFile)) {
+  } else if (existsSync51(configFile)) {
     try {
-      const realConfig = realpathSync10.native(configFile);
+      const realConfig = realpathSync13.native(configFile);
       if (!isInside(realRoot, realConfig)) {
         parts.push(`${CONFIG_FILE}:outside`);
       } else {
-        const cfgStat = statSync21(realConfig);
+        const cfgStat = statSync24(realConfig);
         if (cfgStat.isFile()) {
           parts.push(`${CONFIG_FILE}:${cfgStat.mtimeMs}:${cfgStat.size}`);
-          const { config } = readConfig(root);
+          const loaded = readConfig(root);
+          config = loaded.config;
+          rejectedDesignCanon = loaded.rejectedDesignCanon;
           const { references } = resolveDesignReferences(root, config);
           const seenRefDirs = /* @__PURE__ */ new Set();
           const seenRefFiles = /* @__PURE__ */ new Set();
           const walkRef = (d, rel) => {
-            const real = fold(realpathSync10.native(d));
+            const real = fold(realpathSync13.native(d));
             if (seenRefDirs.has(real)) return;
             seenRefDirs.add(real);
-            for (const e of readdirSync36(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+            for (const e of readdirSync38(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
               if (e.name.startsWith(".")) continue;
-              const p = join54(d, e.name);
+              const p = join57(d, e.name);
               if (linkRefusal(root, p) !== null) continue;
               const nextRel = rel ? `${rel}/${e.name}` : e.name;
               let realEntry;
               let entryStat;
               try {
-                realEntry = realpathSync10.native(p);
-                entryStat = statSync21(realEntry);
+                realEntry = realpathSync13.native(p);
+                entryStat = statSync24(realEntry);
               } catch {
                 continue;
               }
@@ -26282,13 +29102,13 @@ function designSignature(root) {
             }
           };
           for (const rel of references) {
-            const abs = join54(root, rel);
+            const abs = join57(root, rel);
             if (linkRefusal(root, abs) !== null) continue;
             let realTarget;
             let targetStat;
             try {
-              realTarget = realpathSync10.native(abs);
-              targetStat = statSync21(realTarget);
+              realTarget = realpathSync13.native(abs);
+              targetStat = statSync24(realTarget);
             } catch {
               continue;
             }
@@ -26307,33 +29127,148 @@ function designSignature(root) {
       parts.push(`${CONFIG_FILE}:-`);
     }
   }
-  const dir = join54(root, ...DESIGN_DIR);
+  const canonParts = [];
+  const resolvedCanon = resolveDesignCanonPaths(root, config, void 0, rejectedDesignCanon);
+  if (resolvedCanon.tokens && linkRefusal(root, resolvedCanon.tokens.real) === null && isInside(realRoot, resolvedCanon.tokens.real)) {
+    try {
+      const st = statSync24(resolvedCanon.tokens.real);
+      if (st.isFile()) canonParts.push(`canon:tokens:${resolvedCanon.tokens.rel}:${st.mtimeMs}:${st.size}`);
+    } catch {
+    }
+  }
+  if (resolvedCanon.kit) {
+    const kit = resolvedCanon.kit;
+    if (kit.singleFileOnly) {
+      if (linkRefusal(root, kit.real) === null && isInside(realRoot, kit.real)) {
+        try {
+          const st = statSync24(kit.real);
+          if (st.isFile()) canonParts.push(`canon:kit:${kit.rel}:${st.mtimeMs}:${st.size}`);
+        } catch {
+        }
+      }
+    } else if (linkRefusal(root, kit.rootReal) === null && isInside(realRoot, kit.rootReal)) {
+      const seenKitDirs = /* @__PURE__ */ new Set();
+      let count2 = 0;
+      const walkKit = (d, rel) => {
+        if (count2 >= MAX_CANON_WALK_FILES) return;
+        let realD;
+        try {
+          realD = fold(realpathSync13.native(d));
+        } catch {
+          return;
+        }
+        if (seenKitDirs.has(realD)) return;
+        seenKitDirs.add(realD);
+        let entries;
+        try {
+          entries = readdirSync38(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+        } catch {
+          return;
+        }
+        for (const e of entries) {
+          if (count2 >= MAX_CANON_WALK_FILES) return;
+          if (e.name.startsWith(".")) continue;
+          const p = join57(d, e.name);
+          if (linkRefusal(root, p) !== null) continue;
+          const nextRel = rel ? `${rel}/${e.name}` : e.name;
+          let realEntry;
+          let st;
+          try {
+            realEntry = realpathSync13.native(p);
+            st = statSync24(realEntry);
+          } catch {
+            continue;
+          }
+          if (!isInside(kit.rootReal, realEntry) || !isInside(realRoot, realEntry)) continue;
+          if (st.isDirectory()) walkKit(p, nextRel);
+          else if (st.isFile() && !e.name.endsWith(".tmp") && !(kit.inDocsDesign && extname6(e.name).toLowerCase() === ".md")) {
+            count2 += 1;
+            canonParts.push(`canon:kit:${nextRel}:${st.mtimeMs}:${st.size}`);
+          }
+        }
+      };
+      walkKit(kit.rootReal, "");
+    }
+  }
+  if (resolvedCanon.plates && linkRefusal(root, resolvedCanon.plates.real) === null && isInside(realRoot, resolvedCanon.plates.real)) {
+    const plates = resolvedCanon.plates;
+    const seenPlateDirs = /* @__PURE__ */ new Set();
+    let count2 = 0;
+    const walkPlates = (d, rel) => {
+      if (count2 >= MAX_CANON_WALK_FILES) return;
+      let realD;
+      try {
+        realD = fold(realpathSync13.native(d));
+      } catch {
+        return;
+      }
+      if (seenPlateDirs.has(realD)) return;
+      seenPlateDirs.add(realD);
+      let entries;
+      try {
+        entries = readdirSync38(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        if (count2 >= MAX_CANON_WALK_FILES) return;
+        if (e.name.startsWith(".")) continue;
+        const p = join57(d, e.name);
+        if (linkRefusal(root, p) !== null) continue;
+        const nextRel = rel ? `${rel}/${e.name}` : e.name;
+        let realEntry;
+        let st;
+        try {
+          realEntry = realpathSync13.native(p);
+          st = statSync24(realEntry);
+        } catch {
+          continue;
+        }
+        if (!isInside(plates.real, realEntry) || !isInside(realRoot, realEntry)) continue;
+        if (st.isDirectory()) walkPlates(p, nextRel);
+        else if (st.isFile() && PLATE_EXTS.has(extname6(e.name).toLowerCase())) {
+          count2 += 1;
+          canonParts.push(`canon:plate:${nextRel}:${st.mtimeMs}:${st.size}`);
+        }
+      }
+    };
+    walkPlates(plates.real, "");
+    if (plates.manifestReal && linkRefusal(root, plates.manifestReal) === null && isInside(realRoot, plates.manifestReal)) {
+      try {
+        const st = statSync24(plates.manifestReal);
+        if (st.isFile()) canonParts.push(`canon:plates-manifest:${st.mtimeMs}:${st.size}`);
+      } catch {
+      }
+    }
+  }
+  if (canonParts.length > 0) parts.push(...canonParts.sort());
+  const dir = join57(root, ...DESIGN_DIR);
   if (linkRefusal(root, dir) !== null) {
     parts.push("design:refused");
     return parts.join("|");
   }
-  if (!existsSync48(dir)) return parts.join("|");
+  if (!existsSync51(dir)) return parts.join("|");
   try {
-    const realDir = realpathSync10.native(dir);
-    if (!isInside(realRoot, realDir) || !statSync21(realDir).isDirectory()) return parts.join("|");
+    const realDir = realpathSync13.native(dir);
+    if (!isInside(realRoot, realDir) || !statSync24(realDir).isDirectory()) return parts.join("|");
     const seen = /* @__PURE__ */ new Set();
     const walk = (d, rel) => {
-      const real = fold(realpathSync10.native(d));
+      const real = fold(realpathSync13.native(d));
       if (seen.has(real)) return;
       seen.add(real);
-      for (const e of readdirSync36(d, { withFileTypes: true })) {
+      for (const e of readdirSync38(d, { withFileTypes: true })) {
         if (e.name.startsWith(".")) continue;
-        const p = join54(d, e.name);
+        const p = join57(d, e.name);
         if (linkRefusal(root, p) !== null) continue;
         const nextRel = rel ? `${rel}/${e.name}` : e.name;
         let realEntry;
         try {
-          realEntry = realpathSync10.native(p);
+          realEntry = realpathSync13.native(p);
         } catch {
           continue;
         }
         if (!isInside(realDir, realEntry)) continue;
-        const st = statSync21(realEntry);
+        const st = statSync24(realEntry);
         if (st.isDirectory()) walk(p, nextRel);
         else if (!e.name.endsWith(".tmp")) parts.push(`${nextRel}:${st.mtimeMs}:${st.size}`);
       }
@@ -26343,6 +29278,32 @@ function designSignature(root) {
     if (fsCode(e) === null) throw e;
     return `error:${Date.now()}`;
   }
+  const absRoot = resolve24(root);
+  for (const rel of collectEvidenceWatchPaths(root)) {
+    const abs = resolve24(absRoot, rel);
+    if (!isInside(absRoot, abs) || linkRefusal(absRoot, abs) !== null) {
+      parts.push(`ev:${rel}:refused`);
+      continue;
+    }
+    if (!existsSync51(abs)) {
+      parts.push(`ev:${rel}:missing`);
+      continue;
+    }
+    try {
+      const realTarget = realpathSync13.native(abs);
+      const realRel = relative16(realRoot, realTarget).split(sep11).join("/");
+      if (!isInside(realRoot, realTarget) || !realRel || realRel === "." || hasGitSegment2(realRel)) {
+        parts.push(`ev:${rel}:refused`);
+        continue;
+      }
+      const st = statSync24(realTarget);
+      if (st.isFile()) parts.push(`ev:${rel}:${st.mtimeMs}:${st.size}`);
+      else parts.push(`ev:${rel}:refused`);
+    } catch (e) {
+      if (fsCode(e) === "ENOENT" || fsCode(e) === "ENOTDIR") parts.push(`ev:${rel}:missing`);
+      else parts.push(`ev:${rel}:refused`);
+    }
+  }
   return parts.sort().join("|");
 }
 function watchDesign(root, onChange, opts = {}) {
@@ -26350,7 +29311,8 @@ function watchDesign(root, onChange, opts = {}) {
   const debounceMs = opts.debounceMs ?? 200;
   const fsCoalesceMs = opts.fsCoalesceMs ?? 100;
   const sig = opts.signature ?? designSignature;
-  const dir = join54(root, ...DESIGN_DIR);
+  const dir = join57(root, ...DESIGN_DIR);
+  const docsDesignDir = join57(root, "docs", "design");
   let last;
   try {
     last = sig(root);
@@ -26358,7 +29320,9 @@ function watchDesign(root, onChange, opts = {}) {
     last = null;
   }
   let dirId = identity(root, dir);
+  let docsDesignId = identity(root, docsDesignDir);
   let watcher = null;
+  let docsDesignWatcher = null;
   let timer = null;
   let fsTimer = null;
   let stopped2 = false;
@@ -26390,30 +29354,55 @@ function watchDesign(root, onChange, opts = {}) {
     }, fsCoalesceMs);
     fsTimer.unref();
   };
+  const armDir = (targetDir, assign) => {
+    if (linkRefusal(root, targetDir) !== null || !existsSync51(targetDir)) {
+      assign(null);
+      return;
+    }
+    try {
+      const realRoot = realpathSync13.native(root);
+      const realDir = realpathSync13.native(targetDir);
+      if (!isInside(realRoot, realDir) || !statSync24(realDir).isDirectory()) {
+        assign(null);
+        return;
+      }
+      const w = watch(targetDir, { recursive: true }, onFsEvent);
+      w.on("error", () => {
+        w.close();
+        assign(null);
+      });
+      assign(w);
+    } catch {
+      assign(null);
+    }
+  };
   const arm = () => {
     watcher?.close();
     watcher = null;
-    if (linkRefusal(root, dir) !== null || !existsSync48(dir)) return;
-    try {
-      const realRoot = realpathSync10.native(root);
-      const realDir = realpathSync10.native(dir);
-      if (!isInside(realRoot, realDir)) return;
-      watcher = watch(dir, { recursive: true }, onFsEvent);
-      watcher.on("error", () => {
-        watcher?.close();
-        watcher = null;
-      });
-    } catch {
-      watcher = null;
-    }
+    armDir(dir, (w) => {
+      watcher = w;
+    });
+  };
+  const armDocsDesign = () => {
+    docsDesignWatcher?.close();
+    docsDesignWatcher = null;
+    armDir(docsDesignDir, (w) => {
+      docsDesignWatcher = w;
+    });
   };
   arm();
+  armDocsDesign();
   const poll = setInterval(() => {
     if (stopped2) return;
     const nextId = identity(root, dir);
     if (nextId !== dirId) {
       dirId = nextId;
       arm();
+    }
+    const nextDocsId = identity(root, docsDesignDir);
+    if (nextDocsId !== docsDesignId) {
+      docsDesignId = nextDocsId;
+      armDocsDesign();
     }
     check();
   }, pollMs);
@@ -26425,6 +29414,8 @@ function watchDesign(root, onChange, opts = {}) {
     if (fsTimer) clearTimeout(fsTimer);
     watcher?.close();
     watcher = null;
+    docsDesignWatcher?.close();
+    docsDesignWatcher = null;
   };
 }
 
@@ -26446,6 +29437,7 @@ var TYPES = {
   ".jpeg": "image/jpeg",
   ".gif": "image/gif",
   ".webp": "image/webp",
+  ".avif": "image/avif",
   ".ico": "image/x-icon",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
@@ -26483,7 +29475,7 @@ function pathParts(pathname) {
 function isInside2(parent, child) {
   const p = fold(parent);
   const c = fold(child);
-  return c === p || c.startsWith(p.endsWith(sep10) ? p : p + sep10);
+  return c === p || c.startsWith(p.endsWith(sep12) ? p : p + sep12);
 }
 function sendJson(res, status, body) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-cache" });
@@ -26525,7 +29517,7 @@ function readBody(req, maxBytes = MAX_BODY) {
 }
 var BUILD_FILE_HEADERS = { "content-security-policy": "sandbox allow-scripts allow-popups allow-forms", "x-content-type-options": "nosniff" };
 function sendFile(res, file, headers = {}) {
-  res.writeHead(200, { "content-type": TYPES[extname4(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-cache", ...headers });
+  res.writeHead(200, { "content-type": TYPES[extname7(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-cache", ...headers });
   const stream = createReadStream2(file);
   stream.on("error", () => res.destroy());
   res.on("close", () => {
@@ -26534,7 +29526,7 @@ function sendFile(res, file, headers = {}) {
   stream.pipe(res);
 }
 function isBridgeHtml(file) {
-  const ext = extname4(file).toLowerCase();
+  const ext = extname7(file).toLowerCase();
   return ext === ".html" || ext === ".htm";
 }
 function sendMaybeBridged(res, file, size, headers, bridge, method) {
@@ -26542,9 +29534,9 @@ function sendMaybeBridged(res, file, size, headers, bridge, method) {
     sendFile(res, file, headers);
     return;
   }
-  const body = Buffer.from(injectStudioBridge(readFileSync33(file, "utf8")), "utf8");
+  const body = Buffer.from(injectStudioBridge(readFileSync35(file, "utf8")), "utf8");
   res.writeHead(200, {
-    "content-type": TYPES[extname4(file).toLowerCase()] ?? "application/octet-stream",
+    "content-type": TYPES[extname7(file).toLowerCase()] ?? "application/octet-stream",
     "cache-control": "no-cache",
     "content-length": body.length,
     ...headers
@@ -26565,15 +29557,15 @@ function serveBuildFile(root, build, segments, res, {
   const rel = posix6.normalize(segments.join("/"));
   const area = rel.split("/")[0] ?? "";
   if (rel.startsWith("..") || rel.includes("\\") || rel.includes("/../") || !areas.has(area)) refuse();
-  const areaDir = resolve22(buildPath(root, build), area);
-  const file = resolve22(buildPath(root, build), rel);
+  const areaDir = resolve25(buildPath(root, build), area);
+  const file = resolve25(buildPath(root, build), rel);
   if (!isInside2(areaDir, file)) refuse();
   if (linkRefusal(root, areaDir) !== null || linkRefusal(root, file) !== null) refuse();
-  if (!existsSync49(file) || !statSync22(file).isFile()) throw new NexusError("File not found", 404);
-  const real = realpathSync11(file);
-  if (!isInside2(realpathSync11(areaDir), real) || !isInside2(realpathSync11(buildPath(root, build)), real)) refuse();
+  if (!existsSync52(file) || !statSync25(file).isFile()) throw new NexusError("File not found", 404);
+  const real = realpathSync14(file);
+  if (!isInside2(realpathSync14(areaDir), real) || !isInside2(realpathSync14(buildPath(root, build)), real)) refuse();
   const shouldBridge = bridge && area === "concepts" && method === "GET" && isBridgeHtml(real);
-  sendMaybeBridged(res, real, shouldBridge ? statSync22(real).size : 0, headers, shouldBridge, method);
+  sendMaybeBridged(res, real, shouldBridge ? statSync25(real).size : 0, headers, shouldBridge, method);
 }
 function serveDesignFile(root, slug2, segments, res, headers, { bridge = false, method = "GET" } = {}) {
   const refuse = () => {
@@ -26583,16 +29575,86 @@ function serveDesignFile(root, slug2, segments, res, headers, { bridge = false, 
   if (segments.length === 0 || segments.some((p) => p === "." || p === ".." || p.includes("/") || p.includes("\\"))) refuse();
   const rel = posix6.normalize(segments.join("/"));
   if (rel.startsWith("..") || rel.includes("\\") || rel.includes("/../")) refuse();
-  const designRoot = resolve22(root, ...DESIGN_DIR);
-  const slugDir = resolve22(designRoot, slug2);
-  const file = resolve22(slugDir, rel);
+  const designRoot = resolve25(root, ...DESIGN_DIR);
+  const slugDir = resolve25(designRoot, slug2);
+  const file = resolve25(slugDir, rel);
   if (!isInside2(slugDir, file)) refuse();
   if (linkRefusal(root, designRoot) !== null || linkRefusal(root, slugDir) !== null || linkRefusal(root, file) !== null) refuse();
-  if (!existsSync49(file) || !statSync22(file).isFile()) throw new NexusError("File not found", 404);
-  const real = realpathSync11(file);
-  if (!isInside2(realpathSync11(slugDir), real) || !isInside2(realpathSync11(designRoot), real) || !isInside2(realpathSync11(root), real)) refuse();
+  if (!existsSync52(file) || !statSync25(file).isFile()) throw new NexusError("File not found", 404);
+  const real = realpathSync14(file);
+  if (!isInside2(realpathSync14(slugDir), real) || !isInside2(realpathSync14(designRoot), real) || !isInside2(realpathSync14(root), real)) refuse();
   const shouldBridge = bridge && method === "GET" && isBridgeHtml(real);
-  sendMaybeBridged(res, real, shouldBridge ? statSync22(real).size : 0, headers, shouldBridge, method);
+  sendMaybeBridged(res, real, shouldBridge ? statSync25(real).size : 0, headers, shouldBridge, method);
+}
+function serveCanonFile(root, kind, segments, res, headers, { bridge = false, method = "GET" } = {}) {
+  const refuse = () => {
+    throw new NexusError("That path is not a canon asset", 403);
+  };
+  let realRoot;
+  try {
+    realRoot = realpathSync14.native(root);
+  } catch {
+    throw new NexusError("Not found", 404);
+  }
+  const configFile = join58(root, CONFIG_FILE);
+  let config = { staticRules: [], protect: [] };
+  let rejectedDesignCanon;
+  if (linkRefusal(root, configFile) === null && existsSync52(configFile)) {
+    try {
+      if (isInside2(realRoot, realpathSync14.native(configFile))) {
+        const loaded = readConfig(root);
+        config = loaded.config;
+        rejectedDesignCanon = loaded.rejectedDesignCanon;
+      }
+    } catch {
+    }
+  }
+  const resolved = resolveDesignCanonPaths(root, config, void 0, rejectedDesignCanon);
+  if (!resolved[kind]) throw new NexusError("Not found", 404);
+  if (segments.length === 0 || segments.some((p) => !p || p === "." || p === ".." || p.includes("/") || p.includes("\\") || p.startsWith("."))) {
+    refuse();
+  }
+  const rel = posix6.normalize(segments.join("/"));
+  if (!rel || rel === "." || rel.startsWith("..") || rel.includes("\\") || rel.includes("/../") || rel.split("/").some((seg) => seg.startsWith("."))) {
+    refuse();
+  }
+  if (kind === "kit") {
+    const kit = resolved.kit;
+    let real2;
+    if (kit.singleFileOnly) {
+      if (segments.length !== 1 || fold(segments[0]) !== fold(kit.entry)) refuse();
+      if (linkRefusal(root, kit.real) !== null) refuse();
+      if (!existsSync52(kit.real) || !statSync25(kit.real).isFile()) throw new NexusError("File not found", 404);
+      real2 = realpathSync14.native(kit.real);
+      if (!isInside2(realRoot, real2) || fold(real2) !== fold(kit.real)) refuse();
+    } else {
+      if (kit.inDocsDesign && extname7(rel).toLowerCase() === ".md") refuse();
+      const abs2 = resolve25(kit.rootReal, rel);
+      if (!isInside2(kit.rootReal, abs2)) refuse();
+      if (linkRefusal(root, abs2) !== null) refuse();
+      if (!existsSync52(abs2) || !statSync25(abs2).isFile()) throw new NexusError("File not found", 404);
+      real2 = realpathSync14.native(abs2);
+      if (!isInside2(kit.rootReal, real2) || !isInside2(realRoot, real2)) refuse();
+      const relReal2 = relative17(kit.rootReal, real2).replace(/\\/g, "/");
+      if (!relReal2 || relReal2.split("/").some((seg) => seg.startsWith("."))) refuse();
+      if (kit.inDocsDesign && extname7(real2).toLowerCase() === ".md") refuse();
+    }
+    const shouldBridge = bridge && method === "GET" && isBridgeHtml(real2);
+    sendMaybeBridged(res, real2, shouldBridge ? statSync25(real2).size : 0, headers, shouldBridge, method);
+    return;
+  }
+  const plates = resolved.plates;
+  if (!PLATE_EXTS.has(extname7(rel).toLowerCase())) refuse();
+  const abs = resolve25(plates.real, rel);
+  if (!isInside2(plates.real, abs)) refuse();
+  if (linkRefusal(root, abs) !== null) refuse();
+  if (!existsSync52(abs) || !statSync25(abs).isFile()) throw new NexusError("File not found", 404);
+  const real = realpathSync14.native(abs);
+  if (!isInside2(plates.real, real) || !isInside2(realRoot, real)) refuse();
+  const relReal = relative17(plates.real, real).replace(/\\/g, "/");
+  if (!relReal || relReal.split("/").some((seg) => seg.startsWith("."))) refuse();
+  if (!PLATE_EXTS.has(extname7(real).toLowerCase())) refuse();
+  sendFile(res, real, headers);
 }
 var ASSET_HEADERS = { "content-security-policy": "sandbox allow-scripts allow-same-origin allow-forms allow-popups", "x-content-type-options": "nosniff" };
 function createAssetServer(root) {
@@ -26620,6 +29682,12 @@ function createAssetServer(root) {
         serveDesignFile(root, slug2, rest2, res, ASSET_HEADERS, { bridge, method: req.method });
         return;
       }
+      if (parts[0] === "_canon") {
+        const [, kind, ...rest2] = parts;
+        if (kind !== "kit" && kind !== "plates" || rest2.length === 0) throw new NexusError("Not found", 404);
+        serveCanonFile(root, kind, rest2, res, ASSET_HEADERS, { bridge: kind === "kit" && bridge, method: req.method });
+        return;
+      }
       const [build, area, ...rest] = parts;
       if (!build || !area) throw new NexusError("Not found", 404);
       if (area !== "concepts") throw new NexusError("Only concept pages are served here", 403);
@@ -26632,7 +29700,7 @@ function createAssetServer(root) {
   });
 }
 function sendPage(res, file, token) {
-  const html = readFileSync33(file, "utf8");
+  const html = readFileSync35(file, "utf8");
   const meta = `<meta name="nexus-token" content="${token}">`;
   const body = html.includes("</head>") ? html.replace("</head>", `${meta}
 </head>`) : `${meta}
@@ -26646,12 +29714,12 @@ ${html}`;
   res.end(body);
 }
 function serveStatic(cockpitDir, pathname, res, token) {
-  const base = resolve22(cockpitDir);
+  const base = resolve25(cockpitDir);
   const rel = posix6.normalize(decodePart(pathname)).replace(/^\/+/, "");
-  let file = resolve22(base, rel || "index.html");
-  if (!isInside2(base, file) || !existsSync49(file) || statSync22(file).isDirectory()) file = join55(base, "index.html");
-  if (!existsSync49(file)) throw new NexusError("The cockpit files are missing; rebuild the plugin with `pnpm build`.", 500);
-  if (extname4(file).toLowerCase() === ".html") sendPage(res, file, token);
+  let file = resolve25(base, rel || "index.html");
+  if (!isInside2(base, file) || !existsSync52(file) || statSync25(file).isDirectory()) file = join58(base, "index.html");
+  if (!existsSync52(file)) throw new NexusError("The cockpit files are missing; rebuild the plugin with `pnpm build`.", 500);
+  if (extname7(file).toLowerCase() === ".html") sendPage(res, file, token);
   else sendFile(res, file, { "content-security-policy": "sandbox", "x-content-type-options": "nosniff" });
 }
 function createNexusServer(opts) {
@@ -26705,10 +29773,10 @@ data: ${JSON.stringify({ design: true })}
       return;
     }
     if (req.method === "GET" && parts.length === 2 && parts[1] === "health") {
-      return sendJson(res, 200, { ok: true, root: resolve22(opts.root), pid: process.pid });
+      return sendJson(res, 200, { ok: true, root: resolve25(opts.root), pid: process.pid });
     }
     if (parts[1] === "design") {
-      if (parts.length === 4 && parts[3] === "feedback") {
+      if (parts.length === 4 && parts[2] !== "_canon" && parts[3] === "feedback") {
         const slug2 = parts[2] ?? "";
         if (req.method === "GET" || req.method === "HEAD") {
           const data = readDesignFeedback(opts.root, slug2);
@@ -26733,6 +29801,13 @@ data: ${JSON.stringify({ design: true })}
       }
       if (req.method !== "GET" && req.method !== "HEAD") throw new NexusError("Design studies are read-only", 405);
       if (parts.length === 2) return sendJson(res, 200, readDesignPayload(opts.root));
+      if (parts[2] === "_canon") {
+        const kind = parts[3];
+        const rest = parts.slice(4);
+        if (kind !== "kit" && kind !== "plates" || rest.length === 0) throw new NexusError("Not found", 404);
+        serveCanonFile(opts.root, kind, rest, res, BUILD_FILE_HEADERS, { bridge: kind === "kit" && bridge, method: req.method });
+        return;
+      }
       if (parts.length >= 4) {
         serveDesignFile(opts.root, parts[2] ?? "", parts.slice(3), res, BUILD_FILE_HEADERS, { bridge, method: req.method });
         return;
@@ -26740,7 +29815,7 @@ data: ${JSON.stringify({ design: true })}
       throw new NexusError("Not found", 404);
     }
     if (req.method === "GET" && parts.length === 2 && parts[1] === "builds") {
-      const builds = existsSync49(join55(opts.root, BUILD_DIR)) ? listBuilds(opts.root) : [];
+      const builds = existsSync52(join58(opts.root, BUILD_DIR)) ? listBuilds(opts.root) : [];
       return sendJson(res, 200, { root: opts.root, builds, assets: opts.assets ?? null });
     }
     if (req.method === "GET" && parts[1] === "rules" && parts.length === 3) {
@@ -26811,7 +29886,7 @@ data: ${JSON.stringify({ design: true })}
             "x-content-type-options": "nosniff"
           };
           if (req.method === "HEAD" || f.size === 0) {
-            closeSync3(f.fd);
+            closeSync4(f.fd);
             res.writeHead(200, headers);
             res.end();
             return;
@@ -26915,15 +29990,15 @@ async function startServer(opts) {
 }
 
 // server/lifecycle.ts
-import { existsSync as existsSync50, mkdirSync as mkdirSync15, readFileSync as readFileSync34, realpathSync as realpathSync12, rmSync as rmSync10 } from "node:fs";
-import { dirname as dirname23, join as join56, resolve as resolve23, sep as sep11 } from "node:path";
+import { existsSync as existsSync53, mkdirSync as mkdirSync15, readFileSync as readFileSync36, realpathSync as realpathSync15, rmSync as rmSync10 } from "node:fs";
+import { dirname as dirname25, join as join59, resolve as resolve26, sep as sep13 } from "node:path";
 var SERVER_RECORD = [".nexus", "server.json"];
-var LOOPBACK_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
+var LOOPBACK_HOSTS2 = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
 function isValidLoopbackUrl(rawUrl, expectedPort) {
   try {
     const u = new URL(rawUrl);
     if (u.protocol !== "http:") return false;
-    if (!LOOPBACK_HOSTS.has(u.hostname.toLowerCase())) return false;
+    if (!LOOPBACK_HOSTS2.has(u.hostname.toLowerCase())) return false;
     if (Number(u.port) !== expectedPort) return false;
     if (u.pathname !== "/" || u.search !== "" || u.hash !== "") return false;
     return true;
@@ -26932,25 +30007,25 @@ function isValidLoopbackUrl(rawUrl, expectedPort) {
   }
 }
 function serverRecordPath(root) {
-  return join56(root, ...SERVER_RECORD);
+  return join59(root, ...SERVER_RECORD);
 }
 function sameCanonicalRoot(a, b) {
   const norm = (p) => {
-    let r = resolve23(p);
+    let r = resolve26(p);
     try {
-      r = realpathSync12.native(r);
+      r = realpathSync15.native(r);
     } catch {
     }
-    r = r.split(sep11).join("/").replace(/\/+$/, "");
+    r = r.split(sep13).join("/").replace(/\/+$/, "");
     return process.platform === "win32" ? r.toLowerCase() : r;
   };
   return norm(a) === norm(b);
 }
 function readServerRecord(root) {
   const file = serverRecordPath(root);
-  if (linkRefusal(root, file) !== null || !existsSync50(file)) return null;
+  if (linkRefusal(root, file) !== null || !existsSync53(file)) return null;
   try {
-    const raw2 = JSON.parse(stripBom(readFileSync34(file, "utf8")));
+    const raw2 = JSON.parse(stripBom(readFileSync36(file, "utf8")));
     if (typeof raw2["pid"] !== "number" || !Number.isInteger(raw2["pid"]) || raw2["pid"] <= 0 || typeof raw2["port"] !== "number" || !Number.isInteger(raw2["port"]) || raw2["port"] < 1 || raw2["port"] > 65535 || typeof raw2["assetPort"] !== "number" || !Number.isInteger(raw2["assetPort"]) || raw2["assetPort"] < 0 || raw2["assetPort"] > 65535 || typeof raw2["url"] !== "string" || !isValidLoopbackUrl(raw2["url"], raw2["port"]) || typeof raw2["assets"] !== "string" || raw2["assetPort"] > 0 && !isValidLoopbackUrl(raw2["assets"], raw2["assetPort"]) || typeof raw2["root"] !== "string" || typeof raw2["started"] !== "string") {
       return null;
     }
@@ -26969,7 +30044,7 @@ function readServerRecord(root) {
 }
 function writeServerRecord(root, record3) {
   const file = serverRecordPath(root);
-  mkdirSync15(dirname23(file), { recursive: true });
+  mkdirSync15(dirname25(file), { recursive: true });
   const clean = {
     pid: record3.pid,
     port: record3.port,
@@ -27005,7 +30080,7 @@ async function stopRecordedServer(root, opts = {}) {
   const file = serverRecordPath(root);
   const record3 = readServerRecord(root);
   if (!record3) {
-    if (existsSync50(file)) rmSync10(file, { force: true });
+    if (existsSync53(file)) rmSync10(file, { force: true });
     return { outcome: "missing" };
   }
   const health = await probeServerHealth(record3.url, root, record3.pid, {
@@ -27054,10 +30129,19 @@ ${COMMANDS.map(usageLine).join("\n")}
   --build <name> picks the build when a checkout holds more than one.
   Logs and statuses: ${LOG_LINE}`;
 var INSTALL_PACKAGE_COMMANDS = /* @__PURE__ */ new Set(["init", "convert", "obsidian", "docs", "doctor", "governance"]);
+function isInstallCommandAllowed(cmd, sub) {
+  if (!cmd) return false;
+  if (INSTALL_PACKAGE_COMMANDS.has(cmd)) return true;
+  return cmd === "design" && sub === "cover";
+}
+function isInstallCommandSpec(usage) {
+  const [cmd, sub] = usage.split(" ");
+  return isInstallCommandAllowed(cmd, sub);
+}
 var INSTALL_USAGE = `nexus-install: one-time environment check and repo onboarding CLI
 Usage: node nexus.mjs <command> [options]
 
-${COMMANDS.filter((c) => INSTALL_PACKAGE_COMMANDS.has(c.usage.split(" ")[0] ?? "")).map(usageLine).join("\n")}
+${COMMANDS.filter((c) => isInstallCommandSpec(c.usage)).map(usageLine).join("\n")}
 
   Project-scoped build, gate, and cockpit commands live in nexus@nexus (enabled by init/convert).`;
 var usageForPackage = () => isInstallPackage() ? INSTALL_USAGE : USAGE;
@@ -27152,9 +30236,10 @@ function strayFlag(words, flags) {
 }
 async function run2(p, o, io) {
   const [cmd, ...rest] = p;
-  if (isInstallPackage() && cmd && !INSTALL_PACKAGE_COMMANDS.has(cmd)) {
+  if (isInstallPackage() && cmd && !isInstallCommandAllowed(cmd, rest[0])) {
+    const label = cmd === "design" && rest[0] ? `${cmd} ${rest[0]}` : cmd;
     throw new NexusError(
-      `Command "${cmd}" is not included in the hookless nexus-install package. Enable project-scoped nexus@nexus (via /nexus-install:init or /nexus-install:convert) and run /reload-plugins.`
+      `Command "${label}" is not included in the hookless nexus-install package. Enable project-scoped nexus@nexus (via /nexus-install:init or /nexus-install:convert) and run /reload-plugins.`
     );
   }
   const stray = strayFlag(p, Object.keys(o).filter((k) => o[k] !== void 0));
@@ -27184,7 +30269,7 @@ async function run2(p, o, io) {
     } catch {
       input = {};
     }
-    const text = runGuard(input, { home: homedir2(), win: process.platform === "win32", now: /* @__PURE__ */ new Date() });
+    const text = runGuard(input, { home: homedir3(), win: process.platform === "win32", now: /* @__PURE__ */ new Date() });
     if (text) io.out(text);
     return 0;
   }
@@ -27224,7 +30309,7 @@ async function run2(p, o, io) {
       return 0;
     }
     const dir = createBuild(root2, { name, ...o.summary !== void 0 ? { summary: o.summary } : {}, branch: o.branch ?? branchLabel(root2), now: io.now(), ...o.phase !== void 0 ? { phase: o.phase } : {} });
-    io.out(`Started build "${name}" in ${relative14(io.cwd, dir) || "."}`);
+    io.out(`Started build "${name}" in ${relative18(io.cwd, dir) || "."}`);
     return 0;
   }
   if (cmd === "serve") {
@@ -27241,7 +30326,7 @@ async function run2(p, o, io) {
       return 0;
     }
     if (rest.length > 0) throw new NexusError("Use `serve [--port <n>] [--asset-port <n>] [--open] [--cockpit <dir>]` or `serve stop`");
-    const cockpitDir = o.cockpit ? resolve24(io.cwd, o.cockpit) : io.env["NEXUS_COCKPIT_DIR"] ?? defaultCockpitDir();
+    const cockpitDir = o.cockpit ? resolve27(io.cwd, o.cockpit) : io.env["NEXUS_COCKPIT_DIR"] ?? defaultCockpitDir();
     const port = o.port === void 0 ? 4410 : Number(o.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new NexusError("--port must be a whole number from 0 to 65535");
     const assetPort = o["asset-port"] === void 0 ? void 0 : Number(o["asset-port"]);
@@ -27273,7 +30358,7 @@ async function run2(p, o, io) {
         assetPort: Number(new URL(running.assets).port) || 0,
         url: running.url,
         assets: running.assets,
-        root: resolve24(root2),
+        root: resolve27(root2),
         started: io.now()
       });
       const cleanup = () => {
@@ -27294,8 +30379,8 @@ async function run2(p, o, io) {
     return 0;
   }
   if (cmd === "init") {
-    const root2 = resolve24(io.cwd, rest[0] ?? ".");
-    if (!existsSync51(root2)) throw new NexusError(`${rest[0] ?? root2} doesn't exist`);
+    const root2 = resolve27(io.cwd, rest[0] ?? ".");
+    if (!existsSync54(root2)) throw new NexusError(`${rest[0] ?? root2} doesn't exist`);
     if (o["with-obsidian-plugins"] && o["no-plugins"]) {
       throw new NexusError("cannot pass both --with-obsidian-plugins and --no-plugins");
     }
@@ -27306,7 +30391,7 @@ async function run2(p, o, io) {
       }
       addHarness = o["add-harness"];
     }
-    const answers = o.answers ? readAnswers2(resolve24(io.cwd, o.answers)) : EMPTY_ANSWERS;
+    const answers = o.answers ? readAnswers2(resolve27(io.cwd, o.answers)) : EMPTY_ANSWERS;
     const withPlugins = !addHarness && Boolean(o["with-obsidian-plugins"] || answers.modules?.obsidianPack) && !o["no-plugins"];
     for (const line3 of overrideLines(io)) io.out(line3);
     const r = await runInit(root2, {
@@ -27339,16 +30424,16 @@ async function run2(p, o, io) {
   if (cmd === "convert") {
     const sub = rest[0];
     if (sub === "scan") {
-      const root2 = resolve24(io.cwd, rest[1] ?? ".");
-      if (!existsSync51(root2)) throw new NexusError(`${rest[1] ?? root2} doesn't exist`);
+      const root2 = resolve27(io.cwd, rest[1] ?? ".");
+      if (!existsSync54(root2)) throw new NexusError(`${rest[1] ?? root2} doesn't exist`);
       const report = scanRepo(root2);
       if (o.json) io.out(JSON.stringify(report, null, 2));
       else for (const line3 of formatScan(report)) io.out(line3);
       return 0;
     }
     if (sub === "sanitize") {
-      const src = resolve24(io.cwd, need(rest[1], "a source path"));
-      const dest = resolve24(io.cwd, need(rest[2], "a destination path"));
+      const src = resolve27(io.cwd, need(rest[1], "a source path"));
+      const dest = resolve27(io.cwd, need(rest[2], "a destination path"));
       const build2 = need(o.build, "--build <name>");
       const root2 = findRepoRoot(io.cwd);
       const res = sanitizeForConvert(root2, src, dest, build2);
@@ -27363,7 +30448,7 @@ async function run2(p, o, io) {
   }
   if (cmd === "obsidian") {
     if (rest[0] !== "install") throw new NexusError("Use `obsidian install [root] [--check]`");
-    const root2 = resolve24(io.cwd, rest[1] ?? ".");
+    const root2 = resolve27(io.cwd, rest[1] ?? ".");
     for (const line3 of overrideLines(io)) io.out(line3);
     const r = await runObsidianInstall(root2, { standard: standardDir(io), fetcher: fetcherFor(io), check: Boolean(o.check) });
     if (r.problems.length) {
@@ -27382,7 +30467,7 @@ async function run2(p, o, io) {
       io.err("nexus: Use `governance list [root] [--json] [--outside]`");
       return 2;
     }
-    const root2 = rest[1] ? resolve24(io.cwd, rest[1]) : findRepoRoot(io.cwd);
+    const root2 = rest[1] ? resolve27(io.cwd, rest[1]) : findRepoRoot(io.cwd);
     for (const k of ["NEXUS_INVENTORY_CEILING", "NEXUS_INVENTORY_MANAGED"]) if (io.env[k]) io.err(`nexus: using ${k}=${io.env[k] ?? ""}`);
     const inv = fullInventory(root2, inventoryEnv(io.env));
     if (o.json) io.out(JSON.stringify(o.outside ? outsideOnly(inv) : inv, null, 2));
@@ -27419,7 +30504,7 @@ async function run2(p, o, io) {
   if (cmd === "review") {
     const root2 = findRepoRoot(io.cwd);
     if (rest[0] === "open") {
-      const file = resolve24(io.cwd, need(rest[1], "a request file"));
+      const file = resolve27(io.cwd, need(rest[1], "a request file"));
       let data;
       try {
         data = readJson(file);
@@ -27470,7 +30555,7 @@ async function run2(p, o, io) {
   }
   if (cmd === "docs") {
     if (rest[0] === "upgrade") {
-      const root2 = rest[1] ? resolve24(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
+      const root2 = rest[1] ? resolve27(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
       for (const line3 of overrideLines(io)) io.out(line3);
       const plan = planUpgrade(root2, standardDir(io));
       const blocked = upgradeRefusal(root2);
@@ -27508,7 +30593,7 @@ async function run2(p, o, io) {
       return 0;
     }
     if (rest[0] === "generate") {
-      const root2 = rest[1] ? resolve24(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
+      const root2 = rest[1] ? resolve27(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? io.cwd;
       const plan = planGenerateAll(root2);
       if (o.check) {
         for (const i of plan.issues) io.out(`  ${i.kind.padEnd(8)} ${i.file}`);
@@ -27524,14 +30609,14 @@ async function run2(p, o, io) {
       return 0;
     }
     if (rest[0] === "touched") {
-      const root2 = rest[1] ? resolve24(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const root2 = rest[1] ? resolve27(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const report = touchedNotes(root2, o.since !== void 0 ? { since: o.since } : {});
       if (o.json) io.out(JSON.stringify(report, null, 2));
       else for (const line3 of formatTouched(report)) io.out(line3);
       return 0;
     }
     if (rest[0] === "maintain") {
-      const root2 = rest[1] ? resolve24(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
+      const root2 = rest[1] ? resolve27(io.cwd, rest[1]) : findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const report = maintainVault(root2);
       if (o.json) io.out(JSON.stringify(report, null, 2));
       else for (const line3 of formatMaintain(report)) io.out(line3);
@@ -27541,13 +30626,35 @@ async function run2(p, o, io) {
     const args = [...rest[1] ? [rest[1]] : [], ...o.file ? ["--file", o.file] : [], ...o.stale ? ["--stale"] : [], ...o.json ? ["--json"] : []];
     return runDocsCheck(args, { cwd: io.cwd, out: io.out, err: io.err, readStdin: io.readStdin });
   }
+  if (cmd === "design") {
+    if (rest[0] === "cover") {
+      const targetRoot = rest[1] ? resolve27(io.cwd, rest[1]) : findRepoRoot(io.cwd);
+      const result = applyDesignCover(targetRoot, { check: Boolean(o.check), now: new Date(io.now()) });
+      if (result.status === "missing" || result.status === "conflict") io.err(`nexus: ${result.message}`);
+      else io.out(result.message);
+      return result.exitCode;
+    }
+    if (rest[0] === "verify") {
+      const targetArg = need(rest[1], "a study slug or visual-evidence.json path");
+      const root2 = findRepoRoot(io.cwd);
+      const result = runDesignVerify(root2, targetArg, io.cwd);
+      if (o.json) {
+        io.out(JSON.stringify({ ok: result.ok, root: result.root, evidence: result.evidence, critic: result.critic }, null, 2));
+      } else {
+        if (result.text) io.out(result.text);
+        if (result.stderr) io.err(result.stderr);
+      }
+      return result.exitCode;
+    }
+    throw new NexusError("Use `nexus design cover [root] [--check]` or `nexus design verify <study-or-file> [--json]`");
+  }
   if (cmd === "doctor") {
     const anchorsFile = fileURLToPath2(new URL("../reference/superpowers.md", import.meta.url));
     if (rest.length === 0) {
       const root2 = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const report = await doctorAll({
         root: root2,
-        home: homedir2(),
+        home: homedir3(),
         harness: currentHarness(),
         anchorsFile,
         hookless: isInstallPackage(),
@@ -27565,10 +30672,10 @@ async function run2(p, o, io) {
       const root2 = findVaultRoot(io.cwd) ?? findRepoRoot(io.cwd);
       const report = doctorEnv({
         root: root2,
-        home: homedir2(),
+        home: homedir3(),
         harness: currentHarness(),
         anchorsFile,
-        ...o.path ? { superpowersPath: resolve24(io.cwd, o.path) } : {},
+        ...o.path ? { superpowersPath: resolve27(io.cwd, o.path) } : {},
         env: io.env
       });
       if (o.json) io.out(JSON.stringify(report, null, 2));
@@ -27616,12 +30723,12 @@ async function run2(p, o, io) {
     const harness = currentHarness();
     const codexHome = io.env["CODEX_HOME"];
     const claudeConfigDir = io.env["CLAUDE_CONFIG_DIR"];
-    const dir = o.path ? resolve24(io.cwd, o.path) : findSuperpowers(homedir2(), harness, {
+    const dir = o.path ? resolve27(io.cwd, o.path) : findSuperpowers(homedir3(), harness, {
       root: findRepoRoot(io.cwd),
-      ...codexHome ? { codexHome: resolve24(codexHome) } : {},
-      ...claudeConfigDir ? { claudeConfigDir: resolve24(claudeConfigDir) } : {}
+      ...codexHome ? { codexHome: resolve27(codexHome) } : {},
+      ...claudeConfigDir ? { claudeConfigDir: resolve27(claudeConfigDir) } : {}
     });
-    if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness, claudeConfigDir ? resolve24(claudeConfigDir) : void 0)}. Pass --path <version folder>.`, 404);
+    if (!dir) throw new NexusError(`Could not find Superpowers under ${superpowersWhere(harness, claudeConfigDir ? resolve27(claudeConfigDir) : void 0)}. Pass --path <version folder>.`, 404);
     const anchors = readAnchors(anchorsFile);
     const results = checkAnchors(dir, anchors);
     io.out(`Superpowers at ${dir}`);
@@ -27673,6 +30780,7 @@ async function run2(p, o, io) {
       io.out(`Queued repo changes (${queued.length}):`);
       for (const l of formatQueueLines(queued)) io.out(l);
     }
+    for (const l of canonCandidateLines(detectCanonCandidates(root2, build2, commits))) io.out(l);
     io.out(`nexus decommission check: "${build2}" can be decommissioned`);
     return 0;
   }
@@ -27735,10 +30843,10 @@ ${usageForPackage()}`);
     }
     case "ledger": {
       if (rest[0] !== "import") throw new NexusError("Use `ledger import <progress.md>`");
-      const file = resolve24(io.cwd, need(rest[1], "a ledger file"));
+      const file = resolve27(io.cwd, need(rest[1], "a ledger file"));
       let text;
       try {
-        text = readFileSync35(file, "utf8");
+        text = readFileSync37(file, "utf8");
       } catch (e) {
         throw new NexusError(`Could not read ${rest[1]}: ${e.message}`);
       }
@@ -27834,7 +30942,7 @@ function logCommand(root, build, rest, o, io) {
 function gateCommand(root, build, rest, io) {
   const [action, arg] = rest;
   if (action === "open") {
-    const file = resolve24(io.cwd, need(arg, "a request file"));
+    const file = resolve27(io.cwd, need(arg, "a request file"));
     let data;
     try {
       data = readJson(file);

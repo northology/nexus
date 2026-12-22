@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { openRounds, outcomeText, roundOf, topicOf, topicsOf, type Round, type Topic } from '../../../core/concept-text.ts';
 import type {
+  DesignBeat,
   DesignCanon,
   DesignMeta,
   DesignPin,
   DesignPinInput,
   DesignStudy,
   DesignStudyFile,
+  EvidenceReceiptStatus,
   FileEntry,
   GateOption,
   Snapshot,
@@ -16,19 +18,32 @@ import { CanonPane, hasCanonContent } from '../components/CanonPane.tsx';
 import { ConceptFrame } from '../components/ConceptFrame.tsx';
 import { ConceptThumb } from '../components/ConceptGateCard.tsx';
 import { Empty } from '../components/Empty.tsx';
+import { EvidenceCriticLedger } from '../components/EvidenceCriticLedger.tsx';
+import { FeedbackLedger } from '../components/FeedbackLedger.tsx';
+import { Markdown } from '../components/Markdown.tsx';
 import { PhaseSelect } from '../components/PhaseSelect.tsx';
+import { PlatesTray } from '../components/PlatesTray.tsx';
 import { RoundVotePanel } from '../components/RoundVotePanel.tsx';
+import { StageBar, type StageTab } from '../components/StageBar.tsx';
 import { StudioStage, type StudioStageMode } from '../components/StudioStage.tsx';
 import type { StudioItem } from '../components/StudyFilmstrip.tsx';
+import { CvdFilterDefs } from '../components/ViewportStage.tsx';
 import { useAnswer } from '../hooks/useAnswer.ts';
 import { useDesignFeedback } from '../hooks/useDesignFeedback.ts';
 import type { Navigate } from '../hooks/useRoute.ts';
 import { chosenInPhase, chosenTopics, refinementsOf, roundsInPhase, unusedPages } from '../lib/concepts.ts';
+import { formatStageDirection } from '../lib/feedback.ts';
 import { titleFromPath } from '../lib/markdown.ts';
 import { ALL_PHASES, phaseInfo, selectedPhase } from '../lib/phases.ts';
 import type { Theme } from '../lib/prefs.ts';
 import { DESIGN_SUBS, formatHash, keepBuild, withParams, type Route } from '../lib/route.ts';
+import { isImagePath } from '../lib/studio.ts';
 import { formatTime } from '../lib/time.ts';
+import { LIVE_SERVER_ITEM_ID, buildVerifyStageItems, loopbackHostLabel } from '../lib/verify.ts';
+
+function evidenceStatusChip(status: EvidenceReceiptStatus): string {
+  return status === 'valid' ? 'verified' : status;
+}
 
 const MAX_ROUND_PINS = 50;
 
@@ -98,6 +113,19 @@ function bridgeOpts(modified?: string): FileUrlOptions {
   if (!modified) return { bridge: true };
   const ts = Date.parse(modified);
   return Number.isFinite(ts) ? { bridge: true, v: ts } : { bridge: true };
+}
+
+function imageVersionOpts(modified?: string): FileUrlOptions | undefined {
+  if (!modified) return undefined;
+  const ts = Date.parse(modified);
+  return Number.isFinite(ts) ? { v: ts } : undefined;
+}
+
+const STAGE_TABS: readonly StageTab[] = ['brief', 'worlds', 'kit', 'proof', 'verify', 'all'];
+
+function parseStageTab(raw: string | undefined, fallback: DesignBeat): StageTab {
+  if (raw && (STAGE_TABS as readonly string[]).includes(raw)) return raw as StageTab;
+  return fallback;
 }
 
 function isWideViewport(): boolean {
@@ -239,6 +267,7 @@ export function DesignView({
 
   return (
     <section className="view design-view" data-canon={showCanon ? 'open' : undefined} aria-labelledby="design-title">
+      <CvdFilterDefs />
       {error && (
         <section className="problems" aria-label="Design studies could not be read">
           <h2>Design studies couldn't be read</h2>
@@ -470,17 +499,25 @@ function RoundSubView({
       options.map((o) => {
         const entry = conceptsByPath.get(o.page);
         const exists = entry !== undefined;
+        const media = isImagePath(o.page) ? 'image' : 'html';
+        const rawUrl = exists ? client.fileUrl(build, o.page) : null;
+        const src = exists
+          ? media === 'image'
+            ? client.fileUrl(build, o.page, imageVersionOpts(entry.modified))
+            : client.fileUrl(build, o.page, bridgeOpts(entry.modified))
+          : null;
         return {
           id: o.name,
           label: o.label,
           path: o.page,
-          src: exists ? client.fileUrl(build, o.page, bridgeOpts(entry.modified)) : null,
-          rawUrl: exists ? client.fileUrl(build, o.page) : null,
-          thumbUrl: null,
+          src,
+          rawUrl,
+          thumbUrl: media === 'image' ? rawUrl : null,
           source: o.source,
           meta: o.meta,
           kept: decided ? roundObj.kept.includes(o.name) : undefined,
           modified: entry?.modified,
+          media,
         };
       }),
     [build, client, conceptsByPath, decided, options, roundObj.kept],
@@ -695,13 +732,17 @@ function ChosenSubView({
             </button>
           </div>
           {pages.has(overlay.page) ? (
-            <ConceptFrame
-              className="cframe"
-              title={overlay.label}
-              src={client.fileUrl(build, overlay.page, bridgeOpts(conceptsByPath.get(overlay.page)?.modified))}
-              theme={theme}
-              onEscape={() => setOverlay(null)}
-            />
+            isImagePath(overlay.page) ? (
+              <img className="cframe-img" src={client.fileUrl(build, overlay.page)} alt={overlay.label} />
+            ) : (
+              <ConceptFrame
+                className="cframe"
+                title={overlay.label}
+                src={client.fileUrl(build, overlay.page, bridgeOpts(conceptsByPath.get(overlay.page)?.modified))}
+                theme={theme}
+                onEscape={() => setOverlay(null)}
+              />
+            )
           ) : (
             <div className="cframe-missing">Page missing: {overlay.page}</div>
           )}
@@ -899,15 +940,24 @@ function LooseSubView({
 
   const looseItems: StudioItem[] = useMemo(
     () =>
-      loose.map((f) => ({
-        id: f.path,
-        label: titleFromPath(f.path),
-        path: f.path,
-        src: client.fileUrl(build, f.path, bridgeOpts(f.modified)),
-        rawUrl: client.fileUrl(build, f.path),
-        thumbUrl: null,
-        modified: f.modified,
-      })),
+      loose.map((f) => {
+        const media = isImagePath(f.path) ? 'image' : 'html';
+        const rawUrl = client.fileUrl(build, f.path);
+        const src =
+          media === 'image'
+            ? client.fileUrl(build, f.path, imageVersionOpts(f.modified))
+            : client.fileUrl(build, f.path, bridgeOpts(f.modified));
+        return {
+          id: f.path,
+          label: titleFromPath(f.path),
+          path: f.path,
+          src,
+          rawUrl,
+          thumbUrl: media === 'image' ? rawUrl : null,
+          modified: f.modified,
+          media,
+        };
+      }),
     [build, client, loose],
   );
 
@@ -999,24 +1049,97 @@ function StudySubView({
   onStageModeChange,
 }: StudySubViewProps) {
   const [ticked, setTicked] = useState<Set<string>>(() => new Set());
-  const selectedId = study.files.find((f) => f.path === route.params['file'])?.path ?? study.files[0]?.path ?? '';
+  const [activeBeat, setActiveBeat] = useState<StageTab>(() =>
+    study.stage ? parseStageTab(route.params['beat'], study.stage.active) : 'all',
+  );
+  const [selectedFile, setSelectedFile] = useState<string | null>(() => route.params['file'] ?? null);
+  const [liveServerOn, setLiveServerOn] = useState(false);
+  const [pendingExternalJump, setPendingExternalJump] = useState<DesignPin | null>(null);
   const feedback = useDesignFeedback(client, study.slug, designRevision);
   const openPinCount = feedback.pins.reduce((acc, p) => acc + (p.resolved ? 0 : 1), 0);
 
-  const studyItems: StudioItem[] = useMemo(
+  const stageActive = study.stage?.active;
+  const routeBeat = route.params['beat'];
+  const routeFile = route.params['file'];
+  const liveUrl = study.verify?.liveUrl;
+  useEffect(() => {
+    if (!stageActive) return;
+    setActiveBeat(parseStageTab(routeBeat, stageActive));
+  }, [routeBeat, stageActive]);
+
+  useEffect(() => {
+    setSelectedFile(routeFile ?? null);
+  }, [routeFile]);
+
+  useEffect(() => {
+    setLiveServerOn(false);
+  }, [study.slug]);
+
+  useEffect(() => {
+    if (!liveUrl) setLiveServerOn(false);
+  }, [liveUrl]);
+
+  const allItems: StudioItem[] = useMemo(
     () =>
-      study.files.map((f) => ({
-        id: f.path,
-        label: fileLabel(f),
-        path: f.path,
-        src: client.designFileUrl(study.slug, f.path, bridgeOpts(f.modified)),
-        rawUrl: client.designFileUrl(study.slug, f.path),
-        thumbUrl: f.thumb ? client.designFileUrl(study.slug, f.thumb) : null,
-        meta: mergeMeta(study, f),
-        modified: f.modified,
-      })),
+      study.files.map((f) => {
+        const isImg = f.media === 'image';
+        const rawUrl = client.designFileUrl(study.slug, f.path);
+        const src = isImg
+          ? client.designFileUrl(study.slug, f.path, imageVersionOpts(f.modified))
+          : client.designFileUrl(study.slug, f.path, bridgeOpts(f.modified));
+        return {
+          id: f.path,
+          label: fileLabel(f),
+          path: f.path,
+          src,
+          rawUrl,
+          thumbUrl: isImg ? src : f.thumb ? client.designFileUrl(study.slug, f.thumb) : null,
+          meta: mergeMeta(study, f),
+          modified: f.modified,
+          media: f.media,
+          beat: f.beat,
+          width: f.width,
+          height: f.height,
+          bytes: f.bytes,
+        };
+      }),
     [client, study],
   );
+
+  const beatCounts = useMemo<Record<DesignBeat, number>>(() => {
+    const counts: Record<DesignBeat, number> = {
+      brief: study.briefs?.length ?? 0,
+      worlds: 0,
+      kit: study.plates?.length ?? 0,
+      proof: 0,
+      verify: 0,
+    };
+    for (const item of allItems) {
+      if (item.beat && item.beat !== 'brief') counts[item.beat] += 1;
+    }
+    return counts;
+  }, [allItems, study.briefs, study.plates]);
+
+  const verifyStage = useMemo(
+    () => buildVerifyStageItems({ study, allItems, canon, client, liveServerOn }),
+    [study, allItems, canon, client, liveServerOn],
+  );
+
+  const visibleItems = useMemo(() => {
+    if (!study.stage || activeBeat === 'all') return allItems;
+    if (activeBeat === 'brief') return [];
+    return allItems.filter((item) => item.beat === activeBeat);
+  }, [activeBeat, allItems, study.stage]);
+
+  const stageRendered = study.stage
+    ? activeBeat === 'verify'
+      ? verifyStage.items.length > 0
+      : activeBeat !== 'brief' && visibleItems.length > 0
+    : allItems.length > 0;
+
+  useEffect(() => {
+    if (!stageRendered && full) onFull(false);
+  }, [stageRendered, full, onFull]);
 
   const handleTick = (id: string, checked: boolean) => {
     setTicked((prev) => {
@@ -1025,6 +1148,196 @@ function StudySubView({
       else next.delete(id);
       return next;
     });
+  };
+
+  // Legacy flat study (no study.stage): preserve exact 2.1.0 layout with zero StageBar or extra wrappers.
+  if (!study.stage) {
+    const selectedId = study.files.find((f) => f.path === selectedFile)?.path ?? study.files[0]?.path ?? '';
+    return (
+      <div className="design-study">
+        <header className="chead">
+          <h1 id="design-title">{study.title ?? study.slug}</h1>
+          <span className="cnum mono" data-volatile>
+            updated {formatTime(study.updated, zone)}
+          </span>
+          {openPinCount > 0 && (
+            <span className="cnum mono">
+              · {openPinCount} open {openPinCount === 1 ? 'pin' : 'pins'}
+            </span>
+          )}
+          {allItems.length === 0 && canonToggle && <div className="design-bar">{canonToggle}</div>}
+        </header>
+        {allItems.length > 0 ? (
+          <StudioStage
+            studyKey={`study:${study.slug}`}
+            items={allItems}
+            selectedId={selectedId}
+            onSelect={(id) => {
+              setSelectedFile(id);
+              navigate(withParams({ ...route, category: 'design', sub: study.slug }, { file: id }));
+            }}
+            ticked={ticked}
+            onTick={handleTick}
+            tickLabel="Compare"
+            showTicks={allItems.length >= 2}
+            customPresets={study.presets}
+            theme={theme}
+            full={full}
+            onFull={onFull}
+            singlePort={client.singlePort()}
+            canonToggle={canonToggle}
+            canonAvailable={canonAvailable}
+            onToggleCanon={onToggleCanon}
+            onStageModeChange={onStageModeChange}
+            filmstripLabel="Study pages"
+            stageDirectionContext={{ study, canon }}
+            pinFeedback={{
+              pins: feedback.pins,
+              saving: feedback.saving,
+              error: feedback.error,
+              title: study.title ?? study.slug,
+              target: `.scratch/design/${study.slug}/feedback.json`,
+              onAddPin: feedback.addPin,
+              onToggleResolve: feedback.toggleResolve,
+              onDelete: feedback.deletePin,
+              onClearResolved: feedback.clearResolved,
+              onClearAll: feedback.clearAll,
+            }}
+          />
+        ) : (
+          <Empty title={`No HTML pages in ${study.slug}`}>
+            Add an <code>.html</code> file under <code>.scratch/design/{study.slug}/</code> to preview it here.
+          </Empty>
+        )}
+      </div>
+    );
+  }
+
+  const selectBeat = (next: StageTab) => {
+    setPendingExternalJump(null);
+    setActiveBeat(next);
+    setSelectedFile(null);
+    navigate(withParams({ ...route, category: 'design', sub: study.slug }, { beat: next, file: null }));
+  };
+
+  const handleCrossBeatJump = (pin: DesignPin) => {
+    const targetFile = allItems.find((item) => item.path === pin.page);
+    if (!targetFile) return;
+    const targetBeat: StageTab = targetFile.beat && targetFile.beat !== 'brief' ? targetFile.beat : 'all';
+    setPendingExternalJump(pin);
+    setActiveBeat(targetBeat);
+    setSelectedFile(targetFile.id);
+    navigate(withParams({ ...route, category: 'design', sub: study.slug }, { beat: targetBeat, file: targetFile.id }));
+  };
+
+  const selectedId =
+    visibleItems.find((item) => item.id === selectedFile)?.id ??
+    visibleItems[0]?.id ??
+    '';
+
+  const verifySelectedId =
+    verifyStage.items.find((item) => item.id === selectedFile)?.id ??
+    verifyStage.items[0]?.id ??
+    '';
+
+  const captureCount = verifyStage.items.filter(
+    (item) => item.id !== verifyStage.targetItem?.id && item.id !== LIVE_SERVER_ITEM_ID,
+  ).length;
+
+  const toggleLiveServer = () => {
+    const next = !liveServerOn;
+    setLiveServerOn(next);
+    setTicked(new Set());
+    setSelectedFile(verifyStage.targetItem?.id ?? (next ? LIVE_SERVER_ITEM_ID : null));
+    if (route.params['file']) {
+      navigate(withParams({ ...route, category: 'design', sub: study.slug }, { beat: 'verify', file: null }), {
+        replace: true,
+      });
+    }
+  };
+
+  const plates = study.plates ?? [];
+  const briefs = study.briefs ?? [];
+  const beatDefaultMode: StudioStageMode | undefined =
+    activeBeat === 'worlds'
+      ? visibleItems.length >= 2
+        ? 'sheet'
+        : 'single'
+      : activeBeat === 'verify'
+        ? verifyStage.hasPair
+          ? 'swipe'
+          : 'single'
+        : undefined;
+
+  const verificationLedger = study.verification ? (
+    <EvidenceCriticLedger
+      title={study.title ?? study.slug}
+      slug={study.slug}
+      evidence={study.verification.evidence}
+      critic={study.verification.critic}
+      zone={zone}
+    />
+  ) : undefined;
+
+  const renderBeatStage = (
+    beatKey: StageTab,
+    filmstripLabel: string,
+    opts?: {
+      items?: readonly StudioItem[];
+      selectedId?: string;
+      studyKey?: string;
+      footerSlot?: ReactNode;
+    },
+  ) => {
+    const stageItems = opts?.items ?? visibleItems;
+    const stageSelectedId = opts?.selectedId ?? selectedId;
+    const stageStudyKey = opts?.studyKey ?? `study:${study.slug}:${beatKey}`;
+    return (
+      <StudioStage
+        studyKey={stageStudyKey}
+        items={stageItems}
+        selectedId={stageSelectedId}
+        onSelect={(id) => {
+          setSelectedFile(id);
+          if (!id.startsWith('~')) {
+            navigate(withParams({ ...route, category: 'design', sub: study.slug }, { beat: activeBeat, file: id }));
+          }
+        }}
+        ticked={ticked}
+        onTick={handleTick}
+        tickLabel="Compare"
+        showTicks={stageItems.length >= 2}
+        showSwipeSource={beatKey === 'verify'}
+        customPresets={study.presets}
+        theme={theme}
+        full={full}
+        onFull={onFull}
+        singlePort={client.singlePort()}
+        canonToggle={canonToggle}
+        canonAvailable={canonAvailable}
+        onToggleCanon={onToggleCanon}
+        onStageModeChange={onStageModeChange}
+        defaultMode={beatDefaultMode}
+        pendingExternalJump={pendingExternalJump}
+        onExternalJumpConsumed={() => setPendingExternalJump(null)}
+        filmstripLabel={filmstripLabel}
+        stageDirectionContext={{ study, canon }}
+        footerSlot={opts?.footerSlot}
+        pinFeedback={{
+          pins: feedback.pins,
+          saving: feedback.saving,
+          error: feedback.error,
+          title: study.title ?? study.slug,
+          target: `.scratch/design/${study.slug}/feedback.json`,
+          onAddPin: feedback.addPin,
+          onToggleResolve: feedback.toggleResolve,
+          onDelete: feedback.deletePin,
+          onClearResolved: feedback.clearResolved,
+          onClearAll: feedback.clearAll,
+          onJumpExternal: handleCrossBeatJump,
+        }}
+      />
+    );
   };
 
   return (
@@ -1039,46 +1352,187 @@ function StudySubView({
             · {openPinCount} open {openPinCount === 1 ? 'pin' : 'pins'}
           </span>
         )}
-        {studyItems.length === 0 && canonToggle && <div className="design-bar">{canonToggle}</div>}
+        {study.verification?.evidence && (
+          <span className="cnum mono">
+            · evidence: {evidenceStatusChip(study.verification.evidence.status)}
+          </span>
+        )}
+        {study.verification?.critic?.valid && study.verification.critic.disposition && (
+          <span className="cnum mono">· critic: {study.verification.critic.disposition}</span>
+        )}
+        {!stageRendered && canonToggle && <div className="design-bar">{canonToggle}</div>}
       </header>
-      {studyItems.length > 0 ? (
-        <StudioStage
-          studyKey={`study:${study.slug}`}
-          items={studyItems}
-          selectedId={selectedId}
-          onSelect={(id) => navigate(withParams({ ...route, category: 'design', sub: study.slug }, { file: id }))}
-          ticked={ticked}
-          onTick={handleTick}
-          tickLabel="Compare"
-          showTicks={studyItems.length >= 2}
-          customPresets={study.presets}
-          theme={theme}
-          full={full}
-          onFull={onFull}
-          singlePort={client.singlePort()}
-          canonToggle={canonToggle}
-          canonAvailable={canonAvailable}
-          onToggleCanon={onToggleCanon}
-          onStageModeChange={onStageModeChange}
-          filmstripLabel="Study pages"
-          stageDirectionContext={{ study, canon }}
-          pinFeedback={{
-            pins: feedback.pins,
-            saving: feedback.saving,
-            error: feedback.error,
-            title: study.title ?? study.slug,
-            target: `.scratch/design/${study.slug}/feedback.json`,
-            onAddPin: feedback.addPin,
-            onToggleResolve: feedback.toggleResolve,
-            onDelete: feedback.deletePin,
-            onClearResolved: feedback.clearResolved,
-            onClearAll: feedback.clearAll,
+
+      {!full && (
+        <StageBar
+          active={activeBeat}
+          counts={beatCounts}
+          populated={{ verify: Boolean(study.verification || study.verify?.liveUrl || verifyStage.targetItem) }}
+          totalFiles={allItems.length}
+          onSelect={selectBeat}
+        />
+      )}
+
+      {activeBeat === 'brief' && (
+        briefs.length > 0 ? (
+          <section className="brief-reader" aria-label="Study brief">
+            {briefs.map((b) => (
+              <article key={b.path} className="brief-card">
+                <header className="brief-card-head">
+                  <h2>{b.label}</h2>
+                  <span className="mono">{b.path}</span>
+                </header>
+                <div className="brief-md">
+                  <Markdown text={b.text} path={b.path} build={null} client={client} theme={theme} docs={[]} />
+                </div>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <Empty title="No brief yet">
+            Add a Markdown brief (such as <code>brief.md</code>) under <code>.scratch/design/{study.slug}/</code> to
+            define Beat 1 goals and anti-rut constraints.
+          </Empty>
+        )
+      )}
+
+      {activeBeat === 'worlds' && (
+        visibleItems.length > 0 ? (
+          renderBeatStage('worlds', 'World explorations')
+        ) : (
+          <Empty title="No world explorations yet">
+            Add world images or coded sketches under <code>.scratch/design/{study.slug}/worlds/</code> to inspect them
+            on a contact sheet.
+          </Empty>
+        )
+      )}
+
+      {activeBeat === 'kit' && (
+        plates.length === 0 && visibleItems.length === 0 ? (
+          <Empty title="No plates or primitive kit yet">
+            Place separated assets under <code>.scratch/design/{study.slug}/plates/</code> or add{' '}
+            <code>kit.html</code> for Beat 3.
+          </Empty>
+        ) : (
+          <>
+            {plates.length > 0 && <PlatesTray slug={study.slug} plates={plates} client={client} />}
+            {visibleItems.length > 0 && renderBeatStage('kit', 'Primitive kit')}
+          </>
+        )
+      )}
+
+      {activeBeat === 'proof' && (
+        visibleItems.length > 0 ? (
+          renderBeatStage('proof', 'Structural proof')
+        ) : (
+          <Empty title="No structural proofs yet">
+            Add HTML proofs under <code>.scratch/design/{study.slug}/proofs/</code> or <code>surfaces/</code> for Beat
+            4.
+          </Empty>
+        )
+      )}
+
+      {activeBeat === 'verify' && (
+        <>
+          {!full && (verifyStage.targetItem || liveUrl || study.verification) && (
+            <div className="verify-bar">
+              <div className="verify-bar-meta mono">
+                <span className="verify-target">
+                  {verifyStage.targetItem ? `Target: ${verifyStage.targetItem.path}` : 'No target declared'}
+                </span>
+                <span className="verify-count">
+                  {captureCount} {captureCount === 1 ? 'capture' : 'captures'}
+                </span>
+              </div>
+              {liveUrl && (
+                <div className="verify-bar-actions">
+                  <button
+                    type="button"
+                    className="btn ghost small verify-live-btn"
+                    aria-pressed={liveServerOn}
+                    onClick={toggleLiveServer}
+                  >
+                    Live server ({loopbackHostLabel(liveUrl)})
+                  </button>
+                  {liveServerOn && (
+                    <span className="verify-live-badge mono">unhashed · live preview</span>
+                  )}
+                </div>
+              )}
+              {liveUrl && liveServerOn && (
+                <p className="verify-hint">
+                  If blank, the local server&apos;s X-Frame-Options/CSP may block framing — use Open raw ↗ or captured renders.
+                </p>
+              )}
+            </div>
+          )}
+
+          {verifyStage.items.length > 0 ? (
+            renderBeatStage('verify', 'Verification', {
+              items: verifyStage.items,
+              selectedId: verifySelectedId,
+              studyKey: `study:${study.slug}:verify:${liveServerOn ? 'live' : 'cap'}`,
+              footerSlot: verificationLedger,
+            })
+          ) : study.verification ? (
+            verificationLedger
+          ) : !liveUrl ? (
+            <Empty title="No verification artifacts yet">
+              Add Beat 5 verification captures or coded checks under <code>.scratch/design/{study.slug}/verify/</code> to
+              compare target vs live output.
+            </Empty>
+          ) : !liveServerOn ? (
+            <Empty title="Live preview is off">
+              Toggle Live server above to preview <code>{loopbackHostLabel(liveUrl)}</code>, or add captures under{' '}
+              <code>.scratch/design/{study.slug}/verify/</code>.
+            </Empty>
+          ) : null}
+        </>
+      )}
+
+      {activeBeat === 'all' && (
+        allItems.length > 0 ? (
+          renderBeatStage('all', 'All study files', { footerSlot: verificationLedger })
+        ) : study.verification ? (
+          verificationLedger
+        ) : (
+          <Empty title={`No files in ${study.slug}`}>
+            Add HTML pages or images under <code>.scratch/design/{study.slug}/</code> to inspect them here.
+          </Empty>
+        )
+      )}
+
+      {!stageRendered && feedback.pins.length > 0 && (
+        <FeedbackLedger
+          pins={feedback.pins}
+          saving={feedback.saving}
+          error={feedback.error}
+          title={study.title ?? study.slug}
+          target={`.scratch/design/${study.slug}/feedback.json`}
+          stageDirectionText={() =>
+            formatStageDirection({
+              study,
+              page: allItems[0]?.path ?? briefs[0]?.path ?? study.slug,
+              viewport: 'fit',
+              theme,
+              pins: feedback.pins,
+              canon,
+            })
+          }
+          onJump={handleCrossBeatJump}
+          onToggleResolve={(id) => {
+            void feedback.toggleResolve(id);
+          }}
+          onDelete={(id) => {
+            void feedback.deletePin(id);
+          }}
+          onClearResolved={() => {
+            void feedback.clearResolved();
+          }}
+          onClearAll={() => {
+            void feedback.clearAll();
           }}
         />
-      ) : (
-        <Empty title={`No HTML pages in ${study.slug}`}>
-          Add an <code>.html</code> file under <code>.scratch/design/{study.slug}/</code> to preview it here.
-        </Empty>
       )}
     </div>
   );

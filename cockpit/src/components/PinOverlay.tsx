@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import type { DesignPin, DesignPinKind } from '../../../core/types.ts';
+import type { DesignMediaKind, DesignPin, DesignPinKind } from '../../../core/types.ts';
 import {
   PIN_KIND_META,
   clampComposerAnchor,
@@ -25,6 +25,7 @@ export interface PinOverlayProps {
   pins: readonly DesignPin[];
   /** Optional 1-based ordinal lookup matching the full `<FeedbackLedger />` order. */
   ordinalMap?: ReadonlyMap<string, number> | undefined;
+  media?: DesignMediaKind | undefined;
   pinMode: boolean;
   readOnly?: boolean | undefined;
   selectedPinId?: string | null | undefined;
@@ -46,14 +47,16 @@ export interface PinOverlayProps {
 function DraftPinComposer({
   draft,
   liveScrollY,
-  bridgeReady,
+  scrollAnchored,
+  media,
   scale,
   onSave,
   onCancel,
 }: {
   draft: DraftPin;
   liveScrollY: number;
-  bridgeReady: boolean;
+  scrollAnchored: boolean;
+  media: DesignMediaKind;
   scale: number;
   onSave: (kind: DesignPinKind, note: string) => void;
   onCancel: () => void;
@@ -69,7 +72,7 @@ function DraftPinComposer({
   const trimmed = note.trim();
   const anchor = clampComposerAnchor(draft.xPct, draft.yPct);
   const markerTop =
-    draft.scrollY !== undefined && bridgeReady
+    draft.scrollY !== undefined && scrollAnchored
       ? pinRenderTop(
           {
             id: 'draft',
@@ -85,7 +88,7 @@ function DraftPinComposer({
           },
           liveScrollY,
           scale,
-          bridgeReady,
+          scrollAnchored,
         )
       : `${draft.yPct}%`;
 
@@ -138,7 +141,11 @@ function DraftPinComposer({
           <span className="pin-composer-title">New pin</span>
           <span className="pin-composer-meta mono">
             {draft.viewport} · {draft.theme}
-            {draft.scrollY === undefined ? ' · viewport-locked' : ` · y=${draft.scrollY}`}
+            {draft.scrollY !== undefined
+              ? ` · y=${draft.scrollY}`
+              : media === 'image'
+                ? null
+                : ' · viewport-locked'}
           </span>
         </div>
         <div className="pin-kind-group" role="radiogroup" aria-label="Pin kind">
@@ -191,6 +198,7 @@ function DraftPinComposer({
 export function PinOverlay({
   pins,
   ordinalMap,
+  media = 'html',
   pinMode,
   readOnly = false,
   selectedPinId = null,
@@ -209,6 +217,7 @@ export function PinOverlay({
   onCancelDraft,
 }: PinOverlayProps) {
   const activePinMode = pinMode && !readOnly;
+  const scrollAnchored = media === 'image' ? viewportKey !== 'fit' : bridgeReady;
   const visiblePins = pinsForFrame(pins, page, { selectedPinId, themeFilter });
   const fallbackOrdinals = new Map<string, number>();
   pins.forEach((pin, idx) => fallbackOrdinals.set(pin.id, idx + 1));
@@ -219,8 +228,8 @@ export function PinOverlay({
       e.clientX,
       e.clientY,
       e.currentTarget.getBoundingClientRect(),
-      bridgeReady ? liveScrollY : undefined,
-      bridgeReady ? liveDocH : undefined,
+      scrollAnchored ? liveScrollY : undefined,
+      scrollAnchored ? liveDocH : undefined,
     );
     onDropPin({
       page,
@@ -257,7 +266,7 @@ export function PinOverlay({
             className="pin-marker mono"
             style={{
               left: `${pin.xPct}%`,
-              top: pinRenderTop(pin, liveScrollY, scale, bridgeReady),
+              top: pinRenderTop(pin, liveScrollY, scale, scrollAnchored),
             }}
             data-selected={selected ? 'true' : undefined}
             data-resolved={pin.resolved ? 'true' : undefined}
@@ -278,7 +287,8 @@ export function PinOverlay({
           key={draftKey}
           draft={draftPin}
           liveScrollY={liveScrollY}
-          bridgeReady={bridgeReady}
+          scrollAnchored={scrollAnchored}
+          media={media}
           scale={scale}
           onSave={onSaveDraft}
           onCancel={onCancelDraft}

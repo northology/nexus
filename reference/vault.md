@@ -24,8 +24,10 @@ it. nexus checks it against the registry in `docs/_meta/`.
 
 ## Divisions
 
-`dev/` (agent reference), `data/`, `governance/`, `documentation/` (for people), `design/`, `superpowers/` (outside
-`archive/` is the landing zone Superpowers writes to; it isn't checked).
+`dev/` (agent reference), `data/`, `governance/`, `documentation/` (for people), `design/` (Living Design Canon:
+`kit/`, W3C DTCG `tokens.json`, `plates/`, and `design-note` docs surfaced read-only in Cockpit's Canon Workbench and
+indexed into root `DESIGN.md` via `nexus design cover`), `superpowers/` (outside `archive/` is the landing zone
+Superpowers writes to; it isn't checked).
 `superpowers/archive/<build>/` holds each decommissioned build's specs, plans and reports by phase; its final
 report becomes the build's record in `governance/builds/`. Repos add folders and classes inside them, never new
 divisions. `assets/` folders hold files, never notes.
@@ -137,7 +139,8 @@ walled.
 - `nexus decommission check <build>` refuses unless the build is closed, no other build is active, every gate is
   applied, the vault is one this nexus supports, it runs from the root of a git repository and the tree is clean
   outside the build folder, git ignores no file inside it, and git doesn't ignore `.claude/rules/nexus/`. It prints
-  the build's `base` and `final` commits.
+  the build's `base` and `final` commits, candidate earlier-build resolutions, queued repo changes, and candidate
+  Living Design Canon updates (`canon-update`).
 - The agent drafts the final report in the build (with `decisions:` and, where the repo lists them, `components:`),
   opens the gate, then writes a rule note for each accepted row and the notes for what the build changed (thing
   notes and change entries).

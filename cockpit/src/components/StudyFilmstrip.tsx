@@ -21,8 +21,9 @@ export interface StudyFilmstripProps {
 
 /**
  * Shared filmstrip for standalone studies and active-build rounds. Uses static `<img>` posters when `thumbUrl` is
- * present, unbridged `thumb` `<ConceptFrame>` previews in `Strip` mode, and zero iframes in `List` mode.
- * Tick checkboxes render strictly as siblings outside `<button>` so ticking never selects or hijacks stage mode.
+ * present or for raster items (`media === 'image'`), unbridged `thumb` `<ConceptFrame>` previews for HTML items in
+ * `Strip` mode, and zero iframes in `List` mode. Tick checkboxes render strictly as siblings outside `<button>` so
+ * ticking never selects or hijacks stage mode.
  */
 export function StudyFilmstrip({
   items,
@@ -76,12 +77,13 @@ export function StudyFilmstrip({
         <ul className="cstrip" aria-label={ariaLabel} onKeyDown={onKeyDown}>
           {items.map((item, i) => {
             const selected = item.id === items[at]?.id;
+            const imgThumbSrc = item.thumbUrl ?? (item.media === 'image' ? item.rawUrl : null);
             return (
               <li key={item.id} className="cstrip-li">
                 <div className="copt">
                   <span className="cthumb-box" aria-hidden="true" inert>
-                    {item.thumbUrl ? (
-                      <img className="cthumb-img" src={item.thumbUrl} alt="" loading="lazy" />
+                    {imgThumbSrc ? (
+                      <img className="cthumb-img" src={imgThumbSrc} alt="" loading="lazy" />
                     ) : item.rawUrl ? (
                       <ConceptFrame src={item.rawUrl} className="cthumb" thumb />
                     ) : (
@@ -132,7 +134,10 @@ export function StudyFilmstrip({
                   onClick={() => onSelect(item.id)}
                 >
                   <span className="cstrip-list-label">{item.label}</span>
-                  <span className="cstrip-list-meta mono">{item.source ?? item.path}</span>
+                  <span className="cstrip-list-meta mono">
+                    {item.width && item.height ? `${item.width}×${item.height} · ` : ''}
+                    {item.source ?? item.path}
+                  </span>
                 </button>
                 {showTicks && onTick && (
                   <label className="ctick cstrip-list-tick">

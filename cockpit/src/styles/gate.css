@@ -62,6 +62,7 @@
 .gate-groups { display: grid; gap: 28px; }
 .gate-group-title { font-size: var(--f-body); font-weight: 600; color: var(--ink); padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
 .gate-group-title .mono { font-size: var(--f-label); font-weight: 400; color: var(--g3); margin-left: 6px; }
+.gate-group-hint { margin-top: 6px; font-size: var(--f-label); color: var(--g2); max-width: 72ch; }
 .cols.grouped, .rows.grouped .row { grid-template-columns: calc(28 * var(--px)) calc(36 * var(--px)) minmax(0, 1fr) calc(132 * var(--px)) calc(220 * var(--px)); }
 @media (max-width: 1200px) { .cols.grouped, .rows.grouped .row { grid-template-columns: 28px 36px minmax(0, 1fr) 220px; } }
 

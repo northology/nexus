@@ -10,7 +10,7 @@ import { MarkIcon } from '../components/Icons.tsx';
 import { Reader } from '../components/Reader.tsx';
 import { Runner } from '../components/Runner.tsx';
 import { useAnswer } from '../hooks/useAnswer.ts';
-import { awaiting, displayRows, GATE_TAB_LABEL, gateState, gateTab, groupRows, isGateTab, isGroupedMarkList, orderGates, rowActionSpec, tabCount, tabGates, visibleTabs, type GateState, type GateTab } from '../lib/gates.ts';
+import { awaiting, displayRows, GATE_TAB_LABEL, gateState, gateTab, groupRows, isGateTab, isGroupedMarkList, orderGates, rowActionSpec, tabCount, tabGates, visibleTabs, type GateState, type GateTab, type GroupedSection } from '../lib/gates.ts';
 import { filledNotes } from '../lib/reviews.ts';
 import { ALL_PHASES, inPhase, phaseInfo, selectedPhase } from '../lib/phases.ts';
 import { GATE_MARKS, opensNote } from '../lib/marks.ts';
@@ -447,7 +447,7 @@ interface RowNoteProps {
   onOpenNote: (name: string) => void;
 }
 
-function MarkList({ items, sections, marks, readOnly, onMark, rowRefs, notes, saved, noteOpen, focusNote, onFocusNoteHandled, onNote, onOpenNote }: { items: GateItem[]; sections: { group: string; title: string; items: GateItem[] }[] | null; marks: Record<string, MarkValue>; readOnly: boolean; onMark: (name: string, m: MarkValue, fromKeyboard?: boolean) => void; rowRefs: React.MutableRefObject<Record<string, HTMLLIElement | null>> } & RowNoteProps) {
+function MarkList({ items, sections, marks, readOnly, onMark, rowRefs, notes, saved, noteOpen, focusNote, onFocusNoteHandled, onNote, onOpenNote }: { items: GateItem[]; sections: GroupedSection[] | null; marks: Record<string, MarkValue>; readOnly: boolean; onMark: (name: string, m: MarkValue, fromKeyboard?: boolean) => void; rowRefs: React.MutableRefObject<Record<string, HTMLLIElement | null>> } & RowNoteProps) {
   const [openRow, setOpenRow] = useState<string | null>(null);
   const noteRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   useEffect(() => {
@@ -569,22 +569,32 @@ function MarkList({ items, sections, marks, readOnly, onMark, rowRefs, notes, sa
   if (sections) {
     return (
       <div className="gate-groups">
-        {sections.map((section) => (
-          <section key={section.group} className="gate-group" data-group={section.group} aria-labelledby={`group-${section.group}`}>
-            <h2 id={`group-${section.group}`} className="gate-group-title">
-              {section.title}
-              <span className="mono"> {section.items.length}</span>
-            </h2>
-            <div className="cols grouped" aria-hidden="true">
-              <span />
-              <span>Row</span>
-              <span>Statement</span>
-              <span>Source</span>
-              <span>Your mark</span>
-            </div>
-            <ol className="rows grouped">{section.items.map(renderRow)}</ol>
-          </section>
-        ))}
+        {sections.map((section) => {
+          const sectionKey = section.bucket ? `${section.group}-${section.bucket}` : section.group;
+          return (
+            <section
+              key={sectionKey}
+              className="gate-group"
+              data-group={section.group}
+              data-bucket={section.bucket}
+              aria-labelledby={`group-${sectionKey}`}
+            >
+              <h2 id={`group-${sectionKey}`} className="gate-group-title">
+                {section.title}
+                <span className="mono"> {section.items.length}</span>
+              </h2>
+              {section.hint && <p className="gate-group-hint">{section.hint}</p>}
+              <div className="cols grouped" aria-hidden="true">
+                <span />
+                <span>Row</span>
+                <span>Statement</span>
+                <span>Source</span>
+                <span>Your mark</span>
+              </div>
+              <ol className="rows grouped">{section.items.map(renderRow)}</ol>
+            </section>
+          );
+        })}
       </div>
     );
   }

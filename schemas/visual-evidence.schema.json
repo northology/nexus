@@ -1,0 +1,82 @@
+{
+  "$id": "urn:nexus:schema:visual-evidence",
+  "title": "Visual evidence receipt",
+  "description": "Hash-locked visual verification receipt tying a locked design target, implementation source files, and captured live renders to deterministic SHA-256 digests and declared check outcomes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "capturedAt", "sources", "captures"],
+  "properties": {
+    "version": { "const": 1, "description": "Schema version (always 1)." },
+    "capturedAt": { "$ref": "urn:nexus:schema:defs#/definitions/time", "description": "When the live renders and source hashes were captured (ISO 8601 UTC)." },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Optional short summary of the verification pass." },
+    "target": { "$ref": "#/definitions/evidenceFile", "description": "Optional locked design target artifact (repo-relative path + SHA-256)." },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/definitions/evidenceFile" },
+      "description": "Implementation source, style, token, and asset files hashed at capture time."
+    },
+    "captures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 50,
+      "items": { "$ref": "#/definitions/evidenceCapture" },
+      "description": "Captured live-build render files (.png, .jpg, .jpeg, .webp, or frozen .html) hashed at capture time."
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/definitions/evidenceCheck" },
+      "description": "Optional declared visual, interaction, and motion verification checks."
+    }
+  },
+  "definitions": {
+    "sha256": {
+      "type": "string",
+      "title": "SHA-256 hex digest",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "evidenceFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Repo-relative POSIX path to the hashed file." },
+        "sha256": { "$ref": "#/definitions/sha256", "description": "Lowercase 64-character hex SHA-256 digest of the file bytes at capture time." },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Optional human-readable label." }
+      }
+    },
+    "evidenceCapture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Repo-relative POSIX path to the captured render." },
+        "sha256": { "$ref": "#/definitions/sha256", "description": "Lowercase 64-character hex SHA-256 digest of the capture bytes." },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Optional capture label (e.g. 'Desktop 1440 Light')." },
+        "viewport": { "type": "string", "minLength": 1, "maxLength": 32, "description": "Optional viewport tag (e.g. '1440x900', '375x812')." },
+        "theme": { "type": "string", "enum": ["light", "dark"], "description": "Optional theme captured." },
+        "route": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Optional app route or state identifier." }
+      }
+    },
+    "evidenceCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Short stable check identifier." },
+        "kind": { "type": "string", "enum": ["visual", "interaction", "motion"], "description": "Verification check category." },
+        "status": { "type": "string", "enum": ["pass", "fail", "blocked", "skipped"], "description": "Observed check outcome; blocked checks are never coerced to pass." },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Optional human-readable check title." },
+        "note": { "type": "string", "minLength": 1, "maxLength": 400, "description": "Outcome detail (required when status is fail or blocked)." }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "enum": ["fail", "blocked"] } }, "required": ["status"] },
+          "then": { "required": ["note"] }
+        }
+      ]
+    }
+  }
+}

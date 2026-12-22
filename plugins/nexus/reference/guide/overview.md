@@ -49,17 +49,21 @@ walled. A permit covers only standing rules: when you want one changed, the agen
 edits only after you approve. The rest changes only through nexus commands and your answers in the cockpit.
 
 **The cockpit.** `nexus serve` starts or reuses it on this machine only (recorded in `.nexus/server.json`, stopped with
-`nexus serve stop`). Its top bar switches between three spaces — **Build** (Gate, Plan, Phases, Logs, Concepts,
-Documents, Guidance), **Repo** (standing instructions, rules, JSON decisions/issues, views, Maintenance gates and the
-permit-free Repo Change Queue), and **Design** (standalone UI and live-data studies under `.scratch/design/` beside a
-read-only `Canon` pane). Press `[` to collapse the left rail on desktop; narrow viewports (`375px` portrait mobile over
-SSH tunnels or remote editors) switch to a drawer and stacked touch controls. It updates live as the repo or build
-changes.
+`nexus serve stop`). Its top bar switches between three spaces — **Build** (Gate, Plan, Phases, Logs, Documents,
+Guidance), **Repo** (standing instructions, rules, JSON decisions/issues, views, Maintenance gates and the permit-free
+Repo Change Queue), and **Design** (active-build concept rounds under `This build`, stage-aware mixed-media studies
+under `Standalone` `.scratch/design/`, read-only 7-tab Living Canon Workbench, and Target-vs-Live verification). Press
+`[` to collapse the left rail on desktop; narrow viewports (`375px` portrait mobile over SSH tunnels or remote editors)
+switch to a drawer and stacked touch controls. It updates live as the repo or build changes.
 
-**Concept rounds and Design studies.** When a question is clearer shown than told, such as how a page or chart should
-look, the agent writes each option as a small page and opens a concept-pick gate (or a standalone study via
-`/nexus:design`). You compare options side by side or with a swipe across virtual viewports (`Fit | 1440 | 960 | 375`),
-and pick one. If none is right, or you want parts of several, the next round brings new pages.
+**Concept rounds and Design studies.** When a question is clearer shown than told, such as how a page, visual world, or
+chart should look, the agent opens an active-build `concept-pick` round (HTML or raster options) in `Design › This
+build`, or a 5-Beat standalone study via `/nexus:design` (`1 Brief & Anti-Rut · 2 Worlds · 3 Plates & Kit · 4
+Structural Proof · 5 Verify`). You compare options across `Single | Side by side | Swipe | Light × Dark | Matrix |
+Sheet` and virtual viewports (`Fit | 1440 | 960 | 375 | More ▾`), check CVD and alignment grids, inspect `plates/` over
+Light/Dark/Checker grounds, drop scroll-anchored visual pins (`+ Keep`, `~ Tweak`, `! Fix`, `? Question`), inspect
+read-only Living Canon (`Tokens | Kit | Plates | DESIGN.md | PRODUCT.md | Brief | Refs`), and verify live builds
+against locked targets with SHA-256 `visual-evidence.json` receipts and a read-only graphite Critic ledger.
 
 **The logs.** Four logs keep the build's record: decisions (accepted, declined), questions (exploring, revise,
 answered), issues (open, addressed, closed) and changes (applied, reverted). Your gate answers feed them, and so does
@@ -128,6 +132,6 @@ front of every write, and the docs check (PostToolUse) checks each note the agen
   gate answers) and the work stays on its branch. Only `nexus phase start` leaves it.
 - **Decommission:** moving a finished build's record into the repo's `docs/` vault, in one commit, then landing the
   build on `main` (or stopping cleanly on the branch for a protected-`main` PR). You answer one grouped gate on the
-  final report: mark which guardrails become repo rules and approve any earlier-build closures, supersessions or queued
-  repo adjustments (or approve the report when there are no rows).
+  final report: mark which guardrails become repo rules and approve any earlier-build closures, supersessions, queued
+  repo adjustments or Living Design Canon (`canon-update`) promotions (or approve the report when there are no rows).
 - **Review:** a gate on the Repo view's items (memory, rules, instruction files): keep, revise or remove each one.

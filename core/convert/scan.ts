@@ -25,6 +25,7 @@ export interface ConvertScanReport {
   coupledRefTotal: number;
   stacks: string[];
   suggestedComponents: string[];
+  suggestedTags: string[];
   tier: 1 | 2;
 }
 
@@ -191,6 +192,114 @@ function suggestComponents(root: string): string[] {
   return [...found].sort();
 }
 
+function readPackageDeps(root: string): Set<string> {
+  const pkgPath = join(root, 'package.json');
+  if (!existsSync(pkgPath)) return new Set();
+  try {
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8').replace(/^\uFEFF/, '')) as Record<string, unknown>;
+    const deps = new Set<string>();
+    for (const key of ['dependencies', 'devDependencies', 'peerDependencies']) {
+      const map = pkg[key];
+      if (map && typeof map === 'object' && !Array.isArray(map)) {
+        for (const name of Object.keys(map as Record<string, unknown>)) deps.add(name.toLowerCase());
+      }
+    }
+    return deps;
+  } catch {
+    return new Set();
+  }
+}
+
+function suggestTags(root: string, stacks: string[], suggestedComponents: string[]): string[] {
+  const componentSet = new Set(suggestedComponents.map((c) => c.toLowerCase()));
+  const tags: string[] = [];
+  const add = (tag: string): void => {
+    if (tags.length >= 10) return;
+    if (componentSet.has(tag) || tags.includes(tag)) return;
+    tags.push(tag);
+  };
+
+  // Wayfinding anchor: always recommended so starter vaults have an obvious entry point.
+  add('start-here');
+
+  const deps = readPackageDeps(root);
+  const hasTs = existsSync(join(root, 'tsconfig.json')) || deps.has('typescript');
+  if (hasTs) add('stack/typescript');
+  else if (stacks.includes('node') || stacks.includes('node-pnpm')) add('stack/node');
+  if (stacks.includes('python')) add('stack/python');
+  if (stacks.includes('rust')) add('stack/rust');
+  if (stacks.includes('go')) add('stack/go');
+
+  if (stacks.includes('github-actions') || existsSync(join(root, '.gitlab-ci.yml'))) add('ci');
+  if (existsSync(join(root, 'firebase.json')) || deps.has('firebase') || deps.has('firebase-admin')) add('firebase');
+  if (
+    existsSync(join(root, 'Dockerfile')) ||
+    existsSync(join(root, 'docker-compose.yml')) ||
+    existsSync(join(root, 'docker-compose.yaml')) ||
+    existsSync(join(root, 'vercel.json')) ||
+    existsSync(join(root, 'fly.toml')) ||
+    existsSync(join(root, 'cloudbuild.yaml')) ||
+    existsSync(join(root, 'firebase.json'))
+  ) {
+    add('deploy');
+  }
+  if (
+    existsSync(join(root, 'tests')) ||
+    existsSync(join(root, 'test')) ||
+    existsSync(join(root, '__tests__')) ||
+    existsSync(join(root, 'vitest.config.ts')) ||
+    existsSync(join(root, 'vitest.config.js')) ||
+    existsSync(join(root, 'playwright.config.ts')) ||
+    existsSync(join(root, 'pytest.ini')) ||
+    deps.has('vitest') ||
+    deps.has('jest') ||
+    deps.has('@playwright/test')
+  ) {
+    add('testing');
+  }
+  if (
+    existsSync(join(root, 'SECURITY.md')) ||
+    existsSync(join(root, '.githooks')) ||
+    deps.has('helmet') ||
+    deps.has('passport') ||
+    deps.has('next-auth')
+  ) {
+    add('security');
+  }
+  if (
+    existsSync(join(root, 'DESIGN.md')) ||
+    existsSync(join(root, 'docs', 'design')) ||
+    deps.has('react') ||
+    deps.has('vue') ||
+    deps.has('svelte') ||
+    deps.has('tailwindcss')
+  ) {
+    add('design-system');
+  }
+  if (
+    existsSync(join(root, 'schemas')) ||
+    existsSync(join(root, 'prisma')) ||
+    existsSync(join(root, 'migrations')) ||
+    existsSync(join(root, 'dbt_project.yml')) ||
+    deps.has('drizzle-orm') ||
+    deps.has('prisma') ||
+    deps.has('duckdb') ||
+    deps.has('zod')
+  ) {
+    add('data-model');
+  }
+  if (deps.has('next-auth') || deps.has('passport') || deps.has('lucia') || deps.has('@auth/core') || deps.has('firebase-admin')) {
+    add('auth');
+  }
+
+  // Ensure a practical minimum starter set of cross-cutting engineering facets even on minimal repos.
+  for (const fallback of ['architecture', 'data-model', 'security', 'testing', 'deploy']) {
+    if (tags.length >= 6) break;
+    add(fallback);
+  }
+  return tags;
+}
+
 /** Deterministic read-only pre-flight scan for converting an existing repository to nexus. */
 export function scanRepo(rootDir: string): ConvertScanReport {
   const root = resolve(rootDir);
@@ -221,6 +330,7 @@ export function scanRepo(rootDir: string): ConvertScanReport {
   const { refs: coupledRefs, total: coupledRefTotal } = scanCoupledRefs(root, docDirs);
   const stacks = detectStacks(root);
   const suggestedComponents = suggestComponents(root);
+  const suggestedTags = suggestTags(root, stacks, suggestedComponents);
   const tier: 1 | 2 = legacyMdCount >= 250 || coupledRefTotal > 0 ? 2 : 1;
 
   return {
@@ -238,6 +348,7 @@ export function scanRepo(rootDir: string): ConvertScanReport {
     coupledRefTotal,
     stacks,
     suggestedComponents,
+    suggestedTags,
     tier,
   };
 }
@@ -252,6 +363,7 @@ export function formatScan(r: ConvertScanReport): string[] {
   lines.push(`  tier         Tier ${r.tier} (${r.tier === 1 ? 'standard single-phase' : 'heavy multi-phase'}: ${r.legacyMdCount} legacy .md files, ${r.coupledRefTotal} code-coupled refs)`);
   if (r.stacks.length) lines.push(`  stacks       ${r.stacks.join(', ')}`);
   if (r.suggestedComponents.length) lines.push(`  components   ${r.suggestedComponents.join(', ')}`);
+  if (r.suggestedTags.length) lines.push(`  tags         ${r.suggestedTags.join(', ')}`);
   if (r.charters.length) lines.push(`  charters     ${r.charters.join(', ')}`);
   if (r.alignmentDocs.length) lines.push(`  alignment    ${r.alignmentDocs.join(', ')}`);
   if (r.docDirs.length) lines.push(`  doc folders  ${r.docDirs.map((d) => `${d.path}/ (${d.mdCount} .md)`).join(', ')}`);

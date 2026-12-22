@@ -20,8 +20,12 @@ Run every command as `node "../../bin/nexus.mjs" <command>` (written `nexus <com
    harness instead (`nexus init --add-harness <claude-code|codex|antigravity> --check`, then apply on approval) and
    stop without modifying `docs/_meta/`.
 2. Run a concise two-part interview (one group at a time):
-   - **Core:** repo components (lowercase hyphenated slugs; none for a single-part repo), optional starter tags,
-     and which harnesses this repo uses (`claude-code`, `codex`, `antigravity`).
+   - **Core:** repo components (lowercase hyphenated slugs; none for a single-part repo), starter tags, and which
+     harnesses this repo uses (`claude-code`, `codex`, `antigravity`). Because `docs/_meta/tags.md` is a strict closed
+     vocabulary walled during builds, recommend a tailored **6–10 tag orthogonal starter set** as the `(Recommended)`
+     default (demoting `None` to an explicit opt-out): wayfinding (`start-here`), stack/platform tags inferred from
+     chosen modules (`stack/typescript`, `stack/python`, `ci`, etc.), and cross-cutting engineering/domain concerns
+     orthogonal to component names (e.g. `security`, `testing`, `deploy`, `data-model`, `design-system`, `auth`).
    - **Optional Repo Foundation Menu (all opt-in):**
      - `obsidianPack`: Obsidian Graph Viewer Pack (14 pinned plugins + Baseline theme; default is base settings only)
      - `pythonUv`: Python `uv` baseline (`pyproject.toml`, `src/`, `tests/`, Ruff & pytest config)
@@ -36,5 +40,5 @@ Run every command as `node "../../bin/nexus.mjs" <command>` (written `nexus <com
 5. Run `nexus init --answers .nexus/init-answers.json` (with `--with-obsidian-plugins` if selected). If downloads fail
    offline, offer `nexus init --answers .nexus/init-answers.json --no-plugins` now and `nexus obsidian install` once
    online. If init stops on a conflict, show what it printed and stop: never edit around it.
-6. Report the exact files written for an explicit initial commit. Never commit yourself. Then ask the user to run `nexus doctor` to verify the plugin and environment are healthy.
+6. Report the exact files written for an explicit initial commit. Never commit yourself. Then ask the user to start a fresh session (or restart Antigravity) so hooks bind cleanly, then run `nexus doctor` to verify the plugin and environment are healthy.
    Optional next step: run `/nexus:align` to scaffold `PRODUCT.md`, `DESIGN.md`, and/or `SECURITY.md` (or skip).

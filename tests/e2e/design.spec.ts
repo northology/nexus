@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { rootOf, signalUses, urlFor } from './fixtures';
+import { rootOf, seedLegacyFlatStudy, seedLivingCanon, seedMixedMediaStudy, seedVerifyStudy, signalUses, urlFor } from './fixtures';
 
 test('Design Studio: Canon Workbench, Track B metadata, comparator, theme sync, raw bytes vs bridge, live SSE, and 375px mobile', async ({ page, context }) => {
   const root = rootOf('design');
@@ -674,4 +675,776 @@ test('Studio shortcuts & ? legend: single-key bindings, layered Esc, editable gu
   await expect(page.locator('aside.rail')).toHaveAttribute('aria-hidden', 'true');
   await page.keyboard.press('[');
   await expect(page.locator('aside.rail')).not.toHaveAttribute('aria-hidden', 'true');
+});
+
+test('Legacy flat study parity: zero StageBar, zero art/ leakage, and zero runtime errors', async ({ page }) => {
+  const root = rootOf('design');
+  const cleanup = seedLegacyFlatStudy(root, 'flat-study');
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.setViewportSize({ width: 1680, height: 960 });
+    await page.goto(urlFor('design', '#/design/flat-study'));
+    await expect(page.getByRole('heading', { level: 1, name: 'flat-study' })).toBeVisible();
+
+    // Flat studies render zero stage chrome.
+    await expect(page.locator('.stage-bar')).toHaveCount(0);
+
+    // Filmstrip contains only a.html and b.html (helper art/helper.jpg never leaks into files[]).
+    const strip = page.getByRole('list', { name: 'Study pages' });
+    await expect(strip.getByRole('button')).toHaveCount(2);
+    await expect(strip.getByRole('button', { name: 'a.html', exact: true })).toBeVisible();
+    await expect(strip.getByRole('button', { name: 'b.html', exact: true })).toBeVisible();
+    await expect(strip).not.toContainText('helper.jpg');
+
+    // Confirm /api/design payload keeps identical flat shape with zero stage/plates fields.
+    const apiRes = await page.request.get(urlFor('design', 'api/design'));
+    expect(apiRes.status()).toBe(200);
+    const body = (await apiRes.json()) as {
+      studies: Array<{ slug: string; stage?: unknown; plates?: unknown; files: Array<{ path: string }> }>;
+    };
+    const flat = body.studies.find((s) => s.slug === 'flat-study');
+    expect(flat).toBeDefined();
+    expect(flat?.stage).toBeUndefined();
+    expect(flat?.plates).toBeUndefined();
+    expect(flat?.files.map((f) => f.path)).toEqual(['a.html', 'b.html']);
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Mixed-media stage-aware study: StageBar, ContactSheet, raster pinning & 1440 scroll, Image-vs-HTML Swipe, PlatesTray, Brief cross-beat jump, and shortcuts', async ({ page, context }) => {
+  const root = rootOf('design');
+  const slug = 'folio-v3';
+  const studyDir = join(root, '.scratch', 'design', slug);
+  const feedbackPath = join(studyDir, 'feedback.json');
+  const cleanup = seedMixedMediaStudy(root, slug);
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  try {
+    await page.setViewportSize({ width: 1680, height: 960 });
+    await page.goto(urlFor('design', `#/design/${slug}`));
+    await expect(page.getByRole('heading', { level: 1, name: 'Folio v3' })).toBeVisible();
+
+    // 1. StageBar renders all 5 beats + All with zero Signal Red.
+    const stageBar = page.locator('.stage-bar');
+    await expect(stageBar).toBeVisible();
+    for (const label of ['1 Brief & Anti-Rut', '2 Worlds', '3 Plates & Kit', '4 Structural Proof', '5 Verify', 'All']) {
+      await expect(stageBar.getByRole('button', { name: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })).toBeVisible();
+    }
+    await expect(stageBar.getByRole('button', { name: /2 Worlds/ })).toHaveAttribute('aria-current', 'step');
+    expect(await signalUses(page, '.stage-bar')).toEqual([]);
+    expect(await signalUses(page, '.view')).toEqual([]);
+
+    // 2. Beat 2 (2 Worlds) opens automatically in Sheet mode with 3 raster cards and real pixel dimensions.
+    const stage = page.locator('.studio-stage');
+    await expect(stage).toHaveAttribute('data-mode', 'sheet');
+    const sheet = page.locator('.contact-sheet');
+    await expect(sheet).toBeVisible();
+    const cards = sheet.locator('.sheet-card');
+    await expect(cards).toHaveCount(3);
+    await expect(cards.filter({ hasText: 'worlds/world-01.png' })).toContainText('1200×750');
+    await expect(cards.filter({ hasText: 'worlds/world-02.png' })).toContainText('1200×750');
+    await expect(cards.filter({ hasText: 'worlds/world-03-tall.png' })).toContainText('800×1400');
+    await page.waitForFunction(() =>
+      Array.from(document.querySelectorAll<HTMLImageElement>('.contact-sheet img.sheet-card-img')).every(
+        (img) => img.complete && img.naturalWidth > 0,
+      ),
+    );
+
+    // 3. Clicking a world opens Single mode inside .cframe-img-wrap with decoded <img>, zero <iframe>,
+    //    HTML-only modes disabled, and Study theme / telemetry hidden.
+    await cards.filter({ hasText: 'worlds/world-01.png' }).locator('button.sheet-card-btn').click();
+    await expect(stage).toHaveAttribute('data-mode', 'single');
+    const imgWrap = stage.locator('.cframe-img-wrap');
+    await expect(imgWrap).toBeVisible();
+    const stageImg = imgWrap.locator('img.cframe-img');
+    await expect(stageImg).toBeVisible();
+    const dims = await stageImg.evaluate((el: HTMLImageElement) => ({
+      complete: el.complete,
+      nw: el.naturalWidth,
+      nh: el.naturalHeight,
+    }));
+    expect(dims).toEqual({ complete: true, nw: 1200, nh: 750 });
+    const imgBox = await stageImg.boundingBox();
+    expect(imgBox).not.toBeNull();
+    if (imgBox) expect(Math.abs(imgBox.width / imgBox.height - 1200 / 750)).toBeLessThanOrEqual(0.05);
+    await expect(stage.locator('.studio-canvas iframe')).toHaveCount(0);
+
+    const modes = page.getByRole('group', { name: 'Stage view mode' });
+    await expect(modes.getByRole('button', { name: 'Light × Dark' })).toBeDisabled();
+    await expect(modes.getByRole('button', { name: 'Matrix' })).toBeDisabled();
+    await expect(page.getByRole('group', { name: 'Study theme' })).toHaveCount(0);
+    await expect(page.locator('.telemetry-strip')).toHaveCount(0);
+
+    // Open raw serves untouched binary PNG bytes with no bridge parameter.
+    const rawHref = (await stage.locator('a', { hasText: 'Open raw' }).getAttribute('href')) ?? '';
+    expect(rawHref).not.toContain('nexus-bridge');
+    const rawRes = await page.request.get(rawHref);
+    expect(rawRes.status()).toBe(200);
+    const rawBytes = await rawRes.body();
+    expect(rawBytes.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(true);
+
+    // 4. Pin mode on raster persists to feedback.json without any "viewport-locked" hint.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('p');
+    const overlay = page.locator('.pin-overlay');
+    await expect(overlay).toHaveAttribute('data-mode', 'pin');
+    const ovBox = await overlay.boundingBox();
+    expect(ovBox).not.toBeNull();
+    await overlay.click({ position: { x: Math.round(ovBox!.width * 0.4), y: Math.round(ovBox!.height * 0.35) } });
+    const composer = page.locator('.pin-composer');
+    await expect(composer).toBeVisible();
+    await expect(composer.locator('.pin-composer-meta')).not.toContainText('viewport-locked');
+    await composer.getByRole('radio', { name: '+ Keep' }).click();
+    await composer.getByLabel('Pin note').fill('Strong focal crop on World 01');
+    await composer.getByRole('button', { name: 'Save pin' }).click();
+    await page.keyboard.press('p');
+    await expect(overlay).toHaveAttribute('data-mode', 'interact');
+
+    await expect.poll(() => existsSync(feedbackPath), { timeout: 5000 }).toBe(true);
+    const saved = JSON.parse(readFileSync(feedbackPath, 'utf8')) as { pins: Array<{ page: string; note: string }> };
+    expect(saved.pins).toHaveLength(1);
+    expect(saved.pins[0]).toMatchObject({ page: 'worlds/world-01.png', note: 'Strong focal crop on World 01' });
+
+    // 5. Tall raster (800×1400) in 1440 preset renders scrollable .vframe-img-scroll with scrollHeight > clientHeight.
+    await page.getByRole('list', { name: 'World explorations' }).getByRole('button', { name: 'worlds/world-03-tall.png', exact: true }).click();
+    await expect.poll(() =>
+      stage.locator('img.cframe-img').evaluate((el: HTMLImageElement) => (el.complete ? el.naturalHeight : 0)),
+    ).toBe(1400);
+    await page.getByRole('group', { name: 'Viewport width' }).getByRole('button', { name: '1440' }).click();
+    const scroller = page.locator('.vframe-img-scroll');
+    await expect(scroller).toBeVisible();
+    await expect.poll(() =>
+      scroller.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight })),
+    ).toMatchObject({ ch: 900 });
+    const scrollDims = await scroller.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+    expect(scrollDims.sh).toBeGreaterThan(scrollDims.ch);
+    await page.getByRole('group', { name: 'Viewport width' }).getByRole('button', { name: 'Fit' }).click();
+
+    // 6. Keyboard shortcuts on raster: M, L, T ignored; ? shows O in ShortcutLegend; O switches cleanly to Sheet.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    for (const ignored of ['m', 'l', 't']) {
+      await page.keyboard.press(ignored);
+      await expect(stage).toHaveAttribute('data-mode', 'single');
+    }
+    await page.keyboard.press('?');
+    const legend = page.getByRole('dialog', { name: 'Design Studio keyboard shortcuts' });
+    await expect(legend).toBeVisible();
+    await expect(legend).toContainText('O');
+    await expect(legend).toContainText('Contact sheet grid');
+    await page.keyboard.press('Escape');
+    await expect(legend).toHaveCount(0);
+    await page.keyboard.press('o');
+    await expect(stage).toHaveAttribute('data-mode', 'sheet');
+    await expect(page.locator('.contact-sheet')).toBeVisible();
+
+    // 7. All beat: Image-vs-HTML Swipe (worlds/world-01.png + proofs/home.html) renders both <img> and <iframe>
+    //    with Study theme visible and zero errors.
+    await stageBar.getByRole('button', { name: /^All/ }).click();
+    await expect(stageBar.getByRole('button', { name: /^All/ })).toHaveAttribute('aria-current', 'step');
+    await page.getByRole('checkbox', { name: 'Compare worlds/world-01.png' }).check();
+    await page.getByRole('checkbox', { name: 'Compare proofs/home.html' }).check();
+    await modes.getByRole('button', { name: 'Swipe' }).click();
+    const swipe = page.locator('.cswipe');
+    await expect(swipe).toBeVisible();
+    await expect(swipe.locator('img')).toHaveCount(1);
+    await expect(swipe.locator('iframe')).toHaveCount(1);
+    await expect.poll(() =>
+      swipe.locator('img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 1200),
+    ).toBe(true);
+    await expect(page.getByRole('group', { name: 'Study theme' })).toBeVisible();
+
+    // 8. Beat 3 (3 Plates & Kit): PlatesTray renders both plates, backdrop toggles update data-bg,
+    //    Copy path writes repo-relative path, and live kit.html renders directly below PlatesTray.
+    await stageBar.getByRole('button', { name: /3 Plates & Kit/ }).click();
+    const tray = page.locator('.plates-tray');
+    await expect(tray).toBeVisible();
+    const plateCards = tray.locator('.plate-card');
+    await expect(plateCards).toHaveCount(2);
+    const cutoutCard = plateCards.filter({ hasText: 'Hero cutout' });
+    const grainCard = plateCards.filter({ hasText: 'plates/paper-grain-tile.webp' });
+    await expect(cutoutCard).toContainText('Separated from World 01 focal layer');
+    await expect(cutoutCard.locator('img.plate-img')).toBeVisible();
+    await expect.poll(() =>
+      cutoutCard.locator('img.plate-img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 400 && el.naturalHeight === 300),
+    ).toBe(true);
+    await expect(grainCard.locator('.plate-texture-tile')).toBeVisible();
+
+    // Confirm lossless WebP grain tile genuinely decodes as 64×64 in Chromium.
+    const grainUrl = (await grainCard.locator('a', { hasText: 'Open raw' }).getAttribute('href')) ?? '';
+    const webpDims = await page.evaluate(
+      (url) =>
+        new Promise<{ nw: number; nh: number }>((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve({ nw: img.naturalWidth, nh: img.naturalHeight });
+          img.onerror = () => reject(new Error('WebP failed to decode'));
+          img.src = url;
+        }),
+      grainUrl,
+    );
+    expect(webpDims).toEqual({ nw: 64, nh: 64 });
+
+    const bgGroup = tray.getByRole('group', { name: 'Plate preview background' });
+    for (const [label, expectedBg] of [
+      ['Light', 'light'],
+      ['Dark', 'dark'],
+      ['Check', 'check'],
+    ] as const) {
+      await bgGroup.getByRole('button', { name: label }).click();
+      for (const preview of await tray.locator('.plate-preview').all()) {
+        await expect(preview).toHaveAttribute('data-bg', expectedBg);
+      }
+    }
+
+    await cutoutCard.getByRole('button', { name: 'Copy path' }).click();
+    await expect(cutoutCard.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`.scratch/design/${slug}/plates/hero-cutout.png`);
+
+    const kitFrame = page.locator('.studio-stage iframe.cframe').first();
+    await expect(kitFrame).toBeVisible();
+    await expect(kitFrame.contentFrame().locator('#theme-readout')).toHaveText('light');
+    const [trayBox, kitBox] = await Promise.all([tray.boundingBox(), kitFrame.boundingBox()]);
+    expect(trayBox && kitBox && kitBox.y >= trayBox.y + trayBox.height - 1).toBe(true);
+
+    // 9. Beat 1 (1 Brief & Anti-Rut): renders .brief-reader markdown + study-wide FeedbackLedger below it;
+    //    clicking Jump switches back to 2 Worlds and opens the pinned world in Single mode.
+    await stageBar.getByRole('button', { name: /1 Brief & Anti-Rut/ }).click();
+    const briefReader = page.locator('.brief-reader');
+    await expect(briefReader).toBeVisible();
+    await expect(briefReader).toContainText('Anti-Rut & Direction Brief');
+    const briefLedger = page.locator('.feedback-ledger');
+    await expect(briefLedger).toBeVisible();
+    await expect(briefLedger.locator('.feedback-row')).toHaveCount(1);
+    const [briefBox, ledgerBox] = await Promise.all([briefReader.boundingBox(), briefLedger.boundingBox()]);
+    expect(briefBox && ledgerBox && ledgerBox.y >= briefBox.y + briefBox.height - 1).toBe(true);
+
+    await briefLedger.locator('.feedback-row').first().getByRole('button', { name: 'Jump' }).click();
+    await expect(stageBar.getByRole('button', { name: /2 Worlds/ })).toHaveAttribute('aria-current', 'step');
+    await expect(stage).toHaveAttribute('data-mode', 'single');
+    await expect(stage.locator('img.cframe-img')).toHaveAttribute('alt', 'worlds/world-01.png');
+    await expect(page.locator('.pin-overlay .pin-marker[data-selected="true"]')).toHaveCount(1);
+
+    // 10. Pin pointing at a deleted/missing page: clicking Jump is a clean no-op with zero errors.
+    const existing = JSON.parse(readFileSync(feedbackPath, 'utf8')) as { version: number; updated: string; pins: unknown[] };
+    existing.pins.push({
+      id: 'p-missing1',
+      page: 'worlds/deleted-world.png',
+      viewport: 'fit',
+      theme: 'light',
+      xPct: 50,
+      yPct: 50,
+      kind: 'fix',
+      note: 'Stale pin on deleted file',
+      created: '2026-10-10T12:40:00Z',
+    });
+    writeFileSync(feedbackPath, JSON.stringify(existing, null, 2));
+    await page.goto(urlFor('design', `#/design/${slug}?beat=brief`));
+    await expect(page.locator('.brief-reader')).toBeVisible();
+    const missingRow = page.locator('.feedback-ledger .feedback-row', { hasText: 'Stale pin on deleted file' });
+    await expect(missingRow).toBeVisible();
+    await missingRow.getByRole('button', { name: 'Jump' }).click();
+    await expect(stageBar.getByRole('button', { name: /1 Brief & Anti-Rut/ })).toHaveAttribute('aria-current', 'step');
+    await expect(page.locator('.brief-reader')).toBeVisible();
+
+    // Also verify missing-page Jump no-op from inside StudioStage (2 Worlds).
+    await stageBar.getByRole('button', { name: /2 Worlds/ }).click();
+    await page.locator('.contact-sheet .sheet-card', { hasText: 'worlds/world-01.png' }).locator('button.sheet-card-btn').click();
+    const stageMissingRow = page.locator('.feedback-ledger .feedback-row', { hasText: 'Stale pin on deleted file' });
+    await expect(stageMissingRow).toBeVisible();
+    await stageMissingRow.getByRole('button', { name: 'Jump' }).click();
+    await expect(stageBar.getByRole('button', { name: /2 Worlds/ })).toHaveAttribute('aria-current', 'step');
+    await expect(stage.locator('img.cframe-img')).toHaveAttribute('alt', 'worlds/world-01.png');
+
+    expect(await signalUses(page, '.view')).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Living Canon Workbench: DTCG Tokens, Kit (Theme/Viewport/CVD/Expand/Open raw), and Plates', async ({ page, context }) => {
+  const root = rootOf('design');
+  const cleanup = seedLivingCanon(root);
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  try {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('design', '#/design/lag-study'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Lag Distribution Lab' })).toBeVisible();
+    await expect(page.locator('.studio-stage')).toBeVisible();
+
+    const canon = page.locator('.design-canon');
+    await expect(canon).toBeVisible();
+
+    // Canon tabs render in order: Tokens, Kit, Plates, DESIGN.md (followed by repo's PRODUCT.md, Brief, Refs).
+    const tabLabels = await canon.locator('.canon-tabs button').allTextContents();
+    expect(tabLabels.slice(0, 4)).toEqual(['Tokens', 'Kit', 'Plates', 'DESIGN.md']);
+
+    // Tokens tab: DTCG source badge, alias provenance, populated WCAG matrix, zero Signal Red.
+    await expect(canon.getByRole('button', { name: 'Tokens', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(canon.locator('.canon-source')).toContainText('docs/design/tokens.json · DTCG');
+    await expect(canon.locator('.canon-alias').first()).toContainText(/^→ /);
+    await expect(canon.locator('.canon-alias', { hasText: '→ primitive.stone.50' })).toBeVisible();
+    const matrixRows = canon.locator('table.canon-matrix tbody tr');
+    await expect(matrixRows.first()).toBeVisible();
+    expect(await matrixRows.count()).toBeGreaterThan(0);
+    expect(await signalUses(page, '.view')).toEqual([]);
+
+    // Kit tab: sandboxed iframe renders kit.html with companion kit.css applied.
+    await canon.getByRole('button', { name: 'Kit', exact: true }).click();
+    const kitIframe = canon.locator('.canon-kit-stage iframe.cframe');
+    await expect(kitIframe).toBeVisible();
+    await expect(kitIframe).toHaveAttribute('sandbox', /allow-scripts/);
+    const kitFrame = kitIframe.contentFrame();
+    await expect(kitFrame.locator('h1')).toHaveText('Living Primitive Kit');
+    await expect(kitFrame.locator('#theme-readout')).toHaveText('light');
+    await expect
+      .poll(() =>
+        kitFrame.locator('.kit-btn-primary').evaluate((el) => {
+          const cs = getComputedStyle(el);
+          return { bg: cs.backgroundColor, radius: cs.borderRadius };
+        }),
+      )
+      .toEqual({ bg: 'rgb(47, 80, 104)', radius: '2px' });
+
+    // Theme toggle: Dark syncs iframe data-theme="dark".
+    const kitThemeGroup = canon.getByRole('group', { name: 'Kit theme' });
+    await kitThemeGroup.getByRole('button', { name: 'Dark', exact: true }).click();
+    await expect(kitFrame.locator('#theme-readout')).toHaveText('dark');
+    await expect.poll(() => kitFrame.locator('html').evaluate((el) => el.dataset['theme'])).toBe('dark');
+    await kitThemeGroup.getByRole('button', { name: 'Auto', exact: true }).click();
+    await expect(kitFrame.locator('#theme-readout')).toHaveText('light');
+
+    // Viewport presets: 1440 and 375.
+    const kitVpGroup = canon.getByRole('group', { name: 'Kit viewport width' });
+    await kitVpGroup.getByRole('button', { name: '1440', exact: true }).click();
+    await expect(canon.locator('.canon-kit-stage .vstage[data-viewport="1440"]')).toBeVisible();
+    await kitVpGroup.getByRole('button', { name: '375', exact: true }).click();
+    await expect(canon.locator('.canon-kit-stage .vstage[data-viewport="375"]')).toBeVisible();
+    await kitVpGroup.getByRole('button', { name: 'Fit', exact: true }).click();
+
+    // CVD selector applies filter and strictly 1 .cvd-defs SVG exists across StudioStage + CanonPane.
+    const kitCvd = canon.getByLabel('Kit color vision deficiency simulation');
+    await kitCvd.selectOption('protanopia');
+    await expect(canon.locator('.canon-kit-stage')).toHaveAttribute('data-cvd', 'protanopia');
+    await expect(canon.locator('.canon-kit-stage')).toHaveCSS('filter', /nexus-cvd-protanopia/);
+    await expect(page.locator('svg.cvd-defs')).toHaveCount(1);
+    await kitCvd.selectOption('normal');
+
+    // Open raw points to /_canon/kit/kit.html WITHOUT nexus-bridge=1 and streams raw untouched bytes.
+    const rawKitLink = canon.locator('.canon-kit a', { hasText: 'Open raw' });
+    await expect(rawKitLink).toHaveAttribute('target', '_blank');
+    await expect(rawKitLink).toHaveAttribute('rel', 'noopener noreferrer');
+    const rawKitHref = (await rawKitLink.getAttribute('href')) ?? '';
+    expect(rawKitHref).toMatch(/\/_canon\/kit\/kit\.html$/);
+    expect(rawKitHref).not.toContain('nexus-bridge');
+    const rawKitRes = await page.request.get(rawKitHref);
+    expect(rawKitRes.status()).toBe(200);
+    expect(await rawKitRes.text()).not.toContain('data-nexus-bridge');
+
+    // Expand opens full-stage modal with strictly 1 Kit iframe; single-key StudioStage shortcuts (e.g. `c`) do not
+    // leak through the open modal; Esc closes and restores focus to Expand button.
+    const expandBtn = canon.getByRole('button', { name: 'Expand', exact: true });
+    await expandBtn.click();
+    const dialog = page.locator('.canon-kit-full[role="dialog"][aria-modal="true"]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-label', 'Expanded Living Primitive Kit');
+    await expect(page.locator('.canon-kit iframe')).toHaveCount(1);
+    await expect(dialog.locator('iframe.cframe').contentFrame().locator('h1')).toHaveText('Living Primitive Kit');
+    await page.keyboard.press('c');
+    await expect(dialog).toBeVisible();
+    await expect(canon).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(expandBtn).toBeFocused();
+    await expect(page.locator('.canon-kit iframe')).toHaveCount(1);
+
+    // Plates tab: permanent plates render with dimensions & provenance, backdrop toggle, Copy path, Open raw.
+    await canon.getByRole('button', { name: 'Plates', exact: true }).click();
+    const tray = canon.locator('.plates-tray');
+    await expect(tray).toBeVisible();
+    const cards = tray.locator('.plate-card');
+    await expect(cards).toHaveCount(2);
+
+    const markCard = cards.filter({ hasText: 'Canon geometric mark' });
+    const grainCard = cards.filter({ hasText: 'Warm paper grain tile' });
+    await expect(markCard).toContainText('mark.png');
+    await expect(markCard).toContainText('320×200');
+    await expect(markCard).toContainText('Promoted from Folio v3 geometric study');
+    await expect(grainCard).toContainText('grain.png');
+    await expect(grainCard).toContainText('128×128');
+    await expect(grainCard).toContainText('Promoted master surface tile (128px repeat)');
+
+    await expect.poll(() =>
+      markCard.locator('img.plate-img').evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth === 320 && el.naturalHeight === 200),
+    ).toBe(true);
+
+    const bgGroup = tray.getByRole('group', { name: 'Plate preview background' });
+    for (const [label, expectedBg] of [
+      ['Light', 'light'],
+      ['Dark', 'dark'],
+      ['Check', 'check'],
+    ] as const) {
+      await bgGroup.getByRole('button', { name: label, exact: true }).click();
+      for (const preview of await tray.locator('.plate-preview').all()) {
+        await expect(preview).toHaveAttribute('data-bg', expectedBg);
+      }
+    }
+    await bgGroup.getByRole('button', { name: 'Auto', exact: true }).click();
+    await expect(markCard.locator('.plate-preview')).toHaveAttribute('data-bg', 'check');
+    await expect(grainCard.locator('.plate-preview')).toHaveAttribute('data-bg', 'light');
+
+    await markCard.getByRole('button', { name: 'Copy path' }).click();
+    await expect(markCard.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('docs/design/plates/mark.png');
+
+    const rawPlateHref = (await markCard.locator('a', { hasText: 'Open raw' }).getAttribute('href')) ?? '';
+    expect(rawPlateHref).toMatch(/\/_canon\/plates\/mark\.png$/);
+    expect(rawPlateHref).not.toContain('nexus-bridge');
+    const rawPlateRes = await page.request.get(rawPlateHref);
+    expect(rawPlateRes.status()).toBe(200);
+    const plateBytes = await rawPlateRes.body();
+    expect(plateBytes.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]))).toBe(true);
+
+    expect(await signalUses(page, '.view')).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Empty-studies repo with docs/design/ Living Canon: docked Canon, Kit CVD, and strictly 1 .cvd-defs without StudioStage', async ({ page }) => {
+  const root = rootOf('empty');
+  const cleanup = seedLivingCanon(root);
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('empty', '#/design'));
+    await expect(page.locator('.empty strong')).toBeVisible();
+    await expect(page.locator('.studio-stage')).toHaveCount(0);
+
+    const canon = page.locator('.design-canon');
+    await expect(canon).toBeVisible();
+    expect(await canon.locator('.canon-tabs button').allTextContents()).toEqual(['Tokens', 'Kit', 'Plates', 'DESIGN.md']);
+
+    await canon.getByRole('button', { name: 'Kit', exact: true }).click();
+    const kitIframe = canon.locator('.canon-kit-stage iframe.cframe');
+    await expect(kitIframe).toBeVisible();
+    await expect(kitIframe.contentFrame().locator('h1')).toHaveText('Living Primitive Kit');
+
+    await canon.getByLabel('Kit color vision deficiency simulation').selectOption('protanopia');
+    await expect(canon.locator('.canon-kit-stage')).toHaveCSS('filter', /nexus-cvd-protanopia/);
+    await expect(page.locator('svg.cvd-defs')).toHaveCount(1);
+
+    expect(await signalUses(page, '.view')).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Legacy repo without docs/design/: Canon shows only Tokens and DESIGN.md with zero Kit/Plates tabs, DTCG badge, or problem banners', async ({ page }) => {
+  const root = rootOf('empty');
+  const designMdPath = join(root, 'DESIGN.md');
+  const prevDesignMd = existsSync(designMdPath) ? readFileSync(designMdPath, 'utf8') : null;
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    writeFileSync(
+      designMdPath,
+      [
+        '---',
+        'colors:',
+        '  ground: "#F5F5F3"',
+        '  ink: "#111111"',
+        '---',
+        '',
+        '# Legacy Design Canon',
+        '',
+        'Root DESIGN.md only, with no docs/design/ directory.',
+        '',
+      ].join('\n'),
+    );
+
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('empty', '#/design'));
+    const canon = page.locator('.design-canon');
+    await expect(canon).toBeVisible();
+    expect(await canon.locator('.canon-tabs button').allTextContents()).toEqual(['Tokens', 'DESIGN.md']);
+    await expect(canon.getByRole('button', { name: 'Kit', exact: true })).toHaveCount(0);
+    await expect(canon.getByRole('button', { name: 'Plates', exact: true })).toHaveCount(0);
+    await expect(canon.locator('.canon-source')).toHaveCount(0);
+    await expect(page.locator('.problems')).toHaveCount(0);
+    expect(await signalUses(page, '.view')).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    if (prevDesignMd !== null) writeFileSync(designMdPath, prevDesignMd);
+    else rmSync(designMdPath, { force: true });
+  }
+});
+
+test('Beat 5 Verify: Target-vs-Live Swipe, graphite EvidenceCriticLedger, severity ordering, and zero Signal Red', async ({ page }) => {
+  const root = rootOf('design');
+  const { cleanup } = seedVerifyStudy(root, 'verify-v3');
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(urlFor('design', '#/design/verify-v3'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Verify Studio v3' })).toBeVisible();
+    await expect(page.locator('.stage-bar').getByRole('button', { name: /5 Verify/ })).toHaveAttribute('aria-current', 'step');
+
+    // Default mode is Target-vs-Live Swipe with explicit Target / Live capture labels and verify-bar metadata.
+    const modes = page.getByRole('group', { name: 'Stage view mode' });
+    await expect(modes.getByRole('button', { name: 'Swipe' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.cswipe')).toBeVisible();
+    await expect(page.locator('.cswipe-label[data-edge="start"]')).toContainText('Target');
+    await expect(page.locator('.cswipe-label[data-edge="end"]')).toContainText('Live capture');
+    await expect(page.locator('.verify-bar')).toContainText('Target: proofs/hero.html');
+
+    // Read-only graphite EvidenceCriticLedger: Verified status, Critic fix, TYPE/MATERIAL/GROUND, S3 before S1, Keep.
+    const ledger = page.locator('.evidence-ledger');
+    await expect(ledger).toBeVisible();
+    await expect(ledger).toContainText('Verification & Critic');
+    await expect(ledger).toContainText('Read-only · does not approve gates');
+    await expect(ledger.locator('.evidence-badge')).toHaveText('Verified');
+    await expect(ledger.locator('.critic-badge')).toHaveText('fix');
+
+    const axes = ledger.locator('.critic-axes .critic-axis');
+    await expect(axes).toHaveCount(3);
+    await expect(axes.nth(0)).toContainText('TYPE');
+    await expect(axes.nth(0).locator('.critic-axis-status')).toHaveText('pass');
+    await expect(axes.nth(1)).toContainText('MATERIAL');
+    await expect(axes.nth(1).locator('.critic-axis-status')).toHaveText('drift');
+    await expect(axes.nth(2)).toContainText('GROUND');
+    await expect(axes.nth(2).locator('.critic-axis-status')).toHaveText('pass');
+
+    await expect(ledger.locator('.critic-findings .critic-sev')).toHaveText(['S3', 'S1']);
+    const keeps = ledger.locator('.critic-keeps');
+    await expect(keeps).toContainText('Strengths to protect');
+    await expect(keeps).toContainText('Asymmetric masthead rhythm');
+
+    // Strictly zero Signal Red anywhere inside .verify-bar or .evidence-ledger.
+    expect(await signalUses(page, '.verify-bar')).toEqual([]);
+    expect(await signalUses(page, '.evidence-ledger')).toEqual([]);
+    const directRedHits = await page.evaluate(() => {
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const resolve = (v: string) => {
+        probe.style.color = `var(${v})`;
+        return getComputedStyle(probe).color;
+      };
+      const reds = new Set([resolve('--signal'), resolve('--signal-text'), 'rgb(196, 62, 44)']);
+      probe.remove();
+      const hits: string[] = [];
+      for (const sel of ['.verify-bar', '.evidence-ledger']) {
+        const rootEl = document.querySelector(sel);
+        if (!rootEl) continue;
+        for (const el of [rootEl, ...rootEl.querySelectorAll('*')]) {
+          const cs = getComputedStyle(el);
+          for (const prop of ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor'] as const) {
+            if (reds.has(cs[prop])) hits.push(`${sel} ${el.tagName.toLowerCase()}.${el.className} ${prop}=${cs[prop]}`);
+          }
+        }
+      }
+      return hits;
+    });
+    expect(directRedHits).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Beat 5 Verify: live SSE detects external-source tampering without page reload', async ({ page }) => {
+  const root = rootOf('design');
+  const { cleanup, sourceFile } = seedVerifyStudy(root, 'verify-v3');
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.setViewportSize({ width: 1680, height: 960 });
+    await page.goto(urlFor('design', '#/design/verify-v3'));
+    const ledger = page.locator('.evidence-ledger');
+    await expect(ledger.locator('.evidence-badge')).toHaveText('Verified');
+    await expect(ledger.locator('.evidence-details')).not.toHaveAttribute('open', '');
+
+    // Mutate the external repo stylesheet hashed in visual-evidence.json without reloading the page.
+    writeFileSync(sourceFile, ':root { --hero-measure: 58ch; --hero-rule: #999999; /* tampered */ }\n');
+
+    await expect(ledger.locator('.evidence-badge')).toHaveText('Stale hash', { timeout: 6000 });
+    await expect(ledger.locator('.evidence-details')).toHaveAttribute('open', '');
+    const staleRow = ledger.locator('.evidence-file-row[data-status="stale"]');
+    await expect(staleRow).toHaveCount(1);
+    await expect(staleRow.locator('.evidence-file-status')).toHaveText('stale');
+    await expect(staleRow.locator('.evidence-digest')).toContainText(/^[0-9a-f]{8} ≠ [0-9a-f]{8}$/);
+    expect(await signalUses(page, '.evidence-ledger')).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Beat 5 Verify: Live server loopback toggle, sandboxed iframe without bridge, and Pin guard', async ({ page }) => {
+  const root = rootOf('design');
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end('<!doctype html><html lang="en"><body><h1>Live Loopback Preview</h1></body></html>');
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  if (!addr || typeof addr === 'string') {
+    server.close();
+    throw new Error('Failed to bind local loopback server');
+  }
+  const liveUrl = `http://127.0.0.1:${addr.port}/live`;
+  let cleanup: (() => void) | null = null;
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    ({ cleanup } = seedVerifyStudy(root, 'verify-v3', { liveUrl }));
+    await page.setViewportSize({ width: 1680, height: 960 });
+    await page.goto(urlFor('design', '#/design/verify-v3'));
+    await expect(page.locator('.verify-bar')).toBeVisible();
+
+    // Toggle Live server on: right pane renders sandboxed loopback iframe without ?nexus-bridge=1.
+    const liveBtn = page.locator('.verify-bar button.verify-live-btn');
+    await expect(liveBtn).toContainText(`Live server (127.0.0.1:${addr.port})`);
+    await expect(liveBtn).toHaveAttribute('aria-pressed', 'false');
+    await liveBtn.click();
+    await expect(liveBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.cswipe-label[data-edge="end"]')).toContainText('unhashed · live preview');
+
+    const liveFrame = page.locator('.cswipe > iframe.cframe');
+    await expect(liveFrame).toBeVisible();
+    await expect(liveFrame).toHaveAttribute('sandbox', /allow-scripts/);
+    const liveSrc = (await liveFrame.getAttribute('src')) ?? '';
+    expect(liveSrc).toBe(liveUrl);
+    expect(liveSrc).not.toContain('nexus-bridge=1');
+
+    // Single mode on Live server: Pin toggle disabled with explicit title.
+    const modes = page.getByRole('group', { name: 'Stage view mode' });
+    await modes.getByRole('button', { name: 'Single' }).click();
+    await page.getByRole('list', { name: 'Verification' }).getByRole('button', { name: /^Live server/ }).click();
+    const pinBtn = page.locator('.studio-toolbar button.studio-pin-toggle');
+    await expect(pinBtn).toBeDisabled();
+    await expect(pinBtn).toHaveAttribute('title', 'Capture a render to pin live output');
+
+    // Side by side mode (Target on left, Live server on right): Pin activates cleanly on Target, absent on Live server.
+    await page.getByRole('list', { name: 'Verification' }).getByRole('button', { name: /^proofs\/hero\.html/ }).click();
+    await modes.getByRole('button', { name: 'Side by side' }).click();
+    const pairFigures = page.locator('.cpair figure');
+    await expect(pairFigures).toHaveCount(2);
+    await expect(pairFigures.nth(0).locator('figcaption')).toContainText('proofs/hero.html');
+    await expect(pairFigures.nth(1).locator('figcaption')).toContainText('Live server');
+    await expect(pairFigures.nth(1).locator('.pin-overlay')).toHaveCount(0);
+
+    await expect(pinBtn).toBeEnabled();
+    await pinBtn.click();
+    await expect(pinBtn).toHaveAttribute('aria-pressed', 'true');
+    const targetOverlay = pairFigures.nth(0).locator('.pin-overlay');
+    await expect(targetOverlay).toHaveAttribute('data-mode', 'pin');
+    const ovBox = await targetOverlay.boundingBox();
+    expect(ovBox).not.toBeNull();
+    await targetOverlay.click({ position: { x: Math.round(ovBox!.width * 0.35), y: Math.round(ovBox!.height * 0.3) } });
+    const composer = page.locator('.pin-composer');
+    await expect(composer).toBeVisible();
+    await composer.getByRole('radio', { name: '! Fix' }).click();
+    await composer.getByLabel('Pin note').fill('Tighten hero hairline against live server');
+    await composer.getByRole('button', { name: 'Save pin' }).click();
+
+    await expect(page.locator('.feedback-ledger .feedback-row')).toHaveCount(1);
+    await expect(page.locator('.feedback-ledger .feedback-row').first()).toContainText('Tighten hero hairline against live server');
+    await expect(pairFigures.nth(1).locator('.pin-overlay')).toHaveCount(0);
+
+    // Toggle Live server off: returns cleanly to Live capture in Swipe mode.
+    await liveBtn.click();
+    await expect(liveBtn).toHaveAttribute('aria-pressed', 'false');
+    await expect(modes.getByRole('button', { name: 'Swipe' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.cswipe-label[data-edge="end"]')).toContainText('Live capture');
+    expect(await signalUses(page, '.verify-bar')).toEqual([]);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup?.();
+    server.closeAllConnections?.();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('Beat 5 Verify: legacy flat study without evidence renders zero verify-bar or evidence-ledger', async ({ page }) => {
+  const root = rootOf('design');
+  const cleanup = seedLegacyFlatStudy(root, 'flat-no-evidence');
+  const pageErrors: string[] = [];
+  const consoleErrors: string[] = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(msg.text());
+  });
+
+  try {
+    await page.setViewportSize({ width: 1680, height: 960 });
+    await page.goto(urlFor('design', '#/design/flat-no-evidence'));
+    await expect(page.getByRole('heading', { level: 1, name: 'flat-no-evidence' })).toBeVisible();
+    await expect(page.locator('.studio-stage')).toBeVisible();
+    await expect(page.locator('.verify-bar')).toHaveCount(0);
+    await expect(page.locator('.evidence-ledger')).toHaveCount(0);
+    await expect(page.locator('.stage-bar')).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
 });

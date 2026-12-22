@@ -40,8 +40,9 @@ Decommission only the build the user named in this command. Formats are in
    runs from the root of a git repository, the tree is clean outside `.build/<build>/`, git ignores no file inside
    it, and git doesn't ignore `.agents/rules/`. If it names a problem, tell the user what it says and stop.
 4. It prints the build's `base` and `final` commits, any **Candidate earlier-build resolutions** (open issues and
-   active decisions whose paths or components overlap `<base>..<final>`), and any **Queued repo changes** staged in
-   `.build/<build>/change-queue.json`. `git diff --stat <base> <final>` is what the build changed. Verify every
+   active decisions whose paths or components overlap `<base>..<final>`), any **Queued repo changes** staged in
+   `.build/<build>/change-queue.json`, and any **Candidate design canon updates** (build-branch canon edits or
+   promotable Design Studio studies). `git diff --stat <base> <final>` is what the build changed. Verify every
    candidate earlier-build resolution against `<base>..<final>` before proposing it in step 3.
 
 ## 2. Draft the final report
@@ -69,18 +70,23 @@ Then the report:
 
 ## 3. The gate
 Run `nexus guardrail list --accepted`. Every guardrail it prints is a row: never leave one out or sort them yourself.
-When using grouped rows, mark them `"group": "guardrail"` (ungrouped rows default to `"guardrail"`). When this build
-also proposes retiring an existing active repo rule (`"retire-guardrail"`), closing a verified earlier-build issue
-(`"close-issue"`), superseding an earlier-build decision (`"supersede-decision"`), or applying queued items from
-`.build/<build>/change-queue.json` (`"repo-change"`), add those rows on the same gate with their typed `group` (and
-`refBuild` / `refName` for earlier-build entries). Write the request to a scratch file in `.build/<build>/files/` and
-run `nexus gate open <file>`:
+When using grouped rows, mark them `"group": "guardrail"` (ungrouped rows default to `"guardrail"`). Tag each
+guardrail row with `"bucket": "retain"` (lasting operational, architectural, or workflow invariants worth promoting
+to permanent repo rules) or `"bucket": "point-in-time"` (temporary sprint or blast-radius guards that only existed to
+bound this build's execution), keeping the `nexus guardrail list --accepted` order intact inside each bucket so the
+cockpit splits them into two review slots without dropping or reordering any row. When this build also proposes
+retiring an existing active repo rule (`"retire-guardrail"`), closing a verified earlier-build issue
+(`"close-issue"`), superseding an earlier-build decision (`"supersede-decision"`), applying queued items from
+`.build/<build>/change-queue.json` (`"repo-change"`), or promoting Living Design Canon assets (`"canon-update"`), add
+those rows on the same gate with their typed `group` (and `refBuild` / `refName` for earlier-build entries). Write the
+request to a scratch file in `.build/<build>/files/` and run `nexus gate open <file>`:
 
 ```json
 { "name": "decommission-<build>", "type": "mark-list", "step": "decommission", "title": "Decommission <build>",
   "why": "Mark each guardrail, earlier-build resolution, and queued repo change.",
   "document": "documents/reports/<build> final report.md",
-  "items": [{ "name": "<the guardrail's name>", "text": "<the guardrail's text>", "group": "guardrail" }] }
+  "items": [{ "name": "<the guardrail's name>", "text": "<the guardrail's text>",
+              "group": "guardrail", "bucket": "retain" }] }
 ```
 
 With no accepted guardrail there are no rows, but the user still approves what the report moves:
@@ -118,6 +124,11 @@ with `status: retired`.
 - **Queued repo changes:** carry out approved `repo-change` items. If an approved `repo-change` edits a file outside
   `docs/` (such as a repo instruction file), commit that edit explicitly on the build branch *before* step 5 so
   the `Decommission <build>` commit stays strictly `docs/` and generated rules.
+- **Design canon updates:** carry out approved `canon-update` items. Promotions into `docs/design/` (`kit/`,
+  `tokens.json`, `plates/`, `design-note`) are written here and land atomically inside `Decommission <build>` in
+  step 5. If an approved `canon-update` also updates root `DESIGN.md` (`nexus design cover`) or a custom
+  out-of-`docs/` `designCanon` path, commit that edit explicitly on the build branch *before* step 5 (with a permit
+  gate if walled), or run `nexus design cover` once the build closes.
 - **What changed:** create or update the note for each thing the build touched (system, integration, script,
   dataset, pipeline, method…, by the vault's classes), one note per `source`, and add one line per phase to each
   touched component's change stream for the month: `- yyyy-mm-dd · applied · <what> (<commit>)`.

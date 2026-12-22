@@ -5,15 +5,23 @@ import { validate } from './schemas.ts';
 import { readJson } from './store.ts';
 
 export const CONFIG_FILE = '.nexus/config.json';
+export type DesignCanonSlot = 'kit' | 'tokens' | 'plates';
+export interface DesignCanonConfig {
+  kit?: string;
+  tokens?: string;
+  plates?: string;
+}
 export interface NexusConfig {
   staticRules: string[];
   protect: string[];
   harnesses?: Harness[];
   auditIgnore?: string[];
   designReferences?: string[];
+  designCanon?: DesignCanonConfig;
 }
 
-const KNOWN_KEYS = new Set(['staticRules', 'protect', 'harnesses', 'auditIgnore', 'designReferences']);
+const KNOWN_KEYS = new Set(['staticRules', 'protect', 'harnesses', 'auditIgnore', 'designReferences', 'designCanon']);
+const DESIGN_CANON_SLOTS: readonly DesignCanonSlot[] = ['kit', 'tokens', 'plates'];
 
 /** True when a repo-relative reference path attempts to escape via .., absolute, drive-relative, leading slash, or ~/. */
 export function isUnsafeRepoRelPath(p: string): boolean {
@@ -21,7 +29,11 @@ export function isUnsafeRepoRelPath(p: string): boolean {
 }
 
 /** The repo's nexus config. Missing is fine; unknown or invalid optional keys warn without dropping valid settings. */
-export function readConfig(root: string): { config: NexusConfig; problem: string | null } {
+export function readConfig(root: string): {
+  config: NexusConfig;
+  problem: string | null;
+  rejectedDesignCanon?: ReadonlySet<DesignCanonSlot>;
+} {
   const empty: NexusConfig = { staticRules: [], protect: [] };
   const file = join(root, CONFIG_FILE);
   if (!existsSync(file)) return { config: empty, problem: null };
@@ -87,14 +99,54 @@ export function readConfig(root: string): { config: NexusConfig; problem: string
       }
     }
 
+    let designCanon: DesignCanonConfig | undefined;
+    const rejectedDesignCanon = new Set<DesignCanonSlot>();
+    if ('designCanon' in raw) {
+      const dcRaw = raw['designCanon'];
+      if (typeof dcRaw === 'object' && dcRaw !== null && !Array.isArray(dcRaw)) {
+        const rec = dcRaw as Record<string, unknown>;
+        const unknownSlots = Object.keys(rec).filter((k) => !DESIGN_CANON_SLOTS.includes(k as DesignCanonSlot));
+        if (unknownSlots.length) {
+          problems.push(`unknown designCanon key(s): ${unknownSlots.join(', ')} (ignored)`);
+        }
+        const clean: DesignCanonConfig = {};
+        for (const slot of DESIGN_CANON_SLOTS) {
+          if (!(slot in rec)) continue;
+          const slotErrs = validate('config', { designCanon: { [slot]: rec[slot] } });
+          if (slotErrs.length) {
+            problems.push(...slotErrs);
+            rejectedDesignCanon.add(slot);
+            continue;
+          }
+          const val = rec[slot] as string;
+          if (!val.trim() || isUnsafeRepoRelPath(val)) {
+            problems.push(`designCanon.${slot} must stay inside the repo (${val}); it is ignored`);
+            rejectedDesignCanon.add(slot);
+          } else {
+            clean[slot] = val;
+          }
+        }
+        if (Object.keys(clean).length > 0) designCanon = clean;
+      } else {
+        const errs = validate('config', { designCanon: dcRaw });
+        if (errs.length) problems.push(...errs);
+        for (const slot of DESIGN_CANON_SLOTS) rejectedDesignCanon.add(slot);
+      }
+    }
+
     const config: NexusConfig = {
       staticRules,
       protect,
       ...(harnesses !== undefined ? { harnesses } : {}),
       ...(auditIgnore !== undefined ? { auditIgnore } : {}),
       ...(designReferences !== undefined ? { designReferences } : {}),
+      ...(designCanon !== undefined ? { designCanon } : {}),
     };
-    return { config, problem: problems.length ? problems.join('; ') : null };
+    return {
+      config,
+      problem: problems.length ? problems.join('; ') : null,
+      ...(rejectedDesignCanon.size > 0 ? { rejectedDesignCanon } : {}),
+    };
   } catch (e) {
     return { config: empty, problem: (e as Error).message };
   }

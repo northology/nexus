@@ -30,24 +30,38 @@ Change Queue directions, and permit-free standalone design feedback in `.scratch
      tagged with the topic in the selected phase; "Show all phases" brings earlier rounds back), and conditional
      `Loose pages` (`#/design/~loose`: build concept HTML pages not attached to any gate).
    - `Standalone`: studies under `.scratch/design/<slug>/` (`#/design/<slug>?file=<path>`), with optional `study.json`
-     metadata (`presets[]`, `pages[f].thumb`, Track B fields). When a study has open pins, its rail row shows a
-     graphite `countLabel` (`<pages> · <N>p`), never Signal Red. Legacy `#/concepts*` links redirect to `#/design*`.
+     metadata (`stage`, `kit`, `plates` object map, `verify: { target, liveUrl? }`, `presets[]`, `pages[f].thumb`,
+     Track B fields). Stage-aware studies show `StageBar` across `1 Brief & Anti-Rut · 2 Worlds · 3 Plates & Kit · 4
+     Structural Proof · 5 Verify` plus `All` (CWBS Beat 3 spans tabs `3` `kit` and `4` `proof`, Beat 4 maps to tab
+     `5 Verify`, and Beat 5 runs at `/nexus:decommission` and surfaces in `Canon`). When a study has open pins, its
+     rail row shows a graphite `countLabel` (`<pages> · <N>p`), never Signal Red. Legacy `#/concepts*` links redirect
+     to `#/design*`.
 
    **Studio stage & Craft QA.** Shared `<StudioStage />` and `<StudyFilmstrip />` (`Strip | List`, auto-switching to
    `List` above 4 pages) power open/answered rounds, loose pages, and standalone studies with:
    - Modes: `Single`, `Side by side`, `Swipe` (with `Swap A/B` and keyboard-accessible Reveal slider), `Light × Dark`
-     (split or swipe), and proportional `Matrix` (`1440 / 960 / 375`).
+     (split or swipe), proportional `Matrix` (`1440 / 960 / 375`), and **Contact Sheet** (`Sheet`) for mixed-media
+     worlds and study pages. Both sandboxed HTML iframes and native raster/image assets (`<img>`) render across every
+     stage mode and support `PinOverlay`.
    - Viewports: `Fit | 1440 | 960 | 375`, plus `More ▾` (`1920`, `16:9` `1200×675`, `Letter` `816×1056`, and up to 4
      custom `study.json` presets from 240–3840 px), scaled with CSS transforms.
+   - **Plates & Textures (`PlatesTray`):** Inspects separated `plates/` assets (declared in `study.json` as an object
+     map keyed by relative path) on Light, Dark, and Checker backgrounds with provenance notes.
+   - **Tab `5 Verify` & `<EvidenceCriticLedger />`:** Pairs the locked target against local `verify/` captures in
+     `Swipe` (with an optional unpinned loopback-only `Live server` toggle when `verify.liveUrl` is set). Below the
+     stage, read-only graphite `<EvidenceCriticLedger />` (`Read-only · does not approve gates`) displays SHA-256
+     verification from `visual-evidence.json` and unanchored Critic findings from `critic.json` (`TYPE | MATERIAL |
+     GROUND`, Nielsen `0–4`, `Strengths to protect`), using zero Signal Red.
    - Pure-browser QA overlays: Machado (2009) SVG colour-vision simulation (`Normal`, `Protanopia`, `Deuteranopia`,
      `Tritanopia`, `Greyscale`), virtual-viewport-scaled alignment grid (`Off`, `12-col`, `8px baseline`, `Safe area`),
      percentage-based Sync Scroll, `postMessage` Light/Dark theme sync (`{ type: 'nexus-theme' }` with `event.source`
      verification), scroll-preserving `?v=<mtimeMs>` live reload, optional Track B metadata strips, and **Open raw**
      (untouched unbridged bytes on the asset origin, or sandboxed `/api/design/<slug>/<path>` on single-port fallback).
-   - **Canon & WCAG 2.1 Token Workbench.** Read-only split pane (`Tokens | DESIGN.md | PRODUCT.md | Brief | Refs`,
-     docked right at `>=1600px` and collapsible below) with frontmatter-parsed tokens, click-to-copy hex or
-     `var(--token)`, palette-aware Light/Dark WCAG 2.1 contrast matrix, ad-hoc pair checker, and type/spacing/radius
-     specimens. Clipboard copy only; never edits files.
+   - **Canon & WCAG 2.1 Token Workbench.** Read-only split pane (`Tokens | Kit | Plates | DESIGN.md | PRODUCT.md |
+     Brief | Refs`, docked right at `>=1600px` and collapsible below) resolving W3C DTCG 2025.10 `tokens.json` (or
+     `DESIGN.md` fallback), click-to-copy hex or `var(--token)`, Light/Dark WCAG 2.1 contrast matrix, ad-hoc pair
+     checker, type/spacing/radius specimens, Living Kit preview + Expand modal, and permanent Plates catalog from
+     `docs/design/` (or `.nexus/config.json` `designCanon`). Clipboard copy only; never edits files.
 
    **Visual pin annotations & permit-free feedback queue.** In `Single`, `Side by side`, and `Light × Dark` split
    (omitted on `#/design/~loose` so every pin has a persistence target), toggle **Pin** mode (`P`) to drop flat
@@ -106,7 +120,7 @@ For example: `http://127.0.0.1:4410/#/logs/issues?show=open,addressed&q=replay`.
 | Plan | `plan.json` (tasks indexed at the plan gate, and the record kept at `nexus ledger import`); while a run is live, its ledger `.superpowers/sdd/*/progress.md` |
 | Phases | `phases.json`: the build's planned phases in order, each numbered by its place; a build without one shows how to add it |
 | Logs | `logs/decisions.json`, `logs/issues.json`, `logs/changes.json`, `logs/questions.json` |
-| Design | Active-build `concept-pick` gates (`gates/*.json`, `gates/*.answers.json` including optional `pins[]`) and `concepts/**/*.html` (pages in no round show under `Loose pages`), plus standalone `.scratch/design/<slug>/` studies, optional `study.json`, and permit-free `feedback.json`. Gates sharing a `topic` are rounds of one topic. Every concept and study page renders in a sandboxed `<iframe>` from the asset origin (below) so fonts, modules and data beside it load. **Open raw** serves untouched unbridged bytes (`rel="noopener noreferrer"`), and a Markdown document's link to a concept page opens it in a new tab on the asset origin, sandboxed by that origin's CSP. |
+| Design | Active-build `concept-pick` gates (`gates/*.json`, `gates/*.answers.json` including optional `pins[]`) and `concepts/**/*.html` (pages in no round show under `Loose pages`), plus standalone `.scratch/design/<slug>/` studies (optional `study.json`, `visual-evidence.json`, `critic.json`, and permit-free `feedback.json`) and read-only Living Canon under `docs/design/` (or `.nexus/config.json` `designCanon`). Gates sharing a `topic` are rounds of one topic. Every concept and study page renders in a sandboxed `<iframe>` from the asset origin (below) so fonts, modules and data beside it load (raster images render as native `<img>`). **Open raw** serves untouched unbridged bytes (`rel="noopener noreferrer"`), and a Markdown document's link to a concept page opens it in a new tab on the asset origin, sandboxed by that origin's CSP. |
 | Documents | `documents/**`, `notes/**`: Markdown, `.csv`, list-of-objects `.json` and images, each shown by type, with a folder's images as one gallery; a table over 5 MB is named, not fetched |
 
 ## Repo mode
@@ -207,7 +221,9 @@ gets 403.
 | Route | Returns |
 |---|---|
 | `GET /api/health` | `{ ok: true, root, pid }`: live server health and canonical checkout root |
-| `GET /api/design` | `{ studies, problems, canon }`: standalone design studies under `.scratch/design/<slug>/` (with optional `unresolvedPins`) plus read-only `DESIGN.md` / `PRODUCT.md` canon and configured `designReferences` |
+| `GET /api/design` | `{ studies, problems, canon }`: standalone studies under `.scratch/design/<slug>/` (including `stage` with nested `kit`, `plates`, `verify`, `verification`, and `unresolvedPins`) plus read-only `canon.{tokens,kit,plates,platesDir}` (`canon.tokens.tokens.source`: `'dtcg' \| 'design-md'`), `DESIGN.md` / `PRODUCT.md`, and configured `designReferences` |
+| `GET /api/design/_canon/kit/<path>` | a read-only Living Design Canon Kit file from `docs/design/` (or `.nexus/config.json` `designCanon.kit`), checked with `linkRefusal()` and `realpathSync` containment, sandboxed on same-origin fallback |
+| `GET /api/design/_canon/plates/<path>` | a read-only Living Design Canon plate image/SVG from `docs/design/plates/` (or `designCanon.plates`), checked with `linkRefusal()` and `realpathSync` containment, sandboxed |
 | `GET /api/design/<slug>/feedback` | `{ version: 1, updated, pins }`: permit-free visual pin feedback from `.scratch/design/<slug>/feedback.json` (empty list when absent; 403 on link escape, 404 unknown slug) |
 | `POST /api/design/<slug>/feedback` | `200 { version: 1, updated, pins }`: validates and saves visual pins permit-free into `.scratch/design/<slug>/feedback.json` (removes the file when `pins` is empty; CSRF token required, zero wall permits) |
 | `GET /api/design/<slug>/<path>` | a standalone design study file, sandboxed on the cockpit origin (same-origin fallback when the asset port is unreachable); opt-in `?nexus-bridge=1` injects the studio telemetry/scroll/error bridge on GET HTML only |
@@ -224,7 +240,7 @@ gets 403.
 | `POST /api/queue` | `200 { ok, mode, build, file, queue }`: saves user-staged Repo Change Queue directions (CSRF token required; never grants wall permits) |
 | `GET /api/reviews` | `{ reviews, problems }`: each review's request, answers (or null), and opened and read times; `problems` names any review that can't be read |
 | `POST /api/reviews/<name>/answers` | `201 { ok, answers }`, as for gate answers. 400 if invalid, 404 for no such review, 409 if already answered. |
-| `GET /api/events` | Server-Sent Events: `event: change`, data `{ "build": string or null }` after a build changes, `{ "repo": true }` after the repo's standing instructions, views, queue or reviews do, or `{ "design": true }` after `.scratch/design/` or canon files change. Refetch that snapshot. |
+| `GET /api/events` | Server-Sent Events: `event: change`, data `{ "build": string or null }` after a build changes, `{ "repo": true }` after the repo's standing instructions, views, queue or reviews do, or `{ "design": true }` after `.scratch/design/`, `docs/design/`, configured `designCanon`, canon files, or bounded `visual-evidence.json` external sources change. Refetch that snapshot. |
 
 Every `/api/repo` route only reads, and needs no build: any method but GET or HEAD gets 405 ("The repo view is
 read-only"). A view image is served from the file nexus checked, with `Content-Security-Policy: sandbox` and
@@ -257,8 +273,9 @@ The server also keeps other pages from acting as the cockpit:
   anything it POSTs carries `Origin: null`, which answers refuse.
 - **Concept and Design pages have their own origin.** `nexus serve` also starts a files-only asset listener on a
   second, free port (or `--asset-port <n>` when pinned for tunnels) of the same host, and names it as `assets` in
-  `GET /api/builds`. It serves only `<assets><build>/concepts/<path>`, `<assets>_design/<slug>/<path>`, and
-  `GET /_ping` (with `Access-Control-Allow-Origin: *`, so the client falls back cleanly to same-origin sandboxed routes
+  `GET /api/builds`. It serves only `<assets><build>/concepts/<path>`, `<assets>_design/<slug>/<path>`,
+  `<assets>_canon/kit/<path>`, `<assets>_canon/plates/<path>`, and `GET /_ping` (with `Access-Control-Allow-Origin:
+  *`, so the client falls back cleanly to same-origin sandboxed routes
   when a single-port SSH tunnel or remote editor cannot reach the asset port; any other area 403, any other method 405,
   a host other than `127.0.0.1` or `localhost` 403, and a service worker's script request, `Service-Worker: script`,
   403, so no page can register a worker over the concept origin), with

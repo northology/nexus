@@ -58,10 +58,16 @@ describe('rewriteSkill', () => {
     expect(rewriteInstallSkill(ALIGN)).toContain('/nexus-install:align');
     expect(rewriteInstallSkill(CONVERT)).toContain('/nexus-install:convert');
     expect(rewriteSkill(INIT, 'codex')).toContain('$nexus:init');
+    expect(rewriteSkill(INIT, 'codex')).toContain('/hooks');
+    expect(rewriteSkill(INIT, 'codex')).not.toContain('/reload-plugins');
     expect(rewriteSkill(INIT, 'antigravity')).toContain('/nexus:init');
+    expect(rewriteSkill(INIT, 'antigravity')).toContain('start a fresh session');
+    expect(rewriteSkill(INIT, 'antigravity')).not.toContain('/reload-plugins');
     expect(rewriteSkill(CONVERT, 'codex')).not.toContain('/reload-plugins');
+    expect(rewriteSkill(CONVERT, 'codex')).toContain('/hooks');
     expect(rewriteSkill(CONVERT, 'codex')).toContain('$nexus:plan <build>');
     expect(rewriteSkill(CONVERT, 'antigravity')).not.toContain('/reload-plugins');
+    expect(rewriteSkill(CONVERT, 'antigravity')).toContain('start a fresh session');
     expect(rewriteSkill(CONVERT, 'antigravity')).toContain('/nexus:plan <build>');
   });
   it('omits installer skills from Claude nexus fallback list and includes them for Codex and Antigravity, staying <= 80 lines', () => {

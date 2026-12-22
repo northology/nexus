@@ -24,7 +24,7 @@ sequenceDiagram
 | Type | The user | Request needs | Answers hold |
 |---|---|---|---|
 | `mark-list` | marks every row accepted, revise or declined | `items` (1+); optional `document`, shown above the rows | `marks`: one per item name |
-| `concept-pick` | opens each concept page in the cockpit and picks one, marks several to combine, or picks none of these with a note | `options` (2+), each with a `page` in `concepts/` and an optional `source`; optional `topic` | `choice` (an option name), `choices` (2+ distinct option names) or `none` |
+| `concept-pick` | opens each concept page or raster in the cockpit and picks one, marks several to combine, or picks none of these with a note (optional visual pins) | `options` (2+), each with a `page` (`.html`, `.png`, `.jpg`, `.jpeg`, `.webp`) in `concepts/` and an optional `source`; optional `topic` | `choice` (an option name), `choices` (2+ distinct option names) or `none`, plus optional `pins[]` |
 | `approve` | approves or sends back, optionally reading a document | optional `document` | `decision`: `approve` or `send-back` |
 | `review` | marks every row Keep, Revise or Remove, on the Repo view's cards (see Review gates) | `items` (1+), each with `item` and `target` | `marks`: one per item name |
 | `maintain` | marks every finding Approve, Revise or Skip in the Repo view's Maintenance panel (permit-free) | `items` (1+), each with `lens`, `action`, optional `target` and `evidence` | `marks`: one per item name |
@@ -39,7 +39,9 @@ A gate's `"step"`, when it has one, is one of six: the five standard gates of a 
 is reopened; `guardrails` carries `"log": "guardrails"`; `scope` is a mark-list; `spec` and `plan` are approve gates
 with a `document`; `decommission` is a mark-list or an approve gate, with a `document`. The cockpit files each gate
 under the tab its step names. A gate without a step goes to Permits if it carries a `permit`, to Guardrails if it
-carries `"log": "guardrails"`, and to Other otherwise. Names are never read for this.
+carries `"log": "guardrails"`, and to Other otherwise. Names are never read for this. Standard phase gates also
+enforce strict sequencing: `nexus gate open` refuses to open `scope`, `spec`, `plan`, or `finish` while an earlier
+step's gate in the same phase is still open or answered-but-unapplied.
 
 The `plan` step is for the phase's implementation plan (`plan-<phase>`, reopened as `-2`): approving it indexes the
 plan's tasks for the Plan section. Approve any other document mid-phase, such as a run's terms, without a step. A
@@ -157,7 +159,10 @@ it, and only `nexus phase start` begins the next phase.
 `/nexus:decommission <build>` opens `decommission-<build>` (`"step": "decommission"`) once the build is finished. Its
 rows are the build's accepted guardrails, every one of them (`group: "guardrail"`: `nexus decommission apply` refuses
 a gate that leaves one out), plus optional grouped sweep rows (`retire-guardrail`, `close-issue`, `supersede-decision`,
-and `repo-change` from the build's Repo Change Queue).
+`repo-change` from the build's Repo Change Queue, and `canon-update` for Living Design Canon promotions). Guardrail
+rows can also carry `"bucket": "retain"` (lasting operational or architectural invariants) or `"bucket":
+"point-in-time"` (temporary sprint or blast-radius guards), which splits them into two review slots in the cockpit
+while keeping every row present and explicitly markable.
 
 A build with no accepted guardrail and no sweep rows has no rows, and is still asked: its gate is an approve gate on
 the final report. Approving moves the build as the report says. Sending it back keeps the build; the agent revises the

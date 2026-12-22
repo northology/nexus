@@ -90,7 +90,8 @@ git clone https://github.com/northology/nexus.git
 agy plugin install <clone>/plugins/nexus-antigravity
 ```
 
-Antigravity copies the plugin into `~/.gemini/config/plugins/nexus/`. Invoke skills with `/nexus:<skill>`.
+Antigravity copies the plugin into `~/.gemini/config/plugins/nexus/`. Start a fresh Antigravity session (or restart
+the app) after installing so hooks bind cleanly, then invoke skills with `/nexus:<skill>`.
 
 **Workspace-scoped install (e.g. T3 Code or isolated GUIs):** If Antigravity runs with an isolated config home and does
 not load global plugins, copy `plugins/nexus-antigravity/` to `.agents/plugins/nexus/` and Superpowers to
@@ -106,7 +107,7 @@ not load global plugins, copy `plugins/nexus-antigravity/` to `.agents/plugins/n
 | Onboard an existing repository | `/nexus-install:convert` | `$nexus:convert` | `/nexus:convert` |
 | Create/calibrate `PRODUCT.md`, `DESIGN.md`, `SECURITY.md` | `/nexus-install:align` or `/nexus:align` | `$nexus:align` | `/nexus:align` |
 | Draft a whole-initiative brief before planning | `/nexus:ideate` | `$nexus:ideate` | `/nexus:ideate` |
-| Explore UI or live-data chart studies in `Design` space | `/nexus:design` | `$nexus:design` | `/nexus:design` |
+| Run the 5-Beat CWBS UI or live-data studio in `Design` space | `/nexus:design` | `$nexus:design` | `/nexus:design` |
 | Stress-test an idea before starting a build | `/nexus:grill-me` | `$nexus:grill-me` | `/nexus:grill-me` |
 | Plan, build, or resume a tracked feature | `/nexus:plan <build>` | `$nexus:plan <build>` | `/nexus:plan <build>` |
 | Fold a finished build into `docs/` and land on `main` | `/nexus:decommission <build>` | `$nexus:decommission <build>` | `/nexus:decommission <build>` |
@@ -173,7 +174,8 @@ nexus stores everything in plain Git-committed Markdown and JSON, so leaving a r
      `.github/workflows/ci.yml` (if added by init), nexus lines in `.ignore`/`.gitignore`/`.gitattributes`, the
      `<!-- nexus:start --> ... <!-- nexus:end -->` block from `CLAUDE.md` / `AGENTS.md`, and the `nexus@nexus` /
      `extraKnownMarketplaces` entries in `.claude/settings.json`.
-   - Keep `docs/` as-is — your architecture notes, decisions, issues, and build records remain ordinary readable Markdown and JSON files with zero runtime dependency on nexus.
+   - Keep `docs/` as-is — your architecture notes, Living Design Canon (`docs/design/`), decisions, issues, and build
+     records remain ordinary readable Markdown, HTML, and JSON files with zero runtime dependency on nexus.
 
 ## Building from source (optional)
 

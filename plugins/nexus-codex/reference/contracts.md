@@ -144,7 +144,8 @@ Each item (mark-list, review):
 | `lens` | `issues` / `decisions` / `rules` / `graph` / `alignment` / `queue` | no | maintain only: which gardening lens produced this finding. |
 | `action` | `close-issue` / `dedupe-issue` / `retarget-issue` / `supersede-decision` / `dedupe-decision` / `flag-conflict` / `merge-rules` / `retire-rule` / `scope-rule` / `resolve-conflict` / `update-note` / `retire-note` / `add-note` / `fix-links` / `regenerate` / `calibrate-doc` / `apply-queue` | no | maintain only: the proposed maintenance action. |
 | `evidence` | string | no | maintain only: concise file:line, commit hash, or quote backing the finding. |
-| `group` | `guardrail` / `retire-guardrail` / `close-issue` / `supersede-decision` / `repo-change` | no | decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety. |
+| `group` | `guardrail` / `retire-guardrail` / `close-issue` / `supersede-decision` / `repo-change` / `canon-update` | no | decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety. |
+| `bucket` | `retain` / `point-in-time` | no | decommission guardrail rows only: pre-groups accepted guardrails into lasting operational/architectural rules (retain) versus build-scoped or sprint blast-radius guards (point-in-time). |
 | `refBuild` | readable name | no | decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry. |
 | `refName` | readable name | no | decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds. |
 | `retire` | `true` | no | guardrails gates only: accepting the row retires the accepted guardrail it names. |
@@ -156,7 +157,7 @@ Each option (concept-pick):
 | `name` | readable name | yes | Unique within the gate. |
 | `label` | string | yes | The option's title. |
 | `source` | `self` / `design` / `superpowers` / `impeccable` | no | What produced the option (design, superpowers, or self; impeccable kept for legacy gates). |
-| `page` | string | yes | The concept page, a path inside the build such as concepts/quiet-board.html. |
+| `page` | string | yes | The concept page (HTML or raster image: .html, .png, .jpg, .jpeg, .webp), a path inside the build such as concepts/quiet-board.html or concepts/worlds/w1.png. |
 | `meta` | object (fields below) | no | Optional design or data-visualization study metadata (Track B idiom, task, sample size, data source). |
 
 Option metadata (`meta`):
@@ -305,6 +306,7 @@ Where the repo's standing rules live, and extra files to protect during a build.
 | `harnesses` | list of `claude-code` / `codex` / `antigravity` | no | Agent harnesses configured in this repository. Used by docs generate and decommission to update every harness's generated rules. |
 | `auditIgnore` | list of string | no | Extra path globs ignored from uncovered-file coverage in nexus docs maintain (added to built-in lockfile and minified bundle ignores). |
 | `designReferences` | list of string | no | Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment. |
+| `designCanon` | object (fields below) | no | Optional repo-relative overrides for permanent Living Canon paths (defaults to docs/design/ when omitted). |
 
 ## .nexus/init-answers.json (written by nexus init)
 
@@ -368,6 +370,97 @@ Each pin in `pins`:
 | `note` | string | yes | Reviewer note for the agent. |
 | `created` | time | yes | When the pin was created. |
 | `resolved` | boolean | no | Whether the pin has been marked resolved (omitted when false). |
+
+## .scratch/design/<slug>/visual-evidence.json (Visual evidence receipt)
+
+Hash-locked visual verification receipt tying a locked design target, implementation source files, and captured live renders to deterministic SHA-256 digests and declared check outcomes.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `version` | `1` | yes | Schema version (always 1). |
+| `capturedAt` | time | yes | When the live renders and source hashes were captured (ISO 8601 UTC). |
+| `summary` | string | no | Optional short summary of the verification pass. |
+| `target` | evidence file (fields below) | no | Optional locked design target artifact (repo-relative path + SHA-256). |
+| `sources` | list of evidence file (fields below) | yes | Implementation source, style, token, and asset files hashed at capture time. |
+| `captures` | list of evidence capture (fields below) | yes | Captured live-build render files (.png, .jpg, .jpeg, .webp, or frozen .html) hashed at capture time. |
+| `checks` | list of evidence check (fields below) | no | Optional declared visual, interaction, and motion verification checks. |
+
+Each file in `target` and `sources`:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `path` | string | yes | Repo-relative POSIX path to the hashed file. |
+| `sha256` | string (SHA-256 hex digest) | yes | Lowercase 64-character hex SHA-256 digest of the file bytes at capture time. |
+| `label` | string | no | Optional human-readable label. |
+
+Each capture in `captures`:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `path` | string | yes | Repo-relative POSIX path to the captured render. |
+| `sha256` | string (SHA-256 hex digest) | yes | Lowercase 64-character hex SHA-256 digest of the capture bytes. |
+| `label` | string | no | Optional capture label (e.g. 'Desktop 1440 Light'). |
+| `viewport` | string | no | Optional viewport tag (e.g. '1440x900', '375x812'). |
+| `theme` | `light` / `dark` | no | Optional theme captured. |
+| `route` | string | no | Optional app route or state identifier. |
+
+Each check in `checks` (`note` required when `status` is `fail` or `blocked`):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | Short stable check identifier. |
+| `kind` | `visual` / `interaction` / `motion` | yes | Verification check category. |
+| `status` | `pass` / `fail` / `blocked` / `skipped` | yes | Observed check outcome; blocked checks are never coerced to pass. |
+| `label` | string | no | Optional human-readable check title. |
+| `note` | string | no | Outcome detail (required when status is fail or blocked). |
+
+## .scratch/design/<slug>/critic.json (Unanchored design critic)
+
+Structured unanchored review pass recorded beside visual-evidence.json. Strictly read-only in the Cockpit; never grants approval or wall permits.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `version` | `1` | yes | Schema version (always 1). |
+| `reviewedAt` | time | yes | When the unanchored Critic pass completed (ISO 8601 UTC). |
+| `disposition` | `recapture` / `rebuild` / `fix` / `ship` | yes | Mechanical Critic recommendation (never substitutes for user gate approval). |
+| `summary` | string | yes | Concise overall verdict from inspecting the renders. |
+| `evidenceSha256` | string | no | Optional SHA-256 digest of visual-evidence.json inspected by this Critic pass, used to detect stale critiques after new captures. |
+| `axes` | object (fields below) | yes | Core Beat 4 craft fidelity rows. |
+| `findings` | list of critic finding (fields below) | yes | Nielsen 0-4 severity findings from the Critic pass. |
+| `keep` | list of keep strength (fields below) | yes | Named strengths to protect during polish passes (Lerman CRP). |
+
+Core craft axes (`axes`):
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `type` | axis row (fields below) | yes |  |
+| `material` | axis row (fields below) | yes |  |
+| `ground` | axis row (fields below) | yes |  |
+
+Each axis row:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `status` | `pass` / `drift` / `fail` / `blocked` | yes | Axis conformance state. |
+| `note` | string | yes | Specific observation for this axis. |
+
+Each finding in `findings`:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | Short finding identifier. |
+| `severity` | integer | yes | Nielsen severity scale: 0 note, 1 cosmetic, 2 minor, 3 major, 4 catastrophic. |
+| `category` | `type` / `material` / `ground` / `layout` / `interaction` / `accessibility` / `data` / `plate` / `other` | yes | Defect domain. |
+| `title` | string | yes | Short finding headline. |
+| `detail` | string | yes | Observed visual or functional evidence. |
+| `target` | string | no | Optional capture, element, or file path referenced. |
+
+Each strength in `keep`:
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `title` | string | yes | Strength that must be preserved across fix rounds. |
+| `detail` | string | no | Optional explanation of why it works. |
 
 ## docs/_meta/views/<name>.md (a declared view)
 

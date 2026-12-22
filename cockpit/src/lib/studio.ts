@@ -1,4 +1,4 @@
-import type { DesignMeta } from '../../../core/types.ts';
+import type { DesignBeat, DesignMediaKind, DesignMeta } from '../../../core/types.ts';
 import type { BridgeRuntimeError } from './feedback.ts';
 import type { GridOverlayMode } from './frames.ts';
 
@@ -20,11 +20,18 @@ export interface StudioItem {
   meta?: DesignMeta | undefined;
   kept?: boolean | undefined;
   modified?: string | undefined;
+  media?: DesignMediaKind | undefined;
+  beat?: DesignBeat | undefined;
+  width?: number | undefined;
+  height?: number | undefined;
+  bytes?: number | undefined;
+  pinnable?: boolean | undefined;
+  pinDisabledReason?: string | undefined;
 }
 
 export type FilmstripViewMode = 'strip' | 'list';
 
-export type StudioStageMode = 'single' | 'side' | 'swipe' | 'light-dark' | 'matrix';
+export type StudioStageMode = 'single' | 'side' | 'swipe' | 'light-dark' | 'matrix' | 'sheet';
 export type LightDarkSubMode = 'split' | 'swipe';
 export type SyncPane = 'a' | 'b';
 
@@ -129,9 +136,54 @@ export function resolveComparePair(
   return first && second && first.id !== second.id ? [first, second] : null;
 }
 
+const IMAGE_PATH_RE = /\.(?:png|jpe?g|webp)$/i;
+
+/** Returns true for supported raster image paths (strictly excluding `.svg` and `.html`). */
+export function isImagePath(path: string): boolean {
+  return IMAGE_PATH_RE.test(path);
+}
+
+/** Returns true when a studio item represents a raster image rather than HTML. */
+export function isImageItem(item?: Pick<StudioItem, 'media'> | null): boolean {
+  return item?.media === 'image';
+}
+
+/** Returns whether a stage mode is valid for the current active item media kind and item count. */
+export function modeAllowedFor(
+  mode: StudioStageMode,
+  activeItem: Pick<StudioItem, 'media'> | null,
+  itemCount: number,
+): boolean {
+  switch (mode) {
+    case 'single':
+      return true;
+    case 'side':
+    case 'swipe':
+    case 'sheet':
+      return itemCount >= 2;
+    case 'light-dark':
+    case 'matrix':
+      return !isImageItem(activeItem);
+  }
+}
+
+/** Formats a byte count into a compact human-readable label (`B`, `KB`, `MB`). */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes)) return '0 B';
+  if (bytes < 1024) return `${Math.max(0, Math.round(bytes))} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/** Returns true when a studio item allows placing and viewing visual pins (default `true`). */
+export function isItemPinnable(item: Pick<StudioItem, 'pinnable'> | null | undefined): boolean {
+  return item?.pinnable !== false;
+}
+
 /** Returns true for stage modes that support `<PinOverlay />` placement and scroll anchoring. */
-export function isPinnableMode(mode: StudioStageMode): boolean {
-  return mode === 'single' || mode === 'side' || mode === 'light-dark';
+export function isPinnableMode(mode: StudioStageMode, ldSub?: LightDarkSubMode): boolean {
+  if (mode === 'light-dark') return ldSub !== 'swipe';
+  return mode === 'single' || mode === 'side';
 }
 
 /** Matches `server/bridge.ts` cap: up to 25 captured errors plus 1 overflow notice. */
@@ -156,16 +208,25 @@ export function appendRuntimeError(
   return [...list, err];
 }
 
-/** Combines runtime errors across panes A and B without duplicating identical entries. */
+/** Combines runtime errors across panes A and B without duplicating identical entries or silently dropping overflowed errors. */
 export function combineRuntimeErrors(
   a: readonly BridgeRuntimeError[],
   b: readonly BridgeRuntimeError[],
   limit = RUNTIME_ERROR_LIMIT,
 ): BridgeRuntimeError[] {
-  let out: BridgeRuntimeError[] = [];
-  for (const err of a) out = appendRuntimeError(out, err, limit);
-  for (const err of b) out = appendRuntimeError(out, err, limit);
-  return out;
+  if (limit <= 0) return [];
+  let unique: BridgeRuntimeError[] = [];
+  for (const err of a) unique = appendRuntimeError(unique, err, Number.POSITIVE_INFINITY);
+  for (const err of b) unique = appendRuntimeError(unique, err, Number.POSITIVE_INFINITY);
+  const existingOverflow = unique.find((e) => e.kind === 'overflow');
+  if (!existingOverflow && unique.length > limit - 1) {
+    return [...unique.slice(0, limit - 1), { kind: 'overflow', message: 'Additional runtime errors suppressed' }];
+  }
+  if (unique.length > limit && existingOverflow) {
+    const rest = unique.filter((e) => e.kind !== 'overflow');
+    return [...rest.slice(0, limit - 1), existingOverflow];
+  }
+  return unique;
 }
 
 /**

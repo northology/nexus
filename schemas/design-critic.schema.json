@@ -1,0 +1,83 @@
+{
+  "$id": "urn:nexus:schema:design-critic",
+  "title": "Unanchored design critic findings",
+  "description": "Structured unanchored review pass recorded beside visual-evidence.json. Strictly read-only in the Cockpit; never grants approval or wall permits.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "reviewedAt", "disposition", "summary", "axes", "findings", "keep"],
+  "properties": {
+    "version": { "const": 1, "description": "Schema version (always 1)." },
+    "reviewedAt": { "$ref": "urn:nexus:schema:defs#/definitions/time", "description": "When the unanchored Critic pass completed (ISO 8601 UTC)." },
+    "disposition": {
+      "type": "string",
+      "enum": ["recapture", "rebuild", "fix", "ship"],
+      "description": "Mechanical Critic recommendation (never substitutes for user gate approval)."
+    },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Concise overall verdict from inspecting the renders." },
+    "evidenceSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Optional SHA-256 digest of visual-evidence.json inspected by this Critic pass, used to detect stale critiques after new captures."
+    },
+    "axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "material", "ground"],
+      "description": "Core Beat 4 craft fidelity rows.",
+      "properties": {
+        "type": { "$ref": "#/definitions/axisRow" },
+        "material": { "$ref": "#/definitions/axisRow" },
+        "ground": { "$ref": "#/definitions/axisRow" }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/definitions/criticFinding" },
+      "description": "Nielsen 0-4 severity findings from the Critic pass."
+    },
+    "keep": {
+      "type": "array",
+      "maxItems": 30,
+      "items": { "$ref": "#/definitions/keepStrength" },
+      "description": "Named strengths to protect during polish passes (Lerman CRP)."
+    }
+  },
+  "definitions": {
+    "axisRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "note"],
+      "properties": {
+        "status": { "type": "string", "enum": ["pass", "drift", "fail", "blocked"], "description": "Axis conformance state." },
+        "note": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Specific observation for this axis." }
+      }
+    },
+    "criticFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "severity", "category", "title", "detail"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "description": "Short finding identifier." },
+        "severity": { "type": "integer", "minimum": 0, "maximum": 4, "description": "Nielsen severity scale: 0 note, 1 cosmetic, 2 minor, 3 major, 4 catastrophic." },
+        "category": {
+          "type": "string",
+          "enum": ["type", "material", "ground", "layout", "interaction", "accessibility", "data", "plate", "other"],
+          "description": "Defect domain."
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Short finding headline." },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 500, "description": "Observed visual or functional evidence." },
+        "target": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Optional capture, element, or file path referenced." }
+      }
+    },
+    "keepStrength": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Strength that must be preserved across fix rounds." },
+        "detail": { "type": "string", "minLength": 1, "maxLength": 300, "description": "Optional explanation of why it works." }
+      }
+    }
+  }
+}

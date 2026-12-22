@@ -11,12 +11,14 @@ const OFFER = '(offer `CLAUDE.md` and any `.claude/rules/*`)';
 /** Claude Code's dist/nexus drops init/convert (kept in nexus-install), while keeping align for teammates too. */
 const FALLBACK_CLAUDE = '(align, ideate, design, plan, adhoc, maintain, decommission, grill-me)';
 const FALLBACK_UNIFIED = '(init, align, convert, ideate, design, plan, adhoc, maintain, decommission, grill-me)';
-/** Claude Code needs /reload-plugins after init/convert writes .claude/settings.json; Codex/Antigravity stay on one package. */
+/** Each harness activates hooks differently after init/convert: Claude Code reloads plugins, Codex trusts /hooks, Antigravity restarts/opens a fresh session. */
 const RELOAD_CLAUDE = 'run\n   `/reload-plugins` and `nexus doctor` to verify the project plugin and environment are healthy.';
-const RELOAD_OTHER = 'run `nexus doctor` to verify the plugin and environment are healthy.';
+const RELOAD_CODEX = "open `/hooks` to trust nexus's hooks, then run `nexus doctor` to verify the plugin and environment are healthy.";
+const RELOAD_AGY = 'start a fresh session (or restart Antigravity) so hooks bind cleanly, then run `nexus doctor` to verify the plugin and environment are healthy.';
 const RELOAD_CONVERT_CLAUDE =
   'run\n   `/reload-plugins` so the project nexus plugin activates with hooks and cockpit, and then run `/nexus:plan <build>`';
-const RELOAD_CONVERT_OTHER = 'then run `/nexus:plan <build>`';
+const RELOAD_CONVERT_CODEX = "open `/hooks` to trust nexus's hooks, and then run `/nexus:plan <build>`";
+const RELOAD_CONVERT_AGY = 'start a fresh session (or restart Antigravity) so hooks bind cleanly, and then run `/nexus:plan <build>`';
 
 /** The wall's list of permanent rules, in the nexus skill and in /nexus:plan, as each harness's own files. */
 const WALL_NEXUS = '(CLAUDE.md, CLAUDE.local.md, AGENTS.md,\n`.claude/settings*`, `.claude/rules/`, memory, `.nexus/config.json`, `docs/_meta/`)';
@@ -30,8 +32,6 @@ const SHARED: [string, string][] = [
   ['${CLAUDE_PLUGIN_ROOT}/', '../../'],
   [OFFER, ''],
   [FALLBACK_CLAUDE, FALLBACK_UNIFIED],
-  [RELOAD_CLAUDE, RELOAD_OTHER],
-  [RELOAD_CONVERT_CLAUDE, RELOAD_CONVERT_OTHER],
   ['(not output styles or\n   hook context; `/context` shows what this session loaded)', '(not hook context)'],
   ['(a memory, or a CLAUDE.md or rules file', '(a memory, or an AGENTS.md or rules file'],
   ['--raised-by claude`', '--raised-by agent`'],
@@ -44,6 +44,8 @@ const own = (offer: string, extra: [string, string][]): [string, string][] => SH
 export const WORDING: Record<Harness, [string, string][]> = {
   'claude-code': [],
   codex: own('(offer `AGENTS.md`)', [
+    [RELOAD_CLAUDE, RELOAD_CODEX],
+    [RELOAD_CONVERT_CLAUDE, RELOAD_CONVERT_CODEX],
     ['/nexus:', '$nexus:'],
     ['memory, CLAUDE.md or settings', 'memory, AGENTS.md or config'],
     [WALL_NEXUS, wall(CODEX_WALL, '')],
@@ -53,6 +55,8 @@ export const WORDING: Record<Harness, [string, string][]> = {
     ["never write `.claude/rules/nexus/`, the archive, the build's record or\n  this build's entries in the two logs: apply does all five.", "never write the archive, the build's record or\n  this build's entries in the two logs: apply does all four."],
   ]),
   antigravity: own('(offer `AGENTS.md`, `GEMINI.md`, and any `.agents/rules/*.md`)', [
+    [RELOAD_CLAUDE, RELOAD_AGY],
+    [RELOAD_CONVERT_CLAUDE, RELOAD_CONVERT_AGY],
     ['memory, CLAUDE.md or settings', 'memory, AGENTS.md or `.agents/rules/`'],
     [WALL_NEXUS, wall(AGY_WALL, '')],
     [WALL_PLAN, wall(AGY_WALL, '  ')],

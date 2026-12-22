@@ -60,7 +60,8 @@ export type MaintainAction =
   | 'regenerate'
   | 'calibrate-doc'
   | 'apply-queue';
-export type DecommissionGroup = 'guardrail' | 'retire-guardrail' | 'close-issue' | 'supersede-decision' | 'repo-change';
+export type DecommissionGroup = 'guardrail' | 'retire-guardrail' | 'close-issue' | 'supersede-decision' | 'repo-change' | 'canon-update';
+export type GuardrailBucket = 'retain' | 'point-in-time';
 export interface GateItem {
   name: string;
   text: string;
@@ -79,6 +80,8 @@ export interface GateItem {
   evidence?: string;
   /** decommission mark-list only: typed approval group. */
   group?: DecommissionGroup;
+  /** decommission guardrail rows only: pre-groups lasting repo rules vs build-scoped point-in-time guards. */
+  bucket?: GuardrailBucket;
   /** decommission retire-guardrail / close-issue / supersede-decision rows: earlier build name. */
   refBuild?: string;
   /** decommission retire-guardrail / close-issue / supersede-decision rows: original entry slug. */
@@ -209,11 +212,163 @@ export interface RepoSnapshot { inventory: Inventory; views: ViewSummary[]; prob
 /** Standalone design studies under `.scratch/design/<slug>/` and read-only repo canon (browser-safe). */
 export interface DesignViewportPreset { label: string; width: number; height: number }
 export interface DesignStudyBrief { path: string; label: string; text: string; modified: string }
-export interface DesignTypeToken { name: string; fontFamily?: string; fontSize?: string; fontWeight?: string | number; lineHeight?: string | number; letterSpacing?: string }
-export interface DesignScaleToken { name: string; value: string }
-export interface DesignTokens { colors: DesignSwatch[]; typography: DesignTypeToken[]; spacing: DesignScaleToken[]; rounded: DesignScaleToken[] }
+export interface DesignTypeToken {
+  name: string;
+  fontFamily?: string;
+  fontSize?: string;
+  fontWeight?: string | number;
+  lineHeight?: string | number;
+  letterSpacing?: string;
+  tokenPath?: string;
+  aliasOf?: string;
+  description?: string;
+}
+export interface DesignScaleToken {
+  name: string;
+  value: string;
+  tokenPath?: string;
+  aliasOf?: string;
+  description?: string;
+}
+export interface DesignTokens {
+  colors: DesignSwatch[];
+  typography: DesignTypeToken[];
+  spacing: DesignScaleToken[];
+  rounded: DesignScaleToken[];
+  source?: 'dtcg' | 'design-md';
+  sourcePath?: string;
+}
 export interface DesignCanonRef { path: string; label: string; text: string }
-export interface DesignStudyFile { path: string; modified: string; label?: string; meta?: DesignMeta; thumb?: string }
+export interface DesignCanonKit { path: string; entry: string; modified: string }
+export interface DesignCanonTokensSource { path: string; modified: string; tokens: DesignTokens }
+export type DesignMediaKind = 'html' | 'image';
+export type DesignBeat = 'brief' | 'worlds' | 'kit' | 'proof' | 'verify';
+export type DesignPlateKind = 'cutout' | 'plate' | 'texture';
+export type DesignPlateBg = 'light' | 'dark' | 'check';
+export interface DesignPlate {
+  path: string;
+  modified: string;
+  label?: string;
+  kind: DesignPlateKind;
+  width?: number;
+  height?: number;
+  bytes: number;
+  provenance?: string;
+  bgHint?: DesignPlateBg;
+}
+export interface DesignStudyStage { active: DesignBeat; beats: DesignBeat[]; kit?: string }
+export interface DesignStudyFile {
+  path: string;
+  modified: string;
+  label?: string;
+  meta?: DesignMeta;
+  thumb?: string;
+  media?: DesignMediaKind;
+  beat?: DesignBeat;
+  width?: number;
+  height?: number;
+  bytes?: number;
+}
+export interface DesignVerifyConfig {
+  target?: string;
+  liveUrl?: string;
+}
+export type EvidenceCheckKind = 'visual' | 'interaction' | 'motion';
+export type EvidenceCheckStatus = 'pass' | 'fail' | 'blocked' | 'skipped';
+export type EvidenceFileRole = 'target' | 'source' | 'capture';
+export type EvidenceFileStatus = 'match' | 'stale' | 'missing' | 'refused';
+export type EvidenceReceiptStatus = 'valid' | 'stale' | 'missing' | 'failed' | 'blocked' | 'invalid';
+export interface VerifiedEvidenceFile {
+  role: EvidenceFileRole;
+  path: string;
+  expectedSha256: string;
+  actualSha256?: string;
+  status: EvidenceFileStatus;
+  label?: string;
+  viewport?: string;
+  theme?: 'light' | 'dark';
+  route?: string;
+  error?: string;
+}
+export interface EvidenceCheck {
+  id: string;
+  kind: EvidenceCheckKind;
+  status: EvidenceCheckStatus;
+  label?: string;
+  note?: string;
+}
+export interface VisualEvidenceSummary {
+  file: string;
+  status: EvidenceReceiptStatus;
+  receiptSha256?: string;
+  capturedAt?: string;
+  summary?: string;
+  targetPath?: string;
+  files: VerifiedEvidenceFile[];
+  checks: EvidenceCheck[];
+  counts: {
+    matched: number;
+    stale: number;
+    missing: number;
+    refused: number;
+    checksPass: number;
+    checksFail: number;
+    checksBlocked: number;
+    checksSkipped: number;
+  };
+  errors: string[];
+}
+export type CriticDisposition = 'recapture' | 'rebuild' | 'fix' | 'ship';
+export type CriticAxisStatus = 'pass' | 'drift' | 'fail' | 'blocked';
+export interface CriticAxisRow {
+  status: CriticAxisStatus;
+  note: string;
+}
+export type CriticFindingCategory =
+  | 'type'
+  | 'material'
+  | 'ground'
+  | 'layout'
+  | 'interaction'
+  | 'accessibility'
+  | 'data'
+  | 'plate'
+  | 'other';
+export interface CriticFinding {
+  id: string;
+  severity: 0 | 1 | 2 | 3 | 4;
+  category: CriticFindingCategory;
+  title: string;
+  detail: string;
+  target?: string;
+}
+export interface CriticKeepStrength {
+  title: string;
+  detail?: string;
+}
+export interface DesignCriticSummary {
+  file: string;
+  valid: boolean;
+  reviewedAt?: string;
+  disposition?: CriticDisposition;
+  summary?: string;
+  evidenceSha256?: string;
+  staleAgainstEvidence?: boolean;
+  evidenceMissing?: boolean;
+  evidenceInvalid?: boolean;
+  axes?: {
+    type: CriticAxisRow;
+    material: CriticAxisRow;
+    ground: CriticAxisRow;
+  };
+  findings: CriticFinding[];
+  keep: CriticKeepStrength[];
+  errors: string[];
+}
+export interface DesignStudyVerification {
+  evidence?: VisualEvidenceSummary;
+  critic?: DesignCriticSummary;
+}
 export interface DesignStudy {
   slug: string;
   title?: string;
@@ -222,12 +377,30 @@ export interface DesignStudy {
   presets?: DesignViewportPreset[];
   files: DesignStudyFile[];
   briefs?: DesignStudyBrief[];
+  stage?: DesignStudyStage;
+  plates?: DesignPlate[];
+  verify?: DesignVerifyConfig;
+  verification?: DesignStudyVerification;
   updated: string;
   unresolvedPins?: number;
 }
-export interface DesignSwatch { name: string; hex: string }
+export interface DesignSwatch {
+  name: string;
+  hex: string;
+  tokenPath?: string;
+  aliasOf?: string;
+  description?: string;
+}
 export interface DesignCanonDoc { name: 'PRODUCT.md' | 'DESIGN.md'; text: string; swatches?: DesignSwatch[]; tokens?: DesignTokens }
-export interface DesignCanon { product: DesignCanonDoc | null; design: DesignCanonDoc | null; references?: DesignCanonRef[] }
+export interface DesignCanon {
+  product: DesignCanonDoc | null;
+  design: DesignCanonDoc | null;
+  tokens?: DesignCanonTokensSource;
+  kit?: DesignCanonKit;
+  plates?: DesignPlate[];
+  platesDir?: string;
+  references?: DesignCanonRef[];
+}
 export interface DesignResponse { studies: DesignStudy[]; problems: string[]; canon: DesignCanon }
 
 /** Visual pin feedback types (browser-safe). */

@@ -34,6 +34,9 @@ function plainCopy() {
 function exampleCopy() {
   const root = mkdtempSync(join(tmpdir(), 'nexus-e2e-'));
   cpSync(EXAMPLES, root, { recursive: true });
+  // Fix the spec's mtime so the masked <time data-volatile> keeps a constant single-digit-day width across checkouts.
+  const specTime = new Date('2026-10-02T20:16:00Z');
+  utimesSync(join(root, '.build', B, 'documents', 'specs', 'relay-rebuild-spec.md'), specTime, specTime);
   openGate(
     root,
     B,
@@ -108,8 +111,10 @@ openGate(G, B, { name: 'notes-check', phase: 'dashboard', type: 'mark-list', tit
 openGate(G, B, { name: 'plan-replay', step: 'plan', phase: 'replay', type: 'approve', title: 'Approve the replay plan', why: 'Order of the replay work.', document: 'documents/specs/relay-rebuild-spec.md' }, '2026-10-02T19:30:00Z');
 openGate(G, B, { name: 'notes-blank', phase: 'replay', type: 'mark-list', title: 'Check the replay copy', why: 'Two lines of copy.', items: [{ name: 'blank-copy', text: 'Replay banner says "Replaying"' }, { name: 'kept-copy', text: 'Replay ends with a summary' }] }, '2026-10-02T19:31:00Z');
 openGate(G, B, { name: 'notes-keys', phase: 'replay', type: 'mark-list', title: 'Check the replay keys', why: 'One line of copy.', items: [{ name: 'keys-copy', text: 'Replay has a stop button' }] }, '2026-10-02T19:32:00Z');
-openGate(G, B, { name: 'guardrails-dashboard', step: 'guardrails', log: 'guardrails', phase: 'dashboard', type: 'mark-list', title: 'Confirm the dashboard guardrails', why: 'Mark each one.', items: [guardrail('replay-read-only', 'Replay never writes to the source systems')] }, '2026-10-02T20:22:00Z');
+// Fixture seeds two open dashboard gates on different tabs to exercise tab switching & phase filtering;
+// open scope before guardrails so the phase-step sequencing lock in openGate is respected during seeding.
 openGate(G, B, { name: 'scope-dashboard', step: 'scope', phase: 'dashboard', type: 'mark-list', title: 'Confirm the dashboard scope', why: 'Two pieces.', items: [{ name: 'lag-chart', text: 'Show lag per source as a small chart' }, { name: 'per-source-colour', text: 'One colour per source' }] }, '2026-10-02T20:40:00Z');
+openGate(G, B, { name: 'guardrails-dashboard', step: 'guardrails', log: 'guardrails', phase: 'dashboard', type: 'mark-list', title: 'Confirm the dashboard guardrails', why: 'Mark each one.', items: [guardrail('replay-read-only', 'Replay never writes to the source systems')] }, '2026-10-02T20:22:00Z');
 // An answered gate alone in its tab (spec, replay), for a tab named in the URL with no open gate.
 openGate(G, B, { name: 'spec-replay', step: 'spec', phase: 'replay', type: 'approve', title: 'Approve the replay spec', why: 'Sign off the replay spec.', document: 'documents/specs/relay-rebuild-spec.md' }, '2026-10-02T19:40:00Z');
 submitAnswers(G, B, 'spec-replay', { decision: 'approve' }, '2026-10-02T19:42:00Z');

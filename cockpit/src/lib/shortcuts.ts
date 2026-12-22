@@ -10,6 +10,7 @@ export const STUDIO_SHORTCUT_ROWS: readonly StudioShortcutRow[] = [
   { key: 'S', description: 'Side by side compare (2+ items)' },
   { key: 'W', description: 'Swipe compare (2+ items)' },
   { key: 'M', description: 'Responsive matrix (1440 / 960 / 375)' },
+  { key: 'O', description: 'Contact sheet grid (2+ items)' },
   { key: 'L', description: 'Light × Dark split' },
   { key: 'T', description: 'Cycle study theme (Auto / Light / Dark)' },
   { key: 'P', description: 'Toggle Pin mode (when editable)' },
@@ -31,6 +32,7 @@ export interface StudioShortcutContext {
   hasDraftPin: boolean;
   pinMode: boolean;
   full: boolean;
+  isImage?: boolean | undefined;
 }
 
 export type StudioShortcutAction =
@@ -108,13 +110,17 @@ export function resolveStudioShortcut(
     case 'w':
       return ctx.itemCount >= 2 ? { type: 'mode', mode: 'swipe' } : null;
     case 'm':
-      return { type: 'mode', mode: 'matrix' };
+      return ctx.isImage ? null : { type: 'mode', mode: 'matrix' };
+    case 'o':
+      return ctx.itemCount >= 2 ? { type: 'mode', mode: 'sheet' } : null;
     case 'l':
-      return { type: 'mode', mode: 'light-dark' };
+      return ctx.isImage ? null : { type: 'mode', mode: 'light-dark' };
     case 't':
-      return { type: 'cycle-theme' };
+      return ctx.isImage ? null : { type: 'cycle-theme' };
     case 'p':
-      return ctx.pinnable && !ctx.readOnly && ctx.mode !== 'swipe' && ctx.mode !== 'matrix' ? { type: 'toggle-pin' } : null;
+      return ctx.pinnable && !ctx.readOnly && ctx.mode !== 'swipe' && ctx.mode !== 'matrix' && ctx.mode !== 'sheet'
+        ? { type: 'toggle-pin' }
+        : null;
     case 'g':
       return { type: 'cycle-grid' };
     case 'v':

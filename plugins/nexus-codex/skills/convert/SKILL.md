@@ -38,13 +38,15 @@ Disposition Ledger gate is approved in the cockpit.
      record `"stagedDocsPath"` for Step 2 mining.
    - For Tier 2 (`coupledRefs > 0`): warn that moving `docs/` before repointing code can break tests/scripts; confirm
      whether to stage now or repoint in Step 2 Phase 1, and never move `docs/` without explicit user approval.
-5. **Core scaffold (`nexus init`):** Confirm components (from `suggestedComponents`), starter tags, target harnesses
-   (`claude-code`, `codex`, `antigravity`), optional Foundation Menu modules, and legacy doc policy (default:
-   `discard-by-default` — "old docs are mines, not moves"). Write `.nexus/init-answers.json`, run
-   `nexus init --answers .nexus/init-answers.json --check`, apply on approval, and apply approved `.gitignore`
-   anchor fixes. Never auto-commit.
+5. **Core scaffold (`nexus init`):** Confirm components (from `suggestedComponents`), starter tags (starting from
+   `suggestedTags` as the `(Recommended)` 6–10 tag orthogonal set — `start-here`, detected stack/platform, and
+   cross-cutting concerns orthogonal to `suggestedComponents`; demote `None` to an explicit opt-out since
+   `docs/_meta/tags.md` is a strict closed vocabulary walled during builds), target harnesses (`claude-code`, `codex`,
+   `antigravity`), optional Foundation Menu modules, and legacy doc policy (default: `discard-by-default` — "old docs
+   are mines, not moves"). Write `.nexus/init-answers.json`, run `nexus init --answers .nexus/init-answers.json --check`,
+   apply on approval, and apply approved `.gitignore` anchor fixes. Never auto-commit.
 6. **Record handoff state:** Write gitignored `.nexus/convert-state.json` containing:
    `{ "version": 1, "build": null, "tier": <1|2>, "isolation": "<worktree|branch|direct>", "policy": "<policy>", "stagedDocsPath": "<path|null>", "scanSummary": { ... }, "baseline": { ... }, "modelTiers": null }`.
-7. **Two-step handoff into Step 2 (Stages 2-6):** Ask the user to commit the scaffold if desired, then run `$nexus:plan <build>`
+7. **Two-step handoff into Step 2 (Stages 2-6):** Ask the user to commit the scaffold if desired, open `/hooks` to trust nexus's hooks, and then run `$nexus:plan <build>`
    (for example `$nexus:plan nexus-onboarding`) to run Conversion Setup, code-verified seeding, the Disposition Ledger
    gate, and cold-agent sufficiency. Stop here.

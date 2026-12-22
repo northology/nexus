@@ -98,3 +98,56 @@ test('grouped Decommission gate shows Jump to marks, ruled sections, click-only 
     rmSync(reportFile, { force: true });
   }
 });
+
+test('decommission gate splits bucketed guardrails into recommended for retention and build-scoped point-in-time slots', async ({ page }) => {
+  const root = rootOf('gates');
+  const buildDir = join(root, '.build', 'relay-rebuild');
+  const gateName = 'decommission-bucketed-test';
+  const gateFile = join(buildDir, 'gates', `${gateName}.json`);
+  const ansFile = join(buildDir, 'gates', `${gateName}.answers.json`);
+  const reportFile = join(buildDir, 'documents', 'reports', 'bucketed-report.md');
+  mkdirSync(join(buildDir, 'documents', 'reports'), { recursive: true });
+  writeFileSync(reportFile, '# Final Report\n\nBucketed guardrails report.\n');
+  writeFileSync(
+    gateFile,
+    JSON.stringify({
+      name: gateName,
+      step: 'decommission',
+      type: 'mark-list',
+      title: 'Decommission relay-rebuild',
+      why: 'Review lasting invariants separately from point-in-time build guards.',
+      opened: '2026-12-22T12:00:00Z',
+      document: 'documents/reports/bucketed-report.md',
+      items: [
+        { name: 'temp-phase-guard', text: 'Do not touch billing module during phase 2', group: 'guardrail', bucket: 'point-in-time' },
+        { name: 'permanent-invariant', text: 'All write endpoints enforce CSRF tokens', group: 'guardrail', bucket: 'retain' },
+      ],
+    }),
+  );
+  rmSync(ansFile, { force: true });
+
+  try {
+    await page.goto(urlFor('gates', `#/gate/${gateName}`));
+    const retainSection = page.locator('section.gate-group[data-bucket="retain"]');
+    const pitSection = page.locator('section.gate-group[data-bucket="point-in-time"]');
+    await expect(retainSection.getByRole('heading', { name: /Guardrails — recommended for retention/ })).toBeVisible();
+    await expect(pitSection.getByRole('heading', { name: /Guardrails — build-scoped \/ point-in-time/ })).toBeVisible();
+    await expect(retainSection.locator('.gate-group-hint')).toBeVisible();
+    await expect(pitSection.locator('.gate-group-hint')).toBeVisible();
+
+    await retainSection.getByRole('button', { name: 'Promote', exact: true }).click();
+    await pitSection.getByRole('button', { name: 'Leave', exact: true }).click();
+    await page.getByRole('button', { name: 'Submit marks' }).click();
+    await expect(page.locator('.outcome')).toBeVisible();
+
+    const saved = JSON.parse(readFileSync(ansFile, 'utf8')) as { marks: Record<string, string> };
+    expect(saved.marks).toEqual({
+      'permanent-invariant': 'accepted',
+      'temp-phase-guard': 'declined',
+    });
+  } finally {
+    rmSync(gateFile, { force: true });
+    rmSync(ansFile, { force: true });
+    rmSync(reportFile, { force: true });
+  }
+});

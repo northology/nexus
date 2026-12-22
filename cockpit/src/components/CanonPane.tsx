@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { DesignCanon, DesignStudyBrief, DesignTokens, DesignTypeToken } from '../../../core/types.ts';
+import type {
+  DesignCanon,
+  DesignCanonKit,
+  DesignPlate,
+  DesignStudyBrief,
+  DesignTokens,
+  DesignTypeToken,
+} from '../../../core/types.ts';
 import type { Client } from '../api/client.ts';
 import {
   buildSwatchEntries,
   canonTabsOf,
   canonTokensOf,
+  canonTokenSourceOf,
   formatContrastRatio,
   formatCssVar,
   groupSwatches,
@@ -12,12 +20,24 @@ import {
   parseCssLengthPx,
   wcagGradeLabel,
   type CanonTab,
+  type CanonTokenSource,
   type SwatchGroup,
 } from '../lib/canon.ts';
 import type { Theme } from '../lib/prefs.ts';
+import { isEditableTarget } from '../lib/shortcuts.ts';
 import { buildContrastMatrix, contrastRatio, themeBackdrop, wcagGrade, wcagMark } from '../lib/wcag.ts';
 import { Mark } from './Mark.tsx';
 import { Markdown } from './Markdown.tsx';
+import { PlatesTray } from './PlatesTray.tsx';
+import {
+  CVD_LABELS,
+  CVD_MODES,
+  ViewportFrame,
+  cvdFilterStyle,
+  type CvdMode,
+  type StudyThemeMode,
+  type ViewportMode,
+} from './ViewportStage.tsx';
 
 export { hasCanonContent };
 
@@ -33,11 +53,29 @@ const TYPE_SAMPLE_MAX_PX = 36;
 
 const TAB_LABELS: Record<CanonTab, string> = {
   tokens: 'Tokens',
+  kit: 'Kit',
+  plates: 'Plates',
   design: 'DESIGN.md',
   product: 'PRODUCT.md',
   brief: 'Brief',
   refs: 'Refs',
 };
+
+const KIT_THEMES: readonly StudyThemeMode[] = ['auto', 'light', 'dark'];
+const KIT_VIEWPORTS: readonly ViewportMode[] = ['fit', '1440', '960', '375'];
+const MODAL_PASSTHROUGH_KEYS = new Set([
+  'Tab',
+  'Enter',
+  ' ',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+  'PageUp',
+  'PageDown',
+]);
 
 function typeSampleStyle(token: DesignTypeToken): CSSProperties {
   const style: CSSProperties = {};
@@ -64,12 +102,14 @@ function preferredEntryForTheme(group: SwatchGroup, theme: Theme) {
 
 function TokensPanel({
   tokens,
+  tokenSource,
   matrixTheme,
   onMatrixTheme,
   copiedKey,
   onCopy,
 }: {
   tokens: DesignTokens;
+  tokenSource?: CanonTokenSource | null | undefined;
   matrixTheme: Theme;
   onMatrixTheme: (next: Theme) => void;
   copiedKey: string | null;
@@ -142,6 +182,9 @@ function TokensPanel({
 
   return (
     <div className="canon-tokens">
+      {tokenSource?.source === 'dtcg' && (
+        <p className="canon-source mono">{tokenSource.path} · DTCG</p>
+      )}
       {groups.length > 0 && (
         <section className="canon-section" aria-label="Color tokens">
           <div className="canon-section-head">
@@ -155,6 +198,7 @@ function TokensPanel({
               const varCopied = copiedKey === `var:${g.key}`;
               const copiedEntry = g.entries.find((e) => copiedKey === `hex:${e.id}`);
               const readout = varCopied ? 'copied' : copiedEntry ? 'copied' : g.entries.map((e) => e.swatch.hex).join(' / ');
+              const aliasOf = pairTarget?.swatch.aliasOf ?? g.entries.find((e) => e.swatch.aliasOf)?.swatch.aliasOf;
               return (
                 <li key={g.key} className="canon-swatch-row">
                   <span className="canon-swatch-chips">
@@ -184,6 +228,7 @@ function TokensPanel({
                       {g.label}
                     </button>
                     <span className="canon-swatch-hex mono">{readout}</span>
+                    {aliasOf && <span className="canon-alias mono">→ {aliasOf}</span>}
                   </span>
                   {pairTarget && (
                     <button
@@ -304,10 +349,11 @@ function TokensPanel({
           </div>
           <ul className="canon-type-list">
             {tokens.typography.map((t) => {
+              const rowKey = t.tokenPath ?? t.name;
               const cssVar = formatCssVar(t.name);
-              const copied = copiedKey === `type:${t.name}`;
+              const copied = copiedKey === `type:${rowKey}`;
               return (
-                <li key={t.name} className="canon-type-row">
+                <li key={rowKey} className="canon-type-row">
                   <div className="canon-type-head">
                     <button
                       type="button"
@@ -315,7 +361,7 @@ function TokensPanel({
                       disabled={!cssVar}
                       title={cssVar ? `Copy ${cssVar}` : t.name}
                       onClick={() => {
-                        if (cssVar) onCopy(`type:${t.name}`, cssVar);
+                        if (cssVar) onCopy(`type:${rowKey}`, cssVar);
                       }}
                     >
                       {t.name}
@@ -328,6 +374,7 @@ function TokensPanel({
                     Aa 123
                   </div>
                   <p className="canon-type-meta mono">{typeMetaLine(t)}</p>
+                  {t.aliasOf && <span className="canon-alias mono">→ {t.aliasOf}</span>}
                 </li>
               );
             })}
@@ -342,13 +389,14 @@ function TokensPanel({
           </div>
           <ul className="canon-scale-list">
             {tokens.spacing.map((s) => {
+              const rowKey = s.tokenPath ?? s.name;
               const cssVar = formatCssVar(s.name);
               const px = parseCssLengthPx(s.value);
               const pct = px !== null && spacingMax > 0 ? (px === 0 ? 0 : Math.max(2, Math.min(100, (px / spacingMax) * 100))) : null;
-              const varCopied = copiedKey === `space-var:${s.name}`;
-              const valCopied = copiedKey === `space-val:${s.name}`;
+              const varCopied = copiedKey === `space-var:${rowKey}`;
+              const valCopied = copiedKey === `space-val:${rowKey}`;
               return (
-                <li key={s.name} className="canon-scale-row">
+                <li key={rowKey} className="canon-scale-row">
                   <div className="canon-scale-head">
                     <button
                       type="button"
@@ -356,7 +404,7 @@ function TokensPanel({
                       disabled={!cssVar}
                       title={cssVar ? `Copy ${cssVar}` : s.name}
                       onClick={() => {
-                        if (cssVar) onCopy(`space-var:${s.name}`, cssVar);
+                        if (cssVar) onCopy(`space-var:${rowKey}`, cssVar);
                       }}
                     >
                       {varCopied ? 'copied' : s.name}
@@ -365,11 +413,12 @@ function TokensPanel({
                       type="button"
                       className="canon-value-btn mono"
                       title={`Copy ${s.value}`}
-                      onClick={() => onCopy(`space-val:${s.name}`, s.value)}
+                      onClick={() => onCopy(`space-val:${rowKey}`, s.value)}
                     >
                       {valCopied ? 'copied' : s.value}
                     </button>
                   </div>
+                  {s.aliasOf && <span className="canon-alias mono">→ {s.aliasOf}</span>}
                   {pct !== null && (
                     <div className="canon-bar-track" aria-hidden="true">
                       <span className="canon-bar-fill" style={{ width: pct === 0 ? '0px' : `${pct}%` }} />
@@ -389,28 +438,32 @@ function TokensPanel({
           </div>
           <ul className="canon-scale-list">
             {tokens.rounded.map((r) => {
+              const rowKey = r.tokenPath ?? r.name;
               const cssVar = formatCssVar(r.name);
-              const varCopied = copiedKey === `radius-var:${r.name}`;
-              const valCopied = copiedKey === `radius-val:${r.name}`;
+              const varCopied = copiedKey === `radius-var:${rowKey}`;
+              const valCopied = copiedKey === `radius-val:${rowKey}`;
               return (
-                <li key={r.name} className="canon-radius-row">
+                <li key={rowKey} className="canon-radius-row">
                   <span className="canon-radius-swatch" style={{ borderRadius: r.value }} aria-hidden="true" />
-                  <button
-                    type="button"
-                    className="canon-token-btn"
-                    disabled={!cssVar}
-                    title={cssVar ? `Copy ${cssVar}` : r.name}
-                    onClick={() => {
-                      if (cssVar) onCopy(`radius-var:${r.name}`, cssVar);
-                    }}
-                  >
-                    {varCopied ? 'copied' : r.name}
-                  </button>
+                  <span className="canon-radius-meta">
+                    <button
+                      type="button"
+                      className="canon-token-btn"
+                      disabled={!cssVar}
+                      title={cssVar ? `Copy ${cssVar}` : r.name}
+                      onClick={() => {
+                        if (cssVar) onCopy(`radius-var:${rowKey}`, cssVar);
+                      }}
+                    >
+                      {varCopied ? 'copied' : r.name}
+                    </button>
+                    {r.aliasOf && <span className="canon-alias mono">→ {r.aliasOf}</span>}
+                  </span>
                   <button
                     type="button"
                     className="canon-value-btn mono"
                     title={`Copy ${r.value}`}
-                    onClick={() => onCopy(`radius-val:${r.name}`, r.value)}
+                    onClick={() => onCopy(`radius-val:${rowKey}`, r.value)}
                   >
                     {valCopied ? 'copied' : r.value}
                   </button>
@@ -425,11 +478,183 @@ function TokensPanel({
 }
 
 /**
+ * Strictly read-only Living Primitive Kit preview inside sandboxed `<ViewportFrame>` / `<ConceptFrame>`.
+ * Offers `Auto | Light | Dark` theme sync, `Fit | 1440 | 960 | 375` viewports, CVD simulation,
+ * untouched `Open raw ↗`, and an `Expand` full-stage dialog with single-iframe mounting and `Esc` close.
+ */
+function CanonKitPanel({ kit, client, theme }: { kit: DesignCanonKit; client: Client; theme: Theme }) {
+  const [kitTheme, setKitTheme] = useState<StudyThemeMode>('auto');
+  const [viewport, setViewport] = useState<ViewportMode>('fit');
+  const [cvd, setCvd] = useState<CvdMode>('normal');
+  const [expanded, setExpanded] = useState(false);
+  const expandBtnRef = useRef<HTMLButtonElement>(null);
+  const wasExpandedRef = useRef(false);
+
+  useEffect(() => {
+    if (!expanded && wasExpandedRef.current) {
+      expandBtnRef.current?.focus();
+    }
+    wasExpandedRef.current = expanded;
+  }, [expanded]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setExpanded(false);
+        return;
+      }
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && !isEditableTarget(e.target) && !MODAL_PASSTHROUGH_KEYS.has(e.key)) {
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [expanded]);
+
+  const rawUrl = client.canonKitUrl(kit.entry);
+  const modifiedTs = Date.parse(kit.modified);
+  const bridgedSrc = client.canonKitUrl(kit.entry, {
+    bridge: true,
+    ...(Number.isFinite(modifiedTs) ? { v: modifiedTs } : {}),
+  });
+  const effectiveTheme: Theme = kitTheme === 'auto' ? theme : kitTheme;
+  const cvdValue = cvdFilterStyle(cvd);
+  const stageStyle: CSSProperties | undefined = cvdValue ? { filter: cvdValue } : undefined;
+  const frameTitle = `Living Primitive Kit (${kit.path})`;
+
+  const renderControls = (isExpanded: boolean) => (
+    <>
+      <div className="cmodes" role="group" aria-label="Kit theme">
+        {KIT_THEMES.map((t) => (
+          <button key={t} type="button" aria-pressed={kitTheme === t} onClick={() => setKitTheme(t)}>
+            {t === 'auto' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
+          </button>
+        ))}
+      </div>
+      <div className="cmodes" role="group" aria-label="Kit viewport width">
+        {KIT_VIEWPORTS.map((v) => (
+          <button key={v} type="button" aria-pressed={viewport === v} onClick={() => setViewport(v)}>
+            {v === 'fit' ? 'Fit' : v}
+          </button>
+        ))}
+      </div>
+      <label className="studio-select">
+        <span>CVD</span>
+        <select
+          aria-label="Kit color vision deficiency simulation"
+          value={cvd}
+          onChange={(e) => setCvd(e.target.value as CvdMode)}
+        >
+          {CVD_MODES.map((m) => (
+            <option key={m} value={m}>
+              {CVD_LABELS[m]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="canon-kit-actions">
+        {!isExpanded && (
+          <button ref={expandBtnRef} type="button" className="btn ghost small" onClick={() => setExpanded(true)}>
+            Expand
+          </button>
+        )}
+        <a className="btn ghost small" href={rawUrl} target="_blank" rel="noopener noreferrer">
+          Open raw ↗
+        </a>
+        {isExpanded && (
+          <button type="button" className="btn ghost small" autoFocus onClick={() => setExpanded(false)}>
+            Close
+          </button>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <div className="canon-kit">
+      <div className="canon-kit-bar">{renderControls(false)}</div>
+      <p className="canon-kit-path mono">{kit.path}</p>
+      {client.singlePort() && (
+        <p className="single-port-note mono" role="status">
+          Single-port mode: previews sandboxed on cockpit origin
+        </p>
+      )}
+      {!expanded && (
+        <div className="canon-kit-stage" data-cvd={cvd} style={stageStyle}>
+          <ViewportFrame
+            title={frameTitle}
+            src={bridgedSrc}
+            viewport={viewport}
+            theme={effectiveTheme}
+          />
+        </div>
+      )}
+      {expanded && (
+        <div
+          className="cfull canon-kit-full"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Expanded Living Primitive Kit"
+        >
+          <div className="canon-kit-bar canon-kit-full-bar">
+            <div className="canon-kit-full-head">
+              <span className="cview-label">Living Primitive Kit</span>
+              <span className="canon-kit-path mono">{kit.path}</span>
+            </div>
+            {renderControls(true)}
+          </div>
+          {client.singlePort() && (
+            <p className="single-port-note mono" role="status">
+              Single-port mode: previews sandboxed on cockpit origin
+            </p>
+          )}
+          <div className="canon-kit-stage canon-kit-full-stage" data-cvd={cvd} style={stageStyle}>
+            <ViewportFrame
+              title={frameTitle}
+              src={bridgedSrc}
+              viewport={viewport}
+              theme={effectiveTheme}
+              onEscape={() => setExpanded(false)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CanonPlatesPanel({
+  plates,
+  platesDir,
+  client,
+}: {
+  plates: readonly DesignPlate[];
+  platesDir?: string | undefined;
+  client: Client;
+}) {
+  const dir = (platesDir ?? 'docs/design/plates').replace(/\/+$/, '');
+  return (
+    <PlatesTray
+      plates={plates}
+      client={client}
+      urlFor={(p, opts) => client.canonPlateUrl(p, opts)}
+      copyPathFor={(p) => `${dir}/${p}`}
+      heading="Canon plates"
+      compact
+    />
+  );
+}
+
+/**
  * Strictly read-only Canon & Token Workbench: clipboard copy only, never mutates repo files
  * or injects overrides into preview iframes. Contrast states use graphite and line-form marks only.
  */
 export function CanonPane({ canon, briefs, client, theme }: CanonPaneProps) {
   const tokens = useMemo(() => canonTokensOf(canon), [canon]);
+  const tokenSource = useMemo(() => canonTokenSourceOf(canon), [canon]);
   const tabs = useMemo(() => canonTabsOf(canon, briefs), [canon, briefs]);
   const [tab, setTab] = useState<CanonTab>(() => tabs[0] ?? 'design');
   const [matrixTheme, setMatrixTheme] = useState<Theme>(theme);
@@ -492,11 +717,20 @@ export function CanonPane({ canon, briefs, client, theme }: CanonPaneProps) {
       {activeTab === 'tokens' && tokens && (
         <TokensPanel
           tokens={tokens}
+          tokenSource={tokenSource}
           matrixTheme={matrixTheme}
           onMatrixTheme={setMatrixTheme}
           copiedKey={copiedKey}
           onCopy={handleCopy}
         />
+      )}
+
+      {activeTab === 'kit' && canon.kit && (
+        <CanonKitPanel kit={canon.kit} client={client} theme={theme} />
+      )}
+
+      {activeTab === 'plates' && canon.plates && canon.plates.length > 0 && (
+        <CanonPlatesPanel plates={canon.plates} platesDir={canon.platesDir} client={client} />
       )}
 
       {activeTab === 'design' && canon.design && (

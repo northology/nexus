@@ -1,11 +1,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { writeFileSync, existsSync, cpSync, readFileSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
+import { writeFileSync, existsSync, cpSync, readFileSync, realpathSync, rmSync, mkdirSync, symlinkSync } from 'node:fs';
 import { request, Server } from 'node:http';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer, canTryNextPort, type RunningServer } from '../server/server.ts';
-import { watchBuilds } from '../server/events.ts';
+import { designSignature, watchBuilds } from '../server/events.ts';
+import { sha256Buffer } from '../core/visual-evidence.ts';
 import { ARTIFACTS, exampleRepo, treeHash, NOW, tempDir } from './helpers.ts';
 import { isolatedEnv } from './governance-helpers.ts';
 
@@ -504,13 +505,17 @@ describe('every HTML response from the cockpit origin is unframeable or sandboxe
     ['a concept page', `api/builds/${B}/files/concepts/quiet-board.html`],
     ['a bridged concept page', `api/builds/${B}/files/concepts/quiet-board.html?nexus-bridge=1`],
     ['a bridged design page', 'api/design/demo/a.html?nexus-bridge=1'],
+    ['a canon kit page', 'api/design/_canon/kit/kit.html'],
+    ['a bridged canon kit page', 'api/design/_canon/kit/kit.html?nexus-bridge=1'],
     ['a document', `api/builds/${B}/files/documents/specs/relay-rebuild-spec.md`],
     ['a static rules file', 'api/rules/0'],
   ])('%s', async (_name, path) => {
     const root = exampleRepo();
     mkdirSync(join(root, '.nexus'), { recursive: true });
     mkdirSync(join(root, '.scratch', 'design', 'demo'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
     writeFileSync(join(root, '.scratch', 'design', 'demo', 'a.html'), '<html><head><title>Demo</title></head><body>Hi</body></html>');
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<html><head><title>Kit</title></head><body>Kit</body></html>');
     writeFileSync(join(root, '.nexus', 'config.json'), JSON.stringify({ staticRules: ['RULES.md'] }));
     writeFileSync(join(root, 'RULES.md'), '# Rules\n\n<script>parent.postMessage("hi", "*")</script>\n');
     const s = await serve(root);
@@ -790,6 +795,8 @@ describe('standalone design assets, /_ping CORS and /api/health', () => {
         typography: [],
         spacing: [],
         rounded: [],
+        source: 'design-md',
+        sourcePath: 'DESIGN.md',
       },
     });
   });
@@ -1074,6 +1081,463 @@ describe('design feedback HTTP endpoints (/api/design/:slug/feedback)', () => {
     for (const method of ['DELETE', 'PUT']) {
       const res = await fetch(`${s.url}api/design/demo/feedback`, { method, headers: cockpitHeaders(s) });
       expect(res.status, method).toBe(405);
+    }
+  });
+});
+
+describe('mixed-media raster asset serving and binary safety', () => {
+  it('serves untouched binary bytes, accurate content-types, nosniff, and rejects traversal/symlinks even with ?nexus-bridge=1', async (ctx) => {
+    const root = exampleRepo();
+    const designWorlds = join(root, '.scratch', 'design', 'demo', 'worlds');
+    const designPlates = join(root, '.scratch', 'design', 'demo', 'plates');
+    const buildWorlds = join(root, '.build', B, 'concepts', 'worlds');
+    mkdirSync(designWorlds, { recursive: true });
+    mkdirSync(designPlates, { recursive: true });
+    mkdirSync(buildWorlds, { recursive: true });
+
+    // Include non-UTF8 bytes (0x89, 0x00, 0xff, 0xfe) so any accidental text decoding/bridge injection would corrupt them.
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0xfe, 0x3c, 0x68, 0x65, 0x61, 0x64, 0x3e]);
+    const webpBytes = Buffer.from([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0xff, 0xfe, 0x57, 0x45, 0x42, 0x50]);
+    const avifBytes = Buffer.from([0x00, 0x00, 0x00, 0x1c, 0x66, 0x74, 0x79, 0x70, 0x61, 0x76, 0x69, 0x66, 0xff, 0xfe]);
+
+    writeFileSync(join(designWorlds, 'w1.png'), pngBytes);
+    writeFileSync(join(designPlates, 'grain.webp'), webpBytes);
+    writeFileSync(join(designPlates, 'texture.avif'), avifBytes);
+    writeFileSync(join(buildWorlds, 'w1.png'), pngBytes);
+
+    const s = await serve(root);
+
+    const checks: [string, Buffer, string][] = [
+      [`${s.assets}_design/demo/worlds/w1.png?nexus-bridge=1`, pngBytes, 'image/png'],
+      [`${s.assets}_design/demo/plates/grain.webp?nexus-bridge=1`, webpBytes, 'image/webp'],
+      [`${s.assets}_design/demo/plates/texture.avif?nexus-bridge=1`, avifBytes, 'image/avif'],
+      [`${s.assets}${B}/concepts/worlds/w1.png?nexus-bridge=1`, pngBytes, 'image/png'],
+      [`${s.url}api/design/demo/worlds/w1.png?nexus-bridge=1`, pngBytes, 'image/png'],
+      [`${s.url}api/builds/${B}/files/concepts/worlds/w1.png?nexus-bridge=1`, pngBytes, 'image/png'],
+    ];
+    for (const [url, expectedBytes, mime] of checks) {
+      const res = await fetch(url);
+      expect(res.status, url).toBe(200);
+      expect(res.headers.get('content-type'), url).toBe(mime);
+      expect(res.headers.get('x-content-type-options'), url).toBe('nosniff');
+      const actual = Buffer.from(await res.arrayBuffer());
+      expect(actual.equals(expectedBytes), url).toBe(true);
+    }
+
+    // Traversal rejections (403)
+    const assetPort = Number(new URL(s.assets).port);
+    expect((await rawGet(assetPort, '/_design/demo/worlds/..%2F..%2F..%2Fbuild.json?nexus-bridge=1', new URL(s.assets).host)).status).toBe(403);
+    expect((await rawGet(assetPort, `/${B}/concepts/worlds/..%2F..%2Fbuild.json?nexus-bridge=1`, new URL(s.assets).host)).status).toBe(403);
+
+    // Symlink escape rejections (403)
+    const outsideDir = join(tempDir(), 'outside-raster');
+    mkdirSync(outsideDir, { recursive: true });
+    writeFileSync(join(outsideDir, 'secret.png'), pngBytes);
+    symlinkSync(outsideDir, join(root, '.scratch', 'design', 'demo', 'linked-dir'), 'junction');
+    symlinkSync(outsideDir, join(root, '.build', B, 'concepts', 'linked-dir'), 'junction');
+    expect((await fetch(`${s.assets}_design/demo/linked-dir/secret.png?nexus-bridge=1`)).status).toBe(403);
+    expect((await fetch(`${s.assets}${B}/concepts/linked-dir/secret.png?nexus-bridge=1`)).status).toBe(403);
+
+    try {
+      symlinkSync(join(outsideDir, 'secret.png'), join(designWorlds, 'leak.png'), 'file');
+      symlinkSync(join(outsideDir, 'secret.png'), join(buildWorlds, 'leak.png'), 'file');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EPERM') return ctx.skip();
+      throw e;
+    }
+    expect((await fetch(`${s.assets}_design/demo/worlds/leak.png?nexus-bridge=1`)).status).toBe(403);
+    expect((await fetch(`${s.assets}${B}/concepts/worlds/leak.png?nexus-bridge=1`)).status).toBe(403);
+  });
+});
+
+describe('isolated living canon routes (/_canon/kit and /_canon/plates) & SSE', () => {
+  const KIT_HTML = '<!doctype html><html><head><title>Kit</title></head><body><button>Go</button></body></html>';
+  const KIT_CSS = '.btn { color: #111; }\n';
+  const PNG_RAW = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0xfe, 0x3c, 0x68, 0x65, 0x61, 0x64, 0x3e]);
+
+  it('returns 404 when no canon kit or plates are configured/discovered', async () => {
+    const root = exampleRepo();
+    const s = await serve(root);
+    for (const url of [
+      `${s.assets}_canon/kit/kit.html`,
+      `${s.assets}_canon/plates/hero.png`,
+      `${s.url}api/design/_canon/kit/kit.html`,
+      `${s.url}api/design/_canon/plates/hero.png`,
+      `${s.url}api/design/_canon/feedback`,
+    ]) {
+      expect((await fetch(url)).status, url).toBe(404);
+    }
+  });
+
+  it('serves docs/design kit + companion CSS and plates across both origins with bridge HTML-only and binary untouched', async () => {
+    const root = exampleRepo();
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates', 'tex'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), KIT_HTML);
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.css'), KIT_CSS);
+    writeFileSync(join(root, 'docs', 'design', 'kit', '.env'), 'SECRET=1');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'hero.png'), PNG_RAW);
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'tex', 'grain.svg'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'plates.json'), '{}');
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'notes.md'), '# Note');
+    writeFileSync(join(root, 'docs', 'design', 'plates', '.secret.png'), PNG_RAW);
+
+    const s = await serve(root);
+    const assetCsp = 'sandbox allow-scripts allow-same-origin allow-forms allow-popups';
+    const cockpitCsp = 'sandbox allow-scripts allow-popups allow-forms';
+
+    for (const [base, csp] of [
+      [`${s.assets}_canon/`, assetCsp],
+      [`${s.url}api/design/_canon/`, cockpitCsp],
+    ] as const) {
+      // Raw HTML untouched without bridge
+      const rawHtml = await fetch(`${base}kit/kit.html`);
+      expect(rawHtml.status, base).toBe(200);
+      expect(rawHtml.headers.get('content-security-policy')).toBe(csp);
+      expect(rawHtml.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(Buffer.from(await rawHtml.arrayBuffer()).equals(Buffer.from(KIT_HTML, 'utf8'))).toBe(true);
+
+      // Bridged HTML injected on GET ?nexus-bridge=1
+      const bridged = await fetch(`${base}kit/kit.html?nexus-bridge=1`);
+      expect(bridged.status).toBe(200);
+      expect(bridged.headers.get('content-security-policy')).toBe(csp);
+      expect(await bridged.text()).toContain('<head><script data-nexus-bridge="1">');
+
+      // HEAD ?nexus-bridge=1 stays uninjected
+      const headRes = await fetch(`${base}kit/kit.html?nexus-bridge=1`, { method: 'HEAD' });
+      expect(headRes.status).toBe(200);
+      expect(await headRes.text()).toBe('');
+
+      // Companion CSS raw even with ?nexus-bridge=1
+      const css = await fetch(`${base}kit/kit.css?nexus-bridge=1`);
+      expect(css.status).toBe(200);
+      expect(css.headers.get('content-type')).toBe('text/css; charset=utf-8');
+      expect(await css.text()).toBe(KIT_CSS);
+
+      // Plates stream untouched binary bytes even with ?nexus-bridge=1
+      const plate = await fetch(`${base}plates/hero.png?nexus-bridge=1`);
+      expect(plate.status).toBe(200);
+      expect(plate.headers.get('content-type')).toBe('image/png');
+      expect(plate.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(Buffer.from(await plate.arrayBuffer()).equals(PNG_RAW)).toBe(true);
+
+      const svgPlate = await fetch(`${base}plates/tex/grain.svg?nexus-bridge=1`);
+      expect(svgPlate.status).toBe(200);
+      expect(svgPlate.headers.get('content-type')).toBe('image/svg+xml');
+
+      // Security: dotfiles and non-plate files under /_canon/plates/ -> 403
+      expect((await fetch(`${base}kit/.env`)).status).toBe(403);
+      expect((await fetch(`${base}plates/.secret.png`)).status).toBe(403);
+      expect((await fetch(`${base}plates/plates.json`)).status).toBe(403);
+      expect((await fetch(`${base}plates/notes.md`)).status).toBe(403);
+
+      // Read-only: POST -> 405
+      expect((await fetch(`${base}kit/kit.html`, { method: 'POST', headers: cockpitHeaders(s), body: '{}' })).status).toBe(405);
+    }
+  });
+
+  it('refuses repo-root kit sibling escape, docs/design/*.md under kit, traversal, and symlink escapes with 403 (Review Focus #2)', async (ctx) => {
+    // Case A: repo-root kit (singleFileOnly: true) refuses all sibling files
+    const rootSingle = exampleRepo();
+    mkdirSync(join(rootSingle, '.nexus'), { recursive: true });
+    writeFileSync(join(rootSingle, '.nexus', 'config.json'), JSON.stringify({ designCanon: { kit: 'kit.html' } }));
+    writeFileSync(join(rootSingle, 'kit.html'), KIT_HTML);
+    writeFileSync(join(rootSingle, 'package.json'), '{"name":"secret"}');
+    writeFileSync(join(rootSingle, 'other.html'), '<h1>Sibling</h1>');
+    const sSingle = await serve(rootSingle);
+
+    for (const base of [`${sSingle.assets}_canon/kit/`, `${sSingle.url}api/design/_canon/kit/`]) {
+      expect((await fetch(`${base}kit.html`)).status, base).toBe(200);
+      expect((await fetch(`${base}package.json`)).status, `${base}package.json`).toBe(403);
+      expect((await fetch(`${base}other.html`)).status, `${base}other.html`).toBe(403);
+    }
+
+    // Case B: docs/design/kit.html (inDocsDesign: true) refuses .md files in docs/design/
+    const rootDocs = exampleRepo();
+    const outside = tempDir();
+    mkdirSync(join(rootDocs, 'docs', 'design', 'plates'), { recursive: true });
+    writeFileSync(join(rootDocs, 'docs', 'design', 'kit.html'), KIT_HTML);
+    writeFileSync(join(rootDocs, 'docs', 'design', 'vault-note.md'), '# Vault Note');
+    writeFileSync(join(rootDocs, 'docs', 'design', 'plates', 'ok.png'), PNG_RAW);
+    writeFileSync(join(outside, 'secret.png'), PNG_RAW);
+    writeFileSync(join(outside, 'secret.html'), '<h1>Out</h1>');
+    symlinkSync(outside, join(rootDocs, 'docs', 'design', 'linked'), 'junction');
+    symlinkSync(outside, join(rootDocs, 'docs', 'design', 'plates', 'linked'), 'junction');
+
+    const sDocs = await serve(rootDocs);
+    const assetPort = Number(new URL(sDocs.assets).port);
+    const assetHost = new URL(sDocs.assets).host;
+
+    expect((await fetch(`${sDocs.assets}_canon/kit/kit.html`)).status).toBe(200);
+    expect((await fetch(`${sDocs.assets}_canon/kit/vault-note.md`)).status).toBe(403);
+    expect((await fetch(`${sDocs.url}api/design/_canon/kit/vault-note.md`)).status).toBe(403);
+    expect((await fetch(`${sDocs.assets}_canon/kit/linked/secret.html`)).status).toBe(403);
+    expect((await fetch(`${sDocs.assets}_canon/plates/linked/secret.png`)).status).toBe(403);
+    expect((await rawGet(assetPort, '/_canon/kit/..%2F..%2Fpackage.json', assetHost)).status).toBe(403);
+    expect((await rawGet(assetPort, '/_canon/plates/..%2Fkit.html', assetHost)).status).toBe(403);
+
+    try {
+      symlinkSync(join(outside, 'secret.png'), join(rootDocs, 'docs', 'design', 'plates', 'leak.png'), 'file');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EPERM') return ctx.skip();
+      throw e;
+    }
+    expect((await fetch(`${sDocs.assets}_canon/plates/leak.png`)).status).toBe(403);
+    expect((await fetch(`${sDocs.url}api/design/_canon/plates/leak.png`)).status).toBe(403);
+  });
+
+  it('refuses in-repo symlinks/junctions to dotfile directories or files under /_canon/kit and /_canon/plates with 403', async () => {
+    const root = exampleRepo();
+    const kitDir = join(root, 'docs', 'design', 'kit');
+    const platesDir = join(root, 'docs', 'design', 'plates');
+    mkdirSync(join(kitDir, '.hidden'), { recursive: true });
+    mkdirSync(join(platesDir, '.hidden'), { recursive: true });
+    writeFileSync(join(kitDir, 'kit.html'), KIT_HTML);
+    writeFileSync(join(kitDir, '.hidden', 'secret.css'), '.secret { color: red; }');
+    writeFileSync(join(kitDir, '.secret.css'), '.secret { color: red; }');
+    writeFileSync(join(platesDir, 'ok.png'), PNG_RAW);
+    writeFileSync(join(platesDir, '.hidden', 'secret.png'), PNG_RAW);
+    writeFileSync(join(platesDir, '.secret.png'), PNG_RAW);
+
+    // Directory junctions work unconditionally on Windows without Developer Mode.
+    symlinkSync(join(kitDir, '.hidden'), join(kitDir, 'alias'), 'junction');
+    symlinkSync(join(platesDir, '.hidden'), join(platesDir, 'alias'), 'junction');
+
+    let fileLinksCreated = false;
+    try {
+      symlinkSync(join(kitDir, '.secret.css'), join(kitDir, 'linked.css'), 'file');
+      symlinkSync(join(platesDir, '.secret.png'), join(platesDir, 'linked.png'), 'file');
+      fileLinksCreated = true;
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code !== 'EPERM' && code !== 'EACCES') throw e;
+    }
+
+    const s = await serve(root);
+    for (const base of [`${s.assets}_canon/`, `${s.url}api/design/_canon/`]) {
+      expect((await fetch(`${base}kit/kit.html`)).status, base).toBe(200);
+      expect((await fetch(`${base}plates/ok.png`)).status, base).toBe(200);
+      expect((await fetch(`${base}kit/alias/secret.css`)).status, `${base}kit/alias/secret.css`).toBe(403);
+      expect((await fetch(`${base}plates/alias/secret.png`)).status, `${base}plates/alias/secret.png`).toBe(403);
+      if (fileLinksCreated) {
+        expect((await fetch(`${base}kit/linked.css`)).status, `${base}kit/linked.css`).toBe(403);
+        expect((await fetch(`${base}plates/linked.png`)).status, `${base}plates/linked.png`).toBe(403);
+      }
+    }
+  });
+
+  it('pushes SSE {"design":true} change event when docs/design/tokens.json is updated', async () => {
+    const root = exampleRepo();
+    mkdirSync(join(root, 'docs', 'design'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'design', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#111111' } } }));
+    const s = await serve(root);
+    const res = await fetch(`${s.url}api/events`);
+    setTimeout(() => {
+      writeFileSync(join(root, 'docs', 'design', 'tokens.json'), JSON.stringify({ color: { $type: 'color', ink: { $value: '#222222' } } }));
+    }, 300);
+    const text = await readUntil(res.body!, '"design":true', 8000);
+    expect(text).toContain('"design":true');
+  });
+
+  it('returns 404 on /_canon when .nexus/config.json explicitly sets unsafe or empty designCanon slots instead of falling back to docs/design', async () => {
+    const root = exampleRepo();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'kit'), { recursive: true });
+    mkdirSync(join(root, 'docs', 'design', 'plates'), { recursive: true });
+    mkdirSync(join(root, 'custom', 'plates'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), KIT_HTML);
+    writeFileSync(join(root, 'docs', 'design', 'plates', 'default.png'), PNG_RAW);
+    writeFileSync(join(root, 'custom', 'plates', 'custom.png'), PNG_RAW);
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({
+        designCanon: {
+          kit: '/abs/kit.html',
+          tokens: '../outside.json',
+          plates: 'custom/plates',
+        },
+      }),
+    );
+
+    const s = await serve(root);
+    // Rejected kit override must 404 on both origins — never fall back to docs/design/kit/kit.html
+    expect((await fetch(`${s.assets}_canon/kit/kit.html`)).status).toBe(404);
+    expect((await fetch(`${s.url}api/design/_canon/kit/kit.html`)).status).toBe(404);
+    // Valid sibling plates override still serves custom/plates/custom.png (and not default.png)
+    expect((await fetch(`${s.assets}_canon/plates/custom.png`)).status).toBe(200);
+    expect((await fetch(`${s.url}api/design/_canon/plates/custom.png`)).status).toBe(200);
+    expect((await fetch(`${s.assets}_canon/plates/default.png`)).status).toBe(404);
+
+    // Schema-empty kit ("") + unsafe plates ("../escape") -> both 404 on both origins
+    writeFileSync(
+      join(root, '.nexus', 'config.json'),
+      JSON.stringify({
+        designCanon: {
+          kit: '',
+          plates: '../escape',
+        },
+      }),
+    );
+    expect((await fetch(`${s.assets}_canon/kit/kit.html`)).status).toBe(404);
+    expect((await fetch(`${s.url}api/design/_canon/kit/kit.html`)).status).toBe(404);
+    expect((await fetch(`${s.assets}_canon/plates/default.png`)).status).toBe(404);
+    expect((await fetch(`${s.url}api/design/_canon/plates/default.png`)).status).toBe(404);
+  });
+});
+
+describe('design verification payload and external-source SSE watch', () => {
+  it('returns study.verification from GET /api/design and updates designSignature + evidence status immediately when an external hashed source changes', async () => {
+    const root = exampleRepo();
+    const srcFile = join(root, 'src', 'app.css');
+    const studyDir = join(root, '.scratch', 'design', 'verify-live');
+    mkdirSync(join(root, 'src'), { recursive: true });
+    mkdirSync(join(studyDir, 'verify'), { recursive: true });
+    mkdirSync(join(studyDir, 'proofs'), { recursive: true });
+
+    const cssV1 = Buffer.from('.hero { font-size: 24px; }\n', 'utf8');
+    const targetHtml = Buffer.from('<!doctype html><html><body><h1>Target</h1></body></html>', 'utf8');
+    const capturePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+    writeFileSync(srcFile, cssV1);
+    writeFileSync(join(studyDir, 'proofs', 'hero.html'), targetHtml);
+    writeFileSync(join(studyDir, 'verify', 'desktop.png'), capturePng);
+    writeFileSync(
+      join(studyDir, 'study.json'),
+      JSON.stringify({
+        verify: { target: 'proofs/hero.html', liveUrl: 'http://127.0.0.1:5173/app' },
+      }),
+    );
+
+    const receiptText = JSON.stringify({
+      version: 1,
+      capturedAt: NOW,
+      target: { path: '.scratch/design/verify-live/proofs/hero.html', sha256: sha256Buffer(targetHtml) },
+      sources: [{ path: 'src/app.css', sha256: sha256Buffer(cssV1) }],
+      captures: [{ path: '.scratch/design/verify-live/verify/desktop.png', sha256: sha256Buffer(capturePng) }],
+      checks: [{ id: 'hero-match', kind: 'visual', status: 'pass' }],
+    });
+    writeFileSync(join(studyDir, 'visual-evidence.json'), receiptText);
+    writeFileSync(
+      join(studyDir, 'critic.json'),
+      JSON.stringify({
+        version: 1,
+        reviewedAt: NOW,
+        disposition: 'ship',
+        summary: 'Matches target cleanly.',
+        evidenceSha256: sha256Buffer(Buffer.from(receiptText, 'utf8')),
+        axes: {
+          type: { status: 'pass', note: 'Exact scale' },
+          material: { status: 'pass', note: 'Hairlines crisp' },
+          ground: { status: 'pass', note: 'Calm ground' },
+        },
+        findings: [],
+        keep: [{ title: 'Tight typographic rhythm' }],
+      }),
+    );
+
+    const sigBefore = designSignature(root);
+    expect(sigBefore).toContain('ev:src/app.css:');
+
+    const s = await serve(root);
+    const res1 = await fetch(`${s.url}api/design`);
+    expect(res1.status).toBe(200);
+    const body1 = await res1.json();
+    const study1 = body1.studies.find((st: { slug: string }) => st.slug === 'verify-live');
+    expect(study1.verify).toEqual({ target: 'proofs/hero.html', liveUrl: 'http://127.0.0.1:5173/app' });
+    expect(study1.verification.evidence.status).toBe('valid');
+    expect(study1.verification.critic.disposition).toBe('ship');
+
+    // Modify external hashed source file outside .scratch/design/
+    writeFileSync(srcFile, '.hero { font-size: 32px; letter-spacing: -0.02em; }\n');
+    const sigAfter = designSignature(root);
+    expect(sigAfter).not.toBe(sigBefore);
+
+    const res2 = await fetch(`${s.url}api/design`);
+    expect(res2.status).toBe(200);
+    const body2 = await res2.json();
+    const study2 = body2.studies.find((st: { slug: string }) => st.slug === 'verify-live');
+    expect(study2.verification.evidence.status).toBe('stale');
+
+    // Removing the external hashed source file switches signature to ev:<rel>:missing
+    rmSync(srcFile);
+    const sigMissing = designSignature(root);
+    expect(sigMissing).not.toBe(sigAfter);
+    expect(sigMissing).toContain('ev:src/app.css:missing');
+  });
+
+  it('does not throw in designSignature when canon kit/ or plates/ disappears transiently and refuses external evidence resolving into .git/', () => {
+    const root = exampleRepo();
+    const kitSub = join(root, 'docs', 'design', 'kit', 'sub');
+    const platesSub = join(root, 'docs', 'design', 'plates', 'sub');
+    const studyDir = join(root, '.scratch', 'design', 'ev-git');
+    const srcFile = join(root, 'src', 'target.css');
+    mkdirSync(kitSub, { recursive: true });
+    mkdirSync(platesSub, { recursive: true });
+    mkdirSync(join(root, '.git'), { recursive: true });
+    mkdirSync(join(root, 'src'), { recursive: true });
+    mkdirSync(join(studyDir, 'verify'), { recursive: true });
+
+    const cssBuf = Buffer.from('.btn { color: #111; }\n', 'utf8');
+    const pngBuf = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+    writeFileSync(join(root, 'docs', 'design', 'kit', 'kit.html'), '<h1>Kit</h1>');
+    writeFileSync(join(kitSub, 'part.css'), cssBuf);
+    writeFileSync(join(platesSub, 'hero.png'), pngBuf);
+    writeFileSync(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    writeFileSync(srcFile, cssBuf);
+    writeFileSync(join(studyDir, 'verify', 'shot.png'), pngBuf);
+    writeFileSync(
+      join(studyDir, 'visual-evidence.json'),
+      JSON.stringify({
+        version: 1,
+        capturedAt: NOW,
+        sources: [{ path: 'src/target.css', sha256: sha256Buffer(cssBuf) }],
+        captures: [{ path: '.scratch/design/ev-git/verify/shot.png', sha256: sha256Buffer(pngBuf) }],
+      }),
+    );
+
+    const realKitSub = realpathSync.native(kitSub);
+    const realPlatesSub = realpathSync.native(platesSub);
+    const realSrc = realpathSync.native(srcFile);
+    const realGitHead = realpathSync.native(join(root, '.git', 'HEAD'));
+    const origNative = realpathSync.native;
+
+    let kitSubCalls = 0;
+    let platesSubCalls = 0;
+    let srcCalls = 0;
+    const spy = vi.spyOn(realpathSync, 'native').mockImplementation(((p: Parameters<typeof origNative>[0], opts?: Parameters<typeof origNative>[1]) => {
+      const actual = origNative(p, opts as never);
+      const actualStr = String(actual);
+      if (actualStr.toLowerCase() === realKitSub.toLowerCase()) {
+        kitSubCalls += 1;
+        if (kitSubCalls >= 2) {
+          throw Object.assign(new Error('ENOENT: kit sub vanished'), { code: 'ENOENT' });
+        }
+      }
+      if (actualStr.toLowerCase() === realPlatesSub.toLowerCase()) {
+        platesSubCalls += 1;
+        if (platesSubCalls >= 2) {
+          throw Object.assign(new Error('ENOENT: plates sub vanished'), { code: 'ENOENT' });
+        }
+      }
+      if (actualStr.toLowerCase() === realSrc.toLowerCase()) {
+        srcCalls += 1;
+        // 1st call happens in collectEvidenceWatchPaths; 2nd call happens in designSignature's external watch loop
+        if (srcCalls >= 2) {
+          return realGitHead as never;
+        }
+      }
+      return actual;
+    }) as typeof origNative);
+
+    try {
+      const sig = designSignature(root);
+      expect(typeof sig).toBe('string');
+      expect(kitSubCalls).toBeGreaterThanOrEqual(2);
+      expect(platesSubCalls).toBeGreaterThanOrEqual(2);
+      expect(srcCalls).toBeGreaterThanOrEqual(2);
+      expect(sig).toContain('ev:src/target.css:refused');
+      expect(sig).not.toMatch(/ev:src\/target\.css:\d+/);
+    } finally {
+      spy.mockRestore();
     }
   });
 });

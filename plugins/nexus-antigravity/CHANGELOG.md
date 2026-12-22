@@ -2,6 +2,43 @@
 
 nexus follows semantic versioning.
 
+## 2.2.0 (2026-12-22)
+
+5-Beat Creative Work Breakdown Structure (CWBS) mixed-media Design Studio, `docs/design/` Living Canon with W3C DTCG
+2025.10 tokens and managed `DESIGN.md` cover sync, Target-vs-Live verification (`visual-evidence.json`, `nexus design
+verify`, and read-only unanchored Critic ledger), plus five field workflow hardening fixes (no breaking changes).
+
+- **5-Beat CWBS Mixed-Media Design Studio (`design-studio-v3`):** Rebuilt `/nexus:design` around the 5-Beat funnel
+  (`1 Brief & Anti-Rut · 2 Worlds · 3 Plates & Kit · 4 Structural Proof · 5 Verify`), with stage-aware `study.json`,
+  zero-dependency `core/image-meta.ts` (PNG/JPEG/WebP/SVG dimensions), mixed-media HTML + raster rendering across
+  `<ViewportFrame />`, `<SwipeStage />`, `<PinOverlay />`, `<StudyFilmstrip />`, `<ConceptThumb />`, and
+  `concept-pick` options, hairline `<StageBar />`, `<ContactSheet />` (`Sheet`, shortcut `O`), `<PlatesTray />`
+  (`Auto | Light | Dark | Check`), cross-beat `<FeedbackLedger />`, and `reference/design/kit-and-verification.md`.
+- **Living Design Canon (`docs/design/`), DTCG 2025.10 Tokens & Managed `DESIGN.md` Cover:** Added cycle-safe W3C DTCG
+  2025.10 token parsing (`core/dtcg.ts`) with CSS-safety validation and `DESIGN.md` fallback, `docs/design/` canon
+  discovery (`kit/`, `tokens.json`, `plates/`) with optional `designCanon` overrides, upgraded read-only 7-tab
+  `<CanonPane />` (`Tokens | Kit | Plates | DESIGN.md | PRODUCT.md | Brief | Refs`) with Kit Expand modal and hoisted
+  `<CvdFilterDefs />`, `nexus design cover` managed root `DESIGN.md` cover sync (`core/design-cover.ts`), and atomic
+  `canon-update` decommission rows (`core/decommission/canon.ts`).
+- **Beat 4/5 Target-vs-Live Verification & Read-Only Critic Ledger:** Added `schemas/visual-evidence.schema.json`,
+  `schemas/design-critic.schema.json`, pure-Node SHA-256 verifier (`core/visual-evidence.ts`), `nexus design verify`,
+  Beat 5 `5 Verify` Target-vs-Live `Swipe` pairing with optional unpinned loopback `Live server` toggle, and read-only
+  graphite `<EvidenceCriticLedger />` (`TYPE | MATERIAL | GROUND` axes, `S4–S0` severities, `Strengths to protect`,
+  zero Signal Red, strictly separated from human pins and approvals), plus Beat 4 checkpoints in `/nexus:plan`.
+- **Field Workflow Hardening (5 Fixes):**
+  - *Orthogonal starter tags:* `core/convert/scan.ts` now emits `suggestedTags` from real repo signals (excluding
+    `suggestedComponents`), and `/nexus:init` + `/nexus:convert` recommend a tailored 6–10 tag orthogonal starter set
+    (`start-here`, stack/platform, cross-cutting concerns) instead of defaulting to `None`.
+  - *Phase gate sequencing lock:* `core/gates.ts` (`openGate`) refuses opening `scope`, `spec`, `plan`, or `finish`
+    while an earlier standard phase gate in the same phase is still open or answered-but-unapplied.
+  - *Hookless `/nexus:plan` fail-fast:* Step 1 checks `nexus doctor guard` and `nexus doctor superpowers` before
+    branching or `nexus new`, stopping with install/reload guidance instead of running hookless.
+  - *Harness-symmetric hook activation parity:* `scripts/harness-wording.ts` and `INSTALL.md` now give each harness its
+    exact hook-binding step (Claude Code `/reload-plugins`, Antigravity fresh session/restart, Codex `/hooks` trust).
+  - *Decommission guardrail pre-grouping:* Added optional `"bucket": "retain" | "point-in-time"` on decommission
+    guardrail rows in `schemas/gate-request.schema.json`, `GateView`, and `/nexus:decommission` to separate
+    **Recommended for retention** from **Build-scoped / point-in-time** guards while keeping every row markable.
+
 ## 2.1.0 (2026-12-21)
 
 Unified Design Studio, pure-browser Craft QA modes, upgraded Canon & WCAG 2.1 Token Workbench, Visual Pin Annotations,

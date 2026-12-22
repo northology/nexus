@@ -1,4 +1,4 @@
-import type { DecommissionGroup, GateItem, GateRequest, GateView, GuardrailView, Mark } from '../../../core/types.ts';
+import type { DecommissionGroup, GateItem, GateRequest, GateView, GuardrailBucket, GuardrailView, Mark } from '../../../core/types.ts';
 import { inPhase } from './phases.ts';
 import { raisedByLabel } from './raised-by.ts';
 
@@ -79,6 +79,7 @@ export const DECOMMISSION_GROUPS: readonly DecommissionGroup[] = [
   'close-issue',
   'supersede-decision',
   'repo-change',
+  'canon-update',
 ];
 
 export const DECOMMISSION_GROUP_TITLE: Record<DecommissionGroup, string> = {
@@ -87,6 +88,7 @@ export const DECOMMISSION_GROUP_TITLE: Record<DecommissionGroup, string> = {
   'close-issue': 'Earlier-build issues to close',
   'supersede-decision': 'Earlier-build decisions to supersede',
   'repo-change': 'Queued repo changes',
+  'canon-update': 'Design canon updates',
 };
 
 export interface RowActionSpec {
@@ -144,19 +146,37 @@ const GROUP_ACTIONS: Record<DecommissionGroup, RowActionSpec> = {
     worded: true,
     strikeOnAccept: false,
   },
+  'canon-update': {
+    labels: { accepted: 'Promote', revise: 'Revise / Research', declined: 'Skip' },
+    keys: { accepted: null, revise: 'R', declined: null },
+    worded: true,
+    strikeOnAccept: false,
+  },
+};
+
+export const GUARDRAIL_BUCKET_META: Record<GuardrailBucket, { title: string; hint: string }> = {
+  retain: {
+    title: 'Guardrails — recommended for retention',
+    hint: 'Lasting operational, architectural, or workflow invariants worth promoting to repo rules.',
+  },
+  'point-in-time': {
+    title: 'Guardrails — build-scoped / point-in-time',
+    hint: 'Temporary sprint or blast-radius guards from this build; skim to confirm leaving with the build record.',
+  },
 };
 
 export function rowActionSpec(item: GateItem): RowActionSpec {
   if (item.group) return GROUP_ACTIONS[item.group];
+  if (item.bucket) return GROUP_ACTIONS.guardrail;
   if (item.retire) return RETIRE_GUARDRAIL_ROW_ACTIONS;
   return DEFAULT_ACTIONS;
 }
 
 export function isGroupedMarkList(items: GateItem[]): boolean {
-  return items.some((i) => i.group !== undefined);
+  return items.some((i) => i.group !== undefined || i.bucket !== undefined);
 }
 
-export interface GroupedSection { group: DecommissionGroup; title: string; items: GateItem[] }
+export interface GroupedSection { group: DecommissionGroup; bucket?: GuardrailBucket; title: string; hint?: string; items: GateItem[] }
 
 export function groupRows(items: GateItem[]): GroupedSection[] {
   const buckets = new Map<DecommissionGroup, GateItem[]>();
@@ -167,7 +187,16 @@ export function groupRows(items: GateItem[]): GroupedSection[] {
   }
   return DECOMMISSION_GROUPS.flatMap((group) => {
     const list = buckets.get(group) ?? [];
-    return list.length ? [{ group, title: DECOMMISSION_GROUP_TITLE[group], items: list }] : [];
+    if (!list.length) return [];
+    if (group === 'guardrail' && list.some((i) => i.bucket !== undefined)) {
+      const retain = list.filter((i) => i.bucket !== 'point-in-time');
+      const pointInTime = list.filter((i) => i.bucket === 'point-in-time');
+      const out: GroupedSection[] = [];
+      if (retain.length) out.push({ group, bucket: 'retain', ...GUARDRAIL_BUCKET_META.retain, items: retain });
+      if (pointInTime.length) out.push({ group, bucket: 'point-in-time', ...GUARDRAIL_BUCKET_META['point-in-time'], items: pointInTime });
+      return out;
+    }
+    return [{ group, title: DECOMMISSION_GROUP_TITLE[group], items: list }];
   });
 }
 

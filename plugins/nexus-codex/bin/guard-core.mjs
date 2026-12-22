@@ -7157,8 +7157,12 @@ var gate_request_schema_default = {
           },
           evidence: { type: "string", minLength: 1, description: "maintain only: concise file:line, commit hash, or quote backing the finding." },
           group: {
-            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change"],
+            enum: ["guardrail", "retire-guardrail", "close-issue", "supersede-decision", "repo-change", "canon-update"],
             description: "decommission mark-list only: partitions rows into typed approval groups with worded buttons and closure safety."
+          },
+          bucket: {
+            enum: ["retain", "point-in-time"],
+            description: "decommission guardrail rows only: pre-groups accepted guardrails into lasting operational/architectural rules (retain) versus build-scoped or sprint blast-radius guards (point-in-time)."
           },
           refBuild: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the earlier build that owns the referenced entry." },
           refName: { $ref: "urn:nexus:schema:defs#/definitions/name", description: "decommission retire-guardrail, close-issue or supersede-decision rows: the original entry slug when the row name is disambiguated across builds." },
@@ -7180,8 +7184,8 @@ var gate_request_schema_default = {
           source: { enum: ["self", "design", "superpowers", "impeccable"], description: "What produced the option (design, superpowers, or self; impeccable kept for legacy gates)." },
           page: {
             type: "string",
-            pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.html$",
-            description: "The concept page, a path inside the build such as concepts/quiet-board.html."
+            pattern: "^(?!.*\\.\\.)concepts/[^\\\\]+\\.(?:html|png|jpe?g|webp)$",
+            description: "The concept page (HTML or raster image: .html, .png, .jpg, .jpeg, .webp), a path inside the build such as concepts/quiet-board.html or concepts/worlds/w1.png."
           },
           meta: {
             type: "object",
@@ -7267,7 +7271,7 @@ var gate_request_schema_default = {
     },
     {
       if: { not: { allOf: [{ required: ["step", "type"] }, { properties: { step: { const: "decommission" }, type: { const: "mark-list" } } }] } },
-      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
+      then: { properties: { items: { items: { not: { anyOf: [{ required: ["group"] }, { required: ["bucket"] }, { required: ["refBuild"] }, { required: ["refName"] }] } } } } }
     },
     {
       if: { required: ["items"] },
@@ -7275,8 +7279,16 @@ var gate_request_schema_default = {
         properties: {
           items: {
             items: {
-              if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
-              then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+              allOf: [
+                {
+                  if: { not: { required: ["group"], properties: { group: { enum: ["retire-guardrail", "close-issue", "supersede-decision"] } } } },
+                  then: { not: { anyOf: [{ required: ["refBuild"] }, { required: ["refName"] }] } }
+                },
+                {
+                  if: { required: ["group"], properties: { group: { not: { const: "guardrail" } } } },
+                  then: { not: { required: ["bucket"] } }
+                }
+              ]
             }
           }
         }
@@ -7528,6 +7540,28 @@ var config_schema_default = {
       type: "array",
       items: { type: "string", minLength: 1 },
       description: "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
+    },
+    designCanon: {
+      type: "object",
+      additionalProperties: false,
+      description: "Optional repo-relative overrides for permanent Living Canon paths (defaults to docs/design/ when omitted).",
+      properties: {
+        kit: {
+          type: "string",
+          minLength: 1,
+          description: "Repo-relative path to the Living Primitive Kit HTML file (e.g. docs/design/kit/kit.html)."
+        },
+        tokens: {
+          type: "string",
+          minLength: 1,
+          description: "Repo-relative path to the W3C DTCG tokens JSON file (e.g. docs/design/tokens.json)."
+        },
+        plates: {
+          type: "string",
+          minLength: 1,
+          description: "Repo-relative folder holding permanent master Plates & Textures (e.g. docs/design/plates)."
+        }
+      }
     }
   }
 };
@@ -7823,6 +7857,175 @@ var design_feedback_schema_default = {
   }
 };
 
+// schemas/visual-evidence.schema.json
+var visual_evidence_schema_default = {
+  $id: "urn:nexus:schema:visual-evidence",
+  title: "Visual evidence receipt",
+  description: "Hash-locked visual verification receipt tying a locked design target, implementation source files, and captured live renders to deterministic SHA-256 digests and declared check outcomes.",
+  type: "object",
+  additionalProperties: false,
+  required: ["version", "capturedAt", "sources", "captures"],
+  properties: {
+    version: { const: 1, description: "Schema version (always 1)." },
+    capturedAt: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the live renders and source hashes were captured (ISO 8601 UTC)." },
+    summary: { type: "string", minLength: 1, maxLength: 300, description: "Optional short summary of the verification pass." },
+    target: { $ref: "#/definitions/evidenceFile", description: "Optional locked design target artifact (repo-relative path + SHA-256)." },
+    sources: {
+      type: "array",
+      minItems: 1,
+      maxItems: 200,
+      items: { $ref: "#/definitions/evidenceFile" },
+      description: "Implementation source, style, token, and asset files hashed at capture time."
+    },
+    captures: {
+      type: "array",
+      minItems: 1,
+      maxItems: 50,
+      items: { $ref: "#/definitions/evidenceCapture" },
+      description: "Captured live-build render files (.png, .jpg, .jpeg, .webp, or frozen .html) hashed at capture time."
+    },
+    checks: {
+      type: "array",
+      maxItems: 100,
+      items: { $ref: "#/definitions/evidenceCheck" },
+      description: "Optional declared visual, interaction, and motion verification checks."
+    }
+  },
+  definitions: {
+    sha256: {
+      type: "string",
+      title: "SHA-256 hex digest",
+      pattern: "^[0-9a-f]{64}$"
+    },
+    evidenceFile: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path", "sha256"],
+      properties: {
+        path: { type: "string", minLength: 1, maxLength: 300, description: "Repo-relative POSIX path to the hashed file." },
+        sha256: { $ref: "#/definitions/sha256", description: "Lowercase 64-character hex SHA-256 digest of the file bytes at capture time." },
+        label: { type: "string", minLength: 1, maxLength: 80, description: "Optional human-readable label." }
+      }
+    },
+    evidenceCapture: {
+      type: "object",
+      additionalProperties: false,
+      required: ["path", "sha256"],
+      properties: {
+        path: { type: "string", minLength: 1, maxLength: 300, description: "Repo-relative POSIX path to the captured render." },
+        sha256: { $ref: "#/definitions/sha256", description: "Lowercase 64-character hex SHA-256 digest of the capture bytes." },
+        label: { type: "string", minLength: 1, maxLength: 80, description: "Optional capture label (e.g. 'Desktop 1440 Light')." },
+        viewport: { type: "string", minLength: 1, maxLength: 32, description: "Optional viewport tag (e.g. '1440x900', '375x812')." },
+        theme: { type: "string", enum: ["light", "dark"], description: "Optional theme captured." },
+        route: { type: "string", minLength: 1, maxLength: 160, description: "Optional app route or state identifier." }
+      }
+    },
+    evidenceCheck: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "kind", "status"],
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Short stable check identifier." },
+        kind: { type: "string", enum: ["visual", "interaction", "motion"], description: "Verification check category." },
+        status: { type: "string", enum: ["pass", "fail", "blocked", "skipped"], description: "Observed check outcome; blocked checks are never coerced to pass." },
+        label: { type: "string", minLength: 1, maxLength: 120, description: "Optional human-readable check title." },
+        note: { type: "string", minLength: 1, maxLength: 400, description: "Outcome detail (required when status is fail or blocked)." }
+      },
+      allOf: [
+        {
+          if: { properties: { status: { enum: ["fail", "blocked"] } }, required: ["status"] },
+          then: { required: ["note"] }
+        }
+      ]
+    }
+  }
+};
+
+// schemas/design-critic.schema.json
+var design_critic_schema_default = {
+  $id: "urn:nexus:schema:design-critic",
+  title: "Unanchored design critic findings",
+  description: "Structured unanchored review pass recorded beside visual-evidence.json. Strictly read-only in the Cockpit; never grants approval or wall permits.",
+  type: "object",
+  additionalProperties: false,
+  required: ["version", "reviewedAt", "disposition", "summary", "axes", "findings", "keep"],
+  properties: {
+    version: { const: 1, description: "Schema version (always 1)." },
+    reviewedAt: { $ref: "urn:nexus:schema:defs#/definitions/time", description: "When the unanchored Critic pass completed (ISO 8601 UTC)." },
+    disposition: {
+      type: "string",
+      enum: ["recapture", "rebuild", "fix", "ship"],
+      description: "Mechanical Critic recommendation (never substitutes for user gate approval)."
+    },
+    summary: { type: "string", minLength: 1, maxLength: 500, description: "Concise overall verdict from inspecting the renders." },
+    evidenceSha256: {
+      type: "string",
+      pattern: "^[0-9a-f]{64}$",
+      description: "Optional SHA-256 digest of visual-evidence.json inspected by this Critic pass, used to detect stale critiques after new captures."
+    },
+    axes: {
+      type: "object",
+      additionalProperties: false,
+      required: ["type", "material", "ground"],
+      description: "Core Beat 4 craft fidelity rows.",
+      properties: {
+        type: { $ref: "#/definitions/axisRow" },
+        material: { $ref: "#/definitions/axisRow" },
+        ground: { $ref: "#/definitions/axisRow" }
+      }
+    },
+    findings: {
+      type: "array",
+      maxItems: 100,
+      items: { $ref: "#/definitions/criticFinding" },
+      description: "Nielsen 0-4 severity findings from the Critic pass."
+    },
+    keep: {
+      type: "array",
+      maxItems: 30,
+      items: { $ref: "#/definitions/keepStrength" },
+      description: "Named strengths to protect during polish passes (Lerman CRP)."
+    }
+  },
+  definitions: {
+    axisRow: {
+      type: "object",
+      additionalProperties: false,
+      required: ["status", "note"],
+      properties: {
+        status: { type: "string", enum: ["pass", "drift", "fail", "blocked"], description: "Axis conformance state." },
+        note: { type: "string", minLength: 1, maxLength: 300, description: "Specific observation for this axis." }
+      }
+    },
+    criticFinding: {
+      type: "object",
+      additionalProperties: false,
+      required: ["id", "severity", "category", "title", "detail"],
+      properties: {
+        id: { type: "string", minLength: 1, maxLength: 64, description: "Short finding identifier." },
+        severity: { type: "integer", minimum: 0, maximum: 4, description: "Nielsen severity scale: 0 note, 1 cosmetic, 2 minor, 3 major, 4 catastrophic." },
+        category: {
+          type: "string",
+          enum: ["type", "material", "ground", "layout", "interaction", "accessibility", "data", "plate", "other"],
+          description: "Defect domain."
+        },
+        title: { type: "string", minLength: 1, maxLength: 120, description: "Short finding headline." },
+        detail: { type: "string", minLength: 1, maxLength: 500, description: "Observed visual or functional evidence." },
+        target: { type: "string", minLength: 1, maxLength: 300, description: "Optional capture, element, or file path referenced." }
+      }
+    },
+    keepStrength: {
+      type: "object",
+      additionalProperties: false,
+      required: ["title"],
+      properties: {
+        title: { type: "string", minLength: 1, maxLength: 120, description: "Strength that must be preserved across fix rounds." },
+        detail: { type: "string", minLength: 1, maxLength: 300, description: "Optional explanation of why it works." }
+      }
+    }
+  }
+};
+
 // core/schema-files.ts
 var SCHEMA_FILES = {
   defs: defs_schema_default,
@@ -7846,7 +8049,9 @@ var SCHEMA_FILES = {
   "init-answers": init_answers_schema_default,
   "obsidian-pins": obsidian_pins_schema_default,
   "change-queue": change_queue_schema_default,
-  "design-feedback": design_feedback_schema_default
+  "design-feedback": design_feedback_schema_default,
+  "visual-evidence": visual_evidence_schema_default,
+  "design-critic": design_critic_schema_default
 };
 function statusesOf(schema) {
   const s = schema;
@@ -7890,7 +8095,9 @@ function validators() {
     "init-answers": ajv.compile(SCHEMA_FILES["init-answers"]),
     "obsidian-pins": ajv.compile(SCHEMA_FILES["obsidian-pins"]),
     "change-queue": ajv.compile(SCHEMA_FILES["change-queue"]),
-    "design-feedback": ajv.compile(SCHEMA_FILES["design-feedback"])
+    "design-feedback": ajv.compile(SCHEMA_FILES["design-feedback"]),
+    "visual-evidence": ajv.compile(SCHEMA_FILES["visual-evidence"]),
+    "design-critic": ajv.compile(SCHEMA_FILES["design-critic"])
   };
   return compiled;
 }
@@ -7942,7 +8149,8 @@ function readJson(file) {
 
 // core/config.ts
 var CONFIG_FILE = ".nexus/config.json";
-var KNOWN_KEYS = /* @__PURE__ */ new Set(["staticRules", "protect", "harnesses", "auditIgnore", "designReferences"]);
+var KNOWN_KEYS = /* @__PURE__ */ new Set(["staticRules", "protect", "harnesses", "auditIgnore", "designReferences", "designCanon"]);
+var DESIGN_CANON_SLOTS = ["kit", "tokens", "plates"];
 function isUnsafeRepoRelPath(p) {
   return /(^|[\\/])\.\.([\\/]|$)/.test(p) || isAbsolute(p) || /^[a-zA-Z]:/.test(p) || /^[/\\]/.test(p) || /^~[/\\]/.test(p);
 }
@@ -8004,14 +8212,53 @@ function readConfig(root) {
         for (const p of unsafe) problems.push(`designReferences entries must stay inside the repo (${p}); it is ignored`);
       }
     }
+    let designCanon;
+    const rejectedDesignCanon = /* @__PURE__ */ new Set();
+    if ("designCanon" in raw) {
+      const dcRaw = raw["designCanon"];
+      if (typeof dcRaw === "object" && dcRaw !== null && !Array.isArray(dcRaw)) {
+        const rec = dcRaw;
+        const unknownSlots = Object.keys(rec).filter((k) => !DESIGN_CANON_SLOTS.includes(k));
+        if (unknownSlots.length) {
+          problems.push(`unknown designCanon key(s): ${unknownSlots.join(", ")} (ignored)`);
+        }
+        const clean = {};
+        for (const slot of DESIGN_CANON_SLOTS) {
+          if (!(slot in rec)) continue;
+          const slotErrs = validate("config", { designCanon: { [slot]: rec[slot] } });
+          if (slotErrs.length) {
+            problems.push(...slotErrs);
+            rejectedDesignCanon.add(slot);
+            continue;
+          }
+          const val = rec[slot];
+          if (!val.trim() || isUnsafeRepoRelPath(val)) {
+            problems.push(`designCanon.${slot} must stay inside the repo (${val}); it is ignored`);
+            rejectedDesignCanon.add(slot);
+          } else {
+            clean[slot] = val;
+          }
+        }
+        if (Object.keys(clean).length > 0) designCanon = clean;
+      } else {
+        const errs = validate("config", { designCanon: dcRaw });
+        if (errs.length) problems.push(...errs);
+        for (const slot of DESIGN_CANON_SLOTS) rejectedDesignCanon.add(slot);
+      }
+    }
     const config = {
       staticRules,
       protect,
       ...harnesses !== void 0 ? { harnesses } : {},
       ...auditIgnore !== void 0 ? { auditIgnore } : {},
-      ...designReferences !== void 0 ? { designReferences } : {}
+      ...designReferences !== void 0 ? { designReferences } : {},
+      ...designCanon !== void 0 ? { designCanon } : {}
     };
-    return { config, problem: problems.length ? problems.join("; ") : null };
+    return {
+      config,
+      problem: problems.length ? problems.join("; ") : null,
+      ...rejectedDesignCanon.size > 0 ? { rejectedDesignCanon } : {}
+    };
   } catch (e) {
     return { config: empty, problem: e.message };
   }

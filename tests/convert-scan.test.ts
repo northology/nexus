@@ -53,7 +53,13 @@ describe('scanRepo (nexus convert scan)', () => {
     expect(r.legacyMdCount).toBe(1);
     expect(r.tier).toBe(1);
     expect(r.suggestedComponents).toContain('src');
-    expect(formatScan(r).join('\n')).toContain('Tier 1');
+    expect(r.suggestedTags[0]).toBe('start-here');
+    expect(r.suggestedTags.length).toBeGreaterThanOrEqual(6);
+    expect(r.suggestedTags.length).toBeLessThanOrEqual(10);
+    expect(r.suggestedTags).not.toContain('src');
+    const formatted = formatScan(r).join('\n');
+    expect(formatted).toContain('Tier 1');
+    expect(formatted).toContain('tags         start-here');
   });
 
   it('detects unanchored .gitignore traps, static-site generators, code-coupled docs/ refs, and classifies Tier 2', () => {
@@ -103,5 +109,36 @@ describe('scanRepo (nexus convert scan)', () => {
     expect(parsed.git.insideGit).toBe(true);
     expect(parsed.tier).toBe(1);
     expect(err).toEqual([]);
+  });
+
+  it('derives orthogonal suggestedTags from real repo signals and excludes suggestedComponents', () => {
+    const root = tempDir('nexus-scan-tags-');
+    initGit(root, {
+      'package.json': JSON.stringify({
+        name: 'studio-app',
+        dependencies: { react: '^19.0.0', firebase: '^11.0.0', zod: '^3.0.0' },
+        devDependencies: { typescript: '^5.0.0', vitest: '^3.0.0' },
+      }),
+      'tsconfig.json': '{}\n',
+      'firebase.json': '{}\n',
+      'SECURITY.md': '# Security\n',
+      '.github/workflows/ci.yml': 'name: CI\n',
+      'packages/auth/index.ts': 'export const ok = true;\n',
+      'packages/api/index.ts': 'export const ok = true;\n',
+    });
+    const r = scanRepo(root);
+    expect(r.suggestedComponents).toEqual(['api', 'auth']);
+    expect(r.suggestedTags[0]).toBe('start-here');
+    expect(r.suggestedTags).toContain('stack/typescript');
+    expect(r.suggestedTags).toContain('ci');
+    expect(r.suggestedTags).toContain('firebase');
+    expect(r.suggestedTags).toContain('deploy');
+    expect(r.suggestedTags).toContain('testing');
+    expect(r.suggestedTags).toContain('security');
+    expect(r.suggestedTags).toContain('design-system');
+    expect(r.suggestedTags).toContain('data-model');
+    expect(r.suggestedTags).not.toContain('auth');
+    expect(r.suggestedTags).not.toContain('api');
+    expect(r.suggestedTags.length).toBeLessThanOrEqual(10);
   });
 });

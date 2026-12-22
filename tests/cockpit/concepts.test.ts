@@ -94,10 +94,39 @@ describe('chosenInPhase', () => {
 });
 
 describe('unusedPages', () => {
-  it('returns the .html pages no gate option uses', () => {
-    const gates = [gate('look', '2026-10-05T10:00:00Z')];
-    const pages = [file('concepts/look/a.html'), file('concepts/look/b.html'), file('concepts/scratch.html'), file('concepts/look/notes.md'), file('concepts/logo.png')];
-    expect(unusedPages(pages, gates).map((f) => f.path)).toEqual(['concepts/scratch.html']);
+  it('returns unreferenced .html and non-helper raster pages that no gate option uses', () => {
+    const gates = [
+      gate('look', '2026-10-05T10:00:00Z'),
+      gate('worlds', '2026-10-05T10:05:00Z', null, {
+        options: [{ name: 'w1', label: 'W1', page: 'concepts/worlds/used.png' }],
+      }),
+    ];
+    const pages = [
+      file('concepts/look/a.html'),
+      file('concepts/look/b.html'),
+      file('concepts/scratch.html'),
+      file('concepts/look/notes.md'),
+      file('concepts/logo.png'),
+      file('concepts/worlds/used.png'),
+      file('concepts/worlds/w1.png'),
+      file('concepts/w2.jpg'),
+      file('concepts/w3.jpeg'),
+      file('concepts/w4.webp'),
+      file('concepts/icon.svg'),
+      file('concepts/topic/art/helper.jpg'),
+      file('concepts/topic/assets/bg.png'),
+      file('concepts/img/thumb.webp'),
+      file('concepts/images/hero.jpeg'),
+      file('concepts/topic/ART/upper.png'),
+    ];
+    expect(unusedPages(pages, gates).map((f) => f.path)).toEqual([
+      'concepts/scratch.html',
+      'concepts/logo.png',
+      'concepts/worlds/w1.png',
+      'concepts/w2.jpg',
+      'concepts/w3.jpeg',
+      'concepts/w4.webp',
+    ]);
   });
 });
 

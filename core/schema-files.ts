@@ -20,6 +20,8 @@ import initAnswers from '../schemas/init-answers.schema.json' with { type: 'json
 import obsidianPins from '../schemas/obsidian-pins.schema.json' with { type: 'json' };
 import changeQueue from '../schemas/change-queue.schema.json' with { type: 'json' };
 import designFeedback from '../schemas/design-feedback.schema.json' with { type: 'json' };
+import visualEvidence from '../schemas/visual-evidence.schema.json' with { type: 'json' };
+import designCritic from '../schemas/design-critic.schema.json' with { type: 'json' };
 import type { LogName } from './types.ts';
 
 export const SCHEMA_FILES = {
@@ -45,6 +47,8 @@ export const SCHEMA_FILES = {
   'obsidian-pins': obsidianPins,
   'change-queue': changeQueue,
   'design-feedback': designFeedback,
+  'visual-evidence': visualEvidence,
+  'design-critic': designCritic,
 };
 
 export const LOG_NAMES: LogName[] = ['decisions', 'issues', 'changes', 'questions', 'guardrails'];

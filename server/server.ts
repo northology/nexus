@@ -2,8 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { closeSync, createReadStream, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { extname, join, posix, resolve, sep } from 'node:path';
-import { DESIGN_DIR, readDesignPayload } from '../core/design.ts';
+import { extname, join, posix, relative, resolve, sep } from 'node:path';
+import { CONFIG_FILE, readConfig, type DesignCanonSlot, type NexusConfig } from '../core/config.ts';
+import { DESIGN_DIR, PLATE_EXTS, readDesignPayload, resolveDesignCanonPaths } from '../core/design.ts';
 import { readDesignFeedback, writeDesignFeedback } from '../core/design-feedback.ts';
 import { NexusError } from '../core/errors.ts';
 import { fold, linkRefusal } from '../core/fs-guard.ts';
@@ -47,6 +48,7 @@ const TYPES: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.gif': 'image/gif',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.ico': 'image/x-icon',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
@@ -266,6 +268,97 @@ function serveDesignFile(
 }
 
 /**
+ * Serves one file from the repo's permanent Living Canon (`kit` or `plates`) via isolated `/_canon/` routes.
+ * Re-resolves configured/discovered canon paths live, enforces dotfile/traversal/link/realpath containment,
+ * restricts repo-root kits to their single file, blocks `.md` notes inside `docs/design/`, and restricts
+ * `/_canon/plates/` strictly to `PLATE_EXTS` raw binary/SVG assets (never bridging plates).
+ */
+function serveCanonFile(
+  root: string,
+  kind: 'kit' | 'plates',
+  segments: string[],
+  res: ServerResponse,
+  headers: Record<string, string>,
+  { bridge = false, method = 'GET' }: { bridge?: boolean; method?: string | undefined } = {},
+): void {
+  const refuse = (): never => {
+    throw new NexusError('That path is not a canon asset', 403);
+  };
+  let realRoot: string;
+  try {
+    realRoot = realpathSync.native(root);
+  } catch {
+    throw new NexusError('Not found', 404);
+  }
+  const configFile = join(root, CONFIG_FILE);
+  let config: NexusConfig = { staticRules: [], protect: [] };
+  let rejectedDesignCanon: ReadonlySet<DesignCanonSlot> | undefined;
+  if (linkRefusal(root, configFile) === null && existsSync(configFile)) {
+    try {
+      if (isInside(realRoot, realpathSync.native(configFile))) {
+        const loaded = readConfig(root);
+        config = loaded.config;
+        rejectedDesignCanon = loaded.rejectedDesignCanon;
+      }
+    } catch {
+      // keep empty config
+    }
+  }
+  const resolved = resolveDesignCanonPaths(root, config, undefined, rejectedDesignCanon);
+  if (!resolved[kind]) throw new NexusError('Not found', 404);
+
+  if (
+    segments.length === 0 ||
+    segments.some((p) => !p || p === '.' || p === '..' || p.includes('/') || p.includes('\\') || p.startsWith('.'))
+  ) {
+    refuse();
+  }
+  const rel = posix.normalize(segments.join('/'));
+  if (!rel || rel === '.' || rel.startsWith('..') || rel.includes('\\') || rel.includes('/../') || rel.split('/').some((seg) => seg.startsWith('.'))) {
+    refuse();
+  }
+
+  if (kind === 'kit') {
+    const kit = resolved.kit!;
+    let real: string;
+    if (kit.singleFileOnly) {
+      if (segments.length !== 1 || fold(segments[0]!) !== fold(kit.entry)) refuse();
+      if (linkRefusal(root, kit.real) !== null) refuse();
+      if (!existsSync(kit.real) || !statSync(kit.real).isFile()) throw new NexusError('File not found', 404);
+      real = realpathSync.native(kit.real);
+      if (!isInside(realRoot, real) || fold(real) !== fold(kit.real)) refuse();
+    } else {
+      if (kit.inDocsDesign && extname(rel).toLowerCase() === '.md') refuse();
+      const abs = resolve(kit.rootReal, rel);
+      if (!isInside(kit.rootReal, abs)) refuse();
+      if (linkRefusal(root, abs) !== null) refuse();
+      if (!existsSync(abs) || !statSync(abs).isFile()) throw new NexusError('File not found', 404);
+      real = realpathSync.native(abs);
+      if (!isInside(kit.rootReal, real) || !isInside(realRoot, real)) refuse();
+      const relReal = relative(kit.rootReal, real).replace(/\\/g, '/');
+      if (!relReal || relReal.split('/').some((seg) => seg.startsWith('.'))) refuse();
+      if (kit.inDocsDesign && extname(real).toLowerCase() === '.md') refuse();
+    }
+    const shouldBridge = bridge && method === 'GET' && isBridgeHtml(real);
+    sendMaybeBridged(res, real, shouldBridge ? statSync(real).size : 0, headers, shouldBridge, method);
+    return;
+  }
+
+  const plates = resolved.plates!;
+  if (!PLATE_EXTS.has(extname(rel).toLowerCase())) refuse();
+  const abs = resolve(plates.real, rel);
+  if (!isInside(plates.real, abs)) refuse();
+  if (linkRefusal(root, abs) !== null) refuse();
+  if (!existsSync(abs) || !statSync(abs).isFile()) throw new NexusError('File not found', 404);
+  const real = realpathSync.native(abs);
+  if (!isInside(plates.real, real) || !isInside(realRoot, real)) refuse();
+  const relReal = relative(plates.real, real).replace(/\\/g, '/');
+  if (!relReal || relReal.split('/').some((seg) => seg.startsWith('.'))) refuse();
+  if (!PLATE_EXTS.has(extname(real).toLowerCase())) refuse();
+  sendFile(res, real, headers);
+}
+
+/**
  * Concept pages get an origin of their own: a files-only listener on a second port. A page there can load the
  * fonts, modules and data beside it, but it is not the cockpit's origin and has no token, so it can't answer
  * gates; the API sends no CORS headers, so it can't read them either.
@@ -297,6 +390,12 @@ export function createAssetServer(root: string) {
         const [, slug, ...rest] = parts;
         if (!slug || rest.length === 0) throw new NexusError('Not found', 404);
         serveDesignFile(root, slug, rest, res, ASSET_HEADERS, { bridge, method: req.method });
+        return;
+      }
+      if (parts[0] === '_canon') {
+        const [, kind, ...rest] = parts;
+        if ((kind !== 'kit' && kind !== 'plates') || rest.length === 0) throw new NexusError('Not found', 404);
+        serveCanonFile(root, kind, rest, res, ASSET_HEADERS, { bridge: kind === 'kit' && bridge, method: req.method });
         return;
       }
       const [build, area, ...rest] = parts;
@@ -382,7 +481,7 @@ export function createNexusServer(opts: ServerOptions) {
       return sendJson(res, 200, { ok: true, root: resolve(opts.root), pid: process.pid });
     }
     if (parts[1] === 'design') {
-      if (parts.length === 4 && parts[3] === 'feedback') {
+      if (parts.length === 4 && parts[2] !== '_canon' && parts[3] === 'feedback') {
         const slug = parts[2] ?? '';
         if (req.method === 'GET' || req.method === 'HEAD') {
           const data = readDesignFeedback(opts.root, slug);
@@ -407,6 +506,13 @@ export function createNexusServer(opts: ServerOptions) {
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') throw new NexusError('Design studies are read-only', 405);
       if (parts.length === 2) return sendJson(res, 200, readDesignPayload(opts.root));
+      if (parts[2] === '_canon') {
+        const kind = parts[3];
+        const rest = parts.slice(4);
+        if ((kind !== 'kit' && kind !== 'plates') || rest.length === 0) throw new NexusError('Not found', 404);
+        serveCanonFile(opts.root, kind, rest, res, BUILD_FILE_HEADERS, { bridge: kind === 'kit' && bridge, method: req.method });
+        return;
+      }
       if (parts.length >= 4) {
         serveDesignFile(opts.root, parts[2] ?? '', parts.slice(3), res, BUILD_FILE_HEADERS, { bridge, method: req.method });
         return;

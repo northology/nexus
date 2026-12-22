@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type JSX, type RefObject } from 'react';
-import type { DesignMeta, DesignViewportPreset } from '../../../core/types.ts';
+import type { DesignMediaKind, DesignMeta, DesignViewportPreset } from '../../../core/types.ts';
 import {
   BUILT_IN_PRESETS,
   CVD_LABELS,
@@ -190,11 +190,16 @@ export function ViewportBar({
         triggerRef.current?.focus();
       }
     };
+    const onWindowBlur = () => {
+      setMenuOpen(false);
+    };
     document.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('blur', onWindowBlur);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, [menuOpen]);
 
@@ -242,7 +247,15 @@ export function ViewportBar({
             {m === 'fit' ? 'Fit' : m}
           </button>
         ))}
-        <div className="preset-menu-wrap" ref={menuWrapRef}>
+        <div
+          className="preset-menu-wrap"
+          ref={menuWrapRef}
+          onBlur={(e) => {
+            if (!menuWrapRef.current?.contains(e.relatedTarget as Node | null)) {
+              setMenuOpen(false);
+            }
+          }}
+        >
           <button
             ref={triggerRef}
             type="button"
@@ -255,7 +268,13 @@ export function ViewportBar({
             {activeExtra ? `${activeExtra.label} ▾` : 'More ▾'}
           </button>
           {menuOpen && (
-            <div className="preset-menu" role="menu" aria-label="More viewport presets" onKeyDown={onMenuKeyDown}>
+            <div
+              className="preset-menu"
+              role="menu"
+              aria-label="More viewport presets"
+              onMouseDown={(e) => e.preventDefault()}
+              onKeyDown={onMenuKeyDown}
+            >
               {extraPresets.map((p, i) => (
                 <Fragment key={p.id}>
                   {i === builtInCount && <div className="preset-sep" role="separator" />}
@@ -299,16 +318,20 @@ export function ViewportBar({
 }
 
 /**
- * Renders one preview frame: in `'fit'` mode with no overlay, returns `<ConceptFrame className="cframe" />` directly
- * with zero wrapper DOM node so `.cview > .cframe` and `useFrameFit` (`--cframe-avail`) keep exact 16:10 behavior.
- * In a preset mode (`1440 | 960 | 375`, built-in, or custom), scales the true virtual viewport and optional alignment
- * overlay cleanly into the available container width, hosting `<PinOverlay />` at unscaled visual pixels.
+ * Renders one preview frame:
+ * - For HTML (`media === 'html'` or omitted): in `'fit'` mode with no overlay, returns `<ConceptFrame className="cframe" />`
+ *   directly with zero wrapper DOM node so `.cview > .cframe` and `useFrameFit` (`--cframe-avail`) keep exact 16:10 behavior.
+ *   In a preset mode (`1440 | 960 | 375`, built-in, or custom), scales the true virtual viewport and optional alignment
+ *   overlay cleanly into the available container width, hosting `<PinOverlay />` at unscaled visual pixels.
+ * - For raster images (`media === 'image'`): never mounts `<ConceptFrame>`; wraps tightly at natural aspect in `'fit'` mode
+ *   (`.cframe-img-wrap`) and renders a top-aligned full-width scrollable `.vframe-img-scroll` frame in virtual presets.
  */
 export function ViewportFrame({
   src,
   title,
   viewport,
   presets,
+  media = 'html',
   theme,
   grid = 'off',
   onBridgeReady,
@@ -324,6 +347,7 @@ export function ViewportFrame({
   title: string;
   viewport: ViewportMode | ViewportSpec;
   presets?: readonly DesignViewportPreset[] | undefined;
+  media?: DesignMediaKind | undefined;
   theme?: Theme | undefined;
   grid?: GridOverlayMode | undefined;
   onBridgeReady?: ((info: BridgeReadyInfo) => void) | undefined;
@@ -336,8 +360,117 @@ export function ViewportFrame({
   pinOverlay?: ViewportPinOverlayProps | undefined;
 }) {
   const spec = resolveViewportSpec(viewport, presets);
+  const isImage = media === 'image';
+  const isPreset = spec !== 'fit';
   const wrapRef = useRef<HTMLDivElement>(null);
-  const avail = useContainerWidth(wrapRef, spec !== 'fit');
+  const imgScrollRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const lastScrollSeqRef = useRef<number | null>(null);
+  const scrollCallbacksRef = useRef({ onBridgeReady, onScroll });
+  scrollCallbacksRef.current = { onBridgeReady, onScroll };
+  const avail = useContainerWidth(wrapRef, isPreset);
+
+  const reportImgScroll = (el: HTMLDivElement, ready: boolean) => {
+    const scrollY = Math.round(el.scrollTop);
+    const docH = Math.round(el.scrollHeight);
+    const viewH = Math.round(el.clientHeight);
+    const maxScroll = Math.max(0, docH - viewH);
+    if (ready) {
+      scrollCallbacksRef.current.onBridgeReady?.({ scrollY, maxScroll, docH });
+      return;
+    }
+    const pct = maxScroll > 0 ? Math.max(0, Math.min(1, scrollY / maxScroll)) : 0;
+    scrollCallbacksRef.current.onScroll?.({ scrollY, maxScroll, pct });
+  };
+
+  useEffect(() => {
+    lastScrollSeqRef.current = null;
+  }, [src, isImage, isPreset]);
+
+  const presetW = spec === 'fit' ? 0 : spec.w;
+  const presetH = spec === 'fit' ? 0 : spec.h;
+
+  useEffect(() => {
+    if (!isImage || !isPreset) return;
+    const img = imgRef.current;
+    const scroller = imgScrollRef.current;
+    if (img && img.complete && img.naturalWidth > 0 && scroller) {
+      reportImgScroll(scroller, true);
+    }
+  }, [isImage, isPreset, presetW, presetH, src]);
+
+  useEffect(() => {
+    if (!isImage || !isPreset || !scrollCommand) return;
+    if (lastScrollSeqRef.current === scrollCommand.seq) return;
+    const el = imgScrollRef.current;
+    if (!el) return;
+    lastScrollSeqRef.current = scrollCommand.seq;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    let top: number | undefined;
+    if (scrollCommand.y !== undefined && Number.isFinite(scrollCommand.y)) {
+      top = Math.max(0, Math.min(maxScroll, scrollCommand.y));
+    } else if (scrollCommand.pct !== undefined && Number.isFinite(scrollCommand.pct)) {
+      top = Math.max(0, Math.min(1, scrollCommand.pct)) * maxScroll;
+    }
+    if (top === undefined) return;
+    if (typeof el.scrollTo === 'function') {
+      el.scrollTo({ top });
+    } else {
+      el.scrollTop = top;
+    }
+  }, [isImage, isPreset, scrollCommand]);
+
+  if (isImage) {
+    if (spec === 'fit') {
+      return (
+        <div className="cframe-overlay-wrap cframe-img-wrap">
+          <img className="cframe-img" src={src} alt={title} draggable={false} />
+          <AlignmentOverlay mode={grid} />
+          {pinOverlay && <PinOverlay {...pinOverlay} media="image" scale={1} />}
+        </div>
+      );
+    }
+
+    const scale = avail > 0 ? Math.min(1, avail / spec.w) : 1;
+    const scaledW = Math.round(spec.w * scale);
+    const scaledH = Math.round(spec.h * scale);
+
+    return (
+      <div className="vstage-wrap" ref={wrapRef}>
+        <div
+          className="vstage"
+          data-scaled="true"
+          data-viewport={spec.id}
+          style={{ width: `${scaledW}px`, height: `${scaledH}px` }}
+        >
+          <div
+            ref={imgScrollRef}
+            className="vframe vframe-img-scroll"
+            style={{ width: `${spec.w}px`, height: `${spec.h}px`, transform: `scale(${scale})` }}
+            onScroll={(e) => reportImgScroll(e.currentTarget, false)}
+          >
+            <img
+              ref={imgRef}
+              className="vframe-img"
+              src={src}
+              alt={title}
+              draggable={false}
+              onLoad={() => {
+                if (imgScrollRef.current) reportImgScroll(imgScrollRef.current, true);
+              }}
+            />
+          </div>
+          <AlignmentOverlay mode={grid} width={spec.w} height={spec.h} scale={scale} />
+          {pinOverlay && <PinOverlay {...pinOverlay} media="image" scale={scale} />}
+        </div>
+        {scale < 1 && (
+          <span className="vscale mono">
+            {spec.w}×{spec.h} · {Math.round(scale * 100)}%
+          </span>
+        )}
+      </div>
+    );
+  }
 
   if (spec === 'fit') {
     const frame = (
@@ -489,10 +622,12 @@ export function ResponsiveMatrix({
 
 export interface SwipeItem {
   label: string;
+  source?: string | undefined;
   src: string | null;
   rawUrl?: string | null;
   missing?: string;
   theme?: Theme | undefined;
+  media?: DesignMediaKind | undefined;
 }
 
 /**
@@ -546,8 +681,21 @@ export function SwipeStage({
     ? { width: `${preset.w}px`, height: `${preset.h}px`, transform: `scale(${scale})` }
     : undefined;
 
-  const renderLayer = (item: SwipeItem, primary: boolean) =>
-    item.src ? (
+  const renderLayer = (item: SwipeItem, primary: boolean) => {
+    if (!item.src) {
+      return <div className="cframe-missing">Page missing: {item.missing ?? item.label}</div>;
+    }
+    if (item.media === 'image') {
+      if (scaled) {
+        return (
+          <div className="vframe vframe-img-scroll" style={frameStyle}>
+            <img className="vframe-img" src={item.src} alt={item.label} draggable={false} />
+          </div>
+        );
+      }
+      return <img className="cframe cswipe-img" src={item.src} alt={item.label} draggable={false} />;
+    }
+    return (
       <ConceptFrame
         className={scaled ? 'vframe' : 'cframe'}
         title={item.label}
@@ -559,9 +707,8 @@ export function SwipeStage({
         onEscape={onEscape}
         scrollCommand={scrollCommand}
       />
-    ) : (
-      <div className="cframe-missing">Page missing: {item.missing ?? item.label}</div>
     );
+  };
 
   const swipeStyle: CSSProperties = {
     '--reveal': `${reveal}%`,
@@ -605,10 +752,12 @@ export function SwipeStage({
         <div className="cswipe-top">{renderLayer(top, true)}</div>
         <AlignmentOverlay mode={grid} width={preset?.w} height={preset?.h} scale={scale} />
         <span className="cswipe-label" data-edge="start">
-          {top.label}
+          <span className="cswipe-label-text">{top.label}</span>
+          {top.source && <span className="src mono">{top.source}</span>}
         </span>
         <span className="cswipe-label" data-edge="end">
-          {bottom.label}
+          <span className="cswipe-label-text">{bottom.label}</span>
+          {bottom.source && <span className="src mono">{bottom.source}</span>}
         </span>
       </div>
       {!scaled && revealControls}

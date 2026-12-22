@@ -97,6 +97,15 @@ export function renderContracts(): string {
   const queueItem = at(changeQueue.definitions?.['queueItem'], 'queue item');
   const designFeedback = at(s['design-feedback'], 'design-feedback');
   const designPin = at(designFeedback.definitions?.['pin'], 'design pin');
+  const visualEvidence = at(s['visual-evidence'], 'visual-evidence');
+  const evidenceFile = at(visualEvidence.definitions?.['evidenceFile'], 'evidence file');
+  const evidenceCapture = at(visualEvidence.definitions?.['evidenceCapture'], 'evidence capture');
+  const evidenceCheck = at(visualEvidence.definitions?.['evidenceCheck'], 'evidence check');
+  const designCritic = at(s['design-critic'], 'design-critic');
+  const criticAxes = at(designCritic.properties?.['axes'], 'critic axes');
+  const criticAxisRow = at(designCritic.definitions?.['axisRow'], 'critic axis row');
+  const criticFinding = at(designCritic.definitions?.['criticFinding'], 'critic finding');
+  const criticKeep = at(designCritic.definitions?.['keepStrength'], 'critic keep strength');
   const answerPin = at(answers.definitions?.['pin'], 'gate answer pin');
   const answerPermit = at(answers.properties?.['permit'], 'the stamped permit');
   const option = at(at(request.properties?.['options'], 'gate options').items, 'gate option');
@@ -237,6 +246,46 @@ export function renderContracts(): string {
     'Each pin in `pins`:',
     '',
     table(designPin),
+    '',
+    '## .scratch/design/<slug>/visual-evidence.json (Visual evidence receipt)',
+    '',
+    visualEvidence.description ?? '',
+    '',
+    table(visualEvidence, visualEvidence.definitions),
+    '',
+    'Each file in `target` and `sources`:',
+    '',
+    table(evidenceFile, visualEvidence.definitions),
+    '',
+    'Each capture in `captures`:',
+    '',
+    table(evidenceCapture, visualEvidence.definitions),
+    '',
+    'Each check in `checks` (`note` required when `status` is `fail` or `blocked`):',
+    '',
+    table(evidenceCheck, visualEvidence.definitions),
+    '',
+    '## .scratch/design/<slug>/critic.json (Unanchored design critic)',
+    '',
+    designCritic.description ?? '',
+    '',
+    table(designCritic, designCritic.definitions),
+    '',
+    'Core craft axes (`axes`):',
+    '',
+    table(criticAxes, designCritic.definitions),
+    '',
+    'Each axis row:',
+    '',
+    table(criticAxisRow, designCritic.definitions),
+    '',
+    'Each finding in `findings`:',
+    '',
+    table(criticFinding, designCritic.definitions),
+    '',
+    'Each strength in `keep`:',
+    '',
+    table(criticKeep, designCritic.definitions),
     '',
     '## docs/_meta/views/<name>.md (a declared view)',
     '',

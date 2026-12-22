@@ -21,6 +21,10 @@ in `${CLAUDE_PLUGIN_ROOT}/reference/gates.md`.
 
 ## 1. Start the phase
 Nothing changes git before step 4, except a resume's checkout.
+0. **Pre-flight hook & Superpowers check (fail fast):** Run `nexus doctor guard` and `nexus doctor superpowers` for
+   the active harness before any `nexus new` or `nexus phase start`. If hooks or Superpowers are not loaded (or the
+   guard check fails), stop and give the user the exact install or reload instructions from `INSTALL.md` rather than
+   running hookless.
 1. Say which build and phase names you read from the arguments. Names start with a letter, then lowercase letters
    and numbers joined by hyphens, with three letters in a row somewhere (`relay-rebuild`, `phase-2`). If the input could be read two
    ways, ask.
@@ -113,9 +117,10 @@ Invoke `superpowers:brainstorming` with these arguments, then the user's request
 > - If `.build/<build>/documents/briefs/` exists, keep Original Vision (Sections 1-7) untouched, append dated shifts
 >   under `## 8. Steering Appendix`, and include a 1-line check in spec/plan reviews to flag unlogged divergence or
 >   scope creep against the brief + Steering Appendix ("in spirit, not strict contract").
-> - If `.scratch/design/<slug>/` holds a winning visual direction or chart brief from `/nexus:design`, offer to ingest
->   the brief into `.build/<build>/documents/briefs/` (and winning specimens into `concepts/`); for mid-build visual
->   directions or data-viz comparisons, follow `/nexus:design` and open a `concept-pick` gate with `"source": "design"`.
+> - If `.scratch/design/<slug>/` holds Beat 1–3 design artifacts (`study.json`, `plates/`, `kit.html`, Direction Brief,
+>   or chart brief) from `/nexus:design`, offer to ingest the brief into `.build/<build>/documents/briefs/` (and winning
+>   specimens into `concepts/`); for mid-build visual directions or data-viz comparisons, follow `/nexus:design` and open
+>   a `concept-pick` gate with `"source": "design"`.
 > - Before writing the spec, open the scope gate (G2, `scope-<phase>`) and wait for it.
 > - If the user skips the questions, or brainstorming sizes the work as small, the scope and spec gates still open:
 >   open the scope gate from what the request and the build's notes give, and write the spec as usual.
@@ -144,6 +149,11 @@ After G3 is approved, invoke `superpowers:writing-plans` with:
 >   `nexus ledger import <the run's progress.md>` where you would delete the execution workspace. Keep the
 >   workspace instead of deleting it, and write handoffs for the next phase to `.build/<build>/notes/`, which is
 >   committed with the phase: decommission carries both into the build's archive.
+> - Whenever the build carries a locked design target or `study.json`, include Beat 4 verification checkpoints: run the
+>   3-dataset Kitchen Pass (normal / extreme / empty), verify Kit/Token/Plate conformance, update `visual-evidence.json`
+>   and pass `nexus design verify`, and dispatch a fresh unanchored Critic subagent (`critic.json`) that inspects rendered
+>   captures before reading builder prose, names `keep` strengths, and never writes `visual-evidence.json` or approves a
+>   gate.
 > - When execution reaches the step that would invoke `superpowers:finishing-a-development-branch`,
 >   don't invoke it: run the full test suite and return to `/nexus:plan` step 5.
 

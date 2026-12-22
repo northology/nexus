@@ -37,7 +37,8 @@ function key(
 describe('STUDIO_SHORTCUT_ROWS', () => {
   it('documents all studio shortcut keys without conflicting with [ rail toggle', () => {
     const keys = STUDIO_SHORTCUT_ROWS.map((r) => r.key);
-    expect(keys).toEqual(['1–9', 'S', 'W', 'M', 'L', 'T', 'P', 'G', 'V', 'C', 'F', '?', 'Esc']);
+    expect(keys).toEqual(['1–9', 'S', 'W', 'M', 'O', 'L', 'T', 'P', 'G', 'V', 'C', 'F', '?', 'Esc']);
+    expect(STUDIO_SHORTCUT_ROWS.find((r) => r.key === 'O')?.description).toBe('Contact sheet grid (2+ items)');
     expect(keys).not.toContain('[');
   });
 });
@@ -77,6 +78,8 @@ describe('resolveStudioShortcut', () => {
     expect(resolveStudioShortcut(key('W'), ctx())).toEqual({ type: 'mode', mode: 'swipe' });
     expect(resolveStudioShortcut(key('m'), ctx())).toEqual({ type: 'mode', mode: 'matrix' });
     expect(resolveStudioShortcut(key('M'), ctx())).toEqual({ type: 'mode', mode: 'matrix' });
+    expect(resolveStudioShortcut(key('o'), ctx())).toEqual({ type: 'mode', mode: 'sheet' });
+    expect(resolveStudioShortcut(key('O'), ctx())).toEqual({ type: 'mode', mode: 'sheet' });
     expect(resolveStudioShortcut(key('l'), ctx())).toEqual({ type: 'mode', mode: 'light-dark' });
     expect(resolveStudioShortcut(key('L'), ctx())).toEqual({ type: 'mode', mode: 'light-dark' });
     expect(resolveStudioShortcut(key('t'), ctx())).toEqual({ type: 'cycle-theme' });
@@ -109,13 +112,19 @@ describe('resolveStudioShortcut', () => {
     expect(resolveStudioShortcut(key('['), ctx())).toBeNull();
   });
 
-  it('enforces context guards for s/w, p, c, and modal legend', () => {
+  it('enforces context guards for s/w/o, isImage, p, c, and modal legend', () => {
     expect(resolveStudioShortcut(key('s'), ctx({ itemCount: 1 }))).toBeNull();
     expect(resolveStudioShortcut(key('w'), ctx({ itemCount: 1 }))).toBeNull();
+    expect(resolveStudioShortcut(key('o'), ctx({ itemCount: 1 }))).toBeNull();
+    expect(resolveStudioShortcut(key('m'), ctx({ isImage: true }))).toBeNull();
+    expect(resolveStudioShortcut(key('l'), ctx({ isImage: true }))).toBeNull();
+    expect(resolveStudioShortcut(key('t'), ctx({ isImage: true }))).toBeNull();
+    expect(resolveStudioShortcut(key('o'), ctx({ isImage: true, itemCount: 2 }))).toEqual({ type: 'mode', mode: 'sheet' });
     expect(resolveStudioShortcut(key('p'), ctx({ pinnable: false }))).toBeNull();
     expect(resolveStudioShortcut(key('p'), ctx({ readOnly: true }))).toBeNull();
     expect(resolveStudioShortcut(key('p'), ctx({ mode: 'swipe' }))).toBeNull();
     expect(resolveStudioShortcut(key('p'), ctx({ mode: 'matrix' }))).toBeNull();
+    expect(resolveStudioShortcut(key('p'), ctx({ mode: 'sheet' }))).toBeNull();
     expect(resolveStudioShortcut(key('c'), ctx({ hasCanon: false }))).toBeNull();
     expect(resolveStudioShortcut(key('s'), ctx({ legendOpen: true }))).toBeNull();
     expect(resolveStudioShortcut(key('?'), ctx({ legendOpen: true }))).toEqual({ type: 'toggle-legend' });

@@ -15,7 +15,10 @@ import {
   combineRuntimeErrors,
   defaultFilmstripMode,
   defaultSyncScroll,
+  isImageItem,
+  isItemPinnable,
   isPinnableMode,
+  modeAllowedFor,
   resolveComparePair,
   scrollCommandFor,
   studioFrameMountKey,
@@ -27,6 +30,7 @@ import {
   type SyncScrollLock,
 } from '../lib/studio.ts';
 import type { BridgeReadyInfo, BridgeScrollInfo } from './ConceptFrame.tsx';
+import { ContactSheet } from './ContactSheet.tsx';
 import { FeedbackLedger } from './FeedbackLedger.tsx';
 import type { DraftPin } from './PinOverlay.tsx';
 import { ShortcutLegend } from './ShortcutLegend.tsx';
@@ -34,7 +38,6 @@ import { StudyFilmstrip, type FilmstripViewMode, type StudioItem } from './Study
 import {
   CVD_LABELS,
   CVD_MODES,
-  CvdFilterDefs,
   GRID_OVERLAY_LABELS,
   GRID_OVERLAY_MODES,
   ResponsiveMatrix,
@@ -66,6 +69,7 @@ export interface StudioPinFeedbackProps {
   onDelete?: ((id: string) => void | Promise<boolean>) | undefined;
   onClearResolved?: (() => void | Promise<boolean>) | undefined;
   onClearAll?: (() => void | Promise<boolean>) | undefined;
+  onJumpExternal?: ((pin: DesignPin) => void) | undefined;
 }
 
 export interface StageDirectionContext {
@@ -82,6 +86,7 @@ export interface StudioStageProps {
   tickLabel?: string | undefined;
   showTicks?: boolean | undefined;
   tickDisabled?: boolean | undefined;
+  showSwipeSource?: boolean | undefined;
   customPresets?: readonly DesignViewportPreset[] | undefined;
   theme: Theme;
   full: boolean;
@@ -94,6 +99,9 @@ export interface StudioStageProps {
   sidePanel?: ReactNode | undefined;
   footerSlot?: ReactNode | undefined;
   onStageModeChange?: ((mode: StudioStageMode) => void) | undefined;
+  defaultMode?: StudioStageMode | undefined;
+  pendingExternalJump?: DesignPin | null | undefined;
+  onExternalJumpConsumed?: (() => void) | undefined;
   studyKey?: string | undefined;
   filmstripLabel?: string | undefined;
   pinFeedback?: StudioPinFeedbackProps | undefined;
@@ -109,7 +117,20 @@ const STAGE_MODE_ITEMS: readonly { id: StudioStageMode; label: string; pairOnly?
   { id: 'swipe', label: 'Swipe', pairOnly: true },
   { id: 'light-dark', label: 'Light × Dark' },
   { id: 'matrix', label: 'Matrix' },
+  { id: 'sheet', label: 'Sheet', pairOnly: true },
 ];
+
+function resolveInitialMode(
+  defaultMode: StudioStageMode | undefined,
+  items: readonly StudioItem[],
+  selectedId: string,
+  pendingExternalJump?: DesignPin | null | undefined,
+): StudioStageMode {
+  if (pendingExternalJump && items.some((item) => item.path === pendingExternalJump.page)) return 'single';
+  if (!defaultMode) return 'single';
+  const activeItem = items.find((item) => item.id === selectedId) ?? items[0] ?? null;
+  return modeAllowedFor(defaultMode, activeItem, items.length) ? defaultMode : 'single';
+}
 
 /** The shortest frame a cap may leave before dropping `--cframe-avail` so the frame keeps full width. */
 const MIN_FRAME = 360;
@@ -395,6 +416,7 @@ export function StudioStage({
   tickLabel = 'Compare',
   showTicks = false,
   tickDisabled = false,
+  showSwipeSource = false,
   customPresets,
   theme,
   full,
@@ -407,13 +429,18 @@ export function StudioStage({
   sidePanel,
   footerSlot,
   onStageModeChange,
+  defaultMode,
+  pendingExternalJump,
+  onExternalJumpConsumed,
   studyKey,
   filmstripLabel = 'Options',
   pinFeedback,
   stageDirectionContext,
 }: StudioStageProps) {
   const effectiveStudyKey = studyKey ?? items.map((item) => item.id).join('\0');
-  const [mode, setMode] = useState<StudioStageMode>('single');
+  const [mode, setMode] = useState<StudioStageMode>(() =>
+    resolveInitialMode(defaultMode, items, selectedId, pendingExternalJump),
+  );
   const [ldSub, setLdSub] = useState<LightDarkSubMode>('split');
   const [viewport, setViewport] = useState<ViewportSpec>('fit');
   const [studyTheme, setStudyTheme] = useState<StudyThemeMode>('auto');
@@ -463,16 +490,53 @@ export function StudioStage({
   const scrollSeqRef = useRef(0);
   const onStageModeChangeRef = useRef(onStageModeChange);
   onStageModeChangeRef.current = onStageModeChange;
+  const defaultModeRef = useRef(defaultMode);
+  defaultModeRef.current = defaultMode;
+  const selectedIdRef = useRef(selectedId);
+  selectedIdRef.current = selectedId;
+  const pendingExternalJumpRef = useRef(pendingExternalJump);
+  pendingExternalJumpRef.current = pendingExternalJump;
+  const onExternalJumpConsumedRef = useRef(onExternalJumpConsumed);
+  onExternalJumpConsumedRef.current = onExternalJumpConsumed;
 
-  const canPair = items.length >= 2;
-  const activeMode: StudioStageMode = !canPair && (mode === 'side' || mode === 'swipe') ? 'single' : mode;
   const current = items.find((item) => item.id === selectedId) ?? items[0] ?? null;
+  const currentIsImage = isImageItem(current);
+  const activeMode: StudioStageMode = modeAllowedFor(mode, current, items.length) ? mode : 'single';
   const compared = activeMode === 'side' || activeMode === 'swipe' ? resolveComparePair(items, selectedId, ticked, pairIds) : null;
   const effectiveTheme: Theme = studyTheme === 'auto' ? theme : studyTheme;
   const syncMode: 'side' | 'light-dark' | null =
     activeMode === 'side' ? 'side' : activeMode === 'light-dark' && ldSub === 'split' ? 'light-dark' : null;
-  const syncEnabled = syncMode !== null ? syncPrefs[syncMode] : false;
-  const canPinHere = Boolean(pinFeedback && !pinFeedback.readOnly && isPinnableMode(activeMode) && !(activeMode === 'light-dark' && ldSub === 'swipe'));
+  const allVisibleImages =
+    activeMode === 'single'
+      ? currentIsImage
+      : (activeMode === 'side' || activeMode === 'swipe') && compared
+        ? isImageItem(compared[0]) && isImageItem(compared[1])
+        : activeMode === 'sheet'
+          ? items.length > 0 && items.every(isImageItem)
+          : false;
+  const syncEnabled = syncMode !== null && !allVisibleImages ? syncPrefs[syncMode] : false;
+  const modeSupportsPin = isPinnableMode(activeMode, ldSub);
+  const itemSupportsPin =
+    activeMode === 'side'
+      ? Boolean(compared && (isItemPinnable(compared[0]) || isItemPinnable(compared[1])))
+      : isItemPinnable(current);
+  const canPinHere = Boolean(pinFeedback && !pinFeedback.readOnly && modeSupportsPin && itemSupportsPin);
+  const disabledPinTooltip = (() => {
+    if (activeMode === 'side' && !itemSupportsPin && compared) {
+      const reasons = Array.from(
+        new Set(
+          compared
+            .map((item) => item.pinDisabledReason)
+            .filter((r): r is string => Boolean(r)),
+        ),
+      );
+      if (reasons.length >= 2) {
+        return 'Capture a render to pin live output; Canon targets are read-only';
+      }
+      return reasons[0] ?? 'Capture a render to pin live output';
+    }
+    return current?.pinDisabledReason ?? 'Capture a render to pin live output';
+  })();
   const effectivePinMode = pinMode && canPinHere;
 
   const paneAItem =
@@ -509,7 +573,13 @@ export function StudioStage({
     pendingRestoreRef.current = new Map();
     pendingJumpRef.current = null;
     syncLockRef.current = { leader: null, until: 0 };
-    setMode('single');
+    const nextMode = resolveInitialMode(
+      defaultModeRef.current,
+      items,
+      selectedIdRef.current,
+      pendingExternalJumpRef.current,
+    );
+    setMode(nextMode);
     setLdSub('split');
     setPairIds(null);
     setSwapped(false);
@@ -534,18 +604,32 @@ export function StudioStage({
     setErrorsA([]);
     setErrorsB([]);
     setFilmstripMode(defaultFilmstripMode(items.length));
-    onStageModeChangeRef.current?.('single');
+    onStageModeChangeRef.current?.(nextMode);
   }, [effectiveStudyKey, items]);
+
+  // Keep internal mode state aligned when media kind or item count disqualifies the active mode.
+  useLayoutEffect(() => {
+    if (mode !== activeMode) {
+      setMode(activeMode);
+      onStageModeChangeRef.current?.(activeMode);
+    }
+  }, [activeMode, mode]);
+
+  // Collapse the runtime errors drawer whenever the active item or study changes.
+  useEffect(() => {
+    setErrorsExpanded(false);
+  }, [selectedId, effectiveStudyKey]);
 
   const pairAId = compared?.[0].id;
   const pairBId = compared?.[1].id;
   const currentId = current?.id;
   const activeViewportKey = viewportKey(viewport);
-  const hasPinOverlay = Boolean(pinFeedback);
+  const hasPinOverlayA = Boolean(pinFeedback && isItemPinnable(paneAItem));
+  const hasPinOverlayB = Boolean(pinFeedback && isItemPinnable(paneBItem));
   const frameScope = studioFrameScope(activeMode, ldSub, activeViewportKey, grid, swapped);
   const viewSignature = `${frameScope}|${currentId ?? ''}|${pairAId ?? ''}|${pairBId ?? ''}`;
-  const paneAMountKey = studioFrameMountKey(activeMode, ldSub, activeViewportKey, grid, swapped, hasPinOverlay, paneASig);
-  const paneBMountKey = studioFrameMountKey(activeMode, ldSub, activeViewportKey, grid, swapped, hasPinOverlay, paneBSig);
+  const paneAMountKey = studioFrameMountKey(activeMode, ldSub, activeViewportKey, grid, swapped, hasPinOverlayA, paneASig);
+  const paneBMountKey = studioFrameMountKey(activeMode, ldSub, activeViewportKey, grid, swapped, hasPinOverlayB, paneBSig);
   const prevViewSigRef = useRef<string>(viewSignature);
   const prevViewportKeyRef = useRef<string>(activeViewportKey);
   const prevPaneAMountKeyRef = useRef<string>(paneAMountKey);
@@ -588,6 +672,14 @@ export function StudioStage({
     }
     if (!canPinHere) setPinMode(false);
   }, [activeViewportKey, canPinHere, clearScrollState, viewSignature]);
+
+  // Auto-exit pin mode whenever pinning becomes unavailable on the active item or mode.
+  useEffect(() => {
+    if (!canPinHere) {
+      setPinMode(false);
+      setDraftPin(null);
+    }
+  }, [canPinHere]);
 
   // Reset pane A bridge, telemetry, runtime errors, and draft pin only when pane A actually remounts or navigates.
   useLayoutEffect(() => {
@@ -642,7 +734,8 @@ export function StudioStage({
 
   const changeMode = useCallback(
     (next: StudioStageMode) => {
-      if (!canPair && (next === 'side' || next === 'swipe')) return;
+      if (!modeAllowedFor(next, current, items.length)) return;
+      pendingJumpRef.current = null;
       const enteringPair = (next === 'side' || next === 'swipe') && activeMode !== 'side' && activeMode !== 'swipe';
       if (enteringPair) {
         const resolved = resolveComparePair(items, selectedId, ticked, null);
@@ -658,7 +751,7 @@ export function StudioStage({
       setMode(next);
       onStageModeChangeRef.current?.(next);
     },
-    [activeMode, canPair, clearScrollState, items, selectedId, ticked],
+    [activeMode, clearScrollState, current, items, selectedId, ticked],
   );
 
   const changeGrid = useCallback(
@@ -689,13 +782,14 @@ export function StudioStage({
     const action = resolveStudioShortcut(e, {
       itemCount: items.length,
       mode: activeMode,
-      pinnable: Boolean(pinFeedback) && !(activeMode === 'light-dark' && ldSub === 'swipe'),
+      pinnable: canPinHere,
       readOnly: Boolean(pinFeedback?.readOnly),
       hasCanon: Boolean(canonAvailable && onToggleCanon),
       legendOpen,
       hasDraftPin: draftPin !== null,
       pinMode: effectivePinMode,
       full,
+      isImage: currentIsImage,
     });
     if (!action) return;
     e.preventDefault();
@@ -781,6 +875,7 @@ export function StudioStage({
   };
 
   const handleSelect = (id: string) => {
+    pendingJumpRef.current = null;
     if ((activeMode === 'side' || activeMode === 'swipe') && compared) {
       if (id === compared[0].id && id === currentId) return;
       onSelect(id);
@@ -912,16 +1007,20 @@ export function StudioStage({
   );
 
   const handleJump = (pin: DesignPin) => {
+    const target = items.find((item) => item.path === pin.page) ?? null;
+    if (!target) {
+      pinFeedback?.onJumpExternal?.(pin);
+      return;
+    }
     setSelectedPinId(pin.id);
     if (!current) return;
-    const target = items.find((item) => item.path === pin.page) ?? null;
-    const targetItem = target ?? current;
-    const targetId = targetItem.id;
+    const targetId = target.id;
+    const targetIsImage = isImageItem(target);
 
-    if (activeMode === 'light-dark') {
+    if (activeMode === 'light-dark' && !targetIsImage) {
       const targetPane: SyncPane = pin.theme === 'dark' ? 'b' : 'a';
       const switchingSub = ldSub === 'swipe';
-      const switchingItem = target !== null && target.id !== current.id;
+      const switchingItem = target.id !== current.id;
       if (switchingSub) setLdSub('split');
       if (switchingItem) handleSelect(target.id);
       if (pin.scrollY !== undefined) {
@@ -930,26 +1029,26 @@ export function StudioStage({
         else pendingJumpRef.current = { pane: targetPane, itemId: targetId, y: pin.scrollY };
       }
     } else if (activeMode === 'side' && compared) {
-      if (effectiveTheme !== pin.theme) setStudyTheme(pin.theme);
-      if (target && target.id === compared[0].id) {
+      if (!targetIsImage && effectiveTheme !== pin.theme) setStudyTheme(pin.theme);
+      if (target.id === compared[0].id) {
         if (pin.scrollY !== undefined) {
           if (bridgeReadyA) sendScrollCommand('a', compared[0].id, { y: pin.scrollY });
           else pendingJumpRef.current = { pane: 'a', itemId: compared[0].id, y: pin.scrollY };
         }
-      } else if (target && target.id === compared[1].id) {
+      } else if (target.id === compared[1].id) {
         if (pin.scrollY !== undefined) {
           if (bridgeReadyB) sendScrollCommand('b', compared[1].id, { y: pin.scrollY });
           else pendingJumpRef.current = { pane: 'b', itemId: compared[1].id, y: pin.scrollY };
         }
-      } else if (target) {
-        if (pin.scrollY !== undefined) pendingJumpRef.current = { pane: 'a', itemId: target.id, y: pin.scrollY };
+      } else {
         handleSelect(target.id);
+        if (pin.scrollY !== undefined) pendingJumpRef.current = { pane: 'a', itemId: target.id, y: pin.scrollY };
       }
     } else {
       const leavingMode = activeMode !== 'single';
-      const switchingItem = target !== null && target.id !== current.id;
+      const switchingItem = target.id !== current.id;
       if (leavingMode) changeMode('single');
-      if (effectiveTheme !== pin.theme) setStudyTheme(pin.theme);
+      if (!targetIsImage && effectiveTheme !== pin.theme) setStudyTheme(pin.theme);
       if (switchingItem) handleSelect(target.id);
       if (pin.scrollY !== undefined) {
         if (!leavingMode && !switchingItem && bridgeReadyA) sendScrollCommand('a', targetId, { y: pin.scrollY });
@@ -958,6 +1057,40 @@ export function StudioStage({
     }
     stageRef.current?.scrollIntoView?.({ block: 'nearest' });
   };
+
+  // Apply a cross-beat external jump once the target beat's items mount in this stage.
+  useEffect(() => {
+    if (!pendingExternalJump) return;
+    const target = items.find((item) => item.path === pendingExternalJump.page) ?? null;
+    if (!target) return;
+    const pin = pendingExternalJump;
+    const targetIsImage = isImageItem(target);
+    setSelectedPinId(pin.id);
+    const leavingMode = activeMode !== 'single';
+    const switchingItem = currentId !== target.id;
+    if (leavingMode) changeMode('single');
+    if (!targetIsImage && effectiveTheme !== pin.theme) setStudyTheme(pin.theme);
+    if (switchingItem) onSelect(target.id);
+    if (pin.scrollY !== undefined) {
+      if (!leavingMode && !switchingItem && bridgeReadyA) {
+        sendScrollCommand('a', target.id, { y: pin.scrollY });
+      } else {
+        pendingJumpRef.current = { pane: 'a', itemId: target.id, y: pin.scrollY };
+      }
+    }
+    stageRef.current?.scrollIntoView?.({ block: 'nearest' });
+    onExternalJumpConsumedRef.current?.();
+  }, [
+    activeMode,
+    bridgeReadyA,
+    changeMode,
+    currentId,
+    effectiveTheme,
+    items,
+    onSelect,
+    pendingExternalJump,
+    sendScrollCommand,
+  ]);
 
   if (!current) return null;
 
@@ -973,11 +1106,11 @@ export function StudioStage({
       : errorsA;
   const buildPinOverlay = (
     pane: SyncPane,
-    page: string,
+    item: StudioItem,
     frameTheme: Theme,
     themeFilter: Theme | null = null,
   ): ViewportPinOverlayProps | undefined => {
-    if (!pinFeedback) return undefined;
+    if (!pinFeedback || !isItemPinnable(item)) return undefined;
     return {
       pins: pinFeedback.pins,
       ordinalMap,
@@ -987,7 +1120,7 @@ export function StudioStage({
       liveScrollY: pane === 'a' ? liveScrollA : liveScrollB,
       liveDocH: pane === 'a' ? liveDocHA : liveDocHB,
       bridgeReady: pane === 'a' ? bridgeReadyA : bridgeReadyB,
-      page,
+      page: item.path,
       viewportKey: viewportKey(viewport),
       theme: frameTheme,
       themeFilter,
@@ -1007,8 +1140,6 @@ export function StudioStage({
       data-side={sideActive ? 'true' : undefined}
       ref={stageRef}
     >
-      <CvdFilterDefs />
-
       {!full && (
         <StudyFilmstrip
           items={items}
@@ -1039,18 +1170,26 @@ export function StudioStage({
             <div className="studio-toolbar-row">
               {full && <span className="cview-label">{current.label}</span>}
               <div className="cmodes studio-modes" role="group" aria-label="Stage view mode">
-                {STAGE_MODE_ITEMS.map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    aria-pressed={activeMode === m.id}
-                    disabled={m.pairOnly && !canPair}
-                    title={m.pairOnly && !canPair ? 'Needs at least 2 items' : undefined}
-                    onClick={() => changeMode(m.id)}
-                  >
-                    {m.label}
-                  </button>
-                ))}
+                {STAGE_MODE_ITEMS.map((m) => {
+                  const allowed = modeAllowedFor(m.id, current, items.length);
+                  const disabledTitle = !allowed
+                    ? m.pairOnly && items.length < 2
+                      ? 'Needs at least 2 items'
+                      : 'Available for HTML pages only'
+                    : undefined;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={activeMode === m.id}
+                      disabled={!allowed}
+                      title={disabledTitle}
+                      onClick={() => changeMode(m.id)}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
               </div>
               {activeMode === 'light-dark' && (
                 <div className="cmodes" role="group" aria-label="Light and dark layout">
@@ -1072,7 +1211,9 @@ export function StudioStage({
                     title={
                       canPinHere
                         ? 'Toggle Pin mode (P)'
-                        : 'Pin mode is available in Single, Side by side, and Light × Dark split'
+                        : modeSupportsPin && !itemSupportsPin
+                          ? disabledPinTooltip
+                          : 'Pin mode is available in Single, Side by side, and Light × Dark split'
                     }
                     onClick={() => {
                       setDraftPin(null);
@@ -1108,24 +1249,28 @@ export function StudioStage({
             </div>
 
             <div className="studio-toolbar-row studio-qa-row">
-              {activeMode !== 'matrix' ? (
+              {activeMode === 'sheet' ? (
+                <div className="vbar-group" />
+              ) : activeMode !== 'matrix' ? (
                 <ViewportBar
                   viewport={viewport}
                   onViewport={handleViewportChange}
                   presets={customPresets}
-                  studyTheme={activeMode === 'light-dark' ? undefined : studyTheme}
-                  onStudyTheme={activeMode === 'light-dark' ? undefined : setStudyTheme}
+                  studyTheme={activeMode === 'light-dark' || allVisibleImages ? undefined : studyTheme}
+                  onStudyTheme={activeMode === 'light-dark' || allVisibleImages ? undefined : setStudyTheme}
                   rawUrl={toolbarRawUrl}
                 />
               ) : (
                 <div className="vbar-group">
-                  <div className="cmodes" role="group" aria-label="Study theme">
-                    {(['auto', 'light', 'dark'] as const).map((t) => (
-                      <button key={t} type="button" aria-pressed={studyTheme === t} onClick={() => setStudyTheme(t)}>
-                        {t === 'auto' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
-                      </button>
-                    ))}
-                  </div>
+                  {!allVisibleImages && (
+                    <div className="cmodes" role="group" aria-label="Study theme">
+                      {(['auto', 'light', 'dark'] as const).map((t) => (
+                        <button key={t} type="button" aria-pressed={studyTheme === t} onClick={() => setStudyTheme(t)}>
+                          {t === 'auto' ? 'Auto' : t === 'light' ? 'Light' : 'Dark'}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {toolbarRawUrl && (
                     <a className="btn ghost small" href={toolbarRawUrl} target="_blank" rel="noopener noreferrer">
                       Open raw ↗
@@ -1149,21 +1294,23 @@ export function StudioStage({
                     ))}
                   </select>
                 </label>
-                <label className="studio-select">
-                  <span>Grid</span>
-                  <select
-                    aria-label="Alignment grid overlay"
-                    value={grid}
-                    onChange={(e) => handleGridChange(e.target.value as GridOverlayMode)}
-                  >
-                    {GRID_OVERLAY_MODES.map((g) => (
-                      <option key={g} value={g}>
-                        {GRID_OVERLAY_LABELS[g]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {syncMode !== null && (
+                {activeMode !== 'sheet' && (
+                  <label className="studio-select">
+                    <span>Grid</span>
+                    <select
+                      aria-label="Alignment grid overlay"
+                      value={grid}
+                      onChange={(e) => handleGridChange(e.target.value as GridOverlayMode)}
+                    >
+                      {GRID_OVERLAY_MODES.map((g) => (
+                        <option key={g} value={g}>
+                          {GRID_OVERLAY_LABELS[g]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {syncMode !== null && !allVisibleImages && (
                   <button
                     type="button"
                     className="btn ghost small studio-sync"
@@ -1205,10 +1352,26 @@ export function StudioStage({
             )}
           </div>
 
-          {activeMode !== 'side' && <StudyMetaStrip meta={current.meta} />}
+          {activeMode !== 'side' && activeMode !== 'sheet' && <StudyMetaStrip meta={current.meta} />}
 
           <div className="studio-canvas" data-cvd={cvd} style={canvasStyle}>
-            {activeMode === 'single' ? (
+            {activeMode === 'sheet' ? (
+              <ContactSheet
+                items={items}
+                selectedId={current.id}
+                pins={pinFeedback?.pins}
+                onOpen={(id) => {
+                  pendingJumpRef.current = null;
+                  onSelect(id);
+                  changeMode('single');
+                }}
+                ticked={ticked}
+                onTick={onTick}
+                tickLabel={tickLabel}
+                showTicks={showTicks}
+                tickDisabled={tickDisabled}
+              />
+            ) : activeMode === 'single' ? (
               current.src ? (
                 <ViewportFrame
                   key={current.id}
@@ -1216,6 +1379,7 @@ export function StudioStage({
                   src={current.src}
                   viewport={viewport}
                   presets={customPresets}
+                  media={current.media}
                   theme={effectiveTheme}
                   grid={grid}
                   onBridgeReady={(info) => handleBridgeReady('a', current.id, info)}
@@ -1225,7 +1389,7 @@ export function StudioStage({
                   onRuntimeError={(err) => handleRuntimeError('a', err)}
                   onThemeReady={() => handleThemeReady('a')}
                   scrollCommand={scrollCommandFor(scrollCmdA, frameScope, current.id)}
-                  pinOverlay={buildPinOverlay('a', current.path, effectiveTheme)}
+                  pinOverlay={buildPinOverlay('a', current, effectiveTheme)}
                 />
               ) : (
                 <div className="cframe-missing">Page missing: {current.path}</div>
@@ -1243,6 +1407,7 @@ export function StudioStage({
                           src={item.src}
                           viewport={viewport}
                           presets={customPresets}
+                          media={item.media}
                           theme={effectiveTheme}
                           grid={grid}
                           onBridgeReady={(info) => handleBridgeReady(pane, item.id, info)}
@@ -1252,7 +1417,7 @@ export function StudioStage({
                           onRuntimeError={(err) => handleRuntimeError(pane, err)}
                           onThemeReady={() => handleThemeReady(pane)}
                           scrollCommand={scrollCommandFor(pane === 'a' ? scrollCmdA : scrollCmdB, frameScope, item.id)}
-                          pinOverlay={buildPinOverlay(pane, item.path, effectiveTheme)}
+                          pinOverlay={buildPinOverlay(pane, item, effectiveTheme)}
                         />
                       ) : (
                         <div className="cframe-missing">Page missing: {item.path}</div>
@@ -1273,8 +1438,22 @@ export function StudioStage({
               </div>
             ) : activeMode === 'swipe' && compared ? (
               <SwipeStage
-                first={{ label: compared[0].label, src: compared[0].src, rawUrl: compared[0].rawUrl, missing: compared[0].path }}
-                second={{ label: compared[1].label, src: compared[1].src, rawUrl: compared[1].rawUrl, missing: compared[1].path }}
+                first={{
+                  label: compared[0].label,
+                  source: showSwipeSource ? compared[0].source : undefined,
+                  src: compared[0].src,
+                  rawUrl: compared[0].rawUrl,
+                  missing: compared[0].path,
+                  media: compared[0].media,
+                }}
+                second={{
+                  label: compared[1].label,
+                  source: showSwipeSource ? compared[1].source : undefined,
+                  src: compared[1].src,
+                  rawUrl: compared[1].rawUrl,
+                  missing: compared[1].path,
+                  media: compared[1].media,
+                }}
                 viewport={viewport}
                 presets={customPresets}
                 theme={effectiveTheme}
@@ -1311,7 +1490,7 @@ export function StudioStage({
                             onRuntimeError={(err) => handleRuntimeError(pane, err)}
                             onThemeReady={() => handleThemeReady(pane)}
                             scrollCommand={scrollCommandFor(pane === 'a' ? scrollCmdA : scrollCmdB, frameScope, current.id)}
-                            pinOverlay={buildPinOverlay(pane, current.path, layerTheme, layerTheme)}
+                            pinOverlay={buildPinOverlay(pane, current, layerTheme, layerTheme)}
                           />
                         ) : (
                           <div className="cframe-missing">Page missing: {current.path}</div>
@@ -1367,7 +1546,7 @@ export function StudioStage({
             )}
           </div>
 
-          {!full && (
+          {!full && !allVisibleImages && activeMode !== 'sheet' && (
             <CraftTelemetryStrip
               mode={activeMode}
               ldSub={ldSub}

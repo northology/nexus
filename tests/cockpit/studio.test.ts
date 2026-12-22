@@ -7,7 +7,11 @@ import {
   combineRuntimeErrors,
   defaultFilmstripMode,
   defaultSyncScroll,
+  formatBytes,
+  isImageItem,
+  isImagePath,
   isPinnableMode,
+  modeAllowedFor,
   resolveComparePair,
   scrollCommandFor,
   studioFrameMountKey,
@@ -122,6 +126,58 @@ describe('StudioStage pure helpers', () => {
     expect(isPinnableMode('light-dark')).toBe(true);
     expect(isPinnableMode('swipe')).toBe(false);
     expect(isPinnableMode('matrix')).toBe(false);
+    expect(isPinnableMode('sheet')).toBe(false);
+  });
+
+  it('detects raster image paths and items without matching svg or html', () => {
+    expect(isImagePath('concepts/w1.png')).toBe(true);
+    expect(isImagePath('concepts/w2.jpg')).toBe(true);
+    expect(isImagePath('concepts/w3.jpeg')).toBe(true);
+    expect(isImagePath('concepts/w4.webp')).toBe(true);
+    expect(isImagePath('concepts/W5.PNG')).toBe(true);
+    expect(isImagePath('concepts/icon.svg')).toBe(false);
+    expect(isImagePath('concepts/page.html')).toBe(false);
+    expect(isImagePath('')).toBe(false);
+
+    expect(isImageItem({ media: 'image' })).toBe(true);
+    expect(isImageItem({ media: 'html' })).toBe(false);
+    expect(isImageItem({})).toBe(false);
+    expect(isImageItem(null)).toBe(false);
+    expect(isImageItem(undefined)).toBe(false);
+  });
+
+  it('gates stage modes by item count and media kind', () => {
+    const htmlItem: Pick<StudioItem, 'media'> = { media: 'html' };
+    const imgItem: Pick<StudioItem, 'media'> = { media: 'image' };
+
+    expect(modeAllowedFor('single', null, 0)).toBe(true);
+    expect(modeAllowedFor('single', imgItem, 1)).toBe(true);
+
+    expect(modeAllowedFor('side', htmlItem, 1)).toBe(false);
+    expect(modeAllowedFor('swipe', htmlItem, 1)).toBe(false);
+    expect(modeAllowedFor('sheet', htmlItem, 1)).toBe(false);
+    expect(modeAllowedFor('side', imgItem, 2)).toBe(true);
+    expect(modeAllowedFor('swipe', imgItem, 2)).toBe(true);
+    expect(modeAllowedFor('sheet', imgItem, 2)).toBe(true);
+
+    expect(modeAllowedFor('light-dark', htmlItem, 1)).toBe(true);
+    expect(modeAllowedFor('matrix', htmlItem, 1)).toBe(true);
+    expect(modeAllowedFor('light-dark', null, 1)).toBe(true);
+    expect(modeAllowedFor('matrix', null, 1)).toBe(true);
+    expect(modeAllowedFor('light-dark', imgItem, 2)).toBe(false);
+    expect(modeAllowedFor('matrix', imgItem, 2)).toBe(false);
+  });
+
+  it('formats byte sizes cleanly across B, KB, and MB ranges', () => {
+    expect(formatBytes(-10)).toBe('0 B');
+    expect(formatBytes(0)).toBe('0 B');
+    expect(formatBytes(512)).toBe('512 B');
+    expect(formatBytes(1023)).toBe('1023 B');
+    expect(formatBytes(1024)).toBe('1 KB');
+    expect(formatBytes(2048)).toBe('2 KB');
+    expect(formatBytes(1024 * 1024 - 1)).toBe('1024 KB');
+    expect(formatBytes(1024 * 1024)).toBe('1.00 MB');
+    expect(formatBytes(1.5 * 1024 * 1024)).toBe('1.50 MB');
   });
 
   it('deduplicates identical runtime errors, keeps only one overflow entry, and enforces the cap', () => {
@@ -155,6 +211,29 @@ describe('StudioStage pure helpers', () => {
     const onlyB: BridgeRuntimeError = { kind: 'rejection', message: 'Only B' };
     expect(combineRuntimeErrors([shared, onlyA], [shared, onlyB])).toEqual([shared, onlyA, onlyB]);
     expect(combineRuntimeErrors([], [])).toEqual([]);
+  });
+
+  it('appends a synthetic overflow sentinel when combined unique errors exceed limit - 1 without an existing overflow', () => {
+    const a: BridgeRuntimeError[] = Array.from({ length: 3 }, (_, i) => ({ kind: 'js', message: `a-${i}` }));
+    const b: BridgeRuntimeError[] = Array.from({ length: 3 }, (_, i) => ({ kind: 'console', message: `b-${i}` }));
+    const combined = combineRuntimeErrors(a, b, 5);
+    expect(combined).toHaveLength(5);
+    expect(combined.slice(0, 4).map((e) => e.message)).toEqual(['a-0', 'a-1', 'a-2', 'b-0']);
+    expect(combined[4]).toEqual({ kind: 'overflow', message: 'Additional runtime errors suppressed' });
+
+    const manyA: BridgeRuntimeError[] = Array.from({ length: 15 }, (_, i) => ({ kind: 'js', message: `ma-${i}` }));
+    const manyB: BridgeRuntimeError[] = Array.from({ length: 15 }, (_, i) => ({ kind: 'js', message: `mb-${i}` }));
+    const defaultCombined = combineRuntimeErrors(manyA, manyB);
+    expect(defaultCombined).toHaveLength(RUNTIME_ERROR_LIMIT);
+    expect(defaultCombined[RUNTIME_ERROR_LIMIT - 1]).toEqual({
+      kind: 'overflow',
+      message: 'Additional runtime errors suppressed',
+    });
+
+    const paneOverflow: BridgeRuntimeError = { kind: 'overflow', message: 'Pane A overflow' };
+    const existing = combineRuntimeErrors([...manyA, paneOverflow], manyB, 5);
+    expect(existing).toHaveLength(5);
+    expect(existing[4]).toEqual(paneOverflow);
   });
 
   it('keeps frame mount key stable across non-remounting preset and grid changes while changing on remounts and src changes', () => {

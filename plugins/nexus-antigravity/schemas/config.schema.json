@@ -30,6 +30,28 @@
       "type": "array",
       "items": { "type": "string", "minLength": 1 },
       "description": "Optional repo-relative folders or files holding local visual or chart reference specimens for /nexus:design and craft lenses. Checked with linkRefusal and inside-repo containment."
+    },
+    "designCanon": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional repo-relative overrides for permanent Living Canon paths (defaults to docs/design/ when omitted).",
+      "properties": {
+        "kit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repo-relative path to the Living Primitive Kit HTML file (e.g. docs/design/kit/kit.html)."
+        },
+        "tokens": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repo-relative path to the W3C DTCG tokens JSON file (e.g. docs/design/tokens.json)."
+        },
+        "plates": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Repo-relative folder holding permanent master Plates & Textures (e.g. docs/design/plates)."
+        }
+      }
     }
   }
 }

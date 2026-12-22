@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReviewState } from '../../core/types.ts';
-import { buildDir, guarded, rootOf, serveRepo, serveSnapshot, urlFor } from './fixtures';
+import { buildDir, guarded, rootOf, seedLivingCanon, seedMixedMediaStudy, seedVerifyStudy, serveRepo, serveSnapshot, urlFor } from './fixtures';
 
 const VIEWPORTS = [
   { width: 960, height: 1080 },
@@ -493,6 +493,174 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.locator('.telemetry-strip')).toContainText('theme: listener');
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`design-list-${theme}-1280.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+  });
+
+  test(`design stage worlds contact sheet in ${theme} at 1920`, async ({ page }) => {
+    const cleanup = seedMixedMediaStudy(rootOf('design'), 'folio-v3');
+    try {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nexus.theme', t);
+        } catch {
+          // storage blocked: the default theme is fine for this run
+        }
+      }, theme);
+      await page.goto(urlFor('design', '#/design/folio-v3'));
+      await expect(page.locator('.stage-bar')).toBeVisible();
+      await expect(page.locator('.contact-sheet .sheet-card')).toHaveCount(3);
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll<HTMLImageElement>('.contact-sheet img.sheet-card-img')).every(
+          (img) => img.complete && img.naturalWidth > 0,
+        ),
+      );
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`design-stage-worlds-${theme}-1920.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+    } finally {
+      cleanup();
+    }
+  });
+
+  test(`design stage plates and kit in ${theme} at 1920`, async ({ page }) => {
+    const cleanup = seedMixedMediaStudy(rootOf('design'), 'folio-v3');
+    try {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nexus.theme', t);
+        } catch {
+          // storage blocked: the default theme is fine for this run
+        }
+      }, theme);
+      await page.goto(urlFor('design', '#/design/folio-v3?beat=kit'));
+      await expect(page.locator('.stage-bar')).toBeVisible();
+      await expect(page.locator('.plates-tray .plate-card')).toHaveCount(2);
+      await expect(page.locator('.studio-stage iframe.cframe').first()).toBeVisible();
+      for (const frame of page.frames()) await frame.waitForLoadState('load');
+      await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll<HTMLImageElement>('.plates-tray img.plate-img')).every(
+          (img) => img.complete && img.naturalWidth > 0,
+        ),
+      );
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`design-stage-kit-${theme}-1920.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+    } finally {
+      cleanup();
+    }
+  });
+
+  test(`design canon kit in ${theme} at 1920`, async ({ page }) => {
+    const cleanup = seedLivingCanon(rootOf('design'));
+    try {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nexus.theme', t);
+        } catch {
+          // storage blocked: the default theme is fine for this run
+        }
+      }, theme);
+      await page.goto(urlFor('design', '#/design/lag-study'));
+      const canon = page.locator('.design-canon');
+      await expect(canon).toBeVisible();
+      await canon.getByRole('button', { name: 'Kit', exact: true }).click();
+      await expect(page.locator('.studio-stage iframe.cframe').first()).toBeVisible();
+      await expect(canon.locator('.canon-kit-stage iframe.cframe')).toBeVisible();
+      for (const frame of page.frames()) await frame.waitForLoadState('load');
+      await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+      await expect(canon.locator('.canon-kit-stage iframe.cframe').contentFrame().locator('#theme-readout')).toHaveText(theme);
+      await expect(page.locator('.telemetry-strip')).toContainText(theme === 'dark' ? '#181818' : '#E8EEF2');
+      await expect(page.locator('.telemetry-strip')).toContainText('theme: listener');
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page).toHaveScreenshot(`design-canon-kit-${theme}.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+    } finally {
+      cleanup();
+    }
+  });
+
+  test(`design canon plates in ${theme} at 1920`, async ({ page }) => {
+    const cleanup = seedLivingCanon(rootOf('design'));
+    try {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nexus.theme', t);
+        } catch {
+          // storage blocked: the default theme is fine for this run
+        }
+      }, theme);
+      await page.goto(urlFor('design', '#/design/lag-study'));
+      const canon = page.locator('.design-canon');
+      await expect(canon).toBeVisible();
+      await canon.getByRole('button', { name: 'Plates', exact: true }).click();
+      await expect(canon.locator('.plates-tray .plate-card')).toHaveCount(2);
+      await expect(page.locator('.studio-stage iframe.cframe').first()).toBeVisible();
+      for (const frame of page.frames()) await frame.waitForLoadState('load');
+      await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+      await expect(page.locator('.telemetry-strip')).toContainText(theme === 'dark' ? '#181818' : '#E8EEF2');
+      await expect(page.locator('.telemetry-strip')).toContainText('theme: listener');
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll<HTMLImageElement>('.plates-tray img.plate-img')).every(
+          (img) => img.complete && img.naturalWidth > 0,
+        ),
+      );
+      await page.evaluate(async () => {
+        await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => undefined)));
+        const tiles = Array.from(document.querySelectorAll<HTMLElement>('.plates-tray .plate-texture-tile'));
+        await Promise.all(
+          tiles.map((el) => {
+            const m = /url\("?([^")]+)"?\)/.exec(getComputedStyle(el).backgroundImage);
+            if (!m?.[1]) return Promise.resolve();
+            return new Promise<void>((resolve) => {
+              const img = new Image();
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+              img.src = m[1]!;
+            });
+          }),
+        );
+        await document.fonts.ready;
+      });
+      await expect(page).toHaveScreenshot(`design-canon-plates-${theme}.png`, { mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')] });
+    } finally {
+      cleanup();
+    }
+  });
+
+  test(`design verify ledger in ${theme} at 1920`, async ({ page }) => {
+    const { cleanup } = seedVerifyStudy(rootOf('design'), 'verify-v3');
+    try {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.addInitScript((t) => {
+        try {
+          localStorage.setItem('nexus.theme', t);
+        } catch {
+          // storage blocked: the default theme is fine for this run
+        }
+      }, theme);
+      await page.goto(urlFor('design', '#/design/verify-v3'));
+      await expect(page.locator('.stage-bar')).toBeVisible();
+      await expect(page.locator('.verify-bar')).toBeVisible();
+      await expect(page.locator('.cswipe')).toBeVisible();
+      await expect(page.locator('.evidence-ledger')).toBeVisible();
+      for (const frame of page.frames()) await frame.waitForLoadState('load');
+      await expect(page.frameLocator('.cswipe iframe.cframe').first().locator('#theme-readout')).toHaveText(theme);
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll<HTMLImageElement>('.cswipe img.cswipe-img')).every(
+          (img) => img.complete && img.naturalWidth > 0,
+        ),
+      );
+      await page.evaluate(() => document.fonts.ready);
+      await page.locator('main').evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+      });
+      await expect(page).toHaveScreenshot(`design-verify-ledger-${theme}.png`, {
+        mask: [page.locator('[data-volatile]'), page.locator('.build-name strong')],
+      });
+    } finally {
+      cleanup();
+    }
   });
 
   test(`gate mobile in ${theme} at 375`, async ({ page }) => {

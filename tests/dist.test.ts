@@ -108,6 +108,31 @@ describe('the Claude Code hookless installer package (dist/nexus-install)', () =
     const docsDoc = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'doctor', 'docs'], { cwd, encoding: 'utf8', env });
     expect(docsDoc.status, docsDoc.stderr).toBe(0);
     expect(docsDoc.stdout).toContain('hookless by design (nexus-install has no docs hook)');
+
+    // `nexus-install --help` lists `design cover`, allows `design cover`, and refuses other `design` subcommands.
+    const helpRes = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), '--help'], { cwd, encoding: 'utf8', env });
+    expect(helpRes.status, helpRes.stderr).toBe(0);
+    expect(helpRes.stdout).toContain('design cover [root] [--check]');
+
+    writeFileSync(join(cwd, 'DESIGN.md'), '# Design\n\nBaseline.\n', 'utf8');
+    const coverCheck1 = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'design', 'cover', '--check'], { cwd, encoding: 'utf8', env });
+    expect(coverCheck1.status).toBe(1);
+    expect(coverCheck1.stdout).toContain('would add');
+
+    const coverApply = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'design', 'cover'], { cwd, encoding: 'utf8', env });
+    expect(coverApply.status, coverApply.stderr).toBe(0);
+    expect(readFileSync(join(cwd, 'DESIGN.md'), 'utf8')).toContain('<!-- nexus:design:start -->');
+
+    const coverCheck2 = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'design', 'cover', '--check'], { cwd, encoding: 'utf8', env });
+    expect(coverCheck2.status, coverCheck2.stderr).toBe(0);
+
+    const bogusDesign = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'design', 'bogus'], { cwd, encoding: 'utf8', env });
+    expect(bogusDesign.status).toBe(1);
+    expect(bogusDesign.stderr).toContain('not included in the hookless nexus-install package');
+
+    const bareDesign = spawnSync(process.execPath, [join(installPkg, 'bin', 'nexus.mjs'), 'design'], { cwd, encoding: 'utf8', env });
+    expect(bareDesign.status).toBe(1);
+    expect(bareDesign.stderr).toContain('not included in the hookless nexus-install package');
   });
 });
 

@@ -25,12 +25,26 @@ export interface FileUrlOptions {
   v?: string | number;
 }
 
+/** Appends optional bridge and cache-busting query parameters while ignoring non-finite numeric versions. */
+export function appendFileQuery(url: string, opts?: FileUrlOptions): string {
+  if (!opts) return url;
+  const parts: string[] = [];
+  if (opts.bridge) parts.push('nexus-bridge=1');
+  const hasVersion =
+    opts.v !== undefined &&
+    (typeof opts.v === 'number' ? Number.isFinite(opts.v) : opts.v !== '');
+  if (hasVersion) parts.push(`v=${encodeURIComponent(String(opts.v))}`);
+  return parts.length > 0 ? `${url}?${parts.join('&')}` : url;
+}
+
 export interface Client {
   /** Also reads where concept pages are served from, so fileUrl follows the server across a restart. */
   builds(): Promise<string[]>;
   snapshot(build: string): Promise<Snapshot>;
   fileUrl(build: string, path: string, opts?: FileUrlOptions): string;
   designFileUrl(slug: string, path: string, opts?: FileUrlOptions): string;
+  canonKitUrl(file: string, opts?: FileUrlOptions): string;
+  canonPlateUrl(file: string, opts?: FileUrlOptions): string;
   /** True when an advertised separate asset origin was unreachable and previews fell back to cockpit same-origin routes. */
   singlePort(): boolean;
   design(): Promise<DesignResponse>;
@@ -74,13 +88,6 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
   let buildsInflight: Promise<string[]> | null = null;
   const enc = (s: string) => encodeURIComponent(s);
   const encPath = (p: string) => p.split('/').map(enc).join('/');
-  const appendFileQuery = (url: string, opts?: FileUrlOptions): string => {
-    if (!opts) return url;
-    const parts: string[] = [];
-    if (opts.bridge) parts.push('nexus-bridge=1');
-    if (opts.v !== undefined && opts.v !== '') parts.push(`v=${enc(String(opts.v))}`);
-    return parts.length > 0 ? `${url}?${parts.join('&')}` : url;
-  };
 
   async function probeAssets(url: string | null): Promise<void> {
     if (!url) {
@@ -187,6 +194,20 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
           : `${base}/api/design/${enc(slug)}/${encPath(path)}`;
       return appendFileQuery(url, opts);
     },
+    canonKitUrl(file, opts) {
+      const url =
+        assets && assetReachable
+          ? `${assets}_canon/kit/${encPath(file)}`
+          : `${base}/api/design/_canon/kit/${encPath(file)}`;
+      return appendFileQuery(url, opts);
+    },
+    canonPlateUrl(file, opts) {
+      const url =
+        assets && assetReachable
+          ? `${assets}_canon/plates/${encPath(file)}`
+          : `${base}/api/design/_canon/plates/${encPath(file)}`;
+      return appendFileQuery(url, opts);
+    },
     singlePort() {
       return assets !== null && !assetReachable;
     },
@@ -203,6 +224,10 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
             ? {
                 product: body.canon.product ?? null,
                 design: body.canon.design ?? null,
+                ...(body.canon.tokens && typeof body.canon.tokens === 'object' ? { tokens: body.canon.tokens } : {}),
+                ...(body.canon.kit && typeof body.canon.kit === 'object' ? { kit: body.canon.kit } : {}),
+                ...(Array.isArray(body.canon.plates) ? { plates: body.canon.plates } : {}),
+                ...(typeof body.canon.platesDir === 'string' ? { platesDir: body.canon.platesDir } : {}),
                 ...(Array.isArray(body.canon.references) ? { references: body.canon.references } : {}),
               }
             : { product: null, design: null },

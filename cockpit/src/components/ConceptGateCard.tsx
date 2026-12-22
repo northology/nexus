@@ -2,11 +2,13 @@ import { outcomeText, roundOf, topicOf, type Topic } from '../../../core/concept
 import type { GateView as Gate } from '../../../core/types.ts';
 import type { Client } from '../api/client.ts';
 import { DESIGN_SUBS, formatHash, keepBuild, type Route } from '../lib/route.ts';
+import { isImagePath } from '../lib/studio.ts';
 import { ConceptFrame } from './ConceptFrame.tsx';
 
 /**
- * A concept page scaled down from a 1280x800 frame: a lazy, unbridged, sandboxed preview taking no focus, clicks,
- * or reading. Reused by `<ConceptGateCard />` and Design Studio's `Chosen` view.
+ * A concept page preview: renders a direct lazy `<img>` for raster pages or a scaled-down 1280x800 lazy, unbridged,
+ * sandboxed `<ConceptFrame>` for HTML pages, taking no focus, clicks, or reading. Reused by `<ConceptGateCard />`
+ * and Design Studio's `Chosen` view.
  */
 export function ConceptThumb({
   build,
@@ -22,7 +24,11 @@ export function ConceptThumb({
   return (
     <span className="cthumb-box" aria-hidden="true" inert>
       {pages.has(page) ? (
-        <ConceptFrame src={client.fileUrl(build, page)} className="cthumb" thumb />
+        isImagePath(page) ? (
+          <img className="cthumb-img" src={client.fileUrl(build, page)} alt="" loading="lazy" />
+        ) : (
+          <ConceptFrame src={client.fileUrl(build, page)} className="cthumb" thumb />
+        )
       ) : (
         <span className="cthumb-missing">Page missing</span>
       )}

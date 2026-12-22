@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { join } from 'node:path';
-import { ApiError, createClient } from '../../cockpit/src/api/client.ts';
+import { ApiError, appendFileQuery, createClient } from '../../cockpit/src/api/client.ts';
 import { startServer, type RunningServer } from '../../server/server.ts';
 import { governanceInventory } from '../../core/governance/inventory.ts';
 import { openReview } from '../../core/reviews.ts';
@@ -244,6 +244,20 @@ describe('concept pages on the asset origin', () => {
     expect(fallback.designFileUrl('card-study', 'index.html', { bridge: true, v: 1234 })).toBe('/api/design/card-study/index.html?nexus-bridge=1&v=1234');
   });
 
+  it('omits non-finite v values such as NaN and Infinity in appendFileQuery and client URL builders', async () => {
+    expect(appendFileQuery('/a.html', { v: Number.NaN })).toBe('/a.html');
+    expect(appendFileQuery('/a.html', { v: Number.POSITIVE_INFINITY })).toBe('/a.html');
+    expect(appendFileQuery('/a.html', { v: Number.NEGATIVE_INFINITY })).toBe('/a.html');
+    expect(appendFileQuery('/a.html', { bridge: true, v: Number.NaN })).toBe('/a.html?nexus-bridge=1');
+    expect(appendFileQuery('/a.html', { v: 0 })).toBe('/a.html?v=0');
+    expect(appendFileQuery('/a.html', { v: 'rev-1' })).toBe('/a.html?v=rev-1');
+
+    const client = createClient({ base: '', token: 'x', fetch: fakeBuilds('http://127.0.0.1:5001/') });
+    await client.builds();
+    expect(client.fileUrl('b', 'concepts/t/x.html', { bridge: true, v: Number.NaN })).toBe('http://127.0.0.1:5001/b/concepts/t/x.html?nexus-bridge=1');
+    expect(client.designFileUrl('card-study', 'index.html', { bridge: true, v: Number.POSITIVE_INFINITY })).toBe('http://127.0.0.1:5001/_design/card-study/index.html?nexus-bridge=1');
+  });
+
   it('preserves canon.design.tokens, canon.references, and study presets/briefs in design()', async () => {
     const payload = {
       studies: [
@@ -281,6 +295,91 @@ describe('concept pages on the asset origin', () => {
     expect(res.canon.references).toEqual(payload.canon.references);
     expect(res.studies[0]?.presets).toEqual(payload.studies[0]?.presets);
     expect(res.studies[0]?.briefs).toEqual(payload.studies[0]?.briefs);
+  });
+
+  it('builds canonKitUrl and canonPlateUrl on asset origin and single-port fallback with optional query params', async () => {
+    const dual = createClient({ base: '', token: 'x', fetch: fakeBuilds('http://127.0.0.1:5001/') });
+    await dual.builds();
+    expect(dual.canonKitUrl('kit.html')).toBe('http://127.0.0.1:5001/_canon/kit/kit.html');
+    expect(dual.canonKitUrl('sub/my kit.html', { bridge: true, v: 42 })).toBe(
+      'http://127.0.0.1:5001/_canon/kit/sub/my%20kit.html?nexus-bridge=1&v=42',
+    );
+    expect(dual.canonKitUrl('kit.html', { bridge: true, v: Number.NaN })).toBe(
+      'http://127.0.0.1:5001/_canon/kit/kit.html?nexus-bridge=1',
+    );
+    expect(dual.canonPlateUrl('textures/grain.webp')).toBe('http://127.0.0.1:5001/_canon/plates/textures/grain.webp');
+    expect(dual.canonPlateUrl('hero cutout.png', { v: 99 })).toBe(
+      'http://127.0.0.1:5001/_canon/plates/hero%20cutout.png?v=99',
+    );
+
+    const unreachable: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url.endsWith('/_ping')) throw new Error('ECONNREFUSED');
+      return new Response(JSON.stringify({ root: '/r', builds: [], assets: 'http://127.0.0.1:59999/' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+    const fallback = createClient({ base: 'http://127.0.0.1:4410', token: 'x', fetch: unreachable });
+    await fallback.builds();
+    expect(fallback.singlePort()).toBe(true);
+    expect(fallback.canonKitUrl('kit.html')).toBe('http://127.0.0.1:4410/api/design/_canon/kit/kit.html');
+    expect(fallback.canonKitUrl('kit.html', { bridge: true, v: 7 })).toBe(
+      'http://127.0.0.1:4410/api/design/_canon/kit/kit.html?nexus-bridge=1&v=7',
+    );
+    expect(fallback.canonPlateUrl('plates/hero.png')).toBe(
+      'http://127.0.0.1:4410/api/design/_canon/plates/plates/hero.png',
+    );
+  });
+
+  it('preserves Living Canon tokens, kit, plates, and platesDir in design()', async () => {
+    const payload = {
+      studies: [],
+      problems: [],
+      canon: {
+        product: null,
+        design: null,
+        tokens: {
+          path: 'docs/design/tokens.json',
+          modified: '2026-12-21T00:00:00Z',
+          tokens: {
+            colors: [{ name: 'ink', hex: '#111111', aliasOf: 'primitive.stone.900' }],
+            typography: [],
+            spacing: [],
+            rounded: [],
+            source: 'dtcg' as const,
+            sourcePath: 'docs/design/tokens.json',
+          },
+        },
+        kit: {
+          path: 'docs/design/kit/kit.html',
+          entry: 'kit.html',
+          modified: '2026-12-21T00:00:00Z',
+        },
+        plates: [
+          {
+            path: 'hero.png',
+            modified: '2026-12-21T00:00:00Z',
+            label: 'Hero cutout',
+            kind: 'cutout' as const,
+            width: 400,
+            height: 300,
+            bytes: 1234,
+          },
+        ],
+        platesDir: 'docs/design/plates',
+      },
+    };
+    const client = createClient({
+      base: '',
+      token: 'x',
+      fetch: async () => new Response(JSON.stringify(payload), { status: 200 }),
+    });
+    const res = await client.design();
+    expect(res.canon.tokens).toEqual(payload.canon.tokens);
+    expect(res.canon.kit).toEqual(payload.canon.kit);
+    expect(res.canon.plates).toEqual(payload.canon.plates);
+    expect(res.canon.platesDir).toBe('docs/design/plates');
   });
 });
 

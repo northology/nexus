@@ -6,7 +6,12 @@ import type {
 } from '../../../core/types.ts';
 import { classifySwatches, type WcagGrade } from './wcag.ts';
 
-export type CanonTab = 'tokens' | 'design' | 'product' | 'brief' | 'refs';
+export type CanonTab = 'tokens' | 'kit' | 'plates' | 'design' | 'product' | 'brief' | 'refs';
+
+export interface CanonTokenSource {
+  source: 'dtcg' | 'design-md';
+  path: string;
+}
 
 export interface SwatchEntry {
   id: string;
@@ -131,15 +136,31 @@ export function wcagGradeLabel(grade: WcagGrade): 'AAA' | 'AA' | 'AA Large' | '<
   return grade === 'Fail' ? '<AA' : grade;
 }
 
-/** Returns structured tokens from `canon.design`, falling back to legacy `swatches` when present. */
+function hasNonEmptyTokens(tokens: DesignTokens | undefined): tokens is DesignTokens {
+  return (
+    tokens !== undefined &&
+    (tokens.colors.length > 0 || tokens.typography.length > 0 || tokens.spacing.length > 0 || tokens.rounded.length > 0)
+  );
+}
+
+/** Returns structured tokens from DTCG `canon.tokens` first, falling back to `DESIGN.md` tokens or legacy swatches. */
 export function canonTokensOf(canon: DesignCanon): DesignTokens | null {
-  const tokens = canon.design?.tokens;
-  if (tokens && (tokens.colors.length > 0 || tokens.typography.length > 0 || tokens.spacing.length > 0 || tokens.rounded.length > 0)) {
-    return tokens;
-  }
+  if (hasNonEmptyTokens(canon.tokens?.tokens)) return canon.tokens.tokens;
+  if (hasNonEmptyTokens(canon.design?.tokens)) return canon.design.tokens;
   const swatches = canon.design?.swatches;
   if (swatches && swatches.length > 0) {
     return { colors: swatches, typography: [], spacing: [], rounded: [] };
+  }
+  return null;
+}
+
+/** Reports which source (`dtcg` or `design-md`) supplies active tokens in `canonTokensOf(canon)`. */
+export function canonTokenSourceOf(canon: DesignCanon): CanonTokenSource | null {
+  if (hasNonEmptyTokens(canon.tokens?.tokens)) {
+    return { source: 'dtcg', path: canon.tokens.path };
+  }
+  if (hasNonEmptyTokens(canon.design?.tokens) || (canon.design?.swatches?.length ?? 0) > 0) {
+    return { source: 'design-md', path: 'DESIGN.md' };
   }
   return null;
 }
@@ -148,6 +169,8 @@ export function canonTokensOf(canon: DesignCanon): DesignTokens | null {
 export function canonTabsOf(canon: DesignCanon, briefs?: DesignStudyBrief[]): CanonTab[] {
   const tabs: CanonTab[] = [];
   if (canonTokensOf(canon) !== null) tabs.push('tokens');
+  if (canon.kit !== undefined) tabs.push('kit');
+  if ((canon.plates?.length ?? 0) > 0) tabs.push('plates');
   if (canon.design !== null) tabs.push('design');
   if (canon.product !== null) tabs.push('product');
   if (briefs && briefs.length > 0) tabs.push('brief');

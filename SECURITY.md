@@ -12,8 +12,11 @@ initial acknowledgement within 5 business days.
 
 - **Local-only cockpit:** `nexus serve` binds strictly to `127.0.0.1`, validates the `Host` header against loopback
   origins to block DNS rebinding, requires a per-run ephemeral `x-nexus-token` and same-origin JSON on every `POST`,
-  and isolates concept/design HTML pages on a separate asset port (`Service-Worker: script` refused with `403`,
-  `frame-ancestors 'none'` on the cockpit).
+  and isolates concept, design, and Living Canon assets (`/_design/<slug>/`, `/_canon/{kit,plates}/`) on a separate
+  asset port (`Service-Worker: script` refused with `403`, `frame-ancestors 'none'` on the cockpit, `linkRefusal` +
+  `realpathSync` inside-repo containment on every file). Beat 5 `verify.liveUrl` previews allow loopback hosts only
+  (`127.0.0.1`, `localhost`, `[::1]`, zero credentials) inside sandboxed `ConceptFrame`, and `nexus design verify`
+  hashes declared repo-contained files purely in Node (`node:crypto`) without executing commands or spawning browsers.
 - **Zero telemetry:** nexus sends no analytics, crash reports, or background network requests. The sole outbound HTTP
   request is the strictly opt-in `nexus obsidian install` helper, which checks every downloaded file against a pinned
   SHA-256 hash before writing to disk.

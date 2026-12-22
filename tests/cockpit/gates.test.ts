@@ -1,8 +1,24 @@
 import { describe, it, expect } from 'vitest';
-import type { GateRequest, GateView, GuardrailView } from '../../core/types.ts';
+import type { GateItem, GateRequest, GateView, GuardrailView } from '../../core/types.ts';
 import { readSnapshot } from '../../core/snapshot.ts';
 import { submitAnswers } from '../../core/gates.ts';
-import { awaiting, gateState, orderGates, displayRows, GATE_TABS, gateTab, isGateTab, tabCount, tabGates, visibleTabs } from '../../cockpit/src/lib/gates.ts';
+import {
+  awaiting,
+  DECOMMISSION_GROUP_TITLE,
+  DECOMMISSION_GROUPS,
+  displayRows,
+  GATE_TABS,
+  gateState,
+  gateTab,
+  groupRows,
+  isGateTab,
+  isGroupedMarkList,
+  orderGates,
+  rowActionSpec,
+  tabCount,
+  tabGates,
+  visibleTabs,
+} from '../../cockpit/src/lib/gates.ts';
 import { raisedByLabel } from '../../cockpit/src/lib/raised-by.ts';
 import { exampleRepo, NOW } from '../helpers.ts';
 
@@ -152,5 +168,56 @@ describe('guardrail rows', () => {
   it('leaves other gates as written', () => {
     const items = [{ name: 'a', text: 'A', source: 'chat 10:00' }];
     expect(displayRows(req({ type: 'mark-list', items }), guardrails)).toEqual(items);
+  });
+});
+
+describe('canon-update decommission group', () => {
+  it('places canon-update after repo-change in DECOMMISSION_GROUPS with title "Design canon updates"', () => {
+    expect(DECOMMISSION_GROUPS.indexOf('canon-update')).toBe(DECOMMISSION_GROUPS.indexOf('repo-change') + 1);
+    expect(DECOMMISSION_GROUP_TITLE['canon-update']).toBe('Design canon updates');
+  });
+
+  it('uses worded Promote / Revise / Research / Skip labels with click-only Promote and Skip', () => {
+    const spec = rowActionSpec({ name: 'promote-kit', text: 'Promote kit', group: 'canon-update' });
+    expect(spec).toEqual({
+      labels: { accepted: 'Promote', revise: 'Revise / Research', declined: 'Skip' },
+      keys: { accepted: null, revise: 'R', declined: null },
+      worded: true,
+      strikeOnAccept: false,
+    });
+  });
+
+  it('groups canon-update rows after repo-change with the Design canon updates heading', () => {
+    const items: GateItem[] = [
+      { name: 'promote-kit', text: 'Promote kit', group: 'canon-update' },
+      { name: 'q-one', text: 'Apply queued change', group: 'repo-change' },
+      { name: 'g-one', text: 'Promote rule', group: 'guardrail' },
+    ];
+    expect(isGroupedMarkList(items)).toBe(true);
+    expect(groupRows(items)).toEqual([
+      { group: 'guardrail', title: 'Guardrails to promote', items: [items[2]!] },
+      { group: 'repo-change', title: 'Queued repo changes', items: [items[1]!] },
+      { group: 'canon-update', title: 'Design canon updates', items: [items[0]!] },
+    ]);
+  });
+
+  it('splits bucketed guardrail rows into recommended for retention and build-scoped point-in-time slots', () => {
+    const items: GateItem[] = [
+      { name: 'g-sprint-1', text: 'Temporary blast-radius guard', group: 'guardrail', bucket: 'point-in-time' },
+      { name: 'g-keep-1', text: 'Permanent invariant one', group: 'guardrail', bucket: 'retain' },
+      { name: 'g-sprint-2', text: 'Phase-2 migration guard', group: 'guardrail', bucket: 'point-in-time' },
+      { name: 'g-keep-2', text: 'Permanent invariant two', group: 'guardrail', bucket: 'retain' },
+      { name: 'q-one', text: 'Apply queued change', group: 'repo-change' },
+    ];
+    expect(isGroupedMarkList(items)).toBe(true);
+    const sections = groupRows(items);
+    expect(sections.map((s) => ({ group: s.group, bucket: s.bucket, title: s.title, names: s.items.map((i) => i.name) }))).toEqual([
+      { group: 'guardrail', bucket: 'retain', title: 'Guardrails — recommended for retention', names: ['g-keep-1', 'g-keep-2'] },
+      { group: 'guardrail', bucket: 'point-in-time', title: 'Guardrails — build-scoped / point-in-time', names: ['g-sprint-1', 'g-sprint-2'] },
+      { group: 'repo-change', bucket: undefined, title: 'Queued repo changes', names: ['q-one'] },
+    ]);
+    expect(sections[0]?.hint).toMatch(/Lasting operational/);
+    expect(sections[1]?.hint).toMatch(/Temporary sprint/);
+    expect(rowActionSpec({ name: 'g-only-bucket', text: 'Bucket only', bucket: 'retain' }).labels.accepted).toBe('Promote');
   });
 });

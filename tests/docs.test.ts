@@ -83,6 +83,21 @@ describe('reference docs', () => {
       expect(text, route).toContain(route);
     }
   });
+  it('cockpit.md pins CWBS Design Studio routes, stages, plates tray and verification ledger', () => {
+    const text = read(join(REF, 'cockpit.md'));
+    for (const token of [
+      'GET /api/design/_canon/kit/<path>',
+      'GET /api/design/_canon/plates/<path>',
+      '<assets>_canon/kit/<path>',
+      '<assets>_canon/plates/<path>',
+      '1 Brief & Anti-Rut',
+      '5 Verify',
+      'PlatesTray',
+      'EvidenceCriticLedger',
+    ]) {
+      expect(text, token).toContain(token);
+    }
+  });
   it('superpowers.md says how rm -rf * from the repo root is judged', () => {
     const gaps = read(join(REF, 'superpowers.md')).split('## Known gaps in the wall')[1] ?? '';
     expect(gaps).toContain('`rm -rf *`');
@@ -211,6 +226,20 @@ describe('planning skills', () => {
     const flat = read(join(ARTIFACTS, 'skills', 'nexus', 'SKILL.md')).replace(/\s+/g, ' ');
     expect(flat).not.toContain('fast-forward into `main`');
     expect(flat).toContain('nothing merges into `main` until `/nexus:decommission`');
+  });
+  it('plan step 4 requires Beat 4 verification and a fresh unanchored Critic when a design target is locked', () => {
+    const step4 = plan.slice(plan.indexOf('## 4. Plan'), plan.indexOf('## 5. Finish')).replace(/\n> /g, '\n').replace(/\s+/g, ' ');
+    for (const s of [
+      'visual-evidence.json',
+      'nexus design verify',
+      'critic.json',
+      'fresh unanchored Critic',
+      'before reading builder prose',
+      'keep',
+      'never writes `visual-evidence.json` or approves a gate',
+    ]) {
+      expect(step4, s).toContain(s);
+    }
   });
   it('plan step 5 stops at the finish gate until the user answers', () => {
     const step5 = plan.slice(plan.indexOf('## 5. Finish'), plan.indexOf('## While the phase is active'));
@@ -386,10 +415,26 @@ describe('concept steering', () => {
   it('ships /nexus:design (user-only) plus agent-callable ui-craft and dataviz-craft lenses with distilled reference/design cards', () => {
     const design = read(join(ARTIFACTS, 'skills', 'design', 'SKILL.md'));
     expect(design).toMatch(/^---\nname: design\ndescription: .{40,}\ndisable-model-invocation: true\n/);
-    expect(design).toContain('nexus-theme');
-    expect(design).toContain('study.json');
-    expect(design).toContain('--asset-port');
-    for (const card of ['design-process.md', 'schools-and-registers.md', 'dataviz-idioms.md', 'craft-floor.md']) {
+    for (const token of [
+      'nexus-theme',
+      'study.json',
+      '--asset-port',
+      'Beat 1',
+      'Beat 2',
+      'Beat 3',
+      'Beat 4',
+      'Beat 5',
+      'Anti-Rut',
+      'kit.html',
+      'visual-evidence.json',
+      'nexus design verify',
+      'critic.json',
+      'nexus design cover',
+      '5 Verify',
+    ]) {
+      expect(design, token).toContain(token);
+    }
+    for (const card of ['design-process.md', 'schools-and-registers.md', 'dataviz-idioms.md', 'craft-floor.md', 'kit-and-verification.md']) {
       expect(existsSync(join(REF, 'design', card)), card).toBe(true);
     }
     for (const lens of ['ui-craft', 'dataviz-craft']) {

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs';
-import { join } from 'node:path';
-import { CONFIG_FILE, readConfig } from '../core/config.ts';
-import { DESIGN_DIR, resolveDesignReferences } from '../core/design.ts';
+import { extname, join, relative, resolve, sep } from 'node:path';
+import { CONFIG_FILE, readConfig, type DesignCanonSlot, type NexusConfig } from '../core/config.ts';
+import { DESIGN_DIR, PLATE_EXTS, resolveDesignCanonPaths, resolveDesignReferences } from '../core/design.ts';
 import { fold, fsCode, isInside, linkRefusal } from '../core/fs-guard.ts';
 import { inventorySignature } from '../core/governance/inventory.ts';
 import { walkSubfolders } from '../core/governance/subfolders.ts';
@@ -12,6 +12,7 @@ import { queueSignature } from '../core/queue.ts';
 import { reviewsDir } from '../core/review-files.ts';
 import { revisionOf, ruleFiles } from '../core/rules.ts';
 import { viewSignature } from '../core/views/read.ts';
+import { collectEvidenceWatchPaths } from '../core/visual-evidence.ts';
 
 /**
  * Calls onChange(buildName) after files under .build/ change, debounced per build; null means "reload everything".
@@ -391,8 +392,13 @@ export function watchRepo(
   };
 }
 
-/** Signature of repo-root canon files (PRODUCT.md, DESIGN.md), `.nexus/config.json` + configured `designReferences`, and `.scratch/design/`. Never creates `.scratch/design/`. */
+function hasGitSegment(p: string): boolean {
+  return p.split(/[\\/]/).some((seg) => seg.toLowerCase() === '.git');
+}
+
+/** Signature of repo-root canon files (PRODUCT.md, DESIGN.md), `.nexus/config.json` + configured `designReferences`, Living Canon (`docs/design/` or `designCanon` overrides), and `.scratch/design/`. Never creates `.scratch/design/` or `docs/design/`. */
 export function designSignature(root: string): string {
+  const MAX_CANON_WALK_FILES = 256;
   const parts: string[] = [];
   let realRoot: string;
   try {
@@ -418,6 +424,8 @@ export function designSignature(root: string): string {
       parts.push(`${name}:-`);
     }
   }
+  let config: NexusConfig = { staticRules: [], protect: [] };
+  let rejectedDesignCanon: ReadonlySet<DesignCanonSlot> | undefined;
   const configFile = join(root, CONFIG_FILE);
   if (linkRefusal(root, configFile) !== null) {
     parts.push(`${CONFIG_FILE}:refused`);
@@ -430,7 +438,9 @@ export function designSignature(root: string): string {
         const cfgStat = statSync(realConfig);
         if (cfgStat.isFile()) {
           parts.push(`${CONFIG_FILE}:${cfgStat.mtimeMs}:${cfgStat.size}`);
-          const { config } = readConfig(root);
+          const loaded = readConfig(root);
+          config = loaded.config;
+          rejectedDesignCanon = loaded.rejectedDesignCanon;
           const { references } = resolveDesignReferences(root, config);
           const seenRefDirs = new Set<string>();
           const seenRefFiles = new Set<string>();
@@ -487,6 +497,126 @@ export function designSignature(root: string): string {
       parts.push(`${CONFIG_FILE}:-`);
     }
   }
+
+  // Living Canon targets (docs/design/ or designCanon overrides)
+  const canonParts: string[] = [];
+  const resolvedCanon = resolveDesignCanonPaths(root, config, undefined, rejectedDesignCanon);
+  if (resolvedCanon.tokens && linkRefusal(root, resolvedCanon.tokens.real) === null && isInside(realRoot, resolvedCanon.tokens.real)) {
+    try {
+      const st = statSync(resolvedCanon.tokens.real);
+      if (st.isFile()) canonParts.push(`canon:tokens:${resolvedCanon.tokens.rel}:${st.mtimeMs}:${st.size}`);
+    } catch {
+      // ignore transient stat failure
+    }
+  }
+  if (resolvedCanon.kit) {
+    const kit = resolvedCanon.kit;
+    if (kit.singleFileOnly) {
+      if (linkRefusal(root, kit.real) === null && isInside(realRoot, kit.real)) {
+        try {
+          const st = statSync(kit.real);
+          if (st.isFile()) canonParts.push(`canon:kit:${kit.rel}:${st.mtimeMs}:${st.size}`);
+        } catch {
+          // ignore
+        }
+      }
+    } else if (linkRefusal(root, kit.rootReal) === null && isInside(realRoot, kit.rootReal)) {
+      const seenKitDirs = new Set<string>();
+      let count = 0;
+      const walkKit = (d: string, rel: string): void => {
+        if (count >= MAX_CANON_WALK_FILES) return;
+        let realD: string;
+        try {
+          realD = fold(realpathSync.native(d));
+        } catch {
+          return;
+        }
+        if (seenKitDirs.has(realD)) return;
+        seenKitDirs.add(realD);
+        let entries;
+        try {
+          entries = readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+        } catch {
+          return;
+        }
+        for (const e of entries) {
+          if (count >= MAX_CANON_WALK_FILES) return;
+          if (e.name.startsWith('.')) continue;
+          const p = join(d, e.name);
+          if (linkRefusal(root, p) !== null) continue;
+          const nextRel = rel ? `${rel}/${e.name}` : e.name;
+          let realEntry: string;
+          let st;
+          try {
+            realEntry = realpathSync.native(p);
+            st = statSync(realEntry);
+          } catch {
+            continue;
+          }
+          if (!isInside(kit.rootReal, realEntry) || !isInside(realRoot, realEntry)) continue;
+          if (st.isDirectory()) walkKit(p, nextRel);
+          else if (st.isFile() && !e.name.endsWith('.tmp') && !(kit.inDocsDesign && extname(e.name).toLowerCase() === '.md')) {
+            count += 1;
+            canonParts.push(`canon:kit:${nextRel}:${st.mtimeMs}:${st.size}`);
+          }
+        }
+      };
+      walkKit(kit.rootReal, '');
+    }
+  }
+  if (resolvedCanon.plates && linkRefusal(root, resolvedCanon.plates.real) === null && isInside(realRoot, resolvedCanon.plates.real)) {
+    const plates = resolvedCanon.plates;
+    const seenPlateDirs = new Set<string>();
+    let count = 0;
+    const walkPlates = (d: string, rel: string): void => {
+      if (count >= MAX_CANON_WALK_FILES) return;
+      let realD: string;
+      try {
+        realD = fold(realpathSync.native(d));
+      } catch {
+        return;
+      }
+      if (seenPlateDirs.has(realD)) return;
+      seenPlateDirs.add(realD);
+      let entries;
+      try {
+        entries = readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+      } catch {
+        return;
+      }
+      for (const e of entries) {
+        if (count >= MAX_CANON_WALK_FILES) return;
+        if (e.name.startsWith('.')) continue;
+        const p = join(d, e.name);
+        if (linkRefusal(root, p) !== null) continue;
+        const nextRel = rel ? `${rel}/${e.name}` : e.name;
+        let realEntry: string;
+        let st;
+        try {
+          realEntry = realpathSync.native(p);
+          st = statSync(realEntry);
+        } catch {
+          continue;
+        }
+        if (!isInside(plates.real, realEntry) || !isInside(realRoot, realEntry)) continue;
+        if (st.isDirectory()) walkPlates(p, nextRel);
+        else if (st.isFile() && PLATE_EXTS.has(extname(e.name).toLowerCase())) {
+          count += 1;
+          canonParts.push(`canon:plate:${nextRel}:${st.mtimeMs}:${st.size}`);
+        }
+      }
+    };
+    walkPlates(plates.real, '');
+    if (plates.manifestReal && linkRefusal(root, plates.manifestReal) === null && isInside(realRoot, plates.manifestReal)) {
+      try {
+        const st = statSync(plates.manifestReal);
+        if (st.isFile()) canonParts.push(`canon:plates-manifest:${st.mtimeMs}:${st.size}`);
+      } catch {
+        // ignore
+      }
+    }
+  }
+  if (canonParts.length > 0) parts.push(...canonParts.sort());
   const dir = join(root, ...DESIGN_DIR);
   if (linkRefusal(root, dir) !== null) {
     parts.push('design:refused');
@@ -523,12 +653,39 @@ export function designSignature(root: string): string {
     if (fsCode(e) === null) throw e;
     return `error:${Date.now()}`;
   }
+  const absRoot = resolve(root);
+  for (const rel of collectEvidenceWatchPaths(root)) {
+    const abs = resolve(absRoot, rel);
+    if (!isInside(absRoot, abs) || linkRefusal(absRoot, abs) !== null) {
+      parts.push(`ev:${rel}:refused`);
+      continue;
+    }
+    if (!existsSync(abs)) {
+      parts.push(`ev:${rel}:missing`);
+      continue;
+    }
+    try {
+      const realTarget = realpathSync.native(abs);
+      const realRel = relative(realRoot, realTarget).split(sep).join('/');
+      if (!isInside(realRoot, realTarget) || !realRel || realRel === '.' || hasGitSegment(realRel)) {
+        parts.push(`ev:${rel}:refused`);
+        continue;
+      }
+      const st = statSync(realTarget);
+      if (st.isFile()) parts.push(`ev:${rel}:${st.mtimeMs}:${st.size}`);
+      else parts.push(`ev:${rel}:refused`);
+    } catch (e) {
+      if (fsCode(e) === 'ENOENT' || fsCode(e) === 'ENOTDIR') parts.push(`ev:${rel}:missing`);
+      else parts.push(`ev:${rel}:refused`);
+    }
+  }
   return parts.sort().join('|');
 }
 
 /**
- * Watches `.scratch/design/` (without ever creating it) and repo-root PRODUCT.md / DESIGN.md for live Design space
- * updates. Re-arms its recursive fs.watch cleanly if `.scratch/design/` appears or disappears while running.
+ * Watches `.scratch/design/` and `docs/design/` (without ever creating either) plus repo-root PRODUCT.md / DESIGN.md
+ * and configured `designCanon` targets for live Design space updates. Re-arms recursive fs.watch cleanly if either
+ * folder appears or disappears while running.
  */
 export function watchDesign(
   root: string,
@@ -540,6 +697,7 @@ export function watchDesign(
   const fsCoalesceMs = opts.fsCoalesceMs ?? 100;
   const sig = opts.signature ?? designSignature;
   const dir = join(root, ...DESIGN_DIR);
+  const docsDesignDir = join(root, 'docs', 'design');
   let last: string | null;
   try {
     last = sig(root);
@@ -547,7 +705,9 @@ export function watchDesign(
     last = null;
   }
   let dirId = identity(root, dir);
+  let docsDesignId = identity(root, docsDesignDir);
   let watcher: FSWatcher | null = null;
+  let docsDesignWatcher: FSWatcher | null = null;
   let timer: NodeJS.Timeout | null = null;
   let fsTimer: NodeJS.Timeout | null = null;
   let stopped = false;
@@ -582,31 +742,58 @@ export function watchDesign(
     fsTimer.unref();
   };
 
-  const arm = (): void => {
-    watcher?.close();
-    watcher = null;
-    if (linkRefusal(root, dir) !== null || !existsSync(dir)) return;
+  const armDir = (targetDir: string, assign: (w: FSWatcher | null) => void): void => {
+    if (linkRefusal(root, targetDir) !== null || !existsSync(targetDir)) {
+      assign(null);
+      return;
+    }
     try {
       const realRoot = realpathSync.native(root);
-      const realDir = realpathSync.native(dir);
-      if (!isInside(realRoot, realDir)) return;
-      watcher = watch(dir, { recursive: true }, onFsEvent);
-      watcher.on('error', () => {
-        watcher?.close();
-        watcher = null;
+      const realDir = realpathSync.native(targetDir);
+      if (!isInside(realRoot, realDir) || !statSync(realDir).isDirectory()) {
+        assign(null);
+        return;
+      }
+      const w = watch(targetDir, { recursive: true }, onFsEvent);
+      w.on('error', () => {
+        w.close();
+        assign(null);
       });
+      assign(w);
     } catch {
-      watcher = null;
+      assign(null);
     }
   };
 
+  const arm = (): void => {
+    watcher?.close();
+    watcher = null;
+    armDir(dir, (w) => {
+      watcher = w;
+    });
+  };
+
+  const armDocsDesign = (): void => {
+    docsDesignWatcher?.close();
+    docsDesignWatcher = null;
+    armDir(docsDesignDir, (w) => {
+      docsDesignWatcher = w;
+    });
+  };
+
   arm();
+  armDocsDesign();
   const poll = setInterval(() => {
     if (stopped) return;
     const nextId = identity(root, dir);
     if (nextId !== dirId) {
       dirId = nextId;
       arm();
+    }
+    const nextDocsId = identity(root, docsDesignDir);
+    if (nextDocsId !== docsDesignId) {
+      docsDesignId = nextDocsId;
+      armDocsDesign();
     }
     check();
   }, pollMs);
@@ -619,5 +806,7 @@ export function watchDesign(
     if (fsTimer) clearTimeout(fsTimer);
     watcher?.close();
     watcher = null;
+    docsDesignWatcher?.close();
+    docsDesignWatcher = null;
   };
 }
