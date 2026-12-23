@@ -98,16 +98,18 @@ export function Rail({ items, route, builds, build, zone, onZone, onBuild, colla
               {showGroup && <div className="rail-group-head">{item.group}</div>}
               <a href={href} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
                 <span className="lab">{item.label}</span>
-                <span className={`cnt mono${item.needs ? ' needs' : ''}`} title={item.countTitle}>
+                <span className={`cnt mono${item.needs ? ' needs' : ''}`} title={item.countTitle} aria-hidden={item.countTitle ? true : undefined}>
                   {item.countLabel ?? item.count}
                 </span>
                 {item.countTitle && <span className="visually-hidden"> ({item.countTitle})</span>}
                 {item.needs && <span className="visually-hidden"> (needs you)</span>}
-                <span className="extent" aria-hidden="true">
-                  {item.cells.map((c, i) => (
-                    <i key={i} className={c} />
-                  ))}
-                </span>
+                {item.cells.length > 0 && (
+                  <span className="extent" aria-hidden="true">
+                    {item.cells.map((c, i) => (
+                      <i key={i} className={c} />
+                    ))}
+                  </span>
+                )}
               </a>
             </Fragment>
           );

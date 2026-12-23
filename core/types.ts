@@ -271,6 +271,8 @@ export interface DesignStudyFile {
 }
 export interface DesignVerifyConfig {
   target?: string;
+  /** The target `study.json` names when the study has no such file, so the cockpit can say so rather than show another. */
+  missingTarget?: string;
   liveUrl?: string;
 }
 export type EvidenceCheckKind = 'visual' | 'interaction' | 'motion';

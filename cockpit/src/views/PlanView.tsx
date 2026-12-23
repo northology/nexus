@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { CopyView } from '../components/CopyView.tsx';
 import { Empty } from '../components/Empty.tsx';
 import { PhaseSelect } from '../components/PhaseSelect.tsx';
+import { holdInView } from '../lib/hold.ts';
 import { phaseInfo, selectedPhase } from '../lib/phases.ts';
 import { COLUMNS, cardMeta, columnOf, glyphOf, linkFocus, pickPlan, planMode, stepsText, taskProgress, type Glyph } from '../lib/plan.ts';
 import { formatHash, keepBuild, withParams } from '../lib/route.ts';
@@ -250,6 +251,7 @@ function PlanBoard({ plan, progress, openTask, onToggle }: ModeProps) {
   const cards = plan.tasks.map((task) => ({ task, p: taskProgress(progress, task.id) }));
   const open = cards.find((c) => c.task.id === openTask);
   const openId = open?.task.id;
+  const board = useRef<HTMLDivElement>(null);
   const detail = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // A deep link scrolls its detail into view but leaves focus alone; a click moves focus (lib/plan.ts linkFocus). A
@@ -260,12 +262,14 @@ function PlanBoard({ plan, progress, openTask, onToggle }: ModeProps) {
       focusFor(openId);
       return;
     }
-    detail.current?.scrollIntoView({ block: 'nearest' });
     if (focusFor(openId)) heading.current?.focus({ preventScroll: true });
+    const body = board.current?.parentElement;
+    if (body) return holdInView(body, () => detail.current, 'nearest');
+    return;
   }, [openId, focusFor]);
   return (
     <>
-      <div className="board">
+      <div className="board" ref={board}>
         {COLUMNS.map((col) => {
           const inColumn = cards.filter((c) => columnOf(c.p.state) === col.key);
           return (

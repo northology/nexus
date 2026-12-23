@@ -117,7 +117,7 @@ describe('the docs after the pre-production fixes', () => {
   it('say a build\'s gate answers stay walled until decommission, and review answers only during a build', () => {
     expect(flat('reference/guide/flow.md')).toContain('A build\'s gate answers stay protected after its last phase closes, until decommission removes its folder');
     expect(flat('reference/guide/flow.md')).not.toContain('with no build at all');
-    expect(flat('reference/guide/commands.md')).toContain('A build\'s gate answers stay refused until decommission removes the build.');
+    expect(flat('reference/guide/reference.md')).toContain('A build\'s gate answers stay refused until decommission removes the build.');
     expect(flat('skills/nexus/SKILL.md')).toContain('`gates/*.answers.json` stay walled until decommission removes the build.');
   });
   it('name five kinds of gate, every skill, and what a decommission gate logs', () => {
@@ -308,7 +308,7 @@ describe('the decommission skill', () => {
   });
   it('asks the user at every decommission: with no accepted guardrail, an approve gate on the report, reopened once sent back', () => {
     for (const s of [
-      'With no accepted guardrail there are no rows, but the user still approves what the report moves:',
+      'With no accepted guardrail and no sweep rows there are no rows, but the user still approves what the report moves:',
       '"type": "approve", "step": "decommission"',
       'open `decommission-<build>-2` (then `-3`)',
     ]) expect(flat, s).toContain(s);
@@ -486,31 +486,29 @@ describe('the Guidance commands page', () => {
       expect(doc, name).toContain(`\n### ${name}\n`);
     }
   });
-  it('covers /nexus:plan and the three hooks above the generated block, and the overview names all three', () => {
+  it('covers what you type in the chat above the generated block; the maps and the reference name the three hooks', () => {
     const intro = page().split(GUIDE_START)[0] ?? '';
-    for (const term of ['/nexus:plan', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse']) expect(intro).toContain(term);
-    const overview = readFileSync(join(ARTIFACTS, 'reference', 'guide', 'overview.md'), 'utf8');
-    for (const term of ['UserPromptSubmit', 'PreToolUse', 'PostToolUse']) expect(overview).toContain(term);
+    for (const term of ['### /nexus:plan', '/nexus:plan <build> [phase]', '### /nexus:decommission', '### /nexus-install:init']) expect(intro).toContain(term);
+    for (const f of ['flow.md', 'reference.md']) for (const term of ['UserPromptSubmit', 'PreToolUse', 'PostToolUse']) expect(read(join(REF, 'guide', f)), f).toContain(term);
   });
 });
 
 describe('the Guidance pages', () => {
   const guide = (f: string) => read(join(REF, 'guide', f));
   const mermaidBlocks = (doc: string) => [...doc.matchAll(/```mermaid\n([\s\S]*?)```/g)].map((m) => m[1] ?? '');
-  it('overview has its sections, a component map and a glossary', () => {
+  it('the first page starts a reader off, and the reference holds a glossary', () => {
     const doc = guide('overview.md');
-    for (const h of ['## What nexus is', '## The parts', '## How the parts talk', '## Glossary']) expect(doc).toContain(h);
-    expect(mermaidBlocks(doc)).toHaveLength(1);
-    const glossary = doc.split('## Glossary')[1] ?? '';
+    for (const h of ['## What nexus is', '## Your first build', '## When something waits on you', '## The parts']) expect(doc).toContain(`\n${h}\n`);
+    const glossary = guide('reference.md').split('### Glossary')[1]?.split('\n## ')[0] ?? '';
     for (const term of ['build', 'phase', 'stage', 'gate', 'step', 'guardrail', 'permit', 'round', 'topic', 'ledger', 'close-out']) {
       expect(glossary, term).toMatch(new RegExp(`\\*\\*${term}:\\*\\*`, 'i'));
     }
   });
-  it('flow has the five maps, each a diagram with a walkthrough', () => {
+  it('flow has the six maps, each a diagram with a walkthrough', () => {
     const doc = guide('flow.md');
-    const maps = ['## A phase, start to close-out', "## A gate's round trip", '## Concept rounds', '## The wall', '## Picking a phase back up'];
+    const maps = ['## How the parts talk', '## A phase, start to close-out', "## A gate's round trip", '## Concept rounds', '## The wall', '## Picking a phase back up'];
     for (const h of maps) expect(doc).toContain(`\n${h}\n`);
-    expect(mermaidBlocks(doc)).toHaveLength(5);
+    expect(mermaidBlocks(doc)).toHaveLength(6);
     for (const section of doc.split('\n## ').slice(1)) {
       expect(mermaidBlocks(`\n${section}`), section.slice(0, 40)).toHaveLength(1);
       const words = section.replace(/```[\s\S]*?```/g, '').split('\n').slice(1).join(' ').trim().split(/\s+/);
@@ -523,7 +521,7 @@ describe('the Guidance pages', () => {
     }
     // commands.md's generated block is laid out by the generator; its hand-written head is checked with the rest.
     const head = guide('commands.md').split(GUIDE_START)[0] ?? '';
-    for (const [f, doc] of [['overview.md', guide('overview.md')], ['flow.md', guide('flow.md')], ['commands.md', head]] as const) {
+    for (const [f, doc] of [['overview.md', guide('overview.md')], ['flow.md', guide('flow.md')], ['reference.md', guide('reference.md')], ['commands.md', head]] as const) {
       const prose = doc.replace(/```[\s\S]*?```/g, '').split('\n');
       expect(prose.filter((l) => l.length > 120), f).toEqual([]);
     }
@@ -536,26 +534,26 @@ describe('the Guidance pages say what the code does', () => {
   it('scopes permits to standing rules: answers, build files and opened concept pages are refused even with one', () => {
     const overview = guide('overview.md');
     expect(overview).toContain('A permit covers only standing rules');
-    expect(overview.split('## Glossary')[1]).toMatch(/\*\*Permit:\*\* .*standing rule/);
+    expect(guide('reference.md').split('### Glossary')[1]).toMatch(/\*\*Permit:\*\* .*standing rule/);
     const wall = guide('flow.md').split('## The wall')[1]?.split('\n## ')[0] ?? '';
     expect(wall).toContain('A permit covers only standing rules');
     expect(wall).toMatch(/standing rule\?/);
     expect(entry('guard')?.detail).toMatch(/standing rule.*permit|permit.*standing rule/);
   });
   it('lists every protected target the wall holds', () => {
-    for (const f of ['overview.md', 'flow.md']) {
+    for (const f of ['reference.md', 'flow.md']) {
       for (const t of ['plan.json', 'docs/superpowers/', '.nexus/config.json', 'build.json', 'AGENTS.md']) expect(guide(f), `${f} ${t}`).toContain(t);
     }
   });
   it('says the reminder carries a count of guardrails and the gates you answered, not the rules themselves', () => {
     expect(entry('hook')?.detail).toContain('how many guardrails are accepted');
     expect(entry('guardrail propose')?.detail).not.toContain('every reminder');
-    expect(guide('commands.md').split(GUIDE_START)[0]).toContain('how many guardrails are accepted');
+    expect(guide('reference.md').replace(/\s+/g, ' ')).toContain('how many guardrails are accepted');
   });
   it('says the prompt hook also names an answered review, with or without a build', () => {
     const said = "With or without a build, it also names each review you've answered that the agent hasn't applied.";
     expect(entry('hook')?.detail).toContain(said);
-    expect((guide('commands.md').split(GUIDE_START)[0] ?? '').replace(/\s+/g, ' ')).toContain(said);
+    expect(guide('reference.md').replace(/\s+/g, ' ')).toContain(said);
     expect(read(join(REF, 'gates.md')).replace(/\s+/g, ' ')).toContain('On your next prompt the hook tells the agent the review was answered, with or without a build.');
   });
   it('puts the spec in the plan stage, and says close-out needs the finish gate and is one-way', () => {
@@ -589,8 +587,8 @@ describe('declared views and the repo view', () => {
     for (const s of ['## Declared views', 'type: table', 'type: markdown', 'type: chart', 'type: gallery', 'Custom panels']) expect(text, s).toContain(s);
     expect(text).not.toContain('type: canvas');
   });
-  it('the Views guide page carries the same recipes', () => {
-    const text = read(join(REF, 'guide', 'views.md'));
+  it('the Reference guide page carries the same recipes', () => {
+    const text = read(join(REF, 'guide', 'reference.md'));
     for (const s of ['docs/_meta/views/', 'type: chart', 'view-invalid']) expect(text, s).toContain(s);
     // JSON Canvas left the cockpit (decision canvas-is-retention-format): one sentence, here only.
     expect(text.replace(/\s+/g, ' ')).toContain('Boards are JSON Canvas files in the docs/ vault, opened in Obsidian.');
@@ -603,8 +601,8 @@ describe('declared views and the repo view', () => {
     const cockpit = read(join(REF, 'cockpit.md'));
     for (const s of ['/api/repo', '/api/repo/items/<id>', '/api/repo/views/<name>', '#/repo/']) expect(cockpit, s).toContain(s);
   });
-  it('the recipes and the Views page say what the code does: the row caps, the six colours, where paths resolve', () => {
-    for (const doc of [read(join(REF, 'extending.md')), read(join(REF, 'guide', 'views.md'))].map((d) => d.replace(/\s+/g, ' '))) {
+  it('the recipes and the Reference page say what the code does: the row caps, the six colours, where paths resolve', () => {
+    for (const doc of [read(join(REF, 'extending.md')), read(join(REF, 'guide', 'reference.md'))].map((d) => d.replace(/\s+/g, ' '))) {
       for (const s of ['10,000 rows', 'first 1,000', 'six colours', "relative to the list's folder", '5 MB', '10 MB']) {
         expect(doc, s).toContain(s);
       }
@@ -612,25 +610,25 @@ describe('declared views and the repo view', () => {
   });
   it('cockpit.md pins the repo routes, the read-only rule and the repo event', () => {
     const text = read(join(REF, 'cockpit.md'));
-    for (const s of ['GET /api/repo', 'GET /api/repo/items/<id>', 'GET /api/repo/views/<name>', 'GET /api/repo/views/<name>/files/<n>', '405', '{ "repo": true }', 'CLAUDE_CONFIG_DIR', '`views` (how to declare a view)']) {
+    for (const s of ['GET /api/repo', 'GET /api/repo/items/<id>', 'GET /api/repo/views/<name>', 'GET /api/repo/views/<name>/files/<n>', '405', '{ "repo": true }', 'CLAUDE_CONFIG_DIR', '`reference` (the glossary, the wall, the hooks and how to declare a view)']) {
       expect(text, s).toContain(s);
     }
   });
   it('the docs this task touches wrap their prose at 120 columns', () => {
-    for (const f of ['extending.md', 'vault.md', 'cockpit.md', join('guide', 'views.md')]) {
+    for (const f of ['extending.md', 'vault.md', 'cockpit.md', join('guide', 'reference.md')]) {
       const prose = read(join(REF, f)).replace(/```[\s\S]*?```/g, '').split('\n').filter((l) => !l.startsWith('|'));
       expect(prose.filter((l) => l.length > 120), f).toEqual([]);
     }
   });
   it('the recipes say views need a nexus vault, and name every key and every reason a note is invalid', () => {
-    for (const doc of [read(join(REF, 'extending.md')), read(join(REF, 'guide', 'views.md'))].map((d) => d.replace(/\s+/g, ' '))) {
+    for (const doc of [read(join(REF, 'extending.md')), read(join(REF, 'guide', 'reference.md'))].map((d) => d.replace(/\s+/g, ' '))) {
       for (const s of ['need a nexus vault', 'run `nexus init` first', 'without `docs/_meta/classes/` no view shows', '`component`', 'registered in `docs/_meta/components.md`', 'on the wrong type', 'a chart view without `chart:`', 'a name another view already has']) {
         expect(doc, s).toContain(s);
       }
     }
   });
   it('the recipes scope chart and image behaviour to what the code does', () => {
-    for (const doc of [read(join(REF, 'extending.md')), read(join(REF, 'guide', 'views.md'))].map((d) => d.replace(/\s+/g, ' '))) {
+    for (const doc of [read(join(REF, 'extending.md')), read(join(REF, 'guide', 'reference.md'))].map((d) => d.replace(/\s+/g, ' '))) {
       expect(doc).not.toContain('No image loads');
       expect(doc).toContain('No Markdown image loads');
       expect(doc).toContain('images a Mermaid diagram names may load');
@@ -805,8 +803,8 @@ describe('decommission and reviews in the docs', () => {
     expect(read(join(ARTIFACTS, 'CHANGELOG.md'))).toContain('/nexus:decommission <build>');
     const commands = read(join(REF, 'guide', 'commands.md')).split(GUIDE_START)[0] ?? '';
     expect(commands).toContain('/nexus:decommission <build>');
-    const overview = read(join(REF, 'guide', 'overview.md'));
-    for (const s of ['- **Decommission:**', '- **Review:**']) expect(overview, s).toContain(s);
+    const words = read(join(REF, 'guide', 'reference.md'));
+    for (const s of ['- **Decommission:**', '- **Review:**']) expect(words, s).toContain(s);
   });
 });
 
@@ -823,13 +821,13 @@ describe('the planned phases', () => {
 
 describe('the Guidance in neutral words', () => {
   it('names the agent and the harness, never Claude, outside file names', () => {
-    for (const page of ['overview.md', 'flow.md', 'commands.md']) {
+    for (const page of ['overview.md', 'flow.md', 'commands.md', 'reference.md']) {
       const text = read(join(ARTIFACTS, 'reference', 'guide', page)).replace(/CLAUDE(?:\.local)?\.md|CLAUDE_PLUGIN_ROOT|Claude Code/g, '');
       expect(text, page).not.toMatch(/\bClaude\b/);
     }
-    const overview = read(join(ARTIFACTS, 'reference', 'guide', 'overview.md'));
-    expect(overview).toContain('- **Agent:**');
-    expect(overview.replace(/\s+/g, ' ')).toContain("- **Harness:** the tool the agent runs in, which loads nexus's skills and runs its hooks: Claude Code, Codex, and Antigravity.");
+    const words = read(join(ARTIFACTS, 'reference', 'guide', 'reference.md'));
+    expect(words).toContain('- **Agent:**');
+    expect(words.replace(/\s+/g, ' ')).toContain("- **Harness:** the tool the agent runs in, which loads nexus's skills and runs its hooks: Claude Code, Codex, and Antigravity.");
   });
 });
 
@@ -879,10 +877,10 @@ function filesUnder(rel: string): string[] {
 }
 
 describe("the guides name what the wall protects", () => {
-  it("flow.md and overview.md list every other-harness rule path the wall walls", () => {
+  it("flow.md and reference.md list every other-harness rule path the wall walls", () => {
     const paths = DEFAULT_TARGETS.filter((t) => /^(\.agents?|_agents?)\//.test(t.pattern)).map((t) => t.pattern.replace(/\*\*$/, ''));
     expect(paths).toContain('.agent/rules/');
-    for (const page of ['flow.md', 'overview.md']) {
+    for (const page of ['flow.md', 'reference.md']) {
       const text = read(join(ARTIFACTS, 'reference', 'guide', page));
       expect(paths.filter((p) => !text.includes(`\`${p}\``)), page).toEqual([]);
     }

@@ -38,10 +38,11 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 const GUIDE = [
-  { name: 'overview', diagrams: 1 },
-  { name: 'flow', diagrams: 5 },
-  { name: 'commands', diagrams: 0 },
-  { name: 'views', diagrams: 0 },
+  { name: 'overview', hash: 'overview', ready: '.gp-parts' },
+  { name: 'flow', hash: 'flow?h=a-phase-start-to-close-out', ready: '.gm-mini .n' },
+  { name: 'wall', hash: 'flow?h=the-wall', ready: '.gm-mini .n' },
+  { name: 'commands', hash: 'commands?h=gate-apply', ready: '.gp-doc pre' },
+  { name: 'reference', hash: 'reference', ready: '.gp-doc li' },
 ] as const;
 
 for (const theme of ['light', 'dark'] as const) {
@@ -56,9 +57,8 @@ for (const theme of ['light', 'dark'] as const) {
             // storage blocked: the default theme is fine for this run
           }
         }, theme);
-        await page.goto(urlFor('visual', `#/guidance/${guide.name}`));
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-        await expect(page.locator('.md-mermaid > svg')).toHaveCount(guide.diagrams);
+        await page.goto(urlFor('visual', `#/guidance/${guide.hash}`));
+        await expect(page.locator(guide.ready).first()).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect(page).toHaveScreenshot(`guidance-${guide.name}-${theme}-${width}.png`, { mask: [page.locator('[data-volatile]')] });
       });

@@ -42,6 +42,7 @@ export interface ComposerPosition {
   right?: string;
   top?: string;
   bottom?: string;
+  maxHeight?: string;
 }
 
 function clampPct(value: number): number {
@@ -69,7 +70,7 @@ export function clampComposerAnchor(xPct: number, yPct: number): ComposerAnchor 
 /**
  * Computes clamped absolute CSS offsets for `.pin-composer` inside `.pin-overlay` so edge and midpoint pins never
  * clip horizontally or vertically (including shorter 400–450px frames) and fall back to `8px` from the edge on
- * sub-276px frames where `max-height: calc(100% - 16px); overflow: auto` scrolls internally.
+ * sub-276px frames. `maxHeight` is the room left on the pin's side, so a note dragged taller scrolls inside the composer.
  */
 export function composerPositionStyle(xPct: number, yPct: number): ComposerPosition {
   const anchor = clampComposerAnchor(xPct, yPct);
@@ -82,9 +83,13 @@ export function composerPositionStyle(xPct: number, yPct: number): ComposerPosit
   }
   if (anchor.flipY) {
     const pct = roundTwo(100 - anchor.topPct);
-    style.bottom = `min(max(8px, calc(${pct}% + 14px)), max(8px, calc(100% - 260px)))`;
+    const bottom = `min(max(8px, calc(${pct}% + 14px)), max(8px, calc(100% - 260px)))`;
+    style.bottom = bottom;
+    style.maxHeight = `calc(100% - 8px - ${bottom})`;
   } else {
-    style.top = `min(max(8px, calc(${anchor.topPct}% + 14px)), max(8px, calc(100% - 260px)))`;
+    const top = `min(max(8px, calc(${anchor.topPct}% + 14px)), max(8px, calc(100% - 260px)))`;
+    style.top = top;
+    style.maxHeight = `calc(100% - 8px - ${top})`;
   }
   return style;
 }

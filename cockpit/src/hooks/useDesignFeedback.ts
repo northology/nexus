@@ -128,7 +128,8 @@ export function createFeedbackStore(client: Client): FeedbackStore {
         const next = buildNext(state.pins);
         const res = await client.saveDesignFeedback(targetSlug, next);
         if (targetSlug === activeSlug && targetEpoch === slugEpoch) {
-          emit({ ...state, pins: res.pins, loading: false });
+          // The list now matches the server, so an error from a save queued before this one no longer describes it.
+          emit({ ...state, pins: res.pins, error: null, loading: false });
         }
         return true;
       } catch (e) {

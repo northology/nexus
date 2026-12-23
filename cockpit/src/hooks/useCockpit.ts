@@ -8,7 +8,7 @@ export type Load =
   | { state: 'offline'; message: string }
   | { state: 'error'; message: string }
   | { state: 'empty' }
-  | { state: 'choose'; builds: string[] }
+  | { state: 'choose'; builds: string[]; paused: string[] }
   | { state: 'ready'; builds: string[]; build: string; snapshot: Snapshot };
 
 /**
@@ -29,12 +29,12 @@ export function useCockpit(client: Client, requested: string | null): { load: Lo
     let cancelled = false;
     void (async () => {
       try {
-        const builds = await client.builds();
+        const { builds, paused } = await client.builds();
         if (cancelled) return;
         const only = builds.length === 1 ? (builds[0] ?? null) : null;
         const build = requested !== null && builds.includes(requested) ? requested : only;
         if (builds.length === 0) setLoad({ state: 'empty' });
-        else if (build === null) setLoad({ state: 'choose', builds });
+        else if (build === null) setLoad({ state: 'choose', builds, paused });
         else {
           const snapshot = await client.snapshot(build);
           if (cancelled) return;

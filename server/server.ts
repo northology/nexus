@@ -13,6 +13,7 @@ import { governanceInventory, readInventoryItem } from '../core/governance/inven
 import type { InventoryEnv } from '../core/governance/types.ts';
 import { submitAnswers } from '../core/gates.ts';
 import { assertReadableName } from '../core/names.ts';
+import { isPausedBuild } from '../core/lifecycle.ts';
 import { BUILD_DIR, buildPath, listBuilds } from '../core/paths.ts';
 import { readQueue, writeQueue } from '../core/queue.ts';
 import { listReviews, submitReviewAnswers } from '../core/reviews.ts';
@@ -61,7 +62,8 @@ const TYPES: Record<string, string> = {
   '.wasm': 'application/wasm',
 };
 const MAX_BODY = 256 * 1024;
-const FEEDBACK_MAX_BODY = 64 * 1024;
+/** Holds what the feedback schema allows: 100 pins, each with a 2,000-character note of up to four bytes a character. */
+const FEEDBACK_MAX_BODY = 1024 * 1024;
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
@@ -521,7 +523,7 @@ export function createNexusServer(opts: ServerOptions) {
     }
     if (req.method === 'GET' && parts.length === 2 && parts[1] === 'builds') {
       const builds = existsSync(join(opts.root, BUILD_DIR)) ? listBuilds(opts.root) : [];
-      return sendJson(res, 200, { root: opts.root, builds, assets: opts.assets ?? null });
+      return sendJson(res, 200, { root: opts.root, builds, paused: builds.filter((b) => isPausedBuild(opts.root, b)), assets: opts.assets ?? null });
     }
     if (req.method === 'GET' && parts[1] === 'rules' && parts.length === 3) {
       if (!/^\d+$/.test(parts[2] ?? '')) throw new NexusError('Not found', 404);

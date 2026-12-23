@@ -156,10 +156,12 @@ describe('composerPositionStyle', () => {
     expect(composerPositionStyle(50, 49)).toEqual({
       left: 'max(8px, min(calc(50% - 10px), calc(100% - 272px)))',
       top: 'min(max(8px, calc(49% + 14px)), max(8px, calc(100% - 260px)))',
+      maxHeight: 'calc(100% - 8px - min(max(8px, calc(49% + 14px)), max(8px, calc(100% - 260px))))',
     });
     expect(composerPositionStyle(50, 50)).toEqual({
       left: 'max(8px, min(calc(50% - 10px), calc(100% - 272px)))',
       top: 'min(max(8px, calc(50% + 14px)), max(8px, calc(100% - 260px)))',
+      maxHeight: 'calc(100% - 8px - min(max(8px, calc(50% + 14px)), max(8px, calc(100% - 260px))))',
     });
   });
 
@@ -167,10 +169,12 @@ describe('composerPositionStyle', () => {
     expect(composerPositionStyle(51, 51)).toEqual({
       right: 'max(8px, min(calc(49% - 10px), calc(100% - 272px)))',
       bottom: 'min(max(8px, calc(49% + 14px)), max(8px, calc(100% - 260px)))',
+      maxHeight: 'calc(100% - 8px - min(max(8px, calc(49% + 14px)), max(8px, calc(100% - 260px))))',
     });
     expect(composerPositionStyle(95, 95)).toEqual({
       right: 'max(8px, min(calc(5% - 10px), calc(100% - 272px)))',
       bottom: 'min(max(8px, calc(5% + 14px)), max(8px, calc(100% - 260px)))',
+      maxHeight: 'calc(100% - 8px - min(max(8px, calc(5% + 14px)), max(8px, calc(100% - 260px))))',
     });
   });
 
@@ -178,10 +182,12 @@ describe('composerPositionStyle', () => {
     expect(composerPositionStyle(120, -10)).toEqual({
       right: 'max(8px, min(calc(0% - 10px), calc(100% - 272px)))',
       top: 'min(max(8px, calc(0% + 14px)), max(8px, calc(100% - 260px)))',
+      maxHeight: 'calc(100% - 8px - min(max(8px, calc(0% + 14px)), max(8px, calc(100% - 260px))))',
     });
     expect(composerPositionStyle(51.1, 77.77)).toEqual({
       right: 'max(8px, min(calc(48.9% - 10px), calc(100% - 272px)))',
       bottom: 'min(max(8px, calc(22.23% + 14px)), max(8px, calc(100% - 260px)))',
+      maxHeight: 'calc(100% - 8px - min(max(8px, calc(22.23% + 14px)), max(8px, calc(100% - 260px))))',
     });
   });
 });

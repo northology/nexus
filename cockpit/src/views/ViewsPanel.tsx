@@ -75,12 +75,12 @@ export function ViewsPanel({ repo, route, navigate, client, theme }: ViewsPanelP
         {views.length === 0 && !repo.inventory.vault && (
           <Empty title="No vault yet.">
             Run <code>nexus init</code> or <code>/nexus:init</code> to set the repo up; views are then declared in <code>docs/_meta/views/</code>.{' '}
-            <a href="#/guidance/views">How to declare a view</a>.
+            <a href="#/guidance/reference?h=declaring-a-view">How to declare a view</a>.
           </Empty>
         )}
         {views.length === 0 && repo.inventory.vault && (
           <Empty title="No views yet">
-            Declare one in docs/_meta/views/: a note naming a view type and the data file it reads. <a href="#/guidance/views">How to declare a view</a>.
+            Declare one in docs/_meta/views/: a note naming a view type and the data file it reads. <a href="#/guidance/reference?h=declaring-a-view">How to declare a view</a>.
           </Empty>
         )}
         {current && current.description && (

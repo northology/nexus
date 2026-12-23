@@ -1,6 +1,6 @@
 import { readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { rootOf, serveSnapshot, urlFor } from './fixtures';
 
 const row = (page: Page, title: string) => page.getByRole('button', { name: new RegExp(`^${title}`) });
@@ -201,9 +201,10 @@ test('the board marks the open card, and only that one', async ({ page }) => {
   await pending.click();
   await expect(pending).toHaveAttribute('aria-expanded', 'true');
   await expect(pending).toHaveCSS('border-style', 'solid');
-  expect(await pending.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
-  await expect(page.getByRole('button', { name: /^Lag per source/ })).toHaveCSS('box-shadow', 'none');
-  await expect(page.getByRole('button', { name: /^Retry policy/ })).toHaveCSS('box-shadow', 'none');
+  const bar = (l: Locator) => l.evaluate((el) => getComputedStyle(el).boxShadow.includes('inset'));
+  expect(await bar(pending)).toBe(true);
+  expect(await bar(page.getByRole('button', { name: /^Lag per source/ }))).toBe(false);
+  expect(await bar(page.getByRole('button', { name: /^Retry policy/ }))).toBe(false);
 });
 
 test('an empty board column says None', async ({ page }) => {

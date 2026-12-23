@@ -1,7 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body, #root { height: 100%; }
 body {
-  background: var(--ground);
+  background: linear-gradient(var(--ground-top), var(--ground) 45%) fixed;
   color: var(--ink);
   font: 400 var(--f-body)/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
@@ -9,15 +9,23 @@ body {
 ::selection { background: var(--select); color: var(--ink); }
 html, main, .rail { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--rule); border: 3px solid var(--ground); border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: var(--rule); background-clip: padding-box; border: 3px solid transparent; border-radius: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* A native dropdown list is painted from these colours: a transparent select opens a white list in the dark theme. */
-option { background-color: var(--ground); color: var(--ink); }
+option { background-color: var(--raise); color: var(--ink); }
 button { background: none; border: 0; cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 a { color: inherit; }
-:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Fields: every drop-down and text box is a raised box with a mid-line edge. Sizes stay with each field's own rule. */
+:is(select, textarea, input:is([type="text"], [type="search"], :not([type]))) { border: 1px solid var(--line); border-radius: var(--r-m); background-color: var(--raise); color: var(--ink); }
+select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237f8a87' stroke-width='1.2' stroke-linecap='square'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+:is(textarea, input:is([type="text"], [type="search"], :not([type]))):focus-visible { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 0; }
+/* A tick box that isn't in a document: drawn by hand so it follows the theme. */
+input[type="checkbox"] { appearance: none; flex: none; width: calc(15 * var(--px)); height: calc(15 * var(--px)); border: 1px solid var(--line); border-radius: 4px; background: var(--raise); }
+input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent) var(--tick) center / 100%; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;

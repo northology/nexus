@@ -3,6 +3,7 @@ import { chartModel, chartProblem, focusAt, focusStep, MAX_SVG_MARKS } from '../
 import { formatCell } from '../../cockpit/src/lib/table.ts';
 import { PALETTE, seriesMarker, seriesStyle } from '../../cockpit/src/renderers/palette.ts';
 import { tableFromCsv } from '../../core/views/data.ts';
+import { contrast, themeColours } from './theme.ts';
 
 const LAG = tableFromCsv('day,north,south\n1,4.2,6.1\n2,3.9,5.5\n3,5.1,\n');
 const SIZE = { width: 800, height: 400 };
@@ -156,17 +157,8 @@ const lab = ([r = 0, g = 0, b = 0]: number[]) => {
 const deltaE = (a: number[], b: number[]) => Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[1] ?? 0) - (b[1] ?? 0), (a[2] ?? 0) - (b[2] ?? 0));
 
 describe('palette', () => {
-  const lum = (hex: string) => {
-    const c = (hex.match(/[0-9a-f]{2}/gi) ?? []).map((x) => parseInt(x, 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
-  };
-  const contrast = (a: string, b: string) => {
-    const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-    return ((x ?? 0) + 0.05) / ((y ?? 0) + 0.05);
-  };
-  it('clears 3:1 against the ground and the sheet in both themes', () => {
-    for (const c of PALETTE.light) for (const g of ['#F5F5F3', '#FAFAF8']) expect(contrast(c, g), `${c} on ${g}`).toBeGreaterThanOrEqual(3);
-    for (const c of PALETTE.dark) for (const g of ['#141414', '#191919']) expect(contrast(c, g), `${c} on ${g}`).toBeGreaterThanOrEqual(3);
+  it('clears 3:1 against the sheet charts are drawn on, in both themes', () => {
+    for (const theme of ['light', 'dark'] as const) for (const c of PALETTE[theme]) expect(contrast(c, themeColours(theme)['sheet'] ?? ''), `${c} in ${theme}`).toBeGreaterThanOrEqual(3);
   });
   it('keeps every pair apart in normal vision (ΔE ≥ 12) and under deuteranopia and protanopia (ΔE ≥ 8)', () => {
     expect(PALETTE.light.length).toBe(PALETTE.dark.length);

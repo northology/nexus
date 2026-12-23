@@ -1,9 +1,48 @@
-# How a build runs
+# How it works
 
-Five maps of how a build moves in development, each followed by the same story in words. You, the agent and nexus each
-have a part: you decide, the agent does the work, nexus keeps the record and the wall. Before starting a build, you can
-also onboard a repo with `/nexus-install:init` or `/nexus-install:convert`, seed alignment docs with
-`/nexus-install:align`, frame phases with `/nexus:ideate`, or run standalone studies with `/nexus:design`.
+Six maps: how the parts fit together, then how a build moves in development, each followed by the same story in words.
+You, the agent and nexus each have a part: you decide, the agent does the work, nexus keeps the record and the wall.
+Before starting a build, you can also onboard a repo with `/nexus-install:init` or `/nexus-install:convert`, seed
+alignment docs with `/nexus-install:align`, frame phases with `/nexus:ideate`, or run standalone studies with
+`/nexus:design`.
+
+## How the parts talk
+
+```mermaid
+flowchart TB
+  you(["You"])
+  cockpit["Cockpit, in your browser"]
+  server["nexus server"]
+  claude["The agent, with the nexus skills"]
+  prompt["Prompt hook"]
+  sp["Superpowers"]
+  cli["nexus CLI"]
+  wall["The wall"]
+  build[(".build folder")]
+  repo["Repo files"]
+
+  you -->|"read, answer"| cockpit
+  you -->|"chat"| claude
+  cockpit <-->|"live, answers"| server
+  prompt -->|"build state"| claude
+  claude -->|"runs"| cli
+  claude -->|"follows"| sp
+  claude -->|"writes"| wall
+  server <--> build
+  cli <--> build
+  sp -->|"specs, plans, ledger"| build
+  wall -->|"allowed"| repo
+```
+
+You work in two places: the chat with the agent, and the cockpit. The agent changes the build only through the nexus
+CLI, which checks every change against the build's formats. The cockpit's server reads the same folder and shows each
+change as it lands; your answers go back through the server into the build, and nowhere else.
+
+Planning itself is Superpowers' work: brainstorming, writing the spec and plan, and executing it. `/nexus:plan` wires
+nexus around it, so the spec and plan land in the build's documents, each step ends at a gate, and execution's
+rulings and deferred findings reach the logs. Three hooks keep the agent on track between prompts: the prompt hook
+(UserPromptSubmit) tells the agent the build's state before each of your prompts, the wall (PreToolUse) stands in
+front of every write, and the docs check (PostToolUse) checks each note the agent writes in a repo's `docs/` vault.
 
 ## A phase, start to close-out
 
@@ -11,28 +50,31 @@ also onboard a repo with `/nexus-install:init` or `/nexus-install:convert`, seed
 flowchart TD
   start(["You: /nexus:plan build phase"]) --> setup["Agent: branch, build, cockpit"]
   subgraph planning ["Planning"]
+    direction LR
     g1{{"You: guardrails gate"}} --> brain["Agent: brainstorm, concept rounds"]
     brain --> g2{{"You: scope gate"}}
   end
   subgraph plan ["Plan"]
+    direction LR
     spec["Agent: writes the spec"] --> g3{{"You: spec gate"}}
     g3 --> writeplan["Agent: writes the plan"]
     writeplan --> g4{{"You: plan gate"}}
+    g3 -.->|"sent back"| spec
+    g4 -.->|"sent back"| writeplan
   end
   subgraph build ["Build"]
+    direction LR
     exec["Agent: executes the plan"] --> ledger["nexus: imports the run's ledger"]
     ledger --> g5{{"You: finish gate"}}
+    g5 -.->|"sent back"| exec
   end
   subgraph closeout ["Close-out"]
     close["nexus: records it; the work stays on the branch"]
   end
-  setup --> g1
-  g2 --> spec
-  g4 --> exec
-  g5 -->|"approved"| close
-  g3 -.->|"sent back"| spec
-  g4 -.->|"sent back"| writeplan
-  g5 -.->|"sent back"| exec
+  setup --> planning
+  planning --> plan
+  plan --> build
+  build -->|"approved"| closeout
 ```
 
 You start a phase with `/nexus:plan <build> [phase]`. The agent checks the names you gave, creates the phase's branch,
@@ -111,7 +153,7 @@ Chosen** keeps every round of a topic, with what was kept and what was dropped.
 
 ```mermaid
 flowchart TD
-  write["The agent writes a file or runs a shell command"] --> loader{"Is there a .build or .nexus/reviews<br/>folder near this work?"}
+  write["The agent writes a file or runs a shell command"] --> loader{"Is there a .build<br/>folder near this work?"}
   loader -->|"no, and it isn't a shell command"| allow(["Allowed"])
   loader -->|"yes, or a shell command"| guard{"Does the guard run?"}
   guard -->|"no"| inprog{"Is a build in progress here?"}
@@ -127,23 +169,23 @@ flowchart TD
 ```
 
 Before each of the agent's writes and shell commands, the harness runs the plugin's PreToolUse hook. A small loader goes
-first: where there's no build or review folder anywhere near the work it lets the write through at once, so repos
-without nexus don't pay for the wall. Shell commands always go on to the guard, since they can name any path.
+first: where there's no build folder anywhere near the work it lets the write through at once, so repos without a build
+don't pay for the wall. Shell commands always go on to the guard, since they can name any path.
 
-The guard works out every file the write or command would change, and refuses it when one is protected and its build
-is active. Protected means your standing rules (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`,
+The guard works out every file the write or command would change, and refuses it when one is protected and its build is
+active. Protected means your standing rules (`CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.claude/settings*.json`,
 `.claude/rules/`, memory, `.nexus/config.json` and every file its `staticRules` or `protect` lists, the docs vault
 registry `docs/_meta/`, and the rule files Codex and Antigravity load: `AGENTS.override.md`, `GEMINI.md`,
 `.agents/rules/`, `.agents/rules.json`, the older rule folders `.agent/rules/`, `_agents/rules/` and `_agent/rules/`,
 `.agents/hooks.json`, the workspace plugins `.agents/plugins.json` and `.agents/plugins/`, `.codex/config.toml` and
 their global copies) and the build's record: the gate answers, `build.json`, `plan.json`, `.build/*/change-queue.json`,
 `pause-*.resumed.json`, concept pages whose round has opened, and `docs/superpowers/`, so specs and plans land in the
-build. A review's answers (`.nexus/reviews/*.answers.json`) are protected the same way, and so is the repo's permanent
-record that decommission writes: `docs/governance/decisions.json`, `issues.json` and `builds/`. A build's gate answers
-stay protected after its last phase closes, until decommission removes its folder, so the decommission gate is answered
-only in the cockpit too. While a build is paused, normal code walls lift while `build.json`, gate answers,
-`pause-*.resumed.json` and `change-queue.json` stay walled. Where part of a path can't be known in advance, such as a
-variable, the guard judges the parts it can see.
+build. A review's answers (`.nexus/reviews/*.answers.json`) are protected while a build is active, not between builds,
+and so is the repo's permanent record that decommission writes: `docs/governance/decisions.json`, `issues.json` and
+`builds/`. A build's gate answers stay protected after its last phase closes, until decommission removes its folder, so
+the decommission gate is answered only in the cockpit too. While a build is paused, normal code walls lift while
+`build.json`, gate answers, `pause-*.resumed.json` and `change-queue.json` stay walled. Where part of a path can't be
+known in advance, such as a variable, the guard judges the parts it can see.
 
 A permit covers only standing rules. When you want one of them changed, the agent opens an approve gate with a
 **permit** naming the file and the change. Once you approve, the agent has 30 minutes to make that change, then applies
@@ -151,8 +193,9 @@ the gate, which closes the permit. The build's own record never takes a permit: 
 and your answers in the cockpit. Nor does the repo's permanent record: it changes only at decommission.
 
 If the guard itself can't run, for example after a broken plugin update, writes are refused where a build is in
-progress, to a review's answers or index, and for shell commands while a review is open; finished or unrelated repos
-keep working. `nexus doctor guard` says what's wrong.
+progress. Where a build is paused or finished, so is any call that names its gate answers, `build.json`,
+`change-queue.json` or a resume marker; everything else, and repos with no build, keeps working. `nexus doctor guard`
+says what's wrong.
 
 ## Picking a phase back up
 

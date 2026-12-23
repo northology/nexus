@@ -45,9 +45,9 @@ test('the Views section says how to add one when a vault has none', async ({ pag
   await expect(page.getByText('Declare one in docs/_meta/views/')).toBeVisible();
   await expect(page.getByText('nexus init')).toHaveCount(0);
   await page.getByRole('link', { name: 'How to declare a view' }).click();
-  await expect(page).toHaveURL(/#\/guidance\/views$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Views' })).toBeVisible();
-  await expect(page.getByRole('tab', { name: /Views/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/#\/guidance\/reference\?h=declaring-a-view$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Declaring a view' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Reference' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('with no vault, the Views section says to run nexus init first, since views live in the vault', async ({ page }) => {
@@ -56,7 +56,7 @@ test('with no vault, the Views section says to run nexus init first, since views
   await expect(page.locator('.empty')).toContainText('Run nexus init or /nexus:init to set the repo up; views are then declared in docs/_meta/views/.');
   await expect(page.getByText('No views yet')).toHaveCount(0);
   await page.getByRole('link', { name: 'How to declare a view' }).click();
-  await expect(page).toHaveURL(/#\/guidance\/views$/);
+  await expect(page).toHaveURL(/#\/guidance\/reference\?h=declaring-a-view$/);
 });
 
 /** Records, on every change to the view body, whether it says it is loading. */

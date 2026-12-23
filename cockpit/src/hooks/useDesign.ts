@@ -21,7 +21,16 @@ export function useDesign(client: Client): {
   const [tick, setTick] = useState(0);
   const [revision, setRevision] = useState(0);
   const failing = useRef(false);
-  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  // `revision` tells the pin feedback to load again. A change event or a reconnect asks for that outright; the page's
+  // first load doesn't, and the read that follows the stream's first connection does only if it found something new.
+  const changed = useRef(false);
+  const connected = useRef(false);
+  const last = useRef<string | null>(null);
+  const reload = useCallback(() => setTick((t) => t + 1), []);
+  const refresh = useCallback(() => {
+    changed.current = true;
+    reload();
+  }, [reload]);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,7 +42,10 @@ export function useDesign(client: Client): {
         setCanon(res.canon);
         setProblems(res.problems);
         setError(null);
-        setRevision((r) => r + 1);
+        const text = JSON.stringify(res);
+        if (changed.current || (last.current !== null && last.current !== text)) setRevision((r) => r + 1);
+        changed.current = false;
+        last.current = text;
       },
       (e: unknown) => {
         if (cancelled) return;
@@ -52,9 +64,13 @@ export function useDesign(client: Client): {
         change: (data) => {
           if (isDesignChange(data) || failing.current) refresh();
         },
-        open: refresh,
+        open: () => {
+          if (connected.current) refresh();
+          else reload();
+          connected.current = true;
+        },
       }),
-    [client, refresh],
+    [client, refresh, reload],
   );
 
   return { studies, canon, problems, error, revision, refresh };

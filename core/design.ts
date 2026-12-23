@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { CONFIG_FILE, isUnsafeRepoRelPath, readConfig, type DesignCanonSlot, type NexusConfig } from './config.ts';
-import { listPendingDesignFeedback } from './design-feedback.ts';
+import { pendingDesignFeedbackFor } from './design-feedback.ts';
+import { DESIGN_DIR } from './design-paths.ts';
 import { parseDtcgTokens } from './dtcg.ts';
 import { fold, isInside, linkRefusal, refusalText } from './fs-guard.ts';
 import { readImageMeta } from './image-meta.ts';
@@ -67,7 +68,7 @@ export interface ResolvedDesignCanonPaths {
   plates: { rel: string; real: string; manifestReal: string | null } | null;
 }
 
-export const DESIGN_DIR = ['.scratch', 'design'] as const;
+export { DESIGN_DIR };
 export const DESIGN_BEATS: readonly DesignBeat[] = ['brief', 'worlds', 'kit', 'proof', 'verify'];
 
 const DESIGN_BEAT_SET = new Set<string>(DESIGN_BEATS);
@@ -80,6 +81,8 @@ const PRESET_MAX = 3840;
 const MAX_LABEL_LEN = 24;
 const MAX_PROVENANCE_LEN = 240;
 const MAX_REF_FILES = 24;
+/** Folders, links and markdown files checked on disk for each entry of `designReferences` before its walk stops. */
+export const MAX_REF_WALK_ENTRIES = 256;
 const MAX_TOKEN_STR_LEN = 160;
 const THUMB_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
 const RASTER_STUDY_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
@@ -425,6 +428,7 @@ function readStudyManifest(root: string, slug: string, slugDir: string, realSlug
     } else {
       const rawVerify = obj['verify'] as Record<string, unknown>;
       let target: string | undefined;
+      let missingTarget: string | undefined;
       if (rawVerify['target'] !== undefined) {
         target = resolveContainedSlugFile(
           root,
@@ -437,6 +441,7 @@ function readStudyManifest(root: string, slug: string, slugDir: string, realSlug
           '.html, .png, .jpg, .jpeg, or .webp',
           problems,
         );
+        if (target === undefined && typeof rawVerify['target'] === 'string') missingTarget = rawVerify['target'].trim().slice(0, 300) || undefined;
       }
       let liveUrl: string | undefined;
       if (rawVerify['liveUrl'] !== undefined) {
@@ -444,9 +449,10 @@ function readStudyManifest(root: string, slug: string, slugDir: string, realSlug
         if (checked.ok) liveUrl = checked.url;
         else problems.push(`.scratch/design/${slug}/study.json: verify.liveUrl: ${checked.reason}`);
       }
-      if (target !== undefined || liveUrl !== undefined) {
+      if (target !== undefined || missingTarget !== undefined || liveUrl !== undefined) {
         verify = {
           ...(target !== undefined ? { target } : {}),
+          ...(missingTarget !== undefined ? { missingTarget } : {}),
           ...(liveUrl !== undefined ? { liveUrl } : {}),
         };
       }
@@ -581,7 +587,6 @@ export function listDesignStudies(root: string): { studies: DesignStudy[]; probl
     return { studies: [], problems };
   }
 
-  const pendingPins = new Map(listPendingDesignFeedback(root).map((p) => [p.slug, p.unresolvedCount]));
   const studies: DesignStudy[] = [];
   for (const entry of slugEntries) {
     if (entry.name.startsWith('.') || !isReadableSlug(entry.name)) continue;
@@ -809,7 +814,7 @@ export function listDesignStudies(root: string): { studies: DesignStudy[]; probl
       const m = slugFileModified(root, slugDir, realSlug, 'critic.json');
       if (m && m > updated) updated = m;
     }
-    const unresolvedPins = pendingPins.get(entry.name) ?? 0;
+    const unresolvedPins = pendingDesignFeedbackFor(root, realDesignRoot, entry.name)?.unresolvedCount ?? 0;
     studies.push({
       slug: entry.name,
       ...(manifest?.title ? { title: manifest.title } : {}),
@@ -1610,51 +1615,48 @@ export function readDesignCanon(root: string): { canon: DesignCanon; problems: s
   return { canon, problems };
 }
 
-function readDesignReferencesWithConfig(root: string, realRoot: string, config: NexusConfig, problems: string[]): DesignCanonRef[] {
-  const { references, problems: refProblems } = resolveDesignReferences(root, config);
-  problems.push(...refProblems);
-  if (references.length === 0) return [];
+export interface DesignReferenceFile { rel: string; real: string; size: number; mtimeMs: number }
 
-  const refs: DesignCanonRef[] = [];
+/**
+ * Every markdown file behind `references` (as `resolveDesignReferences` returned them), each once, in a stable order.
+ * The cockpit's reader and its watcher share this walk, so the watcher sees exactly the files the reader can show, and
+ * both stop an entry's walk after `MAX_REF_WALK_ENTRIES`. A refused link, an unreadable folder and the stop itself go to `onProblem`.
+ */
+export function walkDesignReferences(
+  root: string,
+  realRoot: string,
+  references: readonly string[],
+  onProblem: (problem: string) => void = () => {},
+): DesignReferenceFile[] {
+  const files: DesignReferenceFile[] = [];
   const seenDirs = new Set<string>();
   const seenFiles = new Set<string>();
-  let capped = false;
+  let checked = 0;
 
-  const addMdFile = (entryRel: string, realFile: string, size: number): void => {
-    const key = fold(realFile);
+  const addFile = (rel: string, real: string, st: { size: number; mtimeMs: number }): void => {
+    const key = fold(real);
     if (seenFiles.has(key)) return;
     seenFiles.add(key);
-    if (size > MAX_CANON_BYTES) {
-      problems.push(`designReferences: ${entryRel}: exceeds ${MAX_CANON_BYTES} byte read limit`);
-      return;
-    }
-    if (refs.length >= MAX_REF_FILES) {
-      if (!capped) {
-        problems.push(`designReferences: capped at ${MAX_REF_FILES} markdown files`);
-        capped = true;
-      }
-      return;
-    }
-    try {
-      const raw = readFileSync(realFile, 'utf8');
-      refs.push({ path: entryRel, label: entryRel.replace(/\.md$/i, ''), text: bodyText(raw) });
-    } catch (e) {
-      problems.push(`designReferences: ${entryRel}: ${(e as Error).message}`);
-    }
+    files.push({ rel, real, size: st.size, mtimeMs: st.mtimeMs });
   };
 
-  const walk = (dir: string, rel: string): void => {
+  /** False once the walk has checked all it may. */
+  const walk = (dir: string, rel: string): boolean => {
     const realDir = fold(realpathSync.native(dir));
-    if (seenDirs.has(realDir)) return;
+    if (seenDirs.has(realDir)) return true;
     seenDirs.add(realDir);
     const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (entry.name.startsWith('.')) continue;
+      const isMd = entry.name.toLowerCase().endsWith('.md');
+      if (entry.isFile() && !isMd) continue;
+      if (checked >= MAX_REF_WALK_ENTRIES) return false;
+      checked += 1;
       const abs = join(dir, entry.name);
-      const nextRel = rel ? `${rel}/${entry.name}` : entry.name;
+      const nextRel = `${rel}/${entry.name}`;
       const refusal = linkRefusal(root, abs);
       if (refusal !== null) {
-        problems.push(`designReferences: ${nextRel}: ${refusalText(refusal)}`);
+        onProblem(`designReferences: ${nextRel}: ${refusalText(refusal)}`);
         continue;
       }
       let realChild: string;
@@ -1666,47 +1668,64 @@ function readDesignReferencesWithConfig(root: string, realRoot: string, config: 
         continue;
       }
       if (!isInside(realRoot, realChild)) {
-        problems.push(`designReferences: ${nextRel} resolves outside the repository`);
+        onProblem(`designReferences: ${nextRel} resolves outside the repository`);
         continue;
       }
-      if (st.isDirectory()) walk(abs, nextRel);
-      else if (st.isFile() && entry.name.toLowerCase().endsWith('.md')) addMdFile(nextRel, realChild, st.size);
+      if (st.isDirectory()) {
+        if (!walk(abs, nextRel)) return false;
+      } else if (st.isFile() && isMd) addFile(nextRel, realChild, st);
     }
+    return true;
   };
 
   for (const rel of references) {
+    checked = 0;
     const abs = resolve(root, rel);
     const refusal = linkRefusal(root, abs);
     if (refusal !== null) {
-      problems.push(`designReferences: ${rel}: ${refusalText(refusal)}`);
+      onProblem(`designReferences: ${rel}: ${refusalText(refusal)}`);
       continue;
     }
-    let realTarget: string;
-    let st;
     try {
-      realTarget = realpathSync.native(abs);
-      st = statSync(realTarget);
+      const realTarget = realpathSync.native(abs);
+      const st = statSync(realTarget);
+      if (!isInside(realRoot, realTarget)) {
+        onProblem(`designReferences: ${rel} resolves outside the repository`);
+      } else if (st.isDirectory()) {
+        if (!walk(abs, rel)) {
+          onProblem(`designReferences: ${rel}: stopped after checking ${MAX_REF_WALK_ENTRIES} folders and markdown files`);
+        }
+      } else if (st.isFile() && rel.toLowerCase().endsWith('.md')) addFile(rel, realTarget, st);
     } catch (e) {
-      problems.push(`designReferences: ${rel}: ${(e as Error).message}`);
-      continue;
-    }
-    if (!isInside(realRoot, realTarget)) {
-      problems.push(`designReferences: ${rel} resolves outside the repository`);
-      continue;
-    }
-    if (st.isDirectory()) {
-      try {
-        walk(abs, rel);
-      } catch (e) {
-        problems.push(`designReferences: ${rel}: ${(e as Error).message}`);
-      }
-    } else if (st.isFile() && rel.toLowerCase().endsWith('.md')) {
-      addMdFile(rel, realTarget, st.size);
+      onProblem(`designReferences: ${rel}: ${(e as Error).message}`);
     }
   }
+  return files;
+}
 
-  refs.sort((a, b) => a.path.localeCompare(b.path));
-  return refs;
+function readDesignReferencesWithConfig(root: string, realRoot: string, config: NexusConfig, problems: string[]): DesignCanonRef[] {
+  const { references, problems: refProblems } = resolveDesignReferences(root, config);
+  problems.push(...refProblems);
+
+  const refs: DesignCanonRef[] = [];
+  let capped = false;
+  for (const file of walkDesignReferences(root, realRoot, references, (p) => problems.push(p))) {
+    if (file.size > MAX_CANON_BYTES) {
+      problems.push(`designReferences: ${file.rel}: exceeds ${MAX_CANON_BYTES} byte read limit`);
+      continue;
+    }
+    if (refs.length >= MAX_REF_FILES) {
+      if (!capped) problems.push(`designReferences: capped at ${MAX_REF_FILES} markdown files`);
+      capped = true;
+      continue;
+    }
+    try {
+      refs.push({ path: file.rel, label: file.rel.replace(/\.md$/i, ''), text: bodyText(readFileSync(file.real, 'utf8')) });
+    } catch (e) {
+      problems.push(`designReferences: ${file.rel}: ${(e as Error).message}`);
+    }
+  }
+  return refs.sort((a, b) => a.path.localeCompare(b.path));
 }
 
 /** Combined payload for GET /api/design. */

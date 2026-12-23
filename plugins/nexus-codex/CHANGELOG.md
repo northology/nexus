@@ -2,6 +2,32 @@
 
 nexus follows semantic versioning.
 
+## 2.3.0 (2026-12-23)
+
+A new look for the cockpit, Guidance rebuilt around maps you can move around in, and every open issue settled (no
+breaking changes).
+
+- **The Daylight look:** the cockpit is now one softly lit sheet on a quieter ground, in light and dark, with a calm
+  accent for where you are and what you can press. Red still means one thing: something waits on you. A red number now
+  always says how many items wait. The README banners, logos and browser-tab icon match.
+- **Guidance rebuilt:** four tabs, *Start here*, *How it works*, *Commands* and *Reference*. The diagrams are maps to
+  drag, zoom and follow step by step, by mouse, touch or keyboard, with the same story in words beside each. Commands and
+  Reference are a searchable list with one entry open at a time. Links to the old *Views* page open Reference.
+- **Keyboard and screen readers:** tabs and the pin composer's kinds move by arrow key, the shortcut legend keeps Tab
+  inside it, a study's pin count is read once in words, and messages about copied feedback are announced.
+- **Several builds in one checkout:** the build picker marks paused builds, `GET /api/builds` lists them under `paused`,
+  and Design says to choose a build when none is open.
+- **Design Studio fixes:**
+  - After Back, a topic in *Chosen* shows its own page, and a full-page view closes when its topic changes.
+  - *Verify* names a declared target it can't show; before, another page stood in for it.
+  - Pin feedback accepts everything its schema allows (up to 1 MiB) and refuses two new pins with one id, and a long
+    note scrolls inside the frame.
+  - The alignment grid lies inside the frame's border and follows the theme.
+- **Limits and safety:** the `designReferences` walk stops after 256 checks for each entry, and the preview bridge goes
+  silent after its error limit and can't be broken by what a page logs.
+- **Docs corrected:** the guide and cockpit reference now say exactly when a review's answers are protected (while a
+  build is active), and `SECURITY.md` names both ways the optional Obsidian plugin download can start.
+
 ## 2.2.0 (2026-12-22)
 
 5-Beat Creative Work Breakdown Structure (CWBS) mixed-media Design Studio, `docs/design/` Living Canon with W3C DTCG

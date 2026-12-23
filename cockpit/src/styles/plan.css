@@ -1,7 +1,7 @@
-/* The Plan section: header bar, progress strip, task rows and detail. Ink and graphite only: nothing here waits on
+/* The Plan section: header bar, progress strip, task rows and detail. State is drawn in ink: nothing here waits on
    the user, so nothing is red. */
 .plan-meta { font-size: var(--f-label); }
-.plan-meta a { color: var(--ink); text-underline-offset: calc(3 * var(--px)); }
+.plan-meta a { color: var(--accent); text-decoration-color: var(--accent-line); text-underline-offset: calc(3 * var(--px)); }
 .plan-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 20px 0 12px; }
 .plan-summary { flex: 1 1 auto; min-width: 0; font-size: var(--f-label); color: var(--g2); }
 .plan-notice { font-size: var(--f-label); color: var(--g1); padding-bottom: 12px; }
@@ -20,7 +20,7 @@
 .ptask { border-bottom: 1px solid var(--rule-soft); }
 .prow { width: 100%; min-height: calc(48 * var(--px)); text-align: left; color: var(--ink); }
 .prow:hover .pt-title, .ptask.open .pt-title { text-decoration: underline; text-underline-offset: calc(3 * var(--px)); }
-.prow:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
+.prow:focus-visible { outline-offset: -2px; }
 .prow .mono { font-size: var(--f-label); color: var(--g2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt { padding: 12px 0; min-width: 0; }
 .pt small { display: block; font-size: var(--f-label); color: var(--g2); margin-top: 2px; }
@@ -31,7 +31,7 @@
 .pg-fix { border: 1px solid var(--ink); background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 4px); }
 .pg-pend { border: 1px dashed var(--g3); }
 
-.pdetail { padding: 4px 0 16px 40px; background: var(--sheet); }
+.pdetail { padding: 4px 0 16px 40px; background: var(--inset); }
 .pdetail h3, .pfinal h3 { font-size: var(--f-label); font-weight: 500; color: var(--g2); margin: 12px 0 4px; }
 .pdetail ul, .pfinal ul { list-style: none; }
 .pdetail li, .pfinal li { padding: 2px 0; line-height: 1.5; }
@@ -49,21 +49,15 @@
   .pcols > :nth-child(n + 4), .prow > :nth-child(n + 4) { display: none; }
 }
 
-/* The List | Board toggle, drawn like the theme switch. */
-.plan-modes { display: flex; border: 1px solid var(--rule); border-radius: 2px; }
-.plan-modes button { font-family: var(--mono); font-size: var(--f-label); padding: 5px 10px; color: var(--g2); }
-.plan-modes button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
-
 .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
 .bcol-head { display: flex; justify-content: space-between; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--rule); font-size: var(--f-label); font-weight: 400; color: var(--g2); }
 .bcol ul { list-style: none; display: grid; gap: 8px; }
-.bcard { display: block; width: 100%; text-align: left; padding: 10px 12px; background: var(--sheet); border: 1px solid var(--rule); color: var(--ink); }
-.bcard-cur, .bcard-fix, .bcard[aria-expanded="true"] { border-color: var(--ink); }
-.bcard-pend, .bcard-unknown { border-style: dashed; color: var(--g2); }
+.bcard { display: block; width: 100%; text-align: left; padding: 10px 12px; background: var(--raise); border: 1px solid var(--rule); border-radius: var(--r-m); box-shadow: var(--shadow-control); color: var(--ink); }
+.bcard-cur, .bcard-fix { border-color: var(--ink); }
+.bcard-pend, .bcard-unknown { border-style: dashed; background: transparent; box-shadow: none; color: var(--g2); }
 /* The open card alone carries the bar, and its border is solid whatever its state. */
-.bcard[aria-expanded="true"] { border-style: solid; box-shadow: inset calc(3 * var(--px)) 0 0 var(--ink); }
+.bcard[aria-expanded="true"] { border: 1px solid var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .bcol-none { font-size: var(--f-label); color: var(--g2); }
-.bcard:focus-visible { outline: 1px solid var(--ink); outline-offset: 1px; }
 .bcard-title { display: block; }
 .bcard-meta { display: block; margin-top: 6px; font-size: var(--f-label); color: var(--g2); }
 .board-detail { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rule); }

@@ -20,7 +20,7 @@ const ORDERED_BEATS: readonly { id: DesignBeat; label: string }[] = [
 
 /**
  * Quiet hairline 5-beat stage bar for stage-aware Design Studio studies (`brief | worlds | kit | proof | verify | all`).
- * Uses strictly ink and graphite tokens with zero Signal Red; empty beats stay muted (`data-empty="true"`) and clickable.
+ * The current beat carries the accent, never Signal Red; empty beats stay muted (`data-empty="true"`) and clickable.
  */
 export function StageBar({ active, counts, populated, totalFiles, onSelect }: StageBarProps) {
   return (

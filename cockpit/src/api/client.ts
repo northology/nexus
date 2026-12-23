@@ -37,9 +37,12 @@ export function appendFileQuery(url: string, opts?: FileUrlOptions): string {
   return parts.length > 0 ? `${url}?${parts.join('&')}` : url;
 }
 
+/** The checkout's builds, and which of them a cockpit answer paused. */
+export interface BuildList { builds: string[]; paused: string[] }
+
 export interface Client {
   /** Also reads where concept pages are served from, so fileUrl follows the server across a restart. */
-  builds(): Promise<string[]>;
+  builds(): Promise<BuildList>;
   snapshot(build: string): Promise<Snapshot>;
   fileUrl(build: string, path: string, opts?: FileUrlOptions): string;
   designFileUrl(slug: string, path: string, opts?: FileUrlOptions): string;
@@ -85,7 +88,7 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
   let probedUrl: string | null = null;
   let assetReachable = true;
   /** In-flight /api/builds + /_ping probe, so direct #/design loads wait for asset-origin discovery before rendering iframes. */
-  let buildsInflight: Promise<string[]> | null = null;
+  let buildsInflight: Promise<BuildList> | null = null;
   const enc = (s: string) => encodeURIComponent(s);
   const encPath = (p: string) => p.split('/').map(enc).join('/');
 
@@ -161,13 +164,14 @@ export function createClient(opts: { base?: string; token: string | null; fetch?
 
   return {
     builds() {
-      let p!: Promise<string[]>;
+      let p!: Promise<BuildList>;
       p = (async () => {
         try {
-          const body = (await (await call('/api/builds')).json()) as { builds?: unknown; assets?: unknown };
+          const body = (await (await call('/api/builds')).json()) as { builds?: unknown; paused?: unknown; assets?: unknown };
           assets = typeof body.assets === 'string' && body.assets ? body.assets.replace(/\/?$/, '/') : null;
           await probeAssets(assets);
-          return Array.isArray(body.builds) ? body.builds.filter((b): b is string => typeof b === 'string') : [];
+          const names = (v: unknown) => (Array.isArray(v) ? v.filter((b): b is string => typeof b === 'string') : []);
+          return { builds: names(body.builds), paused: names(body.paused) };
         } finally {
           if (buildsInflight === p) buildsInflight = null;
         }

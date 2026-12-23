@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" width="420" height="96" role="img" aria-label="nexus">
   <title>nexus</title>
-  <rect x="0.5" y="0.5" width="419" height="95" rx="3" fill="#141414" stroke="#2E2E2D" stroke-width="1"/>
+  <rect x="0.5" y="0.5" width="419" height="95" rx="3" fill="#16191A" stroke="#384143" stroke-width="1"/>
   <!-- Framed N-crossbar mark -->
   <g transform="translate(20, 20)">
-    <rect x="1" y="1" width="54" height="54" rx="2" fill="none" stroke="#EDEDEA" stroke-width="1.8"/>
-    <rect x="14" y="25.8" width="14" height="4.4" fill="#EDEDEA"/>
-    <rect x="28" y="25.8" width="14" height="4.4" fill="#FF5A4B"/>
-    <rect x="12" y="11" width="4" height="34" fill="#EDEDEA"/>
-    <rect x="40" y="11" width="4" height="34" fill="#EDEDEA"/>
-    <polygon points="12,11 16,11 44,39 44,45 40,45 12,17" fill="#EDEDEA"/>
+    <rect x="1" y="1" width="54" height="54" rx="2" fill="none" stroke="#E3E8E6" stroke-width="1.8"/>
+    <rect x="14" y="25.8" width="14" height="4.4" fill="#E3E8E6"/>
+    <rect x="28" y="25.8" width="14" height="4.4" fill="#FF6252"/>
+    <rect x="12" y="11" width="4" height="34" fill="#E3E8E6"/>
+    <rect x="40" y="11" width="4" height="34" fill="#E3E8E6"/>
+    <polygon points="12,11 16,11 44,39 44,45 40,45 12,17" fill="#E3E8E6"/>
   </g>
   <!-- Wordmark + Ruled stage-track underline with signal-red calibration segment -->
-  <text x="96" y="57" fill="#EDEDEA" font-family="'Schibsted Grotesk', 'Inter', 'Helvetica Neue', system-ui, sans-serif" font-size="36" font-weight="600" letter-spacing="-0.8">nexus</text>
-  <rect x="96" y="72" width="268" height="2" fill="#EDEDEA"/>
-  <rect x="368" y="71.5" width="28" height="3" fill="#FF5A4B"/>
+  <text x="96" y="57" fill="#E3E8E6" font-family="'Schibsted Grotesk', 'Inter', 'Helvetica Neue', system-ui, sans-serif" font-size="36" font-weight="600" letter-spacing="-0.8">nexus</text>
+  <rect x="96" y="72" width="268" height="2" fill="#E3E8E6"/>
+  <rect x="368" y="71.5" width="28" height="3" fill="#FF6252"/>
 </svg>

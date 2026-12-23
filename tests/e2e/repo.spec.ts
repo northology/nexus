@@ -561,7 +561,7 @@ test('every Repo rail section keeps the cockpit in Repo mode, Guidance included'
     await expect(rail.getByRole('link', { name: /^Memory/ }), label).toBeVisible();
   }
   await expect(page).toHaveURL(/#\/guidance/);
-  await expect(page.locator('.reader.guide')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What nexus is' })).toBeVisible();
   await expect(rail.getByRole('link', { name: /^Guidance/ })).toHaveAttribute('aria-current', 'page');
   // A guide page of its own stays in Repo mode too, and Build still reaches the build.
   await page.getByRole('tab', { name: 'Commands' }).click();

@@ -44,7 +44,7 @@ function SheetHtmlPreview({ src }: { src: string }) {
 }
 
 /**
- * Swiss flat hairline contact sheet grid for `'sheet'` stage mode.
+ * Contact sheet grid for `'sheet'` stage mode.
  * Clicking any card opens it in `'single'` mode; open-pin counts use quiet graphite (zero Signal Red);
  * tick checkboxes render as siblings outside the card button.
  */

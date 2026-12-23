@@ -248,7 +248,7 @@ Optional `.nexus/config.json` (set up before starting a build, since the guard p
 | Folder | Contents |
 |---|---|
 | `core/` | Build model, schemas, gates, logs, guardrails, lifecycle, design/convert loaders, vault graph engine, and guard checks |
-| `hooks/` | Per-prompt reminder hook, pre-write guard loader, and harness adapters |
+| `hooks/` | Per-prompt reminder hook, the pre-write guard, and harness adapters |
 | `server/` | Dependency-free local Node server, SSE watchers, and standalone asset server for the cockpit |
 | `cockpit/` | React + Vite three-space cockpit UI (`Build | Repo | Design`) |
 | `scripts/` | CLI entry points, command table, hook loader, and doc/notice generators |

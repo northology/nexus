@@ -1,0 +1,179 @@
+/* Guidance: reading pages, searchable lists and maps to move around in. The last also opens over a document. */
+
+/* A tab whose panes scroll on their own fills the sheet, so the sheet itself doesn't scroll. */
+main:has(> .guide) { display: flex; flex-direction: column; overflow: hidden; }
+main:has(> .guide) > .runner { flex: none; }
+.guide { flex: 1; min-height: 0; }
+
+/* One entry per row, the open one marked as everywhere. */
+:is(.gm-list, .gp-nav) a { display: block; padding: 11px 20px 11px var(--x); color: var(--g1); text-decoration: none; }
+:is(.gm-list, .gp-nav) a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+:is(.gm-list, .gp-nav) a[aria-current="true"] { color: var(--ink); background: var(--wash); box-shadow: inset 3px 0 0 var(--accent); }
+:is(.gm-list, .gp-nav) a:focus-visible { outline-offset: -2px; }
+
+/* Maps */
+.gm { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) calc(344 * var(--px)); }
+.gm-listed { grid-template-columns: calc(248 * var(--px)) minmax(0, 1fr) calc(344 * var(--px)); }
+.gm-list { padding: 24px 0; border-right: 1px solid var(--rule); overflow: auto; }
+.gm-list h2, .gm-read h2, .gm-read h3 { font-size: var(--f-label); font-weight: 400; color: var(--g3); }
+.gm-list h2 { padding: 0 24px 10px var(--x); }
+.gm-list a { border-top: 1px solid var(--rule-soft); }
+.gm-list a:last-child { border-bottom: 1px solid var(--rule-soft); }
+.gm-list a[aria-current="true"] { font-weight: 500; }
+.gm-list small { display: block; font-size: var(--f-label); font-weight: 400; color: var(--g3); }
+.gm-stage { container-type: inline-size; position: relative; min-width: 0; background: var(--inset); overflow: hidden; }
+.gm-stage:only-child, .gm-stage:last-child { grid-column: -3 / -1; }
+.gm-stage .md-mermaid-error { margin: 24px; }
+.gm-canvas { position: absolute; inset: 0; background: radial-gradient(circle, color-mix(in srgb, var(--line) 38%, transparent) 1px, transparent 1.4px); cursor: grab; touch-action: none; user-select: none; }
+.gm-canvas[data-dragging] { cursor: grabbing; }
+.gm-canvas:focus-visible { outline-offset: -3px; }
+.gm-canvas > svg { display: block; width: 100%; height: 100%; max-width: none !important; }
+.gm-tip { position: absolute; left: 16px; top: 14px; font-size: var(--f-label); color: var(--g2); pointer-events: none; }
+.gm-hud { position: absolute; display: flex; align-items: center; background: var(--raise); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow-float); }
+.gm-zoom { left: 16px; bottom: 16px; padding: 3px; gap: 2px; }
+.gm-zoom button { min-width: calc(30 * var(--px)); height: calc(28 * var(--px)); padding: 0 8px; border-radius: var(--r-s); color: var(--g1); font-size: var(--f-label); }
+.gm-zoom button:hover { background: var(--wash); color: var(--ink); }
+.gm-zoom output { min-width: 5ch; text-align: center; font: var(--f-label) var(--mono); color: var(--g2); }
+.gm-mini { right: 16px; bottom: 16px; padding: 8px; cursor: pointer; }
+.gm-mini svg { display: block; }
+.gm-mini .n { fill: var(--g3); opacity: .55; }
+.gm-mini .n.on { fill: var(--accent); opacity: 1; }
+.gm-mini .v { fill: var(--wash); stroke: var(--accent); }
+.gm-mini[hidden] { display: none; }
+/* Too narrow for both: the small map sits above the controls instead of over them. */
+@container (max-width: 540px) { .gm-mini { bottom: calc(32px + 36 * var(--px)); } }
+.gm-read { border-left: 1px solid var(--rule); overflow: auto; padding: 24px 28px 40px; }
+.gm-read .step { font-size: calc(18 * var(--px)); font-weight: 500; letter-spacing: -.01em; line-height: 1.35; margin: 6px 0 4px; }
+.gm-read .who { font-size: var(--f-label); color: var(--g2); }
+.gm-read section { margin-top: 22px; }
+.gm-links { list-style: none; margin-top: 6px; border-top: 1px solid var(--rule); }
+.gm-links button { width: 100%; text-align: left; display: grid; grid-template-columns: calc(18 * var(--px)) minmax(0, 1fr); gap: 2px 8px; padding: 9px 4px 9px 0; border-bottom: 1px solid var(--rule-soft); color: var(--g1); }
+.gm-links button:hover { color: var(--accent); background: var(--wash); }
+.gm-links svg { width: calc(14 * var(--px)); height: calc(14 * var(--px)); margin-top: .25em; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gm-links em { grid-column: 2; font-style: normal; font-size: var(--f-label); color: var(--g2); }
+.gm-links .none { padding: 9px 0; color: var(--g2); font-size: var(--f-label); }
+.gm-words { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.gm-words:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* Mermaid's own shapes on the canvas. Its styles carry the drawing's id, so a mark has to insist. */
+.gm-canvas .node, .gm-canvas .messageText { cursor: pointer; }
+.gm-canvas .cluster rect { fill: color-mix(in srgb, var(--sheet) 55%, transparent) !important; stroke: var(--rule) !important; }
+.gm-canvas :is(.cluster-label, .cluster-label *) { color: var(--g2) !important; }
+.gm-canvas .edgeLabel p { background: var(--inset); color: var(--g1); }
+.gm-canvas .labelBkg { background: transparent !important; }
+.gm-canvas .edgeLabels foreignObject { overflow: visible; }
+.gm-canvas .node.step-you :is(rect, circle, ellipse, polygon, path):not(.label *) { stroke: var(--ink) !important; stroke-width: 1.75px !important; }
+.gm-canvas .node:hover :is(rect, circle, ellipse, polygon, path):not(.label *) { stroke: var(--accent) !important; }
+.gm-canvas .node.step-on :is(rect, circle, ellipse, polygon, path):not(.label *) { fill: color-mix(in srgb, var(--accent) 15%, var(--raise)) !important; stroke: var(--accent) !important; stroke-width: 2.5px !important; }
+.gm-canvas .flowchart-link { stroke: var(--g3) !important; stroke-width: 1.25px !important; }
+.gm-canvas .flowchart-link.link-on { stroke: var(--accent) !important; stroke-width: 2.25px !important; }
+.gm-canvas .link-on p { color: var(--accent); font-weight: 500; }
+.gm-canvas marker path { fill: context-stroke !important; stroke: context-stroke !important; }
+.gm-canvas .messageText.step-on { fill: var(--accent) !important; font-weight: 500 !important; }
+.gm-canvas :is(.messageLine0, .messageLine1).step-on { stroke: var(--accent) !important; stroke-width: 2.5px !important; }
+
+/* A document's diagram in the browser's own modal, over everything. */
+.md-diagram { margin: 16px 0; }
+.md-diagram > .md-mermaid { margin: 0; }
+.md-diagram-open { display: block; margin-left: auto; padding: 4px 0; font-size: var(--f-label); color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--accent-line); }
+.diagram-dialog { width: calc(100vw - 48px); height: calc(100vh - 48px); max-width: none; max-height: none; margin: auto; overflow: hidden; border: 0; border-radius: var(--r-l); background: var(--sheet); color: var(--ink); box-shadow: var(--shadow-float); }
+.diagram-dialog[open] { display: flex; flex-direction: column; }
+.diagram-dialog::backdrop { background: color-mix(in srgb, var(--ground) 70%, transparent); }
+.diagram-dialog > .gm { flex: 1; }
+.diagram-dialog-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 10px 20px; border-bottom: 1px solid var(--rule); }
+.diagram-dialog-bar h2 { font-size: var(--f-body); font-weight: 600; }
+
+/* Start here */
+.gp { overflow: auto; }
+.gp-start { display: grid; grid-template-columns: minmax(0, 74ch) calc(200 * var(--px)); gap: 72px; padding: 36px var(--x) 72px; align-content: start; }
+.gp-start h2, .gp-doc h2 { font-size: var(--f-title); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.gp-start section + section { margin-top: 48px; }
+.gp-start :is(h2, details) { scroll-margin-top: 28px; }
+.gp-toc { position: sticky; top: 36px; align-self: start; display: grid; gap: 2px; border-left: 1px solid var(--rule); padding-left: 16px; font-size: var(--f-label); }
+.gp-toc a { padding: 5px 0; color: var(--g2); text-decoration: none; }
+.gp-toc a:hover { color: var(--accent); }
+/* A numbered list reads as steps: the number in its own column, a rule under each. */
+.gp-start .md > ol { list-style: none; counter-reset: step; margin: 16px 0 0; border-top: 1px solid var(--rule); }
+.gp-start .md > ol > li { counter-increment: step; position: relative; padding: 16px 0 16px calc(32 * var(--px)); border-bottom: 1px solid var(--rule-soft); }
+.gp-start .md > ol > li::before { content: counter(step); position: absolute; left: 0; font: var(--f-body)/1.65 var(--mono); color: var(--g3); }
+.gp-start .md > ol p + p { margin-top: 2px; }
+.gp-start .md strong { font-weight: 500; color: var(--ink); }
+.gp-parts { margin-top: 16px; border-top: 1px solid var(--rule); }
+.gp-parts details { border-bottom: 1px solid var(--rule-soft); }
+.gp-parts summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: calc(190 * var(--px)) minmax(0, 1fr) calc(16 * var(--px)); gap: 16px; padding: 13px 0; }
+.gp-parts summary::-webkit-details-marker { display: none; }
+.gp-parts summary b { font-weight: 500; }
+.gp-parts summary span { color: var(--g2); }
+.gp-parts summary:hover b { color: var(--accent); }
+.gp-parts summary::after { content: ""; width: 7px; height: 7px; margin: .4em 0 0 4px; border: solid var(--g3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.gp-parts details[open] summary::after { margin-top: .7em; transform: rotate(-135deg); }
+.gp-parts details[open] summary span { visibility: hidden; height: 0; }
+.gp-parts details > .md { margin: 0; padding: 0 32px 20px calc(190 * var(--px) + 16px); }
+
+/* Commands and Reference */
+.gp-split { display: grid; grid-template-columns: calc(300 * var(--px)) minmax(0, 1fr); }
+.gp-side { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--rule); }
+.gp-find { padding: 20px 20px 14px var(--x); }
+.gp-search { width: 100%; padding: 7px 10px; font-size: var(--f-body); }
+.gp-search::placeholder { color: var(--g3); }
+.gp-search::-webkit-search-cancel-button { appearance: none; }
+.gp-count { display: block; margin-top: 8px; font-size: var(--f-label); color: var(--g3); }
+.gp-nav { overflow: auto; padding-bottom: 32px; scrollbar-width: thin; }
+.gp-nav h3 { font-size: var(--f-label); font-weight: 400; color: var(--g3); padding: 16px 20px 6px var(--x); }
+.gp-nav a { scroll-margin-block: 96px; padding-block: 6px; min-height: calc(30 * var(--px)); }
+.gp-nav a.mono { font-size: var(--f-label); padding-block: 7px; }
+.gp-none { padding: 12px 20px 12px var(--x); color: var(--g2); font-size: var(--f-label); }
+.gp-doc { overflow: auto; padding: 36px var(--x) 72px; }
+.gp-doc:focus-visible { outline-offset: -3px; }
+.gp-doc > * { max-width: calc(634 * var(--px)); }
+.gp-back { display: none; }
+.gp-doc .group { margin-bottom: 4px; font-size: var(--f-label); color: var(--g3); }
+.gp-doc h2.mono { font-weight: 400; }
+.gp-doc .md strong { font-weight: 500; color: var(--ink); }
+.guide .md :not(pre) > code { background: var(--inset); }
+/* The glossary: the word in its own column. */
+.gp-doc[data-entry="glossary"] .md > ul { list-style: none; margin: 16px 0 0; border-top: 1px solid var(--rule); }
+.gp-doc[data-entry="glossary"] .md > ul > li { position: relative; padding: 12px 0 12px calc(146 * var(--px)); border-bottom: 1px solid var(--rule-soft); }
+.gp-doc[data-entry="glossary"] .md > ul > li > strong { position: absolute; left: 0; }
+
+/* Narrower: the list of maps becomes a row along the top, then everything stacks. */
+@media (max-width: 1200px) {
+  .gm { grid-template-columns: minmax(0, 1fr) calc(280 * var(--px)); }
+  .gm-listed { grid-template-rows: auto minmax(0, 1fr); }
+  .gm-list { display: flex; grid-column: 1 / -1; padding: 0 calc(var(--x) - 12px); border-right: 0; border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; }
+  .gm-list :is(h2, small) { display: none; }
+  .gm-list a, .gm-list a:last-child { flex: none; border: 0; padding: 10px 12px; font-size: var(--f-label); }
+  .gm-list a[aria-current="true"] { box-shadow: inset 0 -2px 0 var(--accent); }
+  .gm-read { padding: 20px 20px 32px; }
+  .gp-start { grid-template-columns: minmax(0, 1fr); }
+  .gp-toc { display: none; }
+  .gp-split { grid-template-columns: calc(230 * var(--px)) minmax(0, 1fr); }
+  .gp-doc { padding-block: 28px 56px; }
+}
+@media (max-width: 768px) {
+  .gm { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 11fr) minmax(0, 9fr); }
+  .gm-listed { grid-template-rows: auto minmax(0, 11fr) minmax(0, 9fr); }
+  .gm-stage:last-child { grid-column: auto; }
+  .gm-read { border-left: 0; border-top: 1px solid var(--rule); }
+  .gm-tip, .gm-mini { display: none; }
+  .gm-stage[aria-busy="true"] .gm-tip { display: block; }
+  .gm-zoom button { min-width: 44px; height: 40px; }
+  .diagram-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+  .gp-start { padding-block: 24px 56px; }
+  .gp-parts summary { grid-template-columns: minmax(0, 1fr) 16px; gap: 2px 12px; }
+  .gp-parts summary span { grid-row: 2; grid-column: 1; }
+  .gp-parts details > .md { padding: 0 0 16px; }
+  /* One at a time: the list, then the entry chosen from it. Nothing in the list is open while the list shows. */
+  .gp-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .gp-split[data-reading="true"] > .gp-side, .gp-split[data-reading="false"] > .gp-doc { display: none; }
+  .gp-split[data-reading="false"] .gp-nav a { background: none; box-shadow: none; color: var(--g1); }
+  .gp-side { border-right: 0; }
+  .gp-nav a { min-height: 44px; display: flex; align-items: center; }
+  .gp-doc { padding-block: 12px 48px; }
+  .gp-back { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; color: var(--accent); text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
+  .gp-back::before { content: ""; flex: none; width: 7px; height: 7px; border: solid; border-width: 0 0 1.5px 1.5px; transform: rotate(45deg); }
+}
+@media (max-width: 640px) {
+  .gp-doc[data-entry="glossary"] .md > ul > li { padding-left: 0; }
+  .gp-doc[data-entry="glossary"] .md > ul > li > strong { position: static; }
+}

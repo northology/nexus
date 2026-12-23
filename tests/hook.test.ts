@@ -332,7 +332,7 @@ describe('hook', () => {
       expect(activeText).toContain('nexus: build relay-rebuild · phase replay · stage plan');
     });
 
-    it('emits nothing when all pins are resolved, JSON is corrupt, or feedback.json is a symlink', () => {
+    it('emits nothing when all pins are resolved or JSON is corrupt', () => {
       const resolved = tempDir();
       study(resolved, 'done-study');
       writeDesignFeedback(
@@ -347,7 +347,9 @@ describe('hook', () => {
       const corruptDir = study(corrupt, 'bad-study');
       writeFileSync(join(corruptDir, 'feedback.json'), '{ broken');
       expect(runHook({ cwd: corrupt }, { cli: CLI })).toBe('');
+    });
 
+    it('emits nothing when feedback.json is a symlink', (ctx) => {
       const sym = tempDir();
       const symDir = study(sym, 'sym-study');
       const outside = tempDir();
@@ -360,14 +362,13 @@ describe('hook', () => {
           pins: [{ id: 'p-12345678', page: 'a.html', viewport: 'fit', theme: 'light', xPct: 10, yPct: 10, kind: 'fix', note: 'Leak', created: NOW }],
         }),
       );
-      let linked = false;
       try {
         symlinkSync(outsideFile, join(symDir, 'feedback.json'), 'file');
-        linked = existsSync(join(symDir, 'feedback.json'));
       } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
+        if ((e as NodeJS.ErrnoException).code === 'EPERM') return ctx.skip(); // no symlink privilege on this machine
+        throw e;
       }
-      if (linked) expect(runHook({ cwd: sym }, { cli: CLI })).toBe('');
+      expect(runHook({ cwd: sym }, { cli: CLI })).toBe('');
     });
   });
 });

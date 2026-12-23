@@ -450,6 +450,39 @@ describe('studio bridge constants and script', () => {
     expect(overflow.type).toBe('nexus-runtime-error');
     expect(overflow.kind).toBe('overflow');
     expect(overflow.message).toContain('25');
+
+    // Silent from every source from here on, without even reading what was logged; the page's own console still runs.
+    let read = 0;
+    const watched = {
+      get name() {
+        read += 1;
+        return 'x';
+      },
+    };
+    env.fakeConsole.error('late', watched);
+    env.emitWin('unhandledrejection', { reason: watched });
+    env.emitWin('error', { target: { tagName: 'IMG', src: 'https://example.test/late.png' } });
+    expect(env.sent).toHaveLength(26);
+    expect(read).toBe(0);
+    expect(env.consoleCalls).toHaveLength(1);
+  });
+
+  it('names an SVG image by its address, and survives a value that throws when read', () => {
+    const env = createFakeWindow();
+    env.run();
+    env.emitWin('error', { target: { tagName: 'image', href: { baseVal: 'plates/map.png', animVal: 'plates/map.png' } } });
+    const hostile = new Proxy({}, {
+      get() {
+        throw new Error('no reading');
+      },
+    });
+    env.emitWin('unhandledrejection', { reason: hostile });
+    env.fakeConsole.error('saw', hostile);
+    expect(env.sent).toEqual([
+      { type: 'nexus-runtime-error', kind: 'resource', message: 'Failed to load image: plates/map.png', source: 'plates/map.png' },
+      { type: 'nexus-runtime-error', kind: 'rejection', message: '[unserializable]' },
+      { type: 'nexus-runtime-error', kind: 'console', message: 'saw [unserializable]' },
+    ]);
   });
 });
 

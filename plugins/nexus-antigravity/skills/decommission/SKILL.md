@@ -89,7 +89,7 @@ request to a scratch file in `.build/<build>/files/` and run `nexus gate open <f
               "group": "guardrail", "bucket": "retain" }] }
 ```
 
-With no accepted guardrail there are no rows, but the user still approves what the report moves:
+With no accepted guardrail and no sweep rows there are no rows, but the user still approves what the report moves:
 
 ```json
 { "name": "decommission-<build>", "type": "approve", "step": "decommission", "title": "Decommission <build>",

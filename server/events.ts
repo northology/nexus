@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, realpathSync, statSync, watch, type FSWatcher } from 'node:fs';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import { CONFIG_FILE, readConfig, type DesignCanonSlot, type NexusConfig } from '../core/config.ts';
-import { DESIGN_DIR, PLATE_EXTS, resolveDesignCanonPaths, resolveDesignReferences } from '../core/design.ts';
+import { DESIGN_DIR, PLATE_EXTS, resolveDesignCanonPaths, resolveDesignReferences, walkDesignReferences } from '../core/design.ts';
 import { fold, fsCode, isInside, linkRefusal } from '../core/fs-guard.ts';
 import { inventorySignature } from '../core/governance/inventory.ts';
 import { walkSubfolders } from '../core/governance/subfolders.ts';
@@ -442,54 +442,8 @@ export function designSignature(root: string): string {
           config = loaded.config;
           rejectedDesignCanon = loaded.rejectedDesignCanon;
           const { references } = resolveDesignReferences(root, config);
-          const seenRefDirs = new Set<string>();
-          const seenRefFiles = new Set<string>();
-          const walkRef = (d: string, rel: string): void => {
-            const real = fold(realpathSync.native(d));
-            if (seenRefDirs.has(real)) return;
-            seenRefDirs.add(real);
-            for (const e of readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
-              if (e.name.startsWith('.')) continue;
-              const p = join(d, e.name);
-              if (linkRefusal(root, p) !== null) continue;
-              const nextRel = rel ? `${rel}/${e.name}` : e.name;
-              let realEntry: string;
-              let entryStat;
-              try {
-                realEntry = realpathSync.native(p);
-                entryStat = statSync(realEntry);
-              } catch {
-                continue;
-              }
-              if (!isInside(realRoot, realEntry)) continue;
-              if (entryStat.isDirectory()) walkRef(p, nextRel);
-              else if (entryStat.isFile() && e.name.toLowerCase().endsWith('.md')) {
-                const key = fold(realEntry);
-                if (seenRefFiles.has(key)) continue;
-                seenRefFiles.add(key);
-                parts.push(`ref:${nextRel}:${entryStat.mtimeMs}:${entryStat.size}`);
-              }
-            }
-          };
-          for (const rel of references) {
-            const abs = join(root, rel);
-            if (linkRefusal(root, abs) !== null) continue;
-            let realTarget: string;
-            let targetStat;
-            try {
-              realTarget = realpathSync.native(abs);
-              targetStat = statSync(realTarget);
-            } catch {
-              continue;
-            }
-            if (!isInside(realRoot, realTarget)) continue;
-            if (targetStat.isDirectory()) walkRef(abs, rel);
-            else if (targetStat.isFile() && rel.toLowerCase().endsWith('.md')) {
-              const key = fold(realTarget);
-              if (seenRefFiles.has(key)) continue;
-              seenRefFiles.add(key);
-              parts.push(`ref:${rel}:${targetStat.mtimeMs}:${targetStat.size}`);
-            }
+          for (const file of walkDesignReferences(root, realRoot, references)) {
+            parts.push(`ref:${file.rel}:${file.mtimeMs}:${file.size}`);
           }
         }
       }

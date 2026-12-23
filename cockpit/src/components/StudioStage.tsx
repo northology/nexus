@@ -360,7 +360,9 @@ function useFrameFit(stage: RefObject<HTMLDivElement | null>, bar: RefObject<HTM
     if (full || !s || !b) return;
     const main = b.closest('main');
     const fit = () => {
-      const room = window.innerHeight - (b.getBoundingClientRect().bottom + (main?.scrollTop ?? 0)) - FOLD_MARGIN;
+      // The fold is where the sheet ends, above the gutter of ground, not where the window does.
+      const fold = main?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const room = fold - (b.getBoundingClientRect().bottom + (main?.scrollTop ?? 0)) - FOLD_MARGIN;
       if (room >= MIN_FRAME) s.style.setProperty('--cframe-avail', `${room}px`);
       else s.style.removeProperty('--cframe-avail');
     };

@@ -1,4 +1,4 @@
-export function BuildPicker({ builds, onPick }: { builds: string[]; onPick: (build: string) => void }) {
+export function BuildPicker({ builds, paused, onPick }: { builds: string[]; paused: string[]; onPick: (build: string) => void }) {
   return (
     <div className="empty">
       <strong>This checkout has {builds.length} builds</strong>
@@ -9,7 +9,8 @@ export function BuildPicker({ builds, onPick }: { builds: string[]; onPick: (bui
         {builds.map((b) => (
           <li key={b}>
             <button type="button" className="btn ghost" onClick={() => onPick(b)}>
-              {b}
+              {b}{' '}
+              {paused.includes(b) && <span className="paused-tag mono">paused</span>}
             </button>
           </li>
         ))}

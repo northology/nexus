@@ -9,6 +9,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/documents.css';
+import './styles/guide.css';
 import './styles/gate.css';
 import './styles/logs.css';
 import './styles/plan.css';

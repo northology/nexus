@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="nexus">
   <title>nexus</title>
   <style>
-    .bg { fill: #F5F5F3; stroke: #111111; }
-    .ink { fill: #111111; }
-    .sig { fill: #E63B2E; }
+    .bg { fill: #E3E7E6; stroke: #1D2423; }
+    .ink { fill: #1D2423; }
+    .sig { fill: #DC3325; }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #141414; stroke: #EDEDEA; }
-      .ink { fill: #EDEDEA; }
-      .sig { fill: #FF5A4B; }
+      .bg { fill: #16191A; stroke: #E3E8E6; }
+      .ink { fill: #E3E8E6; }
+      .sig { fill: #FF6252; }
     }
   </style>
   <rect class="bg" x="1.5" y="1.5" width="29" height="29" rx="2.5" stroke-width="1.5"/>

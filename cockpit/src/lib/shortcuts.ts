@@ -52,10 +52,20 @@ export type StudioShortcutAction =
   | { type: 'exit-compare' };
 
 const EDITABLE_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
-const EDITABLE_SELECTOR = '[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]';
 
-function isContentEditableAttr(value: string | null | undefined): boolean {
-  return value === '' || value === 'true' || value === 'plaintext-only';
+interface AttrNode {
+  getAttribute?: (name: string) => string | null;
+  parentElement?: unknown;
+}
+
+/** The nearest `contenteditable` decides, as the browser reads it: any letter case, and "false" shuts off a host above it. */
+function editableByAttribute(el: AttrNode): boolean {
+  for (let node: AttrNode | null = el; node; node = (node.parentElement as AttrNode | null | undefined) ?? null) {
+    const value = node.getAttribute?.('contenteditable')?.toLowerCase();
+    if (value === '' || value === 'true' || value === 'plaintext-only') return true;
+    if (value === 'false') return false;
+  }
+  return false;
 }
 
 /** Returns true when keyboard events originate from a form control or contentEditable region. */
@@ -65,13 +75,11 @@ export function isEditableTarget(target: EventTarget | null): boolean {
     tagName?: unknown;
     isContentEditable?: unknown;
     getAttribute?: (name: string) => string | null;
-    closest?: (selector: string) => unknown;
+    parentElement?: unknown;
   };
   if (typeof el.tagName === 'string' && EDITABLE_TAGS.has(el.tagName.toUpperCase())) return true;
   if (el.isContentEditable === true) return true;
-  if (typeof el.getAttribute === 'function' && isContentEditableAttr(el.getAttribute('contenteditable'))) return true;
-  if (typeof el.closest === 'function' && el.closest(EDITABLE_SELECTOR)) return true;
-  return false;
+  return editableByAttribute(el);
 }
 
 /**

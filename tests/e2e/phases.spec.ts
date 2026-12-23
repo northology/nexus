@@ -152,18 +152,21 @@ test('in the dark theme, a dropdown list draws on the dark ground, not on white'
   // The open list is native: Chrome paints it from the select's and the options' own colours, so a transparent
   // select shows a white list under the theme's light text.
   const colours = await select.evaluate((el) => {
-    const ground = getComputedStyle(document.body).backgroundColor;
-    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
+    const probe = document.createElement('span');
+    probe.style.cssText = 'color: var(--ink); background: var(--raise)';
+    document.body.append(probe);
+    const { color: ink, backgroundColor: raise } = getComputedStyle(probe);
+    probe.remove();
     const opt = el.querySelector('option') as HTMLOptionElement;
     return {
-      ground,
+      raise,
       ink,
       select: getComputedStyle(el).backgroundColor,
       option: getComputedStyle(opt).backgroundColor,
       optionText: getComputedStyle(opt).color,
     };
   });
-  expect(colours.select).toBe(colours.ground);
-  expect(colours.option).toBe(colours.ground);
-  expect(colours.optionText).toBe('rgb(237, 237, 234)');
+  expect(colours.select).toBe(colours.raise);
+  expect(colours.option).toBe(colours.raise);
+  expect(colours.optionText).toBe(colours.ink);
 });

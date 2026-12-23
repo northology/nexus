@@ -5,14 +5,14 @@
 .dlist a { display: block; padding: 12px 0; text-decoration: none; color: var(--g1); }
 .dlist a b { display: block; font-weight: 500; }
 .dlist a span.mono { font-size: var(--f-label); color: var(--g2); overflow-wrap: anywhere; }
-.dlist a[aria-current="true"] { box-shadow: inset 1.5px 0 0 var(--ink); padding-left: 12px; }
-.dlist a[aria-current="true"] b { color: var(--ink); font-weight: 600; }
+.dlist a[aria-current="true"] { box-shadow: inset 3px 0 0 var(--accent); padding-left: 12px; }
+.dlist a[aria-current="true"] b { color: var(--ink); }
 .dlist a.needs-note { color: var(--signal-text); font-weight: 500; font-size: var(--f-label); padding: 0 0 12px; margin-top: -6px; text-underline-offset: 3px; }
 .dlist a.needs-note:hover { text-decoration: underline; }
 .dli:has(a[aria-current="true"]) a.needs-note { padding-left: 12px; }
 .reader { max-width: 72ch; min-width: 0; }
 .path-end { display: flex; gap: 16px; }
-.path-end a { color: var(--ink); text-underline-offset: 3px; }
+.path-end a { color: var(--accent); text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
 /* The path line above every build document, Markdown or not (PathLine). */
 :is(.reader, .doc-file) > .path { font-size: var(--f-label); color: var(--g2); padding-bottom: 14px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; gap: 16px; }
 .reader-msg { padding: 24px 0; color: var(--g2); }
@@ -53,26 +53,25 @@
 .md p + p { margin-top: 10px; }
 .md ul, .md ol { margin: 8px 0 0 20px; }
 .md li.task-list-item { list-style: none; position: relative; margin-left: -20px; padding-left: 21px; }
-.md input[type="checkbox"] { appearance: none; width: calc(11 * var(--px)); height: calc(11 * var(--px)); border: 1px solid var(--g2); position: absolute; left: 0; top: 0.55em; margin: 0; }
-.md input[type="checkbox"]:checked { background: var(--ink); border-color: var(--ink); }
+.md input[type="checkbox"] { width: calc(11 * var(--px)); height: calc(11 * var(--px)); border-radius: 2px; position: absolute; left: 0; top: 0.55em; margin: 0; }
 .md table { width: 100%; border-collapse: collapse; margin: 12px 0; }
-.md th { text-align: left; font-weight: 500; font-size: var(--f-label); color: var(--g2); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--ink); }
+.md th { text-align: left; font-weight: 500; font-size: var(--f-label); color: var(--g2); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
 .md td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule-soft); vertical-align: top; }
-.md pre { margin: 12px 0; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); overflow: auto; line-height: 1.7; }
+.md pre { margin: 12px 0; padding: 14px 16px; background: var(--inset); border: 1px solid var(--rule); border-radius: var(--r-m); overflow: auto; line-height: 1.7; }
 /* Guidance code wraps rather than scrolls: dozens of scrolling blocks on a long page become composited layers, which
    turns the page's text from LCD to greyscale anti-aliasing, and a scrolling block clips its line until it is scrolled. */
 .guide .md pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
 .md code { font-family: var(--mono); font-size: var(--f-label); }
-.md :not(pre) > code { padding: 1px 4px; border: 1px solid var(--rule-soft); border-radius: 2px; }
+.md :not(pre) > code { padding: 1px 4px; border: 1px solid var(--rule-soft); border-radius: var(--r-s); }
 .md blockquote { margin: 12px 0; padding-left: 12px; border-left: 1px solid var(--rule); color: var(--g2); }
-.md a { color: var(--ink); text-underline-offset: 3px; }
+.md a { color: var(--accent); text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
 .md img { max-width: 100%; height: auto; display: block; margin: 12px 0; }
 .md hr { border: 0; border-top: 1px solid var(--rule); margin: 24px 0; }
 .md .dead-link { color: var(--g2); }
 /* an HTML comment in a standing-rule file: it may reach the agent, so it shows, quiet and labelled */
 .md .md-comment { font-size: var(--f-label); line-height: 1.5; color: var(--g2); white-space: pre-wrap; }
 .md div.md-comment { margin: 12px 0; }
-.md .md-comment-label { font-style: normal; color: var(--g3); margin-right: 8px; padding: 0 4px; border: 1px solid var(--rule-soft); border-radius: 2px; }
+.md .md-comment-label { font-style: normal; color: var(--g3); margin-right: 8px; padding: 0 4px; border: 1px solid var(--rule-soft); border-radius: var(--r-s); }
 
 /* code: weight and graphite, no hues */
 .hljs-keyword, .hljs-built_in, .hljs-selector-tag, .hljs-literal, .hljs-type { font-weight: 600; color: var(--ink); }
@@ -80,7 +79,7 @@
 .hljs-comment, .hljs-meta { color: var(--g3); }
 
 /* diagrams, restyled to the state grammar after Mermaid draws them */
-.md-mermaid { margin: 16px 0; padding: 16px; border: 1px solid var(--rule); background: var(--sheet); overflow-x: auto; font-size: var(--f-label); color: var(--g2); }
+.md-mermaid { margin: 16px 0; padding: 16px; border: 1px solid var(--rule); border-radius: var(--r-m); background: var(--inset); overflow-x: auto; font-size: var(--f-label); color: var(--g2); }
 .md-mermaid svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
 /* Mermaid measures labels outside the document, so the reader's paragraph spacing must not reach them: a taller line cuts off a wrapped label's last line. */
 .md .md-mermaid :is(p, li) { line-height: inherit; color: inherit; margin: 0; } /* outranks .md p + p as well */
@@ -88,18 +87,18 @@
 .md-mermaid g.done :is(rect, polygon, circle, path) { stroke: var(--ink) !important; stroke-width: 1.5px !important; stroke-dasharray: none !important; }
 .md-mermaid g.pending :is(rect, polygon, circle, path) { stroke: var(--g2) !important; stroke-dasharray: 4 3 !important; }
 .md-mermaid g.needs :is(rect, polygon, circle, path) { stroke: var(--signal) !important; stroke-width: 1.5px !important; }
-.md-mermaid-error { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--ink); }
+.md-mermaid-error { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--ink); border-radius: var(--r-m); }
 .md-mermaid-error strong { display: block; }
 .md-mermaid-error pre { margin: 8px 0 0; padding: 0; border: 0; background: none; font-size: var(--f-label); white-space: pre-wrap; color: var(--g2); }
 
 /* The plan placeholder */
-.head.plain a { color: var(--ink); text-underline-offset: 3px; }
+.head.plain a { color: var(--accent); text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
 .raw { margin-top: 24px; }
 .raw summary { cursor: pointer; font-size: var(--f-label); color: var(--g2); }
-.raw pre { margin-top: 8px; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); font-size: var(--f-label); overflow: auto; }
+.raw pre { margin-top: 8px; padding: 14px 16px; background: var(--inset); border: 1px solid var(--rule); border-radius: var(--r-m); font-size: var(--f-label); overflow: auto; }
 /* A build file that isn't Markdown: a table or gallery at the view's full width, under its path line. */
 .doc-file { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 16px; align-content: start; }
-.doc-file > pre { margin: 0; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--rule); font-size: var(--f-label); line-height: 1.7; overflow: auto; max-height: 70vh; }
+.doc-file > pre { margin: 0; padding: 14px 16px; background: var(--inset); border: 1px solid var(--rule); border-radius: var(--r-m); font-size: var(--f-label); line-height: 1.7; overflow: auto; max-height: 70vh; }
 
 @media (max-width: 640px) {
   :is(.reader, .doc-file) > .path { flex-wrap: wrap; gap: 6px; }

@@ -1,11 +1,11 @@
 /* Repo mode: overview cards, the grouped list and the reader beside it. */
-.repo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
+.repo-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--rule); margin-bottom: 20px; }
 .repo-cards .card { padding: 18px 20px 20px; }
 .repo-cards .card + .card { border-left: 1px solid var(--rule-soft); }
 /* Ink set here, since gate.css's page-wide .num is grey. Uses --f-title (four-size Swiss scale). */
 .repo-cards .num { font-size: var(--f-title); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink); }
 .repo-cards .num.out { color: var(--ink); }
-.repo-cards .card-title { font-size: var(--f-body); font-weight: 600; color: var(--ink); margin-top: 8px; }
+.repo-cards .card-title { font-size: var(--f-body); font-weight: 500; color: var(--ink); margin-top: 8px; }
 .repo-cards p { font-size: var(--f-label); color: var(--g2); margin-top: 2px; }
 .repo-hint { font-size: var(--f-label); color: var(--g2); margin-bottom: 12px; }
 .view-body .problems.repo-problems { margin: 0 0 20px; }
@@ -20,9 +20,10 @@
 .repo-scope ul { list-style: none; }
 /* The folder's path is .mono in the markup; a long name wraps inside the list column. */
 .repo-folder h3 { font-size: var(--f-label); font-weight: 500; color: var(--g2); padding: 10px 12px 4px; overflow-wrap: anywhere; }
-.repo-across { display: inline-block; font-size: var(--f-label); padding: 6px 12px 0; color: var(--g2); }
+.repo-across { display: inline-block; font-size: var(--f-label); padding: 6px 12px 0; color: var(--accent); text-decoration-color: var(--accent-line); text-underline-offset: 3px; }
 .repo-item { display: grid; grid-template-columns: calc(14 * var(--px)) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--rule-soft); color: var(--g1); text-decoration: none; }
-.repo-item[aria-current="true"] { background: var(--sheet); box-shadow: inset 2px 0 0 var(--ink); }
+/* The open item: the whole row is marked, its queue buttons included. */
+.repo-row-line:has(> .repo-item[aria-current="true"]), .repo-list li:not(:has(.repo-row-line)) > .repo-item[aria-current="true"] { background: var(--wash); box-shadow: inset 3px 0 0 var(--accent); }
 .repo-item:hover .t { color: var(--ink); }
 .repo-item small { display: block; font-size: var(--f-label); color: var(--g2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .repo-item .m { font-size: var(--f-label); color: var(--g3); }
@@ -51,7 +52,7 @@
 /* A conditional note is a caveat on whether the item loads at all: it wraps rather than clipping. */
 .repo-item small.cond { white-space: normal; color: var(--g2); }
 /* A review: a banner ruled like the problems notice, and Keep / Revise / Remove under each item it names. */
-.review-banner { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--rule); border-top: 1px solid var(--ink); }
+.review-banner { margin: 0 0 20px; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--r-m); }
 .review-banner h2 { font-size: var(--f-body); font-weight: 600; }
 .review-banner > p { font-size: var(--f-label); color: var(--g2); margin-top: 2px; max-width: 96ch; }
 .review-banner .review-status { color: var(--g1); margin-top: 6px; }
@@ -71,10 +72,10 @@
 .review-line :is(.note-link, .row-note) { margin-top: 0; }
 .repo-reader .review-line { padding: 10px 0 0; border-bottom: 0; }
 .review-acts { display: inline-flex; gap: 6px; }
-.review-act { font-size: var(--f-label); padding: 4px 10px; border: 1px solid var(--rule); border-radius: 2px; color: var(--g2); background: transparent; }
-/* Not the chosen mark: its hover ink would sit on its ink ground. */
-.review-act:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--g2); color: var(--ink); }
-.review-act[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.review-act { font-size: var(--f-label); padding: 4px 10px; background: var(--raise); border: 1px solid var(--line); box-shadow: var(--shadow-control); border-radius: var(--r-s); color: var(--g2); }
+/* Not the chosen mark: its hover accent would sit on its accent fill. */
+.review-act:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--accent); color: var(--accent); }
+.review-act[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--sheet); }
 .review-act:disabled { opacity: .55; }
 
 /* Permit-free Maintenance panel (type: 'maintain'): ruled lens groups with Approve / Revise / Skip. */
@@ -89,7 +90,7 @@
 .maintain-row-main { min-width: 0; display: grid; gap: 4px; }
 .maintain-row-main .note-link { justify-self: start; }
 .maintain-row-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: var(--f-label); color: var(--g2); }
-.maintain-action { border: 1px solid var(--rule); border-radius: 2px; padding: 0 5px; color: var(--ink); }
+.maintain-action { border: 1px solid var(--rule); border-radius: var(--r-s); padding: 0 5px; color: var(--ink); }
 .maintain-target { overflow-wrap: anywhere; }
 .maintain-text { font-size: var(--f-body); color: var(--ink); line-height: 1.45; }
 .maintain-evidence { font-size: var(--f-label); color: var(--g2); overflow-wrap: anywhere; }
@@ -99,7 +100,7 @@
   .maintain-row .review-act { min-height: 40px; padding: 0 12px; }
 }
 
-/* Quiet-by-Default Repo Change Queue (Mod 9.2, M2): calm ink and graphite only, never Signal Red. */
+/* Quiet-by-Default Repo Change Queue (Mod 9.2, M2): calm by design, never Signal Red. */
 .repo-row-line { display: flex; align-items: stretch; border-bottom: 1px solid var(--rule-soft); }
 .repo-row-line > .repo-item { flex: 1; min-width: 0; border-bottom: 0; }
 .repo-list li.reviewed > .repo-row-line { border-bottom: 0; }
@@ -107,9 +108,9 @@
 .repo-row-line:hover .qrow-acts,
 .repo-row-line:focus-within .qrow-acts,
 .qrow-acts[data-active="true"] { opacity: 1; }
-.qact { font-size: var(--f-label); padding: 3px 8px; border: 1px solid var(--rule); border-radius: 2px; color: var(--g2); background: transparent; white-space: nowrap; }
-.qact:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--g2); color: var(--ink); }
-.qact[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--ground); }
+.qact { font-size: var(--f-label); padding: 3px 8px; background: var(--raise); border: 1px solid var(--line); box-shadow: var(--shadow-control); border-radius: var(--r-s); color: var(--g2); white-space: nowrap; }
+.qact:hover:not(:disabled, [aria-pressed="true"]) { border-color: var(--accent); color: var(--accent); }
+.qact[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--sheet); }
 .repo-list li[data-queued="remove"] .repo-item .t { color: var(--g3); text-decoration: line-through; }
 .repo-list li[data-queued="revise"] .repo-item .dot { background: var(--ink); }
 .queue-tag { color: var(--g1); font-weight: 500; margin-top: 2px; }
@@ -118,12 +119,11 @@
 .reader-queue { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
 .reader-queue-acts { display: inline-flex; gap: 6px; }
 .queue-inline-form, .queue-suggest-form { width: 100%; display: grid; gap: 10px; padding: 12px 0; border-top: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule); margin-bottom: 14px; }
-.queue-suggest-form input[type="text"] { font-size: var(--f-body); color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 2px; padding: 6px 10px; }
-.queue-suggest-form input[type="text"]:focus-visible { border-color: var(--ink); outline: none; }
+.queue-suggest-form input[type="text"] { font-size: var(--f-body); padding: 6px 10px; }
 .queue-inline-btns { display: flex; gap: 8px; }
 .suggest-btn { margin-left: auto; }
 
-.queue-bar { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--ink); display: grid; gap: 10px; }
+.queue-bar { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
 .queue-bar-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .queue-bar-count { font-size: var(--f-body); font-weight: 600; color: var(--ink); margin-right: 12px; }
 .queue-bar-target { font-size: var(--f-label); color: var(--g2); }
@@ -147,7 +147,7 @@
     position: sticky;
     bottom: 0;
     z-index: 4;
-    background: var(--ground);
+    background: var(--sheet);
     margin: 20px calc(var(--x) * -1) -48px;
     padding: 12px var(--x) calc(12px + env(safe-area-inset-bottom, 0px));
   }

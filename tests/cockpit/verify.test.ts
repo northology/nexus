@@ -101,6 +101,30 @@ describe('resolveVerifyTarget', () => {
     expect(resolved).toBe(hero);
   });
 
+  it('names a declared target the study does not hold rather than showing the evidence’s page in its place', () => {
+    const alt = makeItem({ id: 'worlds/alt.png', path: 'worlds/alt.png', beat: 'worlds', media: 'image' });
+    const study = makeStudy({
+      verify: { target: 'proofs/hero.html' },
+      verification: {
+        evidence: {
+          file: '.scratch/design/demo/visual-evidence.json',
+          status: 'valid',
+          targetPath: '.scratch/design/demo/worlds/alt.png',
+          files: [],
+          checks: [],
+          counts: { matched: 0, stale: 0, missing: 0, refused: 0, checksPass: 0, checksFail: 0, checksBlocked: 0, checksSkipped: 0 },
+          errors: [],
+        },
+      },
+    });
+    // As core sends it when the file isn't there, and when the file is there but isn't one of the study's pages.
+    for (const verify of [{ missingTarget: 'proofs/hero.html' }, { target: 'proofs/hero.html' }]) {
+      const opts = { study: { ...study, verify }, allItems: [alt], canon: EMPTY_CANON, client: mockClient };
+      expect(resolveVerifyTarget(opts)).toBeNull();
+      expect(buildVerifyStageItems({ ...opts, liveServerOn: false })).toMatchObject({ targetItem: null, missingTarget: 'proofs/hero.html', items: [] });
+    }
+  });
+
   it('strips leading ./ and .scratch/design/<slug>/ from evidence.targetPath (including backslashes)', () => {
     const hero = makeItem({ id: 'proofs/hero.html', path: 'proofs/hero.html', beat: 'proof' });
     const study = makeStudy({
@@ -295,6 +319,7 @@ describe('buildVerifyStageItems', () => {
     expect(res.items).toHaveLength(1);
     expect(res.hasPair).toBe(false);
     expect(res.targetItem?.source).toBe('Target');
+    expect(res.missingTarget).toBeNull();
   });
 
   it('preserves Target · Canon source label when pairing a Canon Kit target with a local capture', () => {

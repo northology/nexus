@@ -188,6 +188,12 @@ test('StudyFilmstrip: >4 pages defaults to List with zero thumbnail iframes and 
   await expect(list.locator('iframe')).toHaveCount(0);
   await expect(page.locator('.cstrip-meta .ccount')).toHaveText('1 of 5');
 
+  // On a phone the list takes the full width, with its switch on a line of its own.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [row, listBox] = [(await page.locator('.cstrip-row').boundingBox())!, (await list.boundingBox())!];
+  expect(listBox.width).toBeGreaterThan(row.width - 2);
+  await page.setViewportSize({ width: 1680, height: 960 });
+
   const toggle = page.getByRole('group', { name: 'Filmstrip presentation' });
   await expect(toggle.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
   await toggle.getByRole('button', { name: 'Strip' }).click();
@@ -369,6 +375,82 @@ test('multi-build checkout at #/design without ?build= shows Choose build… pla
   await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /Pick a direction for the status page/ })).toBeVisible();
 });
 
+test('says to pick a build, not that nothing waits, when several exist and none is open', async ({ page }) => {
+  for (const sub of ['~round', '~chosen']) {
+    await page.goto(urlFor('two', `#/design/${sub}`));
+    await expect(page.locator('.empty strong')).toHaveText('No build open');
+    await expect(page.locator('.empty')).toContainText('Choose one in the rail');
+  }
+  await page.goto(urlFor('two', '#/design/~chosen?build=relay-rebuild'));
+  await expect(page.locator('.empty strong')).toHaveText('Nothing chosen yet');
+});
+
+test('loads a study’s pins once when the page opens', async ({ page }) => {
+  let reads = 0;
+  page.on('request', (r) => {
+    if (r.method() === 'GET' && r.url().endsWith('/api/design/single-scroll/feedback')) reads += 1;
+  });
+  const design = { reads: 0 };
+  page.on('response', (r) => {
+    if (r.url().endsWith('/api/design')) design.reads += 1;
+  });
+  await page.goto(urlFor('design', '#/design/single-scroll'));
+  await expect(page.getByRole('heading', { level: 1, name: 'Single Scroll Poster' })).toBeVisible();
+  // The second read of the studies is the one the event stream's first connection asks for.
+  await expect.poll(() => design.reads).toBeGreaterThanOrEqual(2);
+  await page.waitForLoadState('load');
+  await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText('light');
+  expect(reads).toBe(1);
+});
+
+test('the grid in Fit lies inside the frame’s border, in the theme’s own ink', async ({ page }) => {
+  await page.goto(urlFor('design', '#/design/single-scroll'));
+  await page.getByLabel('Alignment grid overlay').selectOption('safe');
+  const grid = page.locator('.cframe-overlay-wrap > .align-overlay');
+  await expect(grid).toBeVisible();
+  const [g, f] = await Promise.all([grid.boundingBox(), page.locator('.cframe-overlay-wrap > iframe.cframe').boundingBox()]);
+  expect(g && f && [g.x - f.x, g.y - f.y, f.width - g.width, f.height - g.height].map(Math.round)).toEqual([1, 1, 2, 2]);
+  const [line, ink] = await page.locator('.align-safe-box').evaluate((el) => {
+    const probe = document.createElement('i');
+    probe.style.color = 'color-mix(in srgb, var(--ink) 12%, transparent)';
+    el.append(probe);
+    return [getComputedStyle(el).borderTopColor, getComputedStyle(probe).color];
+  });
+  expect(line).toBe(ink);
+});
+
+test('the pin composer moves its kinds by arrow key and stays inside the frame when its note is dragged taller', async ({ page }) => {
+  await page.goto(urlFor('design', '#/design/single-scroll'));
+  await expect(page.frameLocator('.studio-stage iframe.cframe').first().locator('#theme-readout')).toHaveText('light');
+  await page.locator('.studio-toolbar button.studio-pin-toggle').click();
+  const overlay = page.locator('.pin-overlay');
+  for (const y of [0.3, 0.8]) {
+    const box = await overlay.boundingBox();
+    await overlay.click({ position: { x: Math.round(box!.width * 0.3), y: Math.round(box!.height * y) } });
+    const composer = page.locator('.pin-composer');
+    await expect(composer).toBeVisible();
+    const kinds = composer.getByRole('radio');
+    await expect(composer.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+    await composer.locator('[role="radio"][tabindex="0"]').focus();
+    const start = await kinds.evaluateAll((all) => all.indexOf(document.activeElement as HTMLElement));
+    await page.keyboard.press('ArrowRight');
+    await expect(kinds.nth((start + 1) % 4)).toBeFocused();
+    await expect(kinds.nth((start + 1) % 4)).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('ArrowUp');
+    await expect(kinds.nth(start)).toBeFocused();
+    await expect(kinds.nth(start)).toHaveAttribute('tabindex', '0');
+    await page.keyboard.press('Tab');
+    await expect(composer.getByLabel('Pin note')).toBeFocused();
+
+    await composer.getByLabel('Pin note').evaluate((el) => ((el as HTMLElement).style.height = '1200px'));
+    const [c, o] = await Promise.all([composer.boundingBox(), overlay.boundingBox()]);
+    expect(c!.y).toBeGreaterThanOrEqual(o!.y + 7);
+    expect(c!.y + c!.height).toBeLessThanOrEqual(o!.y + o!.height - 7);
+    await page.keyboard.press('Escape');
+    await expect(composer).toHaveCount(0);
+  }
+});
+
 test('Visual pins: Pin mode, scroll anchoring, persistence, rail/header counts, ledger actions, and clipboard output', async ({ page, context }) => {
   const root = rootOf('design');
   const singleDir = join(root, '.scratch', 'design', 'single-scroll');
@@ -444,6 +526,8 @@ test('Visual pins: Pin mode, scroll anchoring, persistence, rail/header counts, 
     await expect(page.locator('.feedback-ledger .feedback-row')).toHaveCount(2);
     const railLink = page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /single-scroll/ });
     await expect(railLink.locator('.cnt')).toHaveText('1 · 2p');
+    await expect(railLink).toHaveAccessibleName(/\(1 page, 2 open pins\)$/); // the count read once, in words
+    await expect(railLink).not.toHaveAccessibleName(/2p/);
     await expect(railLink.locator('.cnt')).not.toHaveClass(/needs/);
     await expect(page.locator('.chead')).toContainText('· 2 open pins');
     expect(await signalUses(page, '.view')).toEqual([]);
@@ -457,8 +541,9 @@ test('Visual pins: Pin mode, scroll anchoring, persistence, rail/header counts, 
     await expect.poll(() => reloadedFrame.locator('body').evaluate(() => Math.round(window.scrollY)), { timeout: 5000 }).toBeGreaterThanOrEqual(550);
 
     // Copy feedback as prompt and Stage direction clipboard output.
+    await expect(ledger.locator('.feedback-status[aria-live="polite"]')).toHaveText('');
     await ledger.getByRole('button', { name: 'Copy feedback as prompt' }).click();
-    await expect(ledger).toContainText('Copied prompt');
+    await expect(ledger.locator('.feedback-status')).toHaveText('Copied prompt');
     const promptText = await page.evaluate(() => navigator.clipboard.readText());
     expect(promptText).toContain('# Design feedback — Single Scroll Poster');
     expect(promptText).toContain('.scratch/design/single-scroll/feedback.json');
@@ -496,6 +581,16 @@ test('Visual pins: Pin mode, scroll anchoring, persistence, rail/header counts, 
     await expect(ledger.getByRole('button', { name: 'Confirm clear?' })).toBeVisible();
     await ledger.getByRole('button', { name: 'Cancel' }).click();
     await expect(ledger.locator('.feedback-row')).toHaveCount(1);
+
+    // Resolving the last open pin withdraws the question, and reopening it doesn't bring it back.
+    await ledger.getByRole('button', { name: 'Clear all' }).click();
+    await ledger.getByRole('button', { name: 'Resolve', exact: true }).click();
+    await expect(ledger.locator('.feedback-counts')).toContainText('0 open · 1 resolved');
+    await expect(ledger.getByRole('button', { name: 'Confirm clear?' })).toHaveCount(0);
+    await ledger.getByRole('group', { name: 'Filter pins' }).getByRole('button', { name: 'All' }).click();
+    await ledger.getByRole('button', { name: 'Reopen' }).click();
+    await expect(ledger.locator('.feedback-counts')).toHaveText('1 open');
+    await expect(ledger.getByRole('button', { name: 'Clear all' })).toBeVisible();
 
     await ledger.getByRole('button', { name: 'Clear all' }).click();
     await ledger.getByRole('button', { name: 'Confirm clear?' }).click();
@@ -642,12 +737,21 @@ test('Studio shortcuts & ? legend: single-key bindings, layered Esc, editable gu
   await page.keyboard.press('Escape');
   await expect(stage).not.toHaveAttribute('data-full', 'true');
 
-  // ? opens hairline ShortcutLegend dialog; Esc closes legend first without exiting mode.
+  // ? opens hairline ShortcutLegend dialog; Tab stays in it; Esc closes the legend first, then exits the mode.
+  await page.keyboard.press('s');
+  await expect(stage).toHaveAttribute('data-mode', 'side');
   await page.keyboard.press('?');
   const legend = page.getByRole('dialog', { name: 'Design Studio keyboard shortcuts' });
   await expect(legend).toBeVisible();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key);
+    await expect(legend.getByRole('button', { name: 'Close' })).toBeFocused();
+  }
   await page.keyboard.press('Escape');
   await expect(legend).toHaveCount(0);
+  await expect(stage).toHaveAttribute('data-mode', 'side');
+  await page.keyboard.press('Escape');
+  await expect(stage).toHaveAttribute('data-mode', 'single');
 
   // P toggles Pin mode; typing inside pin <textarea> never fires shortcuts or toggles rail; layered Esc closes draft then Pin mode.
   await page.keyboard.press('p');
@@ -657,8 +761,9 @@ test('Studio shortcuts & ? legend: single-key bindings, layered Esc, editable gu
   await overlay.click({ position: { x: Math.round(ovBox!.width * 0.3), y: Math.round(ovBox!.height * 0.3) } });
   const textarea = page.locator('.pin-composer textarea');
   await expect(textarea).toBeFocused();
-  await textarea.type('swmltpgvcf?[');
-  await expect(textarea).toHaveValue('swmltpgvcf?[');
+  await textarea.type('swmltpgvcf?[21');
+  await expect(textarea).toHaveValue('swmltpgvcf?[21');
+  await expect(stage.locator('iframe.cframe').first()).toHaveAttribute('title', 'Dot plot');
   await expect(stage).toHaveAttribute('data-mode', 'single');
   await expect(legend).toHaveCount(0);
   await expect(page.locator('aside.rail')).not.toHaveAttribute('aria-hidden', 'true');
@@ -1293,6 +1398,23 @@ test('Beat 5 Verify: Target-vs-Live Swipe, graphite EvidenceCriticLedger, severi
     expect(directRedHits).toEqual([]);
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('Beat 5 Verify: a declared target that is gone is named, and the evidence’s page doesn’t stand in for it', async ({ page }) => {
+  const { cleanup, studyDir } = seedVerifyStudy(rootOf('design'), 'verify-gone');
+  try {
+    const file = join(studyDir, 'study.json');
+    const study = JSON.parse(readFileSync(file, 'utf8')) as { verify: { target: string } };
+    study.verify.target = 'proofs/gone.html';
+    writeFileSync(file, JSON.stringify(study));
+    await page.goto(urlFor('design', '#/design/verify-gone'));
+    await expect(page.locator('.verify-target')).toHaveText('Target can’t be shown: proofs/gone.html');
+    await expect(page.locator('.studio-stage iframe[src*="hero.html"]')).toHaveCount(0);
+    await expect(page.locator('.problems')).toContainText('proofs/gone.html) does not exist');
+    expect(await signalUses(page, '.verify-bar')).toEqual([]);
   } finally {
     cleanup();
   }

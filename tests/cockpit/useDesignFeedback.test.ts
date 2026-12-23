@@ -365,6 +365,35 @@ describe('createFeedbackStore', () => {
     expect(store.getState()).toMatchObject({ pins: [pin3], saving: false, loading: false, error: null });
   });
 
+  it('clears an earlier save’s error once a queued save succeeds', async () => {
+    const post1 = deferred<DesignFeedback>();
+    const post2 = deferred<DesignFeedback>();
+    let calls = 0;
+    const pin1 = makePin('p-1', 'First');
+    const pin2 = makePin('p-2', 'Second');
+    const store = createFeedbackStore(
+      fakeClient({
+        get: () => Promise.resolve(feedback([pin1, pin2])),
+        save: () => {
+          calls += 1;
+          return calls === 1 ? post1.promise : post2.promise;
+        },
+      }),
+    );
+    store.load('study-a');
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const d1 = store.deletePin('study-a', 'p-1');
+    const d2 = store.deletePin('study-a', 'p-2');
+    post1.reject(new Error('disk full'));
+    expect(await d1).toBe(false);
+    expect(store.getState()).toMatchObject({ pins: [pin1, pin2], error: 'disk full' });
+    post2.resolve(feedback([pin1]));
+    expect(await d2).toBe(true);
+    expect(store.getState()).toMatchObject({ pins: [pin1], saving: false, error: null });
+  });
+
   it('abandons queued saves from the old slug when switching studies while save #1 is in flight', async () => {
     const postA1 = deferred<DesignFeedback>();
     const getB = deferred<DesignFeedback>();

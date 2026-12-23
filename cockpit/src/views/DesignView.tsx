@@ -333,8 +333,10 @@ export function DesignView({
                 </h1>
                 {canonToggle}
               </header>
-              <Empty title="Nothing to choose right now">
-                Open concept rounds appear here when the agent has options to show you.
+              <Empty title={hasBuild && !snapshot ? 'No build open' : 'Nothing to choose right now'}>
+                {hasBuild && !snapshot
+                  ? 'This checkout has several builds. Choose one in the rail to see its concept rounds.'
+                  : 'Open concept rounds appear here when the agent has options to show you.'}
                 {studies[0] && (
                   <>
                     {' '}
@@ -348,6 +350,7 @@ export function DesignView({
           {target.kind === 'chosen' && (
             <ChosenSubView
               snapshot={snapshot}
+              hasBuild={hasBuild}
               build={build}
               allTopics={allTopics}
               allChosen={allChosen}
@@ -625,6 +628,7 @@ function RoundSubView({
 
 interface ChosenSubViewProps {
   snapshot: Snapshot | null;
+  hasBuild: boolean;
   build: string;
   allTopics: Topic[];
   allChosen: Topic[];
@@ -643,6 +647,7 @@ interface ChosenSubViewProps {
  */
 function ChosenSubView({
   snapshot,
+  hasBuild,
   build,
   allTopics,
   allChosen,
@@ -672,7 +677,11 @@ function ChosenSubView({
           <h1 id="design-title">Chosen</h1>
           {canonToggle && <div className="design-bar">{canonToggle}</div>}
         </header>
-        <Empty title="Nothing chosen yet">A topic shows here once you answer its first round.</Empty>
+        {hasBuild && !snapshot ? (
+          <Empty title="No build open">This checkout has several builds. Choose one in the rail to see what was chosen in it.</Empty>
+        ) : (
+          <Empty title="Nothing chosen yet">A topic shows here once you answer its first round.</Empty>
+        )}
       </>
     );
   }
@@ -775,14 +784,17 @@ function ChosenTopicDetail({
   zone: string;
   route: Route;
   navigate: Navigate;
-  onOpenOverlay: (page: FullPage) => void;
+  onOpenOverlay: (page: FullPage | null) => void;
 }) {
+  // The full page belongs to the topic shown, so it closes when another takes its place, by Back, a link or a new answer.
+  useEffect(() => () => onOpenOverlay(null), [build, phase, topic.name, onOpenOverlay]);
   const shown = roundsInPhase(topic, phase);
   const refinements = refinementsOf(snapshot.logs, topic.name, phase);
   const hiddenRefinements = refinements.length < refinementsOf(snapshot.logs, topic.name, null).length;
   const open = topic.rounds.find((r) => r.outcome.kind === 'open');
   const pick = topic.pick;
-  const thumb = (o: GateOption) => <ConceptThumb build={build} page={o.page} pages={pages} client={client} />;
+  // Keyed by page: a frame that changes its address adds a step to the browser's history, and Back would undo that alone.
+  const thumb = (o: GateOption) => <ConceptThumb key={o.page} build={build} page={o.page} pages={pages} client={client} />;
   const buildParams = { ...keepBuild(route), ...(build ? { build } : {}) };
 
   return (
@@ -1434,11 +1446,15 @@ function StudySubView({
 
       {activeBeat === 'verify' && (
         <>
-          {!full && (verifyStage.targetItem || liveUrl || study.verification) && (
+          {!full && (verifyStage.targetItem || verifyStage.missingTarget || liveUrl || study.verification) && (
             <div className="verify-bar">
               <div className="verify-bar-meta mono">
                 <span className="verify-target">
-                  {verifyStage.targetItem ? `Target: ${verifyStage.targetItem.path}` : 'No target declared'}
+                  {verifyStage.targetItem
+                    ? `Target: ${verifyStage.targetItem.path}`
+                    : verifyStage.missingTarget
+                      ? `Target can’t be shown: ${verifyStage.missingTarget}`
+                      : 'No target declared'}
                 </span>
                 <span className="verify-count">
                   {captureCount} {captureCount === 1 ? 'capture' : 'captures'}

@@ -10,9 +10,6 @@ test('files each gate under its step, counted for the current phase', async ({ p
   for (const [name, n] of Object.entries(counts)) await expect(tab(page, name).locator('.c')).toHaveText(n);
   await expect(tab(page, 'Scope').locator('.c')).toHaveClass(/needs/);
   await expect(tab(page, 'Spec').locator('.c')).not.toHaveClass(/needs/);
-  // Under every phase the count holds whatever other specs answered: three gates with no phase and three copy gates.
-  await page.goto(urlFor('gates', '#/gate?phase=all'));
-  await expect(tab(page, 'Other').locator('.c')).toHaveText('6');
 });
 
 test('a tab counts its open gate from another phase, never a red zero', async ({ page }) => {
@@ -20,6 +17,32 @@ test('a tab counts its open gate from another phase, never a red zero', async ({
   const plan = tab(page, 'Plan').locator('.c');
   await expect(plan).toHaveText('1');
   await expect(plan).toHaveClass(/needs/);
+});
+
+test('a red count is the number waiting, not every gate the tab lists', async ({ page }) => {
+  await page.goto(urlFor('visual', '#/gate?tab=other'));
+  await expect(list(page).getByRole('button')).toHaveCount(4);
+  await expect(tab(page, 'Other').locator('.c')).toHaveText('3');
+  await expect(tab(page, 'Other').locator('.c')).toHaveClass(/needs/);
+});
+
+test('the arrow keys move along the tabs, Enter opens one, and Tab leaves the row', async ({ page }) => {
+  await page.goto(urlFor('gates', '#/gate?tab=guardrails'));
+  await tab(page, 'Guardrails').focus();
+  const at = page.url();
+  await page.keyboard.press('ArrowRight');
+  await expect(tab(page, 'Scope')).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('tab').last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  // Moving opens nothing.
+  expect(page.url()).toBe(at);
+  await page.keyboard.press('Enter');
+  await expect(tab(page, 'Scope')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[role="tab"]:focus')).toHaveCount(0);
 });
 
 test('opens on the open gate whatever the phase filter', async ({ page }) => {
@@ -51,7 +74,6 @@ test('All phases shows every phase, with the phase on each row', async ({ page }
   await page.goto(urlFor('gates'));
   await page.getByLabel('Phase').selectOption('all');
   await expect(page).toHaveURL(/phase=all/);
-  await expect(tab(page, 'Guardrails').locator('.c')).toHaveText('2');
   await tab(page, 'Guardrails').click();
   await expect(list(page).getByRole('button')).toHaveCount(2);
   await expect(list(page).locator('.gl-phase')).toHaveText(['dashboard', 'replay']);

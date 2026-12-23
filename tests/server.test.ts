@@ -6,8 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer, canTryNextPort, type RunningServer } from '../server/server.ts';
 import { designSignature, watchBuilds } from '../server/events.ts';
+import { openGate, submitAnswers } from '../core/gates.ts';
+import { pauseBuild } from '../core/lifecycle.ts';
 import { sha256Buffer } from '../core/visual-evidence.ts';
-import { ARTIFACTS, exampleRepo, treeHash, NOW, tempDir } from './helpers.ts';
+import { ARTIFACTS, exampleRepo, treeHash, LATER, NOW, tempDir } from './helpers.ts';
 import { isolatedEnv } from './governance-helpers.ts';
 
 const COCKPIT = join(ARTIFACTS, 'cockpit-placeholder');
@@ -60,6 +62,16 @@ describe('API', () => {
     const snap = await (await fetch(`${s.url}api/builds/${B}`)).json();
     expect(snap.problems).toEqual([]);
     expect(snap.gates).toHaveLength(3);
+  });
+  it('names the paused builds beside the list', async () => {
+    const root = exampleRepo();
+    const s = await serve(root);
+    const list = async () => await (await fetch(`${s.url}api/builds`)).json();
+    expect((await list()).paused).toEqual([]);
+    openGate(root, B, { name: 'pause-replay-1', type: 'approve', title: 'Pause', why: 'Paused for other work.' }, NOW);
+    submitAnswers(root, B, 'pause-replay-1', { decision: 'approve' }, LATER);
+    pauseBuild(root, B, undefined, LATER);
+    expect(await list()).toMatchObject({ builds: [B], paused: [B] });
   });
   it('lists no builds before one exists', async () => {
     const s = await serve(join(exampleRepo(), 'reference-free'));
@@ -1009,7 +1021,7 @@ describe('design feedback HTTP endpoints (/api/design/:slug/feedback)', () => {
     expect(existsSync(feedbackFile)).toBe(false);
   });
 
-  it('requires CSRF token, enforces 64 KiB body cap, validates payloads, checks 404/405, and refuses symlink escapes', async () => {
+  it('requires CSRF token, enforces the 1 MiB body cap, validates payloads, checks 404/405, and refuses symlink escapes', async () => {
     const { root, feedbackFile } = seedFeedbackRepo();
     const outside = join(tempDir(), 'outside-study');
     mkdirSync(outside, { recursive: true });
@@ -1031,11 +1043,18 @@ describe('design feedback HTTP endpoints (/api/design/:slug/feedback)', () => {
     expect(badTok.status).toBe(403);
     expect(existsSync(feedbackFile)).toBe(false);
 
-    // 64 KiB body cap -> 413.
+    // The most the feedback schema allows still fits: 100 pins, each with a 2,000-character note of four-byte characters.
+    const full = Array.from({ length: 100 }, (_, i) => ({ ...samplePin, id: `p-${i}`, note: '\u{1F5FA}'.repeat(2000) }));
+    const allowed = await fetch(`${s.url}api/design/demo/feedback`, { method: 'POST', headers: cockpitHeaders(s), body: JSON.stringify({ pins: full }) });
+    expect(allowed.status).toBe(200);
+    expect((await allowed.json()).pins).toHaveLength(100);
+    await fetch(`${s.url}api/design/demo/feedback`, { method: 'POST', headers: cockpitHeaders(s), body: JSON.stringify({ pins: [] }) });
+
+    // 1 MiB body cap -> 413.
     const tooBig = await fetch(`${s.url}api/design/demo/feedback`, {
       method: 'POST',
       headers: cockpitHeaders(s),
-      body: JSON.stringify({ pins: [{ ...samplePin, note: 'x'.repeat(65 * 1024) }] }),
+      body: JSON.stringify({ pins: [{ ...samplePin, note: 'x'.repeat(1024 * 1024) }] }),
     });
     expect(tooBig.status).toBe(413);
 

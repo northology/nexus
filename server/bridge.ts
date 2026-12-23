@@ -34,17 +34,22 @@ export const STUDIO_BRIDGE_SCRIPT = `(function () {
     return str.length > max ? str.slice(0, max) : str;
   }
   function safeStr(v) {
-    if (typeof v === 'string') return clip(v, MAX_MSG);
-    if (v === null || v === undefined) return String(v);
-    if (v instanceof Error || (typeof v === 'object' && typeof v.name === 'string' && typeof v.message === 'string' && typeof v.stack === 'string')) {
-      return clip((v.name ? v.name + ': ' : '') + v.message, MAX_MSG);
-    }
-    if (typeof v === 'object') {
-      try { return clip(JSON.stringify(v), MAX_MSG); } catch (_) {
-        try { return clip(Object.prototype.toString.call(v), MAX_MSG); } catch (__) { return '[unserializable]'; }
+    try {
+      if (typeof v === 'string') return clip(v, MAX_MSG);
+      if (v === null || v === undefined) return String(v);
+      if (v instanceof Error || (typeof v === 'object' && typeof v.name === 'string' && typeof v.message === 'string' && typeof v.stack === 'string')) {
+        return clip((v.name ? v.name + ': ' : '') + v.message, MAX_MSG);
       }
-    }
-    try { return clip(String(v), MAX_MSG); } catch (_) { return '[unserializable]'; }
+      if (typeof v === 'object') {
+        try { return clip(JSON.stringify(v), MAX_MSG); } catch (_) { return clip(Object.prototype.toString.call(v), MAX_MSG); }
+      }
+      return clip(String(v), MAX_MSG);
+    } catch (_) { return '[unserializable]'; }
+  }
+  function assetUrl(el) {
+    var u = el.src || el.href || '';
+    if (u && typeof u === 'object') u = u.baseVal;
+    return typeof u === 'string' ? u : '';
   }
   function emitError(kind, message, source, line, col) {
     if (errCount >= MAX_ERRORS) {
@@ -62,19 +67,20 @@ export const STUDIO_BRIDGE_SCRIPT = `(function () {
     send(msg);
   }
   window.addEventListener('error', function (e) {
-    if (!e) return;
+    if (!e || overflowSent) return;
     if (!e.target || e.target === window) {
       emitError('js', safeStr(e.message || e.error || 'Script error'), e.filename || undefined, e.lineno, e.colno);
       return;
     }
     var t = e.target;
     if (t && t.tagName) {
-      var url = t.src || t.href || '';
+      var url = assetUrl(t);
       var tag = String(t.tagName).toLowerCase();
       emitError('resource', 'Failed to load ' + tag + (url ? ': ' + url : ''), url || undefined);
     }
   }, true);
   window.addEventListener('unhandledrejection', function (e) {
+    if (overflowSent) return;
     emitError('rejection', safeStr(e ? e.reason : 'Unhandled rejection'));
   });
   if (typeof console !== 'undefined' && console && typeof console.error === 'function') {
@@ -82,6 +88,7 @@ export const STUDIO_BRIDGE_SCRIPT = `(function () {
     console.error = function () {
       var args = arguments;
       var res = origError.apply(console, args);
+      if (overflowSent) return res;
       try {
         var parts = [];
         for (var i = 0; i < args.length; i += 1) parts.push(safeStr(args[i]));

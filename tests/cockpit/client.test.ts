@@ -61,7 +61,7 @@ describe('cockpit API client', () => {
   });
   it('lists builds and reads a snapshot', async () => {
     const { client } = await setup();
-    expect(await client.builds()).toEqual([B]);
+    expect(await client.builds()).toEqual({ builds: [B], paused: [] });
     const snapshot = await client.snapshot(B);
     expect(snapshot.gates.map((g) => g.name)).toEqual(['look', 'scope', 'spec-review']);
   });

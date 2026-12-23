@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { lstatSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { DESIGN_DIR } from './design.ts';
+import { DESIGN_DIR } from './design-paths.ts';
 import { NexusError } from './errors.ts';
 import { fsCode, isInside, linkRefusal, refusalText } from './fs-guard.ts';
 import { assertReadableName, isReadableName } from './names.ts';
@@ -106,7 +106,23 @@ export function readDesignFeedback(root: string, slug: string): DesignFeedback {
   const data = readJson(file);
   const errors = validate('design-feedback', data);
   if (errors.length) throw new NexusError(`${displayFile} is invalid: ${errors.join('; ')}`);
-  return data as DesignFeedback;
+  return withOwnIds(data as DesignFeedback);
+}
+
+/**
+ * Gives a pin whose id an earlier pin already has one of its own (`p-1` → `p-1-2`). Only a file edited by hand holds
+ * such a pair, and a save would refuse it, so without this every change to that study would fail.
+ */
+function withOwnIds(feedback: DesignFeedback): DesignFeedback {
+  const seen = new Set<string>();
+  const taken = new Set(feedback.pins.map((p) => p.id));
+  const pins = feedback.pins.map((pin) => {
+    let id = pin.id;
+    for (let n = 2; seen.has(id) || (id !== pin.id && taken.has(id)); n += 1) id = `${pin.id.slice(0, 58)}-${n}`;
+    seen.add(id);
+    return id === pin.id ? pin : { ...pin, id };
+  });
+  return { ...feedback, pins };
 }
 
 /**
@@ -115,6 +131,9 @@ export function readDesignFeedback(root: string, slug: string): DesignFeedback {
  */
 export function writeDesignFeedback(root: string, slug: string, inputs: unknown, now: string): DesignFeedback {
   if (!Array.isArray(inputs)) throw new NexusError('Feedback pins must be an array');
+  if (inputs.length > MAX_PINS_PER_STUDY) {
+    throw new NexusError(`Design feedback is invalid: ${inputs.length} pins, and a study holds at most ${MAX_PINS_PER_STUDY}`);
+  }
   const { file } = resolveSlugFeedback(root, slug);
   const pins: DesignPin[] = inputs.map((raw, i) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new NexusError(`Pin ${i + 1} must be an object`);
@@ -144,9 +163,16 @@ export function writeDesignFeedback(root: string, slug: string, inputs: unknown,
   const feedback: DesignFeedback = { version: 1, updated: now, pins };
   const errors = validate('design-feedback', feedback);
   if (errors.length) throw new NexusError(`Design feedback is invalid: ${errors.join('; ')}`);
+  // Resolve and delete act on a pin by its id, so two pins sharing one would change together.
+  const seen = new Map<string, number>();
+  pins.forEach((pin, i) => {
+    const first = seen.get(pin.id);
+    if (first !== undefined) throw new NexusError(`Design feedback is invalid: pins ${first + 1} and ${i + 1} share the id "${pin.id}"`);
+    seen.set(pin.id, i);
+  });
 
   if (pins.length === 0) {
-    if (existsSync(file)) rmSync(file, { force: true });
+    rmSync(file, { force: true });
     return { version: 1, updated: now, pins: [] };
   }
   writeJson(file, feedback);
@@ -174,6 +200,35 @@ export function findDesignRoot(start: string): string | null {
 }
 
 /**
+ * Open pins for one study folder, or null when it has none. Fail-silent: a link, a missing file or invalid JSON is
+ * null too. `realDesignRoot` is the resolved `.scratch/design/`, already checked to be inside the repository.
+ */
+export function pendingDesignFeedbackFor(root: string, realDesignRoot: string, slug: string): PendingDesignFeedback | null {
+  try {
+    const slugDir = join(resolve(root, ...DESIGN_DIR), slug);
+    if (linkRefusal(root, slugDir) !== null || lstatSync(slugDir).isSymbolicLink()) return null;
+    const realSlugDir = realpathSync.native(slugDir);
+    if (!isInside(realDesignRoot, realSlugDir)) return null;
+
+    const file = join(slugDir, FEEDBACK_FILE);
+    if (linkRefusal(root, file) !== null) return null;
+    const fileLstat = lstatSync(file);
+    if (fileLstat.isSymbolicLink() || !fileLstat.isFile()) return null;
+    const realFile = realpathSync.native(file);
+    if (!isInside(realSlugDir, realFile)) return null;
+
+    const data = readJson(realFile);
+    if (validate('design-feedback', data).length > 0) return null;
+    const { pins } = data as DesignFeedback;
+    const unresolvedCount = pins.filter((p) => p.resolved !== true).length;
+    if (unresolvedCount === 0) return null;
+    return { slug, unresolvedCount, totalCount: pins.length, file: `.scratch/design/${slug}/${FEEDBACK_FILE}` };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Fast, fail-silent scan of `.scratch/design/` for studies with unresolved pins.
  * Skips symlinks, non-directories, invalid slugs, missing files, and invalid/corrupt JSON without throwing.
  */
@@ -183,43 +238,15 @@ export function listPendingDesignFeedback(root: string): PendingDesignFeedback[]
     if (linkRefusal(root, designRoot) !== null) return [];
     const rootLstat = lstatSync(designRoot);
     if (rootLstat.isSymbolicLink() || !rootLstat.isDirectory()) return [];
-    const realRoot = realpathSync.native(root);
     const realDesignRoot = realpathSync.native(designRoot);
-    if (!isInside(realRoot, realDesignRoot)) return [];
+    if (!isInside(realpathSync.native(root), realDesignRoot)) return [];
 
     const out: PendingDesignFeedback[] = [];
     for (const entry of readdirSync(designRoot, { withFileTypes: true })) {
       if (entry.name.startsWith('.') || !isReadableName(entry.name)) continue;
       if (entry.isSymbolicLink() || !entry.isDirectory()) continue;
-      try {
-        const slugDir = join(designRoot, entry.name);
-        if (linkRefusal(root, slugDir) !== null) continue;
-        const realSlugDir = realpathSync.native(slugDir);
-        if (!isInside(realDesignRoot, realSlugDir)) continue;
-
-        const file = join(slugDir, FEEDBACK_FILE);
-        if (linkRefusal(root, file) !== null) continue;
-        const fileLstat = lstatSync(file);
-        if (fileLstat.isSymbolicLink() || !fileLstat.isFile()) continue;
-        const realFile = realpathSync.native(file);
-        if (!isInside(realSlugDir, realFile)) continue;
-
-        const data = readJson(realFile);
-        if (validate('design-feedback', data).length > 0) continue;
-        const feedback = data as DesignFeedback;
-        const totalCount = feedback.pins.length;
-        const unresolvedCount = feedback.pins.filter((p) => p.resolved !== true).length;
-        if (unresolvedCount > 0) {
-          out.push({
-            slug: entry.name,
-            unresolvedCount,
-            totalCount,
-            file: `.scratch/design/${entry.name}/${FEEDBACK_FILE}`,
-          });
-        }
-      } catch {
-        // skip unreadable or invalid study feedback without failing the scan
-      }
+      const pending = pendingDesignFeedbackFor(root, realDesignRoot, entry.name);
+      if (pending) out.push(pending);
     }
     return out.sort((a, b) => a.slug.localeCompare(b.slug));
   } catch {

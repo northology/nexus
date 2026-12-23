@@ -60,8 +60,8 @@ export function FeedbackLedger({
   }, [resolvedCount, filter]);
 
   useEffect(() => {
-    if (pins.length === 0 && confirmClear) setConfirmClear(false);
-  }, [pins.length, confirmClear]);
+    if ((openCount === 0 || readOnly) && confirmClear) setConfirmClear(false);
+  }, [openCount, readOnly, confirmClear]);
 
   useEffect(() => {
     return () => {
@@ -120,11 +120,10 @@ export function FeedbackLedger({
             {resolvedCount > 0 ? ` · ${resolvedCount} resolved` : ''}
             {saving ? ' · saving…' : ''}
           </span>
-          {status && (
-            <span className="feedback-status mono" aria-live="polite">
-              {status}
-            </span>
-          )}
+          {/* Always here: a screen reader only announces text put into a live region it already knows. */}
+          <span className="feedback-status mono" aria-live="polite">
+            {status}
+          </span>
         </div>
 
         <div className="feedback-actions">

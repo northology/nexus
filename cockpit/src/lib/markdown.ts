@@ -18,7 +18,7 @@ export function slugify(text: string): string {
 }
 
 /** Splits markdown into prose and fenced-code segments, so rewrites never touch code. */
-function segments(md: string): { code: boolean; text: string }[] {
+export function segments(md: string): { code: boolean; text: string }[] {
   const out: { code: boolean; text: string }[] = [];
   let buf: string[] = [];
   let fence: string | null = null;

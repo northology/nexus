@@ -1,9 +1,9 @@
 /* Declared views and the shared renderers. */
 .view-desc { color: var(--g2); max-width: 72ch; margin-bottom: 20px; }
 .view-note { font-size: var(--f-label); color: var(--g2); padding: 10px 0; }
-.vtable-wrap { overflow: auto; max-height: 70vh; border-top: 1px solid var(--ink); }
+.vtable-wrap { overflow: auto; max-height: 70vh; border-top: 1px solid var(--line); }
 .vtable { border-collapse: collapse; width: 100%; font-size: var(--f-body); }
-.vtable th { position: sticky; top: 0; background: var(--ground); text-align: left; border-bottom: 1px solid var(--rule); padding: 0; }
+.vtable th { position: sticky; top: 0; background: var(--sheet); text-align: left; border-bottom: 1px solid var(--rule); padding: 0; }
 .vtable th button { width: 100%; text-align: inherit; padding: 10px 12px 8px; font-size: var(--f-label); color: var(--g2); }
 .vtable th[aria-sort="ascending"] button, .vtable th[aria-sort="descending"] button { color: var(--ink); font-weight: 600; }
 .vtable td { padding: 9px 12px; border-bottom: 1px solid var(--rule-soft); color: var(--g1); }
@@ -20,7 +20,6 @@
 /* Charts: React draws the marks, d3 does the maths. */
 .chart-view { width: 100%; }
 .chart-frame { position: relative; outline-offset: 4px; }
-.chart-frame:focus-visible { outline: 1px solid var(--ink); }
 .chart-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
 .chart-view .tick line { stroke: var(--rule-soft); }
 .chart-view text { fill: var(--g2); font-family: var(--mono); font-size: var(--f-label); }
@@ -31,19 +30,18 @@
 /* Galleries: the repo's images, by position from the server. */
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(220 * var(--px)), 1fr)); gap: 20px; }
 .gallery figure { margin: 0; }
-.gallery button { display: block; width: 100%; border: 1px solid var(--rule); background: var(--sheet); padding: 0; }
-/* The image a link named: its frame in ink, and its name. */
-.gallery figure.selected button { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.gallery button { display: block; width: 100%; border: 1px solid var(--rule); border-radius: var(--r-m); overflow: hidden; background: var(--inset); padding: 0; }
+/* The image a link named: its frame in the accent, and its name. */
+.gallery figure.selected button { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .gallery figure.selected figcaption { color: var(--ink); font-weight: 600; }
-.gallery button:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 .gallery img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; }
 .gallery figcaption { font-size: var(--f-label); color: var(--g2); margin-top: 6px; }
 .gallery-failed { display: grid; place-content: center; gap: 4px; aspect-ratio: 4 / 3; padding: 12px; font-size: var(--f-label); color: var(--g2); text-align: center; }
-.gallery-large { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; align-content: center; gap: 12px; background: color-mix(in srgb, var(--ground) 94%, transparent); }
-.gallery-large:focus-visible { outline: 1px solid var(--ink); outline-offset: -8px; }
-.gallery-large img { max-width: 88vw; max-height: 80vh; border: 1px solid var(--rule); background: var(--sheet); }
+.gallery-large { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; align-content: center; gap: 12px; background: color-mix(in srgb, var(--sheet) 94%, transparent); }
+.gallery-large:focus-visible { outline-offset: -8px; }
+.gallery-large img { max-width: 88vw; max-height: 80vh; border: 1px solid var(--rule); background: var(--inset); box-shadow: var(--shadow-float); }
 .gallery-large p { font-size: var(--f-label); color: var(--g2); }
-.gallery-large .gallery-failed { aspect-ratio: auto; border: 1px solid var(--rule); background: var(--sheet); padding: 40px 60px; }
+.gallery-large .gallery-failed { aspect-ratio: auto; border: 1px solid var(--rule); background: var(--inset); padding: 40px 60px; }
 
 @media (max-width: 640px) {
   .gallery { grid-template-columns: minmax(0, 1fr); }

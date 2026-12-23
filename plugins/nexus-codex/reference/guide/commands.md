@@ -1,53 +1,116 @@
 # Commands
 
-Every nexus command runs as `node <plugin folder>/bin/nexus.mjs <command>`, written `nexus <command>` on this page.
+## In general
+
+### Running a command
+
+Every nexus command runs as `node <plugin folder>/bin/nexus.mjs <command>`, written `nexus <command>` here.
 Most of the time the agent runs them for you as a build moves along; the ones you're likeliest to type yourself are
 `builds`, `phase status`, `serve` and the `doctor` checks. `nexus --help` prints the short list.
 
-## Not typed in a terminal
+## Typed in the chat
 
-- **`/nexus-install:init`** *(or `/nexus:init` / `$nexus:init`)* sets a new repo up once: its `docs/` vault, base
-  Obsidian settings, multi-harness charters, optional modules, and `nexus@nexus` enabled in `.claude/settings.json`.
-- **`/nexus-install:convert`** *(or `/nexus:convert` / `$nexus:convert`)* scans an existing repo, scaffolds nexus, and
-  guides a cockpit-gated conversion build to seed a verified `docs/` vault from live code.
-- **`/nexus-install:align`** *(or `/nexus:align` / `$nexus:align`)* runs focused interviews to create or calibrate
-  living `PRODUCT.md`, `DESIGN.md` (with managed `nexus design cover` indexing into `docs/design/`), and `SECURITY.md`
-  baselines walled via `staticRules`.
-- **`/nexus:ideate [topic]`** drafts a whole-initiative brief in `.scratch/ideation/` to seed `phases.json` and travel
-  in `documents/briefs/` before `/nexus:plan` starts.
-- **`/nexus:design [ui|viz] [topic]`** runs the 5-Beat CWBS studio across Track A UI and Track B live-data studies
-  under `.scratch/design/` (mixed-media rasters & HTML, `PlatesTray`, Living Primitive Kit + DTCG tokens,
-  scroll-anchored visual pins, Target-vs-Live `nexus design verify`, and fresh unanchored Critic reviews) in the
-  Cockpit `Design` space. Agent-callable `ui-craft` and `dataviz-craft` lenses carry those standards into
-  implementation.
-- **`/nexus:plan <build> [phase]`** is a slash command you type in the agent's chat. It starts a build, or picks an
-  existing one back up, and walks it through planning: guardrails, brainstorm and scope, spec, plan, execution and
-  finish, with a gate for you at each step.
-- **`/nexus:decommission <build>`** is a slash command too. Once a build's last phase is closed, the agent drafts
-  the build's final report and opens one grouped gate on it: you mark which guardrails become repo rules, approve any
-  earlier-build closures, supersessions, queued repo changes or Living Design Canon (`canon-update`) promotions, or
-  approve the report when there are no rows. Then everything lands in the repo's `docs/` in one commit.
-- **`/nexus:adhoc`** brings the `docs/` vault up to date after work done outside a build: the agent updates the notes
-  whose code changed (from `docs touched`) and the month's change entries, then shows you the diff.
-- **`/nexus:maintain`** is a five-lens repository gardener (replacing `/nexus:audit`). From `docs maintain`, the agent
-  checks notes against live code, open issues and active decisions for staleness or duplicates, active rules for
-  overlap or 0-match paths, alignment docs for drift, and pending idle Repo Change Queue items. With `--report-only`
-  it writes a read-only report under `.scratch/audits/`; otherwise it opens a permit-free Maintenance gate in the
-  cockpit's Repo view so you approve, revise, or skip each action.
-- **`/nexus:grill-me`** stress-tests an idea, design, or plan before committing to it.
-- **The UserPromptSubmit hook** runs before each of your prompts reaches the agent, and adds the active build's state:
-  its phase and stage, how many guardrails are accepted, and any gates you've answered. With or without a build, it
-  also names each review you've answered that the agent hasn't applied. It also surfaces any unresolved standalone
-  design pins in `.scratch/design/<slug>/feedback.json`, and when idle surfaces pending Repo Change Queue items. It
-  never blocks a prompt.
-- **The PreToolUse hook** is the wall. It runs before each of the agent's writes and shell commands, and refuses writes
-  to protected files while a build is active, a review's answers and `staticRules` files among them. A build's gate
-  answers stay refused until decommission removes the build. A permit you approve at a gate lets through one change to
-  a standing rule file, such as `CLAUDE.md`; the build's own record never takes a permit.
-- **The PostToolUse hook** checks a note in a repo's `docs/` vault after the agent writes it, against the vault's class
-  notes in `docs/_meta/`, and tells the agent what to fix. It never undoes a write, and it stays silent outside a vault.
+### /nexus-install:init
 
-The project plugin registers all three hooks; `nexus-install` ships hookless by design.
+```
+/nexus-install:init
+```
+
+Sets a new repo up once: its `docs/` vault, base Obsidian settings, multi-harness charters, optional modules, and
+`nexus@nexus` enabled in `.claude/settings.json`.
+
+Also typed as `/nexus:init` or `$nexus:init`.
+
+### /nexus-install:convert
+
+```
+/nexus-install:convert
+```
+
+Scans an existing repo, scaffolds nexus, and guides a cockpit-gated conversion build to seed a verified `docs/` vault
+from live code.
+
+Also typed as `/nexus:convert` or `$nexus:convert`.
+
+### /nexus-install:align
+
+```
+/nexus-install:align
+```
+
+Runs focused interviews to create or calibrate living `PRODUCT.md`, `DESIGN.md` (with managed `nexus design cover`
+indexing into `docs/design/`), and `SECURITY.md` baselines walled via `staticRules`.
+
+Also typed as `/nexus:align` or `$nexus:align`.
+
+### /nexus:ideate
+
+```
+/nexus:ideate [topic]
+```
+
+Drafts a whole-initiative brief in `.scratch/ideation/` to seed `phases.json` and travel in `documents/briefs/` before
+`/nexus:plan` starts.
+
+### /nexus:design
+
+```
+/nexus:design [ui|viz] [topic]
+```
+
+Runs the 5-Beat CWBS studio across Track A UI and Track B live-data studies under `.scratch/design/` (mixed-media
+rasters & HTML, `PlatesTray`, Living Primitive Kit + DTCG tokens, scroll-anchored visual pins, Target-vs-Live `nexus
+design verify`, and fresh unanchored Critic reviews) in the Cockpit `Design` space. Agent-callable `ui-craft` and
+`dataviz-craft` lenses carry those standards into implementation.
+
+### /nexus:plan
+
+```
+/nexus:plan <build> [phase]
+```
+
+Starts a build, or picks an existing one back up, and walks it through planning: guardrails, brainstorm and scope,
+spec, plan, execution and finish, with a gate for you at each step.
+
+### /nexus:decommission
+
+```
+/nexus:decommission <build>
+```
+
+Closes a build for good. Once its last phase is closed, the agent drafts the build's final report and opens one
+grouped gate on it: you mark which guardrails become repo rules, approve any earlier-build closures, supersessions,
+queued repo changes or Living Design Canon (`canon-update`) promotions, or approve the report when there are no rows.
+Then everything lands in the repo's `docs/` in one commit.
+
+### /nexus:adhoc
+
+```
+/nexus:adhoc
+```
+
+Brings the `docs/` vault up to date after work done outside a build: the agent updates the notes whose code changed
+(from `docs touched`) and the month's change entries, then shows you the diff.
+
+### /nexus:maintain
+
+```
+/nexus:maintain
+```
+
+A five-lens repository gardener (replacing `/nexus:audit`). From `docs maintain`, the agent checks notes against
+live code, open issues and active decisions for staleness or duplicates, active rules for overlap or 0-match paths,
+alignment docs for drift, and pending idle Repo Change Queue items. With `--report-only` it writes a read-only report
+under `.scratch/audits/`; otherwise it opens a permit-free Maintenance gate in the cockpit's Repo view so you approve,
+revise, or skip each action.
+
+### /nexus:grill-me
+
+```
+/nexus:grill-me
+```
+
+Stress-tests an idea, design, or plan before committing to it.
 
 <!-- generated:commands:start -->
 - **Builds and phases:** [builds](#/guidance/commands?h=builds) · [new](#/guidance/commands?h=new) · [phase start](#/guidance/commands?h=phase-start) · [phase status](#/guidance/commands?h=phase-status) · [stage](#/guidance/commands?h=stage) · [pause](#/guidance/commands?h=pause) · [resume](#/guidance/commands?h=resume) · [abandon](#/guidance/commands?h=abandon) · [decommission check](#/guidance/commands?h=decommission-check) · [decommission apply](#/guidance/commands?h=decommission-apply)

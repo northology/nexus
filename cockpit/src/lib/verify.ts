@@ -13,6 +13,8 @@ export const LIVE_SERVER_ITEM_ID = '~live-url';
 export interface VerifyStageItems {
   items: StudioItem[];
   targetItem: StudioItem | null;
+  /** The target `study.json` declares when the study doesn't hold it, so the view can name it. */
+  missingTarget: string | null;
   liveUrlItem: StudioItem | null;
   hasPair: boolean;
 }
@@ -31,8 +33,8 @@ function finiteModifiedTs(modified?: string): number | undefined {
 
 /**
  * Resolves the locked design target for Beat 5 (`Verify`):
- * 1. Explicit `study.verify.target` matched in `allItems`.
- * 2. Else `study.verification.evidence.targetPath` matched inside `.scratch/design/<slug>/`,
+ * 1. Explicit `study.verify.target` matched in `allItems`, and `null` when it isn't there: another page never stands in.
+ * 2. With none declared, `study.verification.evidence.targetPath` matched inside `.scratch/design/<slug>/`,
  *    or synthesized as a read-only (`pinnable: false`) Canon Kit / Canon Plate item.
  * 3. Any other repo-external path stays ledger-only (`null`) so HTTP serving never widens.
  */
@@ -44,10 +46,10 @@ export function resolveVerifyTarget(opts: {
 }): StudioItem | null {
   const { study, allItems, canon, client } = opts;
 
+  if (study.verify?.missingTarget) return null;
   if (study.verify?.target) {
     const targetPath = normalizeRelPath(study.verify.target);
-    const hit = allItems.find((item) => normalizeRelPath(item.path) === targetPath);
-    if (hit) return hit;
+    return allItems.find((item) => normalizeRelPath(item.path) === targetPath) ?? null;
   }
 
   const rawEvidenceTarget = study.verification?.evidence?.targetPath;
@@ -154,6 +156,7 @@ export function buildVerifyStageItems(opts: {
   return {
     items,
     targetItem,
+    missingTarget: targetItem ? null : (study.verify?.missingTarget ?? study.verify?.target ?? null),
     liveUrlItem,
     hasPair: Boolean(targetItem && items.length >= 2),
   };

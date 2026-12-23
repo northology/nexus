@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { urlFor } from './fixtures';
+import { signalUses, urlFor } from './fixtures';
 
 const sections = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Sections' });
 
@@ -70,6 +70,18 @@ test('asks which build to open when a checkout has two, then switches from the r
   await expect(page.getByRole('banner')).toContainText('build/relay-rebuild');
   await page.getByRole('combobox', { name: /^Build/ }).selectOption('second-build');
   await expect(page.getByRole('banner')).toContainText('build/second-build');
+});
+
+test('marks a paused build where you pick one, in no alarm colour', async ({ page }) => {
+  await page.route('**/api/builds', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...((await res.json()) as object), paused: ['second-build'] } });
+  });
+  await page.goto(urlFor('two'));
+  await expect(page.getByRole('button', { name: 'second-build paused' }).locator('.paused-tag')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'relay-rebuild', exact: true })).toBeVisible();
+  await expect(page.locator('.paused-tag')).toHaveCount(1);
+  expect(await signalUses(page, '.picker-list')).toEqual([]);
 });
 
 test('lists broken files and still shows everything else', async ({ page }) => {

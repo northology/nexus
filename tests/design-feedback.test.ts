@@ -10,6 +10,7 @@ import {
   readDesignFeedback,
   writeDesignFeedback,
 } from '../core/design-feedback.ts';
+import { listDesignStudies } from '../core/design.ts';
 import { validate } from '../core/schemas.ts';
 import { LATER, NOW, tempDir } from './helpers.ts';
 
@@ -131,7 +132,65 @@ describe('design-feedback core', () => {
       kind: 'tweak' as const,
       note: `Pin ${i + 1}`,
     }));
-    expect(() => writeDesignFeedback(root, 'limit-study', tooMany, NOW)).toThrow(/invalid/);
+    expect(() => writeDesignFeedback(root, 'limit-study', tooMany, NOW)).toThrow(/invalid: 101 pins, and a study holds at most 100/);
+  });
+
+  it('counts the pins before it reads any of them', () => {
+    const root = tempDir();
+    makeStudy(root, 'limit-study');
+    let read = 0;
+    const tooMany = Array.from({ length: MAX_PINS_PER_STUDY + 1 }, () => ({
+      get page() {
+        read += 1;
+        return 'a.html';
+      },
+    }));
+    expect(() => writeDesignFeedback(root, 'limit-study', tooMany, NOW)).toThrow(/at most 100/);
+    expect(read).toBe(0);
+  });
+
+  it('refuses two pins with one id and leaves the saved file alone', () => {
+    const root = tempDir();
+    makeStudy(root, 'twin-study');
+    const pin = { page: 'a.html', viewport: 'fit', theme: 'light', xPct: 10, yPct: 10, kind: 'fix', note: 'One' };
+    writeDesignFeedback(root, 'twin-study', [{ ...pin, id: 'p-1' }], NOW);
+    expect(() => writeDesignFeedback(root, 'twin-study', [{ ...pin, id: 'p-1' }, { ...pin, id: 'p-2' }, { ...pin, id: ' p-1 ' }], LATER)).toThrow(
+      /pins 1 and 3 share the id "p-1"/,
+    );
+    expect(readDesignFeedback(root, 'twin-study').pins).toHaveLength(1);
+  });
+
+  it('reads a hand-edited file whose pins share an id as pins of their own, so it can still be saved', () => {
+    const root = tempDir();
+    const dir = makeStudy(root, 'edited-study');
+    const pin = { page: 'a.html', viewport: 'fit', theme: 'light', xPct: 10, yPct: 10, kind: 'fix', note: 'One', created: NOW };
+    const ids = ['p-1', 'p-1-2', 'p-1', 'p-1', 'x'.repeat(64), 'x'.repeat(64)];
+    writeFileSync(join(dir, FEEDBACK_FILE), JSON.stringify({ version: 1, updated: NOW, pins: ids.map((id) => ({ ...pin, id })) }));
+    const read = readDesignFeedback(root, 'edited-study').pins;
+    expect(read.map((p) => p.id)).toEqual(['p-1', 'p-1-2', 'p-1-3', 'p-1-4', 'x'.repeat(64), `${'x'.repeat(58)}-2`]);
+    expect(writeDesignFeedback(root, 'edited-study', read, LATER).pins).toHaveLength(6);
+  });
+
+  it('counts no pins for a study folder that is a link', (ctx) => {
+    const root = tempDir();
+    const dir = makeStudy(root, 'real-study');
+    const pin = { page: 'a.html', viewport: 'fit', theme: 'light', xPct: 10, yPct: 10, kind: 'fix', note: 'One' };
+    writeDesignFeedback(root, 'real-study', [pin], NOW);
+    try {
+      symlinkSync(dir, join(root, '.scratch', 'design', 'linked-study'), 'junction');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EPERM') return ctx.skip();
+      throw e;
+    }
+    const open = Object.fromEntries(listDesignStudies(root).studies.map((s) => [s.slug, s.unresolvedPins]));
+    expect(open['real-study']).toBe(1);
+    expect(open['linked-study']).toBeUndefined();
+  });
+
+  it('clears a study that has no feedback file', () => {
+    const root = tempDir();
+    makeStudy(root, 'empty-study');
+    expect(writeDesignFeedback(root, 'empty-study', [], NOW)).toEqual({ version: 1, updated: NOW, pins: [] });
   });
 
   it('returns 404 for unknown slug and 403 when slug dir or feedback.json is a symlink escaping the study directory', (ctx) => {

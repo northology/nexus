@@ -18,8 +18,8 @@ initial acknowledgement within 5 business days.
   (`127.0.0.1`, `localhost`, `[::1]`, zero credentials) inside sandboxed `ConceptFrame`, and `nexus design verify`
   hashes declared repo-contained files purely in Node (`node:crypto`) without executing commands or spawning browsers.
 - **Zero telemetry:** nexus sends no analytics, crash reports, or background network requests. The sole outbound HTTP
-  request is the strictly opt-in `nexus obsidian install` helper, which checks every downloaded file against a pinned
-  SHA-256 hash before writing to disk.
+  requests are the strictly opt-in Obsidian plugin-pack downloads (`nexus init --with-obsidian-plugins` or `nexus
+  obsidian install`), which check every downloaded file against a pinned SHA-256 hash before writing to disk.
 - **What the build wall is (and is not):** The PreToolUse wall (`bin/guard.mjs`) is an agent-behaviour guardrail, not
   an OS sandbox. On Claude Code it fails closed while a build is active; on Codex and Antigravity, failing hooks
   currently fail open (see `reference/superpowers.md` for per-harness caveats).

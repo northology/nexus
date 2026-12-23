@@ -54,18 +54,18 @@ test('a chosen mark stays readable under the pointer, and the marks work from th
   // The click leaves the pointer over the button: its hover colour must not match its pressed background.
   await adjust.click();
   await expect(adjust).toHaveAttribute('aria-pressed', 'true');
-  const [ground, ink] = await page.evaluate(() => {
+  const [sheet, accent] = await page.evaluate(() => {
     const probe = document.createElement('i');
     document.body.append(probe);
     const read = (token: string) => {
       probe.style.color = `var(${token})`;
       return getComputedStyle(probe).color;
     };
-    const out = [read('--ground'), read('--ink')];
+    const out = [read('--sheet'), read('--accent')];
     probe.remove();
     return out;
   });
-  expect(await adjust.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor])).toEqual([ground, ink]);
+  expect(await adjust.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor])).toEqual([sheet, accent]);
   // Tab from Keep reaches Revise, and Space presses it; the note opens and auto-focuses immediately, and Escape blurs it.
   const keep = marks(list, ROWS[2]!).getByRole('button', { name: 'Keep' });
   await keep.focus();

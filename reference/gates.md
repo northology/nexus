@@ -179,6 +179,13 @@ The `document` is the draft final report, `documents/reports/<build> final repor
 log, listing each row's mark, so a row never touches a decision that shares its name; the answers file is what
 `nexus decommission apply` reads, and the writes happen there.
 
+After apply, `/nexus:decommission` lands the build on `main` by fast-forward (`git fetch . HEAD:main`, which never
+switches branches), having first merged `main` into the build branch if another build landed meanwhile. When `main`
+is checked out in another worktree, the agent leaves that checkout's files alone and gives the user the
+`git merge --ff-only` to run there.
+
+Only the user answers the gate, in the cockpit. A mark-list, once open or answered, can't be reopened or replaced.
+
 ## Pause and abandon gates
 
 - `pause-<phase>-<n>` (plain `approve` gate, no `permit`, no `step`): once approved in the cockpit, `nexus pause`
@@ -188,13 +195,6 @@ log, listing each row's mark, so a row never touches a decision that shares its 
 - `abandon-<build>` (or `-2`, `-3`, …; plain `approve` gate, no `permit`, no `step`): once approved in the cockpit,
   `nexus abandon` moves `.build/<build>/` to gitignored `.nexus/abandoned/<build>-<date>/`, leaves `docs/governance/`
   untouched, and renames local `build/<build>*` branches to `abandoned/<build>-<date>*`.
-
-After apply, `/nexus:decommission` lands the build on `main` by fast-forward (`git fetch . HEAD:main`, which never
-switches branches), having first merged `main` into the build branch if another build landed meanwhile. When `main`
-is checked out in another worktree, the agent leaves that checkout's files alone and gives the user the
-`git merge --ff-only` to run there.
-
-Only the user answers the gate, in the cockpit. A mark-list, once open or answered, can't be reopened or replaced.
 
 ## Review gates
 

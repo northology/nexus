@@ -27,6 +27,10 @@ export function ShortcutLegend({ open, onClose, returnFocusRef }: ShortcutLegend
         e.preventDefault();
         e.stopPropagation();
         onCloseRef.current();
+      } else if (e.key === 'Tab') {
+        // Close is the only control in the dialog, so Tab in either direction stays on it.
+        e.preventDefault();
+        closeBtnRef.current?.focus();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);

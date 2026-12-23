@@ -118,17 +118,21 @@ describe('the decommission tab', () => {
 });
 
 describe('gate tab counts', () => {
-  it('counts what the tab lists: its gates for the selected phase, plus its open gates from any phase', () => {
+  it('counts the open gates from any phase while there are some, otherwise what the tab lists for the phase', () => {
     const gates = [
       view({ name: 'plan-replay', step: 'plan', type: 'mark-list', phase: 'replay' }),
       view({ name: 'scope-replay', step: 'scope', type: 'mark-list', phase: 'replay' }, true),
       view({ name: 'scope-dashboard', step: 'scope', type: 'mark-list', phase: 'dashboard' }),
     ];
-    expect(tabCount(gates, 'plan', 'dashboard')).toBe(1);
-    expect(tabCount(gates, 'scope', 'dashboard')).toBe(1);
-    expect(tabCount(gates, 'scope', 'replay')).toBe(2);
-    expect(tabCount(gates, 'scope', null)).toBe(2);
-    expect(tabCount(gates, 'finish', 'dashboard')).toBe(0);
+    const done = { count: 1, needs: false };
+    const waiting = { count: 1, needs: true };
+    expect(tabCount(gates, 'plan', 'dashboard')).toEqual(waiting);
+    expect(tabCount(gates, 'scope', 'dashboard')).toEqual(waiting);
+    // One of the two it lists is answered, so one waits.
+    expect(tabCount(gates, 'scope', 'replay')).toEqual(waiting);
+    expect(tabCount(gates, 'scope', null)).toEqual(waiting);
+    expect(tabCount(gates.slice(1, 2), 'scope', null)).toEqual(done);
+    expect(tabCount(gates, 'finish', 'dashboard')).toEqual({ count: 0, needs: false });
   });
 });
 

@@ -53,12 +53,10 @@ export function GateView(props: ViewProps) {
       {gates.length > 0 && (
         <Runner
           label="Gates"
-          tabs={visibleTabs(gates).map((t) => ({
-            key: t,
-            label: GATE_TAB_LABEL[t],
-            count: String(tabCount(gates, t, phase)),
-            needs: gates.some((g) => gateTab(g.request) === t && gateState(g) === 'open'),
-          }))}
+          tabs={visibleTabs(gates).map((t) => {
+            const { count, needs } = tabCount(gates, t, phase);
+            return { key: t, label: GATE_TAB_LABEL[t], count: String(count), needs };
+          })}
           current={tab ?? ''}
           onSelect={(k) => {
             if (isGateTab(k)) selectTab(k);
@@ -506,10 +504,12 @@ function MarkList({ items, sections, marks, readOnly, onMark, rowRefs, notes, sa
           {item.retire && <span className="retire-tag mono">Retire</span>}
           {item.quote ? (
             <button type="button" className="t" aria-expanded={isOpen} onClick={() => setOpenRow(isOpen ? null : item.name)}>
-              {item.text}
+              <span className="tx">{item.text}</span>
             </button>
           ) : (
-            <span className="t">{item.text}</span>
+            <span className="t">
+              <span className="tx">{item.text}</span>
+            </span>
           )}
           {isOpen && item.quote && <blockquote className="q">{item.quote}</blockquote>}
           {item.conflicts && item.conflicts.length > 0 && <span className="conflicts">conflicts with {item.conflicts.join(', ')}</span>}

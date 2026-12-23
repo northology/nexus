@@ -260,7 +260,7 @@ export function App() {
               </ol>
             </Empty>
           )}
-          {!guide && load.state === 'choose' && <BuildPicker builds={load.builds} onPick={(b) => navigate(withParams(route, { build: b }))} />}
+          {!guide && load.state === 'choose' && <BuildPicker builds={load.builds} paused={load.paused} onPick={(b) => navigate(withParams(route, { build: b }))} />}
         </main>
       </div>
     );

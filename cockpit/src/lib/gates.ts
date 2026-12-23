@@ -68,9 +68,11 @@ export function tabGates(gates: GateView[], tab: GateTab, phase: string | null, 
   );
 }
 
-/** A tab's count: what the tab lists. */
-export function tabCount(gates: GateView[], tab: GateTab, phase: string | null): number {
-  return tabGates(gates, tab, phase, null).length;
+/** A tab's count: its open gates while any wait on the user (then it's red), otherwise what the tab lists. */
+export function tabCount(gates: GateView[], tab: GateTab, phase: string | null): { count: number; needs: boolean } {
+  const listed = tabGates(gates, tab, phase, null);
+  const open = listed.filter((g) => gateState(g) === 'open').length;
+  return { count: open || listed.length, needs: open > 0 };
 }
 
 export const DECOMMISSION_GROUPS: readonly DecommissionGroup[] = [

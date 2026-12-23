@@ -60,6 +60,17 @@ describe('isEditableTarget', () => {
     expect(isEditableTarget({ tagName: 'BUTTON' } as unknown as EventTarget)).toBe(false);
     expect(isEditableTarget(null)).toBe(false);
   });
+
+  it('lets the nearest contenteditable decide, in any letter case', () => {
+    const el = (value: string | null, parentElement: unknown = null) => ({ tagName: 'SPAN', getAttribute: () => value, parentElement }) as unknown as EventTarget;
+    const host = el('TRUE');
+    expect(isEditableTarget(host)).toBe(true);
+    expect(isEditableTarget(el('Plaintext-Only'))).toBe(true);
+    expect(isEditableTarget(el(null, el(null, host)))).toBe(true);
+    // A part of an editable region that opts out, such as a button in a toolbar, is not typing space.
+    expect(isEditableTarget(el('false', host))).toBe(false);
+    expect(isEditableTarget(el(null, el('False', host)))).toBe(false);
+  });
 });
 
 describe('resolveStudioShortcut', () => {

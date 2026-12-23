@@ -104,6 +104,19 @@ function DraftPinComposer({
     submit();
   };
 
+  // Arrows move and choose at once, as a native radio group does, and Tab goes on to the note.
+  const onKindKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const by = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (by === 0) return;
+    const to = (PIN_KINDS.indexOf(kind) + by + PIN_KINDS.length) % PIN_KINDS.length;
+    const next = PIN_KINDS[to];
+    if (next === undefined) return;
+    e.preventDefault();
+    setKind(next);
+    e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
@@ -148,7 +161,7 @@ function DraftPinComposer({
                 : ' · viewport-locked'}
           </span>
         </div>
-        <div className="pin-kind-group" role="radiogroup" aria-label="Pin kind">
+        <div className="pin-kind-group" role="radiogroup" aria-label="Pin kind" onKeyDown={onKindKey}>
           {PIN_KINDS.map((k) => {
             const meta = PIN_KIND_META[k];
             const checked = kind === k;
@@ -158,6 +171,7 @@ function DraftPinComposer({
                 type="button"
                 role="radio"
                 aria-checked={checked}
+                tabIndex={checked ? 0 : -1}
                 className="pin-kind-btn mono"
                 onClick={() => setKind(k)}
               >

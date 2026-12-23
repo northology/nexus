@@ -8,21 +8,25 @@ Change Queue directions, and permit-free standalone design feedback in `.scratch
 
 ## Navigation
 
-1. **Rail categories:** Gate, Plan, Phases, Logs, Documents, Guidance. The **Build | Repo | Design** switch
-   in the top bar moves between the active build, the repo's standing record ([Repo mode](#repo-mode)), and the unified
-   **Design** studio (which holds both active-build concept rounds under `This build` and standalone studies under
-   `Standalone`, `.scratch/design/<slug>/`). When a `concept-pick` round is open, the top-bar `Design` button shows a
-   Signal-Red pip while viewing another space (`Build` or `Repo`), and the open round's rail row lights under
-   `This build`; `Build › Gate` renders a quiet handoff card ("Open in Design Studio ↗") so `Build` never lights for
-   the same round. Pressing `[` (or the navigation toggle beside **nexus**) collapses or expands the left rail on
-   desktop, and toggles the slide-over drawer below 768 px.
-   Guidance is the guide for people using nexus, built into the cockpit from `reference/guide/`; it reads no build,
-   so it has no count and stays reachable with no build, offline or while choosing a build (the rail then holds it
-   alone). `?h=<heading slug>` scrolls to a heading; an unknown one shows the page from the top.
+1. **Rail categories:** Gate, Plan, Phases, Logs, Documents, Guidance. The **Build | Repo | Design** switch in the top
+   bar moves between the active build, the repo's standing record ([Repo mode](#repo-mode)), and the unified **Design**
+   studio (which holds both active-build concept rounds under `This build` and standalone studies under `Standalone`,
+   `.scratch/design/<slug>/`). When a `concept-pick` round is open, the top-bar `Design` button shows a Signal-Red pip
+   while viewing another space (`Build` or `Repo`), and the open round's rail row lights under `This build`;
+   `Build › Gate` renders a quiet handoff card ("Open in Design Studio ↗") so the `Build` button never lights for the
+   same round. The `Repo` button shows the same pip while a review or Maintenance gate is open and you are in another
+   space. Pressing `[` (or the navigation toggle beside **nexus**) collapses or expands the left rail on desktop, and
+   toggles the slide-over drawer below 768 px. Guidance is the guide for people using nexus, built into the cockpit from
+   `reference/guide/`; it reads no build, so it has no count and stays reachable with no build, offline or while
+   choosing a build (the rail then holds it alone). `?h=<heading slug>` opens a map, a command or a topic, or scrolls to
+   a heading; one that has moved to another tab is followed there, and an unknown one shows the tab from its start. Maps
+   and a document's **Open larger** share one canvas: drag or scroll moves, Ctrl and scroll zooms, and the panel beside
+   it lists what the chosen step comes from and goes to.
 2. **Sub-menu** along the top:
    - Logs: `decisions`, `issues`, `changes`, `questions`, `guardrails`.
    - Documents: `plans`, `specs`, `briefs`, `audits`, `reports`, `notes`.
-   - Guidance: `overview` (the default), `flow` (how a build runs), `commands`, `views` (how to declare a view).
+   - Guidance: `overview` (Start here, the default), `flow` (How it works: the maps), `commands`,
+     `reference` (the glossary, the wall, the hooks and how to declare a view). `views` still opens `reference`.
 
    **Unified Design studio.** Active-build concept review and standalone design studies share one two-group rail:
    - `This build` (when a build is open): open `concept-pick` rounds (`#/design/~round?round=<gate>`), `Chosen`
@@ -65,7 +69,7 @@ Change Queue directions, and permit-free standalone design feedback in `.scratch
 
    **Visual pin annotations & permit-free feedback queue.** In `Single`, `Side by side`, and `Light × Dark` split
    (omitted on `#/design/~loose` so every pin has a persistence target), toggle **Pin** mode (`P`) to drop flat
-   graphite markers (`20×20px`, `2px` radius, `--ink`/`--ground` with `1px` `--ground` halo) typed as `+ Keep`,
+   graphite markers (`20×20px`, `5px` radius, `--ink`/`--sheet` with a `1px` `--sheet` halo) typed as `+ Keep`,
    `~ Tweak`, `! Fix`, or `? Question`. Pins scroll-anchor via `?nexus-bridge=1` (falling back to viewport-locked
    without the bridge) and list in the ruled feedback ledger below the stage with `Jump`, `Resolve`/`Reopen`,
    `Delete`, `Clear resolved`, two-step `Clear all`, **Copy feedback as prompt**, and clipboard-only **Stage
@@ -79,12 +83,12 @@ Change Queue directions, and permit-free standalone design feedback in `.scratch
    `console.error`, capped at 25 with overflow note). The graphite error badge stays hidden at zero errors and expands
    to a ruled list with **Copy errors for agent**. Zero Signal Red appears on pins, telemetry, or runtime errors.
 
-   **Studio keyboard shortcuts.** Press `?` (or the `?` toolbar button) for the hairline shortcut legend: `1–9`
-   select item, `S` side by side, `W` swipe, `M` matrix, `L` Light × Dark, `T` cycle theme, `P` toggle Pin mode, `G`
-   cycle alignment grid, `V` cycle colour-vision simulation, `C` toggle Canon, `F` toggle Full view, `Esc` layered
-   exit (legend → draft pin → Pin mode → Full view → compare). Shortcuts ignore editable targets and modifier combos,
-   and leave `[` reserved for the rail toggle.
-3. **View bar:** slice, view mode, search, status toggles, match count, copy this view.
+   **Studio keyboard shortcuts.** Press `?` (or the `?` toolbar button) for the hairline shortcut legend: `1–9` select
+   item, `S` side by side, `W` swipe, `M` matrix, `O` contact sheet, `L` Light × Dark, `T` cycle theme, `P` toggle Pin
+   mode, `G` cycle alignment grid, `V` cycle colour-vision simulation, `C` toggle Canon, `F` toggle Full view, `Esc`
+   layered exit (legend → draft pin → Pin mode → Full view → compare). Shortcuts ignore editable targets and modifier
+   combos, and leave `[` reserved for the rail toggle.
+3. **View bar:** search, status toggles, match count, copy this view.
 
 ## View links
 
@@ -98,8 +102,7 @@ The view lives in the URL hash, so a link opens the cockpit at exactly that plac
 |---|---|---|
 | `show` | statuses shown, comma-separated | `show=open,addressed` |
 | `q` | search text | `q=replay` |
-| `mode` | view mode, where a section has several | `mode=diagram`, `mode=board` |
-| `slice` | scope or slice, where a section has several | `slice=relay` |
+| `mode` | Plan's view: `list` (the default) or `board` | `mode=board` |
 | `phase` | the phase shown in Logs, Documents, Gate, Plan and Design (`all` for every phase, except in Plan) | `phase=dashboard` |
 | `tab` | the Gate tab to show when no gate is named (`guardrails`, `scope`, `spec`, `plan`, `finish`, `decommission`, `permits`, `other`) | `tab=finish` |
 | `doc` | the open document, as a build-relative path | `doc=documents/specs/relay-rebuild-spec.md` |
@@ -227,7 +230,7 @@ gets 403.
 | `GET /api/design/<slug>/feedback` | `{ version: 1, updated, pins }`: permit-free visual pin feedback from `.scratch/design/<slug>/feedback.json` (empty list when absent; 403 on link escape, 404 unknown slug) |
 | `POST /api/design/<slug>/feedback` | `200 { version: 1, updated, pins }`: validates and saves visual pins permit-free into `.scratch/design/<slug>/feedback.json` (removes the file when `pins` is empty; CSRF token required, zero wall permits) |
 | `GET /api/design/<slug>/<path>` | a standalone design study file, sandboxed on the cockpit origin (same-origin fallback when the asset port is unreachable); opt-in `?nexus-bridge=1` injects the studio telemetry/scroll/error bridge on GET HTML only |
-| `GET /api/builds` | `{ root, builds: string[], assets: string or null }`: `assets` is the asset origin's base URL, ending in `/` |
+| `GET /api/builds` | `{ root, builds: string[], paused: string[], assets: string or null }`: `paused` names the builds a cockpit answer paused; `assets` is the asset origin's base URL, ending in `/` |
 | `GET /api/builds/<build>` | the build's snapshot (below) |
 | `GET /api/builds/<build>/files/<path>` | the raw file, sandboxed (see below). Only under `documents/`, `notes/`, `files/` and `concepts/`; anything else gets 403. |
 | `GET /api/rules/<index>` | a static rules file the repo's `.nexus/config.json` lists, by its position, sandboxed. Read-only; 404 for anything not listed. |
@@ -303,12 +306,13 @@ or 500, is shown as it is and tried again on the next change event, not on a tim
 interface Snapshot {
   name: string;
   build: Build | null;                       // null if build.json is unreadable (see problems)
-  logs: Record<'decisions' | 'issues' | 'changes' | 'questions', LogEntry[]>;
+  logs: Record<'decisions' | 'issues' | 'changes' | 'questions' | 'guardrails', LogEntry[]>;
   plan: PlanFile | null;                     // plan.json: indexed plans and kept records (contracts.md)
+  phases: PlannedPhase[] | null;             // phases.json, in order; null when there is none or it can't be used
   planProgress: Record<string, PlanProgress>; // per plan ID: source ledger | record | none, read, ledger, tasks, final
   gates: { name: string; request: GateRequest; answers: GateAnswers | null; read: string | null }[];
   guardrails: { entry, state, gate, decided }[];
-  rules: { index, path, problem }[];       // static rules files from .nexus/config.json
+  rules: { index, path, problem, revision }[]; // static rules files from .nexus/config.json
   files: Record<'documents' | 'notes' | 'files' | 'concepts', { path: string; size: number; modified: string }[]>;
   problems: { file: string; message: string }[]; // shown in the cockpit; never block the rest
 }

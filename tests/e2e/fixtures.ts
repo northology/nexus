@@ -101,7 +101,7 @@ export async function signalUses(page: Page, selector: string): Promise<string[]
         const cs = getComputedStyle(el, pseudo);
         for (const p of props) {
           const v = cs.getPropertyValue(p);
-          if (reds.some((r) => v.includes(r))) found.push(`${el.tagName.toLowerCase()}.${el.className}${pseudo ?? ''} ${p}`);
+          if (reds.some((r) => v.includes(r))) found.push(`${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}${pseudo ?? ''} ${p}`);
         }
       }
     }

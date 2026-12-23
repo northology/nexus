@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from 'n
 import { join } from 'node:path';
 import {
   DESIGN_BEATS,
+  MAX_REF_WALK_ENTRIES,
   PLATE_EXTS,
   listDesignStudies,
   parseDesignSwatches,
@@ -143,7 +144,7 @@ describe('listDesignStudies & study.json manifest', () => {
     expect(res.studies[0]?.files[0]?.label).toBe('Home');
   });
 
-  it('validates study.json presets[] and per-page thumb paths with containment and extension checks', (ctx) => {
+  it('validates study.json presets[] and per-page thumb paths with containment and extension checks', () => {
     const root = tempDir();
     const outside = tempDir();
     const dir = join(root, '.scratch', 'design', 'media-study');
@@ -214,7 +215,6 @@ describe('listDesignStudies & study.json manifest', () => {
     expect(res.problems.some((p) => p.includes('d.html') || p.includes('../other.png'))).toBe(true);
     expect(res.problems.some((p) => p.includes('e.html') || p.includes('not-an-image.html'))).toBe(true);
     expect(res.problems.some((p) => p.includes('f.html') || p.includes(hasSymlink ? 'escape.png' : 'missing.png'))).toBe(true);
-    void ctx;
   });
 
   it('collects study-local .md briefs sorted with containment and size cap', () => {
@@ -621,6 +621,25 @@ describe('watchDesign & designSignature', () => {
     const sig4 = designSignature(root);
     expect(sig4).not.toBe(sig3);
     expect(existsSync(join(root, '.scratch', 'design'))).toBe(false);
+  });
+
+  it('stops the designReferences walk at the same place in the reader and the watcher', () => {
+    const root = tempDir();
+    mkdirSync(join(root, '.nexus'), { recursive: true });
+    writeFileSync(join(root, '.nexus', 'config.json'), JSON.stringify({ staticRules: [], protect: [], designReferences: ['refs', 'brand.md'] }));
+    writeFileSync(join(root, 'brand.md'), '# Brand\n'); // a crowded folder doesn't cost the entries after it their place
+    // Folders with no markdown: nothing a count of cards would ever stop at.
+    for (let i = 0; i < MAX_REF_WALK_ENTRIES + 5; i++) mkdirSync(join(root, 'refs', `d${String(i).padStart(4, '0')}`), { recursive: true });
+    writeFileSync(join(root, 'refs', 'a-first.md'), '# First\n');
+    writeFileSync(join(root, 'refs', 'z-last.md'), '# Last\n');
+
+    const payload = readDesignPayload(root);
+    expect(payload.canon.references?.map((r) => r.path)).toEqual(['brand.md', 'refs/a-first.md']);
+    expect(payload.problems).toEqual([`designReferences: refs: stopped after checking ${MAX_REF_WALK_ENTRIES} folders and markdown files`]);
+    const signature = designSignature(root);
+    expect(signature).toContain('ref:refs/a-first.md:');
+    expect(signature).toContain('ref:brand.md:');
+    expect(signature).not.toContain('z-last.md');
   });
 
   it('sets DesignStudy.unresolvedPins when > 0 and omits it when 0', () => {
@@ -1439,7 +1458,7 @@ describe('study verify config and read-only verification payload', () => {
     expect('verify' in nonObjStudy).toBe(false);
     expect(res.problems.some((p) => p.includes('verify-non-obj/study.json') && p.includes('verify'))).toBe(true);
 
-    expect(bySlug.get('verify-bad-target')?.verify).toEqual({ liveUrl: 'http://localhost:4173/preview' });
+    expect(bySlug.get('verify-bad-target')?.verify).toEqual({ missingTarget: 'plates/logo.svg', liveUrl: 'http://localhost:4173/preview' });
     expect(res.problems.some((p) => p.includes('verify-bad-target/study.json') && p.includes('verify.target'))).toBe(true);
   });
 
@@ -1463,12 +1482,12 @@ describe('study verify config and read-only verification payload', () => {
     const bySlug = new Map(res.studies.map((s) => [s.slug, s]));
 
     const missingStudy = bySlug.get('verify-missing-target')!;
-    expect(missingStudy.verify).toBeUndefined();
+    expect(missingStudy.verify).toEqual({ missingTarget: 'proofs/missing.png' });
     expect(missingStudy.files.map((f) => f.path)).toEqual(['a.html']);
     expect(res.problems.some((p) => p.includes('verify-missing-target/study.json') && p.includes('verify.target'))).toBe(true);
 
     const travStudy = bySlug.get('verify-traversal-target')!;
-    expect(travStudy.verify).toBeUndefined();
+    expect(travStudy.verify).toEqual({ missingTarget: '../secret.png' });
     expect(travStudy.files.map((f) => f.path)).toEqual(['a.html']);
     expect(res.problems.some((p) => p.includes('verify-traversal-target/study.json') && p.includes('verify.target'))).toBe(true);
   });

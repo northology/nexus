@@ -395,6 +395,7 @@ test.describe('Design Studio ~round', () => {
     await expect(page.locator('button.studio-pin-toggle')).toHaveCount(0);
     const ledger = page.locator('.feedback-ledger');
     await expect(ledger.locator('.feedback-row')).toHaveCount(2);
+    await expect(page.locator('.pin-overlay .pin-marker')).toHaveCount(1); // the picked page's own pin; the other sits on its page
     await expect(ledger.getByRole('button', { name: 'Resolve' })).toHaveCount(0);
     await expect(ledger.getByRole('button', { name: 'Delete' })).toHaveCount(0);
     await expect(ledger.getByRole('button', { name: 'Jump' })).toHaveCount(2);
@@ -502,6 +503,59 @@ test.describe('Design Studio ~chosen', () => {
     await expect(page.locator('.cfull')).toHaveCount(0);
     await clickThumb(page, page.locator('.cpick .cthumb-box'));
     await expect(page.locator('.cfull iframe.cframe')).toHaveAttribute('title', 'Board top');
+  });
+
+  test('shows a topic’s own page after Back', async ({ page }) => {
+    await serveSnapshot(page, (s) => {
+      const legend = s.gates.find((g) => g.name === 'legend-1');
+      if (legend) legend.answers = { gate: 'legend-1', submitted: '2026-10-02T19:10:00Z', choice: 'lag-dots' };
+    });
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay&topic=legend'));
+    const shown = async () => (await (await page.locator('.cpick iframe').elementHandle())?.contentFrame())?.url().split('?')[0]?.split('/').pop();
+    await expect.poll(shown).toBe('lag-dots.html');
+    await topics(page).getByRole('button', { name: new RegExp(STATUS_TITLE) }).click();
+    await expect.poll(shown).toBe('board-top.html');
+    await page.goBack();
+    await expect(page.locator('.cpick-label')).toHaveText('Lag dots');
+    await expect.poll(shown).toBe('lag-dots.html');
+  });
+
+  test('closes the full page when the address moves to another topic', async ({ page }) => {
+    await serveSnapshot(page, (s) => {
+      const legend = s.gates.find((g) => g.name === 'legend-1');
+      if (legend) legend.answers = { gate: 'legend-1', submitted: '2026-10-02T19:10:00Z', choice: 'lag-dots' };
+    });
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay&topic=legend'));
+    await expect(page.locator('.cpick-label')).toHaveText('Lag dots');
+    await topics(page).getByRole('button', { name: new RegExp(STATUS_TITLE) }).click();
+    await expect(page.locator('.cpick-label')).toHaveText('Board top');
+    await clickThumb(page, page.locator('.cpick .cthumb-box'));
+    await expect(page.locator('.cfull')).toBeVisible();
+    await page.evaluate(() => (window.location.hash = '#/design/~chosen?phase=replay&topic=legend'));
+    await expect(page.locator('.cpick-label')).toHaveText('Lag dots');
+    await expect(page.locator('.cfull')).toHaveCount(0);
+  });
+
+  test('closes the full page when a new answer puts another topic in its place', async ({ page }) => {
+    let answered = false;
+    await serveSnapshot(page, (s) => {
+      const legend = s.gates.find((g) => g.name === 'legend-1');
+      if (answered && legend) legend.answers = { gate: 'legend-1', submitted: '2026-10-02T19:10:00Z', choice: 'lag-dots' };
+    });
+    await page.goto(urlFor('concepts', '#/design/~chosen?phase=replay'));
+    await expect(page.locator('.cpick-label')).toHaveText('Board top');
+    await clickThumb(page, page.locator('.cpick .cthumb-box'));
+    await expect(page.locator('.cfull')).toBeVisible();
+    answered = true;
+    const touch = join(buildDir('concepts'), 'notes', 'touch.md');
+    mkdirSync(join(buildDir('concepts'), 'notes'), { recursive: true });
+    try {
+      writeFileSync(touch, 'A change, so the cockpit reads the build again.\n');
+      await expect(page.locator('.cpick-label')).toHaveText('Lag dots');
+      await expect(page.locator('.cfull')).toHaveCount(0);
+    } finally {
+      rmSync(touch, { force: true });
+    }
   });
 
   test('tells assistive tech which options each round kept and dropped', async ({ page }) => {
